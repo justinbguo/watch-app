@@ -9,29 +9,16 @@ These rules apply to every Watch App change. Follow them in UI, copy, tests, and
 
 ## Design
 
-- Headers, section labels, buttons, and empty states use sentence case or title case. Never render all-caps headers.
-- Do not add small eyebrow headers above titles. The headline carries the screen.
-- Resting cards, rows, and containers have no stroked borders. Separate surfaces with contrast: Light `#FFFFFF` cards on `#F4F5F3` canvas, Dark `#131A16` cards on `#0B100D` canvas, plus the shared `tactileCard` / `tactileOption` bottom lip and shadow. A crisp `#006039` / `#3DDC97` border appears only on the selected state, such as a paywall plan, onboarding option, or active chip.
-- Do not nest containers. Grouped rows share one rounded tactile surface with hairline dividers.
-- Watch artwork uses the bundled transparent `watch-<slug>` PNGs on a clear background. No boxed tiles, inner borders, or filled plates behind the watch.
-- Grids keep uniform equal-height cells. Sample-watch tiles, option rows, and plan cards in the same group share height.
-- Tab and sheet headers sit tight to the safe area. Primary actions such as `Add` or `Post` stay on the same row as the title.
-- Screen titles and section headers use `AppTheme.Tracking.title` (`-0.6` pt). Keep header tracking in the `-0.5` to `-0.8` pt range.
-- Buttons are icon-first. Use a crisp SF Symbol, or an icon plus a short label when the icon alone is unclear. Close is an `xmark` icon. Add can be `plus` or a `plus` + `Add` pill.
-- Watch Detail and Wishlist Detail show Brand + Model on one line with `lineLimit(1)` and `minimumScaleFactor(0.8)`.
-- Wishlist list cards stay scannable: borderless watch, single-line Brand + Model, reference, target price, and a short notes preview. `Move to Collection`, `Edit`, and `Delete` live on `WishlistDetailView`.
-- Collection rows always show the brand line, including Omega on the Speedmaster row.
-- Interactive rows and options show an icon or a real brand mark. Marketplace rows use recognizable marks, not generic placeholders.
-- Single-select onboarding rows use a visible radio circle in both Light and Dark mode. Multi-select rows use a visible checkbox.
-- Headlines and body copy stay Helvetica. Numbers, prices, deltas, and references use JetBrains Mono with tight negative tracking (`AppTheme.Tracking`).
-- Copy is clean, collector-specific, and properly punctuated. Questions end with `?`. Remove stiff placeholder disclaimers from onboarding and paywall surfaces.
-- Keep product copy, comments, tests, and docs free of unrelated personal names.
+Visual identity, tokens, UI invariants, tactile motion, haptics, and the pre-merge UI critique live in `DESIGN.md`. Read that file before changing a screen, component, or piece of product copy. `AppTheme` remains the runtime token implementation; keep `DESIGN.md` and `AppTheme` in the same change when a token moves.
+
+Watch App Pass 1–3 rules in `DESIGN.md` win over any external design reference.
 
 ## Engineering
 
 - Prefer foundational systemic changes that build the lever: tokens, catalogs, shared components, and data-driven flows. Patch a screen only after the shared source is right.
 - Subtract dead workarounds when a systemic fix lands. Do not leave unused identifiers, duplicate rows, or leftover layout hacks.
-- Keep prices, type, color, spacing, and onboarding options in a single source of truth (`PricingCatalog`, `AppTheme`, `OnboardingFlow`).
-- Living Documentation updates in the same change: `AGENTS.md`, `CLAUDE.md`, `docs/brief.md`, `docs/decisions/`, and `.cursor/skills/` when architecture, data models, folder layout, verification, or product behavior changes.
-- Visual work needs screenshot verification. Capture the changed screens and read the images before calling the work done.
+- Keep prices, type, color, spacing, and onboarding options in a single source of truth (`PricingCatalog`, `AppTheme`, `OnboardingFlow`). Document visual tokens in `DESIGN.md`.
+- Living Documentation updates in the same change: `DESIGN.md`, `AGENTS.md`, `CLAUDE.md`, `docs/brief.md`, `docs/decisions/`, and `.cursor/skills/` when architecture, data models, folder layout, verification, product behavior, or visual identity changes.
+- Visual work needs screenshot verification and the `DESIGN.md` pre-merge UI critique. Capture the changed screens and read the images before calling the work done.
 - After adding or moving Swift files, or changing `apps/ios/project.yml`, regenerate with `./apps/ios/scripts/generate-project.sh`. Do not hand-edit `project.pbxproj`.
+- Keep product copy, comments, tests, and docs free of unrelated personal names.

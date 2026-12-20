@@ -7,6 +7,7 @@ This repo is the local-first MVP: product docs, a Supabase schema with Row Level
 ## Layout
 
 ```
+DESIGN.md                 Visual, motion, and UI-critique source of truth
 AGENTS.md                 Agent guide (also imported by CLAUDE.md)
 docs/brief.md             Product brief
 docs/decisions/           Architecture decision records
@@ -66,7 +67,9 @@ Next iOS steps: add the Supabase Swift package, point a live `SupabaseService` a
 
 ## Docs
 
+- Design system: `DESIGN.md`
 - Product brief: `docs/brief.md`
 - Backend decision: `docs/decisions/0001-supabase-backend.md`
 - Xcode project decision: `docs/decisions/0002-xcode-project-structure.md`
+- Design-system decision: `docs/decisions/0011-design-md-source-of-truth.md`
 - Agent rules: `AGENTS.md`

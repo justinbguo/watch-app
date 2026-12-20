@@ -41,7 +41,7 @@ GitHub Actions runs `WatchAppTests` on pull requests and on pushes to `main` (`.
 
 - `project.yml` — XcodeGen spec and source of truth for `WatchApp.xcodeproj`
 - `scripts/generate-project.sh` — regenerates the Xcode project
-- `WatchApp/DesignSystem` — adaptive `AppTheme` (Light/Dark, `#006039` buttons, Helvetica type), `Haptics`, `WatchArtworkView`, the full-bleed portfolio chart, grouped rows, spacing, radius, and shared components
+- `WatchApp/DesignSystem` — runtime `AppTheme`, `Haptics`, `WatchArtworkView`, Style A icons, and shared components. Visual rules live in repo-root `DESIGN.md`.
 - `WatchApp/Models` — types that match `supabase/migrations/0001_initial_schema.sql`. Money is integer cents in Swift; Postgres uses `numeric(12, 2)` dollars. CodingKeys use the SQL column names. `PricingCatalog` owns plan prices, `$/mo` equivalents, and 35%-off rescue math.
 - `WatchApp/Services` — `SupabaseService` protocol and local-first implementation
 - `WatchApp/Features` — data-driven onboarding (`OnboardingFlow`), primary `$/mo` paywall and 35%-off rescue paywall, Collection (Robinhood-style portfolio chart, detail, wear log), Wishlist (ranked rows, Move to Collection), Feed (invite gate, compose, report, block), and Profile (grouped stats, membership, collecting goal, settings, Delete Account)
