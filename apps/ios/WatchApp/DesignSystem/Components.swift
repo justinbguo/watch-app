@@ -1,46 +1,91 @@
 import SwiftUI
 import UIKit
 
+struct TactileButtonStyle: ButtonStyle {
+    var pressedScale: CGFloat = 0.97
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? pressedScale : 1)
+            .opacity(configuration.isPressed ? 0.92 : 1)
+            .animation(AppTheme.Motion.press, value: configuration.isPressed)
+    }
+}
+
 struct PrimaryButton: View {
     let title: String
     var accessibilityID: String?
+    var isEnabled: Bool = true
+    var isLoading: Bool = false
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(Tokens.Typography.headline)
-                .foregroundStyle(Tokens.Color.background)
-                .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.minimum)
-                .background(Tokens.Color.textPrimary)
-                .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous))
+        Button {
+            guard isEnabled, !isLoading else { return }
+            Haptics.mediumImpact()
+            action()
+        } label: {
+            ZStack {
+                Text(title)
+                    .font(Tokens.Typography.headline)
+                    .opacity(isLoading ? 0 : 1)
+                if isLoading {
+                    ProgressView()
+                        .tint(Tokens.Color.buttonLabel)
+                }
+            }
+            .foregroundStyle(Tokens.Color.buttonLabel)
+            .padding(.horizontal, Tokens.Layout.buttonHorizontalPadding)
+            .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.button)
+            .background(Tokens.Color.buttonFill)
+            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TactileButtonStyle())
+        .disabled(!isEnabled || isLoading)
+        .opacity(isEnabled && !isLoading ? 1 : 0.45)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(accessibilityID ?? title)
+        .accessibilityValue(isLoading ? "Loading" : "")
     }
 }
 
 struct SecondaryButton: View {
     let title: String
     var accessibilityID: String?
+    var isEnabled: Bool = true
+    var isLoading: Bool = false
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(Tokens.Typography.headline)
-                .foregroundStyle(Tokens.Color.textPrimary)
-                .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.minimum)
-                .background(Tokens.Color.surface)
-                .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous)
-                        .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
-                )
+        Button {
+            guard isEnabled, !isLoading else { return }
+            Haptics.lightImpact()
+            action()
+        } label: {
+            ZStack {
+                Text(title)
+                    .font(Tokens.Typography.headline)
+                    .opacity(isLoading ? 0 : 1)
+                if isLoading {
+                    ProgressView()
+                        .tint(Tokens.Color.accent)
+                }
+            }
+            .foregroundStyle(Tokens.Color.textPrimary)
+            .padding(.horizontal, Tokens.Layout.buttonHorizontalPadding)
+            .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.button)
+            .background(Tokens.Color.surface)
+            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous)
+                    .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
+            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TactileButtonStyle())
+        .disabled(!isEnabled || isLoading)
+        .opacity(isEnabled && !isLoading ? 1 : 0.45)
         .accessibilityIdentifier(accessibilityID ?? title)
+        .accessibilityValue(isLoading ? "Loading" : "")
     }
 }
 
@@ -50,10 +95,13 @@ struct TextLinkButton: View {
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            Haptics.lightImpact()
+            action()
+        } label: {
             Text(title)
                 .font(Tokens.Typography.callout)
-                .foregroundStyle(Tokens.Color.textSecondary)
+                .foregroundStyle(Tokens.Color.accent)
                 .frame(minHeight: Tokens.TapTarget.minimum)
         }
         .buttonStyle(.plain)
@@ -72,7 +120,7 @@ struct Card<Content: View>: View {
             .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous)
-                    .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
+                    .stroke(Tokens.Color.hairline, lineWidth: Tokens.Stroke.hairline)
             )
     }
 }
@@ -235,9 +283,8 @@ struct OverlineLabel: View {
     let text: String
 
     var body: some View {
-        Text(text.uppercased())
+        Text(text)
             .font(Tokens.Typography.overline)
-            .tracking(1.4)
             .foregroundStyle(Tokens.Color.textSecondary)
     }
 }
@@ -251,7 +298,7 @@ struct ProgressTrack: View {
                 Capsule()
                     .fill(Tokens.Color.stroke)
                 Capsule()
-                    .fill(Tokens.Color.textPrimary)
+                    .fill(Tokens.Color.accent)
                     .frame(width: progress <= 0 ? 0 : max(8, proxy.size.width * min(max(progress, 0), 1)))
             }
         }
@@ -303,7 +350,7 @@ struct LabeledField: View {
                 .keyboardType(keyboard)
                 .padding(.horizontal, Tokens.Space.sm)
                 .frame(minHeight: Tokens.TapTarget.minimum)
-                .background(Tokens.Color.background)
+                .background(Tokens.Color.surfaceSecondary)
                 .overlay(
                     RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous)
                         .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)

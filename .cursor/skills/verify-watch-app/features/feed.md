@@ -16,11 +16,11 @@ Tap the "Feed" tab (stack icon). A new user sees the gate.
 ## Driving it with XCUITest
 
 ```swift
-app.tabBars.buttons["Feed"].tap()
+app.buttons["tab-feed"].tap()
 XCTAssertTrue(app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5))
-app.tabBars.buttons["Profile"].tap()
+app.buttons["tab-profile"].tap()
 app.buttons["tester-feed-3"].tap()
-app.tabBars.buttons["Feed"].tap()
+app.buttons["tab-feed"].tap()
 app.buttons["feed-compose"].tap()
 ```
 

@@ -41,11 +41,11 @@ GitHub Actions runs `WatchAppTests` on pull requests and on pushes to `main` (`.
 
 - `project.yml` — XcodeGen spec and source of truth for `WatchApp.xcodeproj`
 - `scripts/generate-project.sh` — regenerates the Xcode project
-- `WatchApp/DesignSystem` — color, type, spacing, radius, and shared components
+- `WatchApp/DesignSystem` — adaptive `AppTheme` (Light/Dark, `#006039` buttons, Helvetica type), `Haptics`, `WatchArtworkView`, spacing, radius, and shared components
 - `WatchApp/Models` — types that match `supabase/migrations/0001_initial_schema.sql`. Money is integer cents in Swift; Postgres uses `numeric(12, 2)` dollars. CodingKeys use the SQL column names.
 - `WatchApp/Services` — `SupabaseService` protocol and local-first implementation
 - `WatchApp/Features` — onboarding, paywall, Collection (portfolio chart, detail, wear log), Wishlist (ranked list, Move to Collection), Feed (invite gate, compose, report, block), and Profile (stats, settings, Delete Account)
-- `WatchAppTests` — 34 unit tests: currency math, portfolio aggregation, local persistence, Feed/Profile services, `LocalStoreResilienceTests`, and `SchemaContractTests`
+- `WatchAppTests` — 38 unit tests: currency math, portfolio aggregation, local persistence, Feed/Profile services, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, and `SchemaContractTests`
 - `WatchAppUITests` — 14 XCUITest journeys covering onboarding, empty states, Collection chart and detail, Wishlist add and Move to Collection, Free-tier caps, Feed unlock / compose / moderation / blocked empty state, Profile edit and Delete Account, the tab shell, and a 10-screen capture pass
 
 ## Next

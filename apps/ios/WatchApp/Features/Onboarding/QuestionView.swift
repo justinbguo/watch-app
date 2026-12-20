@@ -24,6 +24,7 @@ struct QuestionView: View {
             VStack(spacing: Tokens.Space.sm) {
                 ForEach(options, id: \.self) { option in
                     Button {
+                        Haptics.selection()
                         onSelect(option)
                     } label: {
                         HStack {
@@ -42,7 +43,7 @@ struct QuestionView: View {
                         .overlay(
                             RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous)
                                 .stroke(
-                                    selection == option ? Tokens.Color.textPrimary : Tokens.Color.stroke,
+                                    selection == option ? Tokens.Color.accent : Tokens.Color.stroke,
                                     lineWidth: Tokens.Stroke.hairline
                                 )
                         )
@@ -53,9 +54,12 @@ struct QuestionView: View {
             }
 
             Spacer()
-            PrimaryButton(title: "Continue", accessibilityID: "question-continue", action: onContinue)
-                .opacity(selection == nil ? 0.55 : 1)
-                .disabled(selection == nil)
+            PrimaryButton(
+                title: "Continue",
+                accessibilityID: "question-continue",
+                isEnabled: selection != nil,
+                action: onContinue
+            )
         }
         .padding(Tokens.Space.lg)
     }
@@ -81,9 +85,12 @@ struct MakersQuestionView: View {
             FlexibleMakerGrid(selection: $selection)
 
             Spacer()
-            PrimaryButton(title: "Continue", accessibilityID: "question-continue", action: onContinue)
-                .opacity(selection.isEmpty ? 0.55 : 1)
-                .disabled(selection.isEmpty)
+            PrimaryButton(
+                title: "Continue",
+                accessibilityID: "question-continue",
+                isEnabled: !selection.isEmpty,
+                action: onContinue
+            )
         }
         .padding(Tokens.Space.lg)
     }
@@ -96,6 +103,7 @@ private struct FlexibleMakerGrid: View {
         VStack(spacing: Tokens.Space.sm) {
             ForEach(OnboardingAnswers.makers, id: \.self) { maker in
                 Button {
+                    Haptics.selection()
                     if selection.contains(maker) {
                         selection.remove(maker)
                     } else {
@@ -118,7 +126,7 @@ private struct FlexibleMakerGrid: View {
                     .overlay(
                         RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous)
                             .stroke(
-                                selection.contains(maker) ? Tokens.Color.textPrimary : Tokens.Color.stroke,
+                                selection.contains(maker) ? Tokens.Color.accent : Tokens.Color.stroke,
                                 lineWidth: Tokens.Stroke.hairline
                             )
                     )

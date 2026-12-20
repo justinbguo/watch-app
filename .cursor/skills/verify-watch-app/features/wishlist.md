@@ -15,7 +15,7 @@ Tap the "Wishlist" tab (heart icon).
 ## Driving it with XCUITest
 
 ```swift
-app.tabBars.buttons["Wishlist"].tap()
+app.buttons["tab-wishlist"].tap()
 XCTAssertTrue(app.navigationBars["Wishlist"].waitForExistence(timeout: 5))
 XCTAssertTrue(app.staticTexts["Collect the watches you want"].exists)
 app.buttons["wishlist-add"].tap()

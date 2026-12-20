@@ -118,7 +118,7 @@ struct WishlistView: View {
                         .font(Tokens.Typography.title3.monospacedDigit())
                         .foregroundStyle(Tokens.Color.textSecondary)
                         .frame(width: 22, alignment: .leading)
-                    WatchArtworkView(style: item.artworkStyle, size: 56)
+                    WatchArtworkView(item: item, size: 56)
                     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
                         HStack(alignment: .firstTextBaseline) {
                             Text(item.displayName)

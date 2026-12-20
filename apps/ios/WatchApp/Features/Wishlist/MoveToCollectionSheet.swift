@@ -19,7 +19,7 @@ struct MoveToCollectionSheet: View {
                 VStack(alignment: .leading, spacing: Tokens.Space.md) {
                     Card {
                         HStack(spacing: Tokens.Space.md) {
-                            WatchArtworkView(style: item.artworkStyle, size: 64)
+                            WatchArtworkView(item: item, size: 64)
                             VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
                                 Text(item.displayName)
                                     .font(Tokens.Typography.headline)
