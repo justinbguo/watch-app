@@ -33,8 +33,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         # AccentColor and Accent share the same values. Generated symbols would
-        # both resolve to `accent`, so keep lookups on the asset catalog names.
-        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
+        # both resolve to `accent`. The app loads colors by catalog name.
+        ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS: NO
         DEVELOPMENT_ASSET_PATHS: '"WatchApp/Preview Content"'
         ENABLE_PREVIEWS: YES
         CODE_SIGN_STYLE: Automatic
