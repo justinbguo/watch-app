@@ -14,7 +14,8 @@ struct WatchValuation: Identifiable, Codable, Hashable {
         case id
         case watchID = "watch_id"
         case valuedAt = "valued_at"
-        case estimatedValueCents = "estimated_value_cents"
+        // Postgres stores numeric(12, 2) dollars; Swift keeps integer cents.
+        case estimatedValueCents = "estimated_value"
         case currency
         case source
         case isSample = "is_sample"

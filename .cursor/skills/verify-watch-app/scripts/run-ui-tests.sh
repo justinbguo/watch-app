@@ -4,16 +4,32 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
-DEVICE="${WATCH_SIM:-iPhone 17}"
 RUN_ID="$(date +%Y%m%d-%H%M%S)"
 OUT="${WATCH_VERIFY_OUT:-/tmp/watch-app-verify}/$RUN_ID"
 PROJECT="$ROOT/apps/ios/WatchApp.xcodeproj"
 
+pick_simulator() {
+  local requested="${WATCH_SIM:-}"
+  local line=""
+  if [ -n "$requested" ]; then
+    line="$(xcrun simctl list devices available | grep -F "$requested (" | head -1 || true)"
+  fi
+  if [ -z "$line" ]; then
+    line="$(xcrun simctl list devices available | grep -E 'iPhone' | grep -v 'unavailable' | head -1 || true)"
+  fi
+  if [ -z "$line" ]; then
+    echo "No available iPhone Simulator found. Install a runtime or set WATCH_SIM." >&2
+    exit 2
+  fi
+  DEVICE="$(printf '%s\n' "$line" | sed -E 's/^[[:space:]]*(.*)[[:space:]]+\(([0-9A-F-]{36})\).*/\1/')"
+  UDID="$(printf '%s\n' "$line" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')"
+}
+
 # Doctor
 command -v xcodebuild >/dev/null || { echo "xcodebuild not found" >&2; exit 2; }
-UDID="$(xcrun simctl list devices available | grep -F "$DEVICE (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' || true)"
-if [ -z "$UDID" ]; then
-  echo "Simulator '$DEVICE' not found. Set WATCH_SIM to an installed device." >&2
+pick_simulator
+if [ -z "${UDID:-}" ] || [ "$UDID" = "$DEVICE" ]; then
+  echo "Could not parse a simulator UDID." >&2
   exit 2
 fi
 
@@ -25,7 +41,8 @@ status=0
 xcodebuild test \
   -project "$PROJECT" \
   -scheme WatchApp \
-  -destination "platform=iOS Simulator,name=$DEVICE" \
+  -destination "platform=iOS Simulator,id=$UDID" \
+  -only-testing:WatchAppUITests \
   -resultBundlePath "$OUT/run.xcresult" \
   > "$OUT/xcodebuild.log" 2>&1 || status=$?
 

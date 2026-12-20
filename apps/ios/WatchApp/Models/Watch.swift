@@ -33,7 +33,9 @@ struct Watch: Identifiable, Codable, Hashable {
         case brand
         case model
         case reference
-        case costCents = "cost_cents"
+        // Postgres stores numeric(12, 2) dollars; Swift keeps integer cents.
+        case costCents = "cost"
+        // Client-only until a currency column lands in a migration.
         case currencyCode = "currency_code"
         case monthBought = "month_bought"
         case hasBox = "has_box"
@@ -41,6 +43,7 @@ struct Watch: Identifiable, Codable, Hashable {
         case condition
         case personalNotes = "personal_notes"
         case photoPaths = "photo_paths"
+        // Client-only artwork used by local sample identification.
         case artworkStyle = "artwork_style"
         case identificationStatus = "identification_status"
         case identificationConfidence = "identification_confidence"

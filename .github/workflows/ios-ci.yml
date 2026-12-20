@@ -1,0 +1,57 @@
+name: iOS CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: ios-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  watchapp-tests:
+    name: WatchAppTests
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+          xcrun simctl list devices available
+
+      - name: Discover iPhone Simulator
+        id: simulator
+        run: |
+          set -euo pipefail
+          LINE="$(xcrun simctl list devices available | grep -E 'iPhone' | grep -v 'unavailable' | head -n 1 || true)"
+          if [ -z "$LINE" ]; then
+            echo "No available iPhone Simulator found." >&2
+            xcrun simctl list devices available >&2
+            exit 1
+          fi
+          UDID="$(printf '%s\n' "$LINE" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')"
+          NAME="$(printf '%s\n' "$LINE" | sed -E 's/^[[:space:]]*(.*)[[:space:]]+\(([0-9A-F-]{36})\).*/\1/')"
+          if [ -z "$UDID" ] || [ "$UDID" = "$LINE" ]; then
+            echo "Could not parse simulator UDID from: $LINE" >&2
+            exit 1
+          fi
+          echo "Using simulator: $NAME ($UDID)"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Run WatchAppTests
+        run: |
+          set -euo pipefail
+          xcodebuild test \
+            -project apps/ios/WatchApp.xcodeproj \
+            -scheme WatchApp \
+            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" \
+            -only-testing:WatchAppTests \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO

@@ -89,10 +89,11 @@ struct WatchProfileView: View {
     }
 
     private func boolLabel(_ value: Bool?) -> String {
+        // Use Optional patterns so this stays exhaustive on Xcode 16.4 and newer compilers.
         switch value {
-        case true: return "Yes"
-        case false: return "No"
-        case nil: return "—"
+        case .some(true): return "Yes"
+        case .some(false): return "No"
+        case .none: return "—"
         }
     }
 }

@@ -21,7 +21,9 @@ struct WishlistItem: Identifiable, Codable, Hashable {
         case model
         case reference
         case photoURL = "photo_url"
-        case estimatedPriceCents = "estimated_price_cents"
+        // Postgres stores numeric(12, 2) dollars; Swift keeps integer cents.
+        case estimatedPriceCents = "estimated_price"
+        // Client-only until a currency column lands in a migration.
         case currencyCode = "currency_code"
         case rating
         case notes

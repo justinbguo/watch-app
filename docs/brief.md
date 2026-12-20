@@ -181,6 +181,8 @@ Add (Playbook):
 - Playbook build rules: core loop end to end on day 1; ship to TestFlight daily; park non-launch ideas in a later list; staging first; keys never in the app.
 - AI rules: calls only from the server; timeout and fallback model; log cost per call; per-user quotas; validate model output.
 - This repo starts on Supabase (Postgres, Auth, Storage, Edge Functions) and SwiftUI for iOS. See `docs/decisions/0001-supabase-backend.md`.
+- The iOS Xcode project is generated from `apps/ios/project.yml` so parallel work does not collide on `project.pbxproj`. See `docs/decisions/0002-xcode-project-structure.md`.
+- `SchemaContractTests` keep Swift models aligned with `supabase/migrations/0001_initial_schema.sql`. GitHub Actions runs `WatchAppTests` on every pull request.
 
 ## 10. Security, privacy and store review
 
@@ -192,7 +194,8 @@ Add (Playbook):
 
 ## 11. Decisions to lock
 
-- Backend: Supabase (chosen for the initial build) or Cloudflare (playbook default).
+- Backend: Supabase (chosen for the initial build) or Cloudflare (playbook default). See `docs/decisions/0001-supabase-backend.md`.
+- Xcode project: generated from `project.yml` (chosen). See `docs/decisions/0002-xcode-project-structure.md`.
 - Free trial length, and what the freemium tier includes.
 - Whether inviting 3 friends unlocks the Feed for free users, subscribers, or both.
 - Price data source for collection value, wishlist tracking and watch profiles.

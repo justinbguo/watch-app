@@ -25,8 +25,9 @@ struct Profile: Identifiable, Codable, Hashable {
         case inviteCode = "invite_code"
         case onboardingWatchCount = "onboarding_watch_count"
         case favoriteMakers = "favorite_makers"
-        case preferredPriceMinCents = "preferred_price_min_cents"
-        case preferredPriceMaxCents = "preferred_price_max_cents"
+        // Postgres stores numeric(12, 2) dollars; Swift keeps integer cents.
+        case preferredPriceMinCents = "preferred_price_min"
+        case preferredPriceMaxCents = "preferred_price_max"
         case preferredCaseWidthMm = "preferred_case_width_mm"
         case preferredColors = "preferred_colors"
         case showCollectionValue = "show_collection_value"
