@@ -84,6 +84,7 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["hook-explore-demo"].tap()
         XCTAssertTrue(tabHeader("Collection").waitForExistence(timeout: 5))
         XCTAssertTrue(collectionWatchRow("Rolex").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Omega"].waitForExistence(timeout: 5))
         attachScreenshot(named: "demo-collection")
     }
 
@@ -113,6 +114,7 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(rolex.waitForExistence(timeout: 5))
         rolex.tap()
         XCTAssertTrue(app.navigationBars["Watch"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Wear log"].waitForExistence(timeout: 5))
         attachScreenshot(named: "watch-detail")
 
@@ -144,6 +146,9 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(wishlistWatchRow("Grand Seiko").waitForExistence(timeout: 5))
         attachScreenshot(named: "wishlist-ranked")
 
+        wishlistWatchRow("Grand Seiko").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["wishlist-detail-name"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "wishlist-detail")
         app.buttons["move-to-collection-Grand Seiko"].tap()
         XCTAssertTrue(app.navigationBars["Move to Collection"].waitForExistence(timeout: 5))
         attachScreenshot(named: "wishlist-move-sheet")
@@ -291,6 +296,8 @@ final class WatchAppUITests: XCTestCase {
         addGrandSeikoFromWishlistCatalog()
         XCTAssertTrue(wishlistWatchRow("Grand Seiko").waitForExistence(timeout: 5))
 
+        wishlistWatchRow("Grand Seiko").tap()
+        XCTAssertTrue(app.buttons["move-to-collection-Grand Seiko"].waitForExistence(timeout: 5))
         app.buttons["move-to-collection-Grand Seiko"].tap()
         XCTAssertTrue(app.buttons["move-confirm"].waitForExistence(timeout: 5))
         app.buttons["move-confirm"].tap()
@@ -298,6 +305,9 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "paywall-free-cap-wishlist")
         continueFreeThroughRescuePaywall()
 
+        if !wishlistWatchRow("Grand Seiko").waitForExistence(timeout: 2) {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
         XCTAssertTrue(wishlistWatchRow("Grand Seiko").waitForExistence(timeout: 5))
         tapTab("Collection")
         XCTAssertFalse(collectionWatchRow("Grand Seiko").waitForExistence(timeout: 2))
@@ -341,8 +351,8 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["paywall-monthly"].exists)
         attachScreenshot(named: "paywall-primary-annual")
 
-        scrollUntilHittable(app.buttons["paywall-not-now"])
-        app.buttons["paywall-not-now"].tap()
+        XCTAssertTrue(app.buttons["paywall-close"].waitForExistence(timeout: 5))
+        app.buttons["paywall-close"].tap()
         XCTAssertTrue(app.staticTexts["Save 35%"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Keep the first year for less"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["$6.49/mo"].waitForExistence(timeout: 3))
@@ -362,9 +372,8 @@ final class WatchAppUITests: XCTestCase {
         scrollUntilHittable(app.buttons["profile-upgrade"])
         XCTAssertTrue(app.buttons["profile-upgrade"].waitForExistence(timeout: 5))
         app.buttons["profile-upgrade"].tap()
-        scrollUntilHittable(app.buttons["paywall-not-now"])
-        XCTAssertTrue(app.buttons["paywall-not-now"].waitForExistence(timeout: 5))
-        app.buttons["paywall-not-now"].tap()
+        XCTAssertTrue(app.buttons["paywall-close"].waitForExistence(timeout: 5))
+        app.buttons["paywall-close"].tap()
         scrollUntilHittable(app.buttons["rescue-claim"])
         XCTAssertTrue(app.buttons["rescue-claim"].waitForExistence(timeout: 5))
         attachScreenshot(named: "paywall-rescue-claim")
@@ -447,19 +456,13 @@ final class WatchAppUITests: XCTestCase {
     }
 
     private func continueFreeThroughRescuePaywall() {
-        let notNow = app.buttons["paywall-not-now"]
-        if !notNow.waitForExistence(timeout: 3) || !notNow.isHittable {
-            app.swipeUp()
-        }
-        XCTAssertTrue(notNow.waitForExistence(timeout: 5), "Primary paywall Not now button missing")
-        notNow.tap()
+        let close = app.buttons["paywall-close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "Primary paywall close button missing")
+        close.tap()
         XCTAssertTrue(app.staticTexts["Save 35%"].waitForExistence(timeout: 5), "Rescue paywall did not appear")
-        let continueFree = app.buttons["rescue-continue-free"]
-        if !continueFree.waitForExistence(timeout: 3) || !continueFree.isHittable {
-            app.swipeUp()
-        }
-        XCTAssertTrue(continueFree.waitForExistence(timeout: 5), "Rescue Continue free button missing")
-        continueFree.tap()
+        let rescueClose = app.buttons["rescue-close"]
+        XCTAssertTrue(rescueClose.waitForExistence(timeout: 5), "Rescue paywall close button missing")
+        rescueClose.tap()
     }
 
     private func completeOnboardingQuestions(attachValidationShots: Bool) {

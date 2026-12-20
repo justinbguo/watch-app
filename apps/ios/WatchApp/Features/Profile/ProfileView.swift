@@ -24,7 +24,7 @@ struct ProfileView: View {
                         accountSection
                         testerSection
                     }
-                    .padding(.bottom, AppTheme.Space.md)
+                    .padding(.bottom, AppTheme.Space.xl)
                 }
                 .watchTabBarClearance()
             }
@@ -134,14 +134,12 @@ struct ProfileView: View {
                 } label: {
                     GroupedRow(
                         title: appState.preferences.signedInWithGoogle ? "Signed in with Google" : "Continue with Google",
+                        leadingAccessory: AnyView(GoogleGMark(size: 22)),
                         showsDivider: false
                     ) {
-                        HStack(spacing: AppTheme.Space.xs) {
-                            GoogleGMark(size: 18)
-                            Image(systemName: "chevron.right")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(AppTheme.Color.textTertiary)
-                        }
+                        Image(systemName: "chevron.right")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Color.textTertiary)
                     }
                 }
                 .buttonStyle(.plain)
@@ -411,7 +409,7 @@ struct ProfileView: View {
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .padding(.horizontal, AppTheme.Space.xs)
                 .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
-                .background(AppTheme.Color.surfaceSecondary)
+                .background(AppTheme.Color.surface)
                 .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous))
         }
         .buttonStyle(.plain)

@@ -38,20 +38,19 @@ struct PaywallView: View {
 
     private var primaryPaywall: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                 HStack {
                     Spacer()
-                    Button("Close") { presentRescueOrFinish() }
-                        .font(AppTheme.Typography.callout)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                        .accessibilityIdentifier("paywall-close")
+                    CloseIconButton(accessibilityID: "paywall-close") {
+                        presentRescueOrFinish()
+                    }
                 }
 
                 PaywallWatchHero()
 
                 Text("Keep the full collection in view")
                     .font(AppTheme.Typography.title)
-                    .tracking(AppTheme.Tracking.headline)
+                    .tracking(AppTheme.Tracking.title)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("paywall-title")
@@ -112,10 +111,6 @@ struct PaywallView: View {
                     .foregroundStyle(AppTheme.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("paywall-billing-disclosure")
-
-                SecondaryButton(title: "Not now", accessibilityID: "paywall-not-now") {
-                    presentRescueOrFinish()
-                }
 
                 TextLinkButton(title: "Restore Purchases", accessibilityID: "paywall-restore") {
                     restore()

@@ -18,11 +18,11 @@ struct WatchProfileView: View {
                 detailsSection
                 wearSection
                     .padding(.horizontal, AppTheme.Space.md)
-                PrimaryButton(title: "Edit Watch", accessibilityID: "watch-edit") {
+                SecondaryButton(title: "Edit Watch", systemImage: "pencil", accessibilityID: "watch-edit") {
                     showEdit = true
                 }
                 .padding(.horizontal, AppTheme.Space.md)
-                SecondaryButton(title: "Delete Watch", accessibilityID: "watch-delete") {
+                SecondaryButton(title: "Delete Watch", systemImage: "trash", accessibilityID: "watch-delete") {
                     showDeleteConfirm = true
                 }
                 .padding(.horizontal, AppTheme.Space.md)
@@ -66,16 +66,12 @@ struct WatchProfileView: View {
             .frame(maxWidth: .infinity)
 
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                if let brand = current.brand, !brand.isEmpty {
-                    Text(brand)
-                        .font(AppTheme.Typography.headline)
-                        .tracking(AppTheme.Tracking.headline)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                }
-                Text(WatchNameFormatting.displayModel(brand: current.brand, model: current.model))
+                Text(WatchNameFormatting.displayTitle(brand: current.brand, model: current.model))
                     .font(AppTheme.Typography.title)
-                    .tracking(AppTheme.Tracking.headline)
+                    .tracking(AppTheme.Tracking.title)
                     .foregroundStyle(AppTheme.Color.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .accessibilityIdentifier("watch-detail-name")
                 if let reference = current.reference, !reference.isEmpty {
                     Text(reference)
@@ -100,6 +96,7 @@ struct WatchProfileView: View {
             HStack {
                 Text("Value over time")
                     .font(AppTheme.Typography.headline)
+                    .tracking(AppTheme.Tracking.title)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                 Spacer()
                 Text("Sample data")
@@ -149,6 +146,7 @@ struct WatchProfileView: View {
             HStack {
                 Text("Wear log")
                     .font(AppTheme.Typography.headline)
+                    .tracking(AppTheme.Tracking.title)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                 Spacer()
                 Text("\(logs.count)")

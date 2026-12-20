@@ -15,6 +15,7 @@ struct ReportPostSheet: View {
                 if submitted {
                     Text("Report received")
                         .font(Tokens.Typography.title)
+                        .tracking(Tokens.Tracking.title)
                         .foregroundStyle(Tokens.Color.textPrimary)
                         .accessibilityIdentifier("feed-report-confirmation")
                     Text("Thanks for flagging this take. We recorded the report on this device.")
@@ -26,7 +27,7 @@ struct ReportPostSheet: View {
                 } else {
                     Text("Report Post")
                         .font(Tokens.Typography.title)
-                        .tracking(Tokens.Tracking.headline)
+                        .tracking(Tokens.Tracking.title)
                     Text("Choose a reason. The report stays in your local store for review.")
                         .font(Tokens.Typography.body)
                         .foregroundStyle(Tokens.Color.textSecondary)
@@ -70,7 +71,7 @@ struct ReportPostSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    CloseIconButton(accessibilityID: "feed-report-close") { dismiss() }
                 }
             }
         }

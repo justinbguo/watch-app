@@ -41,8 +41,7 @@ struct PaywallLegalDocumentSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
-                        .accessibilityIdentifier("paywall-legal-close")
+                    CloseIconButton(accessibilityID: "paywall-legal-close") { dismiss() }
                 }
             }
         }
@@ -83,24 +82,15 @@ struct PaywallPlanCard: View {
                         Text(pricing.displayName)
                             .font(AppTheme.Typography.headline)
                             .foregroundStyle(AppTheme.Color.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                         if offer == .listPrice, let badge = pricing.saveBadgeCopy {
-                            Text(badge)
-                                .font(AppTheme.Typography.captionEmphasis)
-                                .foregroundStyle(AppTheme.Color.buttonLabel)
-                                .padding(.horizontal, AppTheme.Space.xs)
-                                .padding(.vertical, 3)
-                                .background(AppTheme.Color.buttonFill)
-                                .clipShape(Capsule())
+                            savePill(badge)
+                                .layoutPriority(1)
                                 .accessibilityIdentifier("\(accessibilityID)-save")
                         }
                         if offer == .rescue {
-                            Text("Save \(PricingCatalog.rescueDiscountPercent)%")
-                                .font(AppTheme.Typography.captionEmphasis)
-                                .foregroundStyle(AppTheme.Color.buttonLabel)
-                                .padding(.horizontal, AppTheme.Space.xs)
-                                .padding(.vertical, 3)
-                                .background(AppTheme.Color.buttonFill)
-                                .clipShape(Capsule())
+                            savePill("Save \(PricingCatalog.rescueDiscountPercent)%")
                         }
                     }
                     Text(priced.billedDisplay)
@@ -134,15 +124,7 @@ struct PaywallPlanCard: View {
             .padding(.vertical, AppTheme.Space.sm)
             .frame(minHeight: 72)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AppTheme.Color.surface)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous)
-                    .stroke(
-                        isSelected ? AppTheme.Color.accent : AppTheme.Color.hairline,
-                        lineWidth: isSelected ? 2 : AppTheme.Stroke.hairline
-                    )
-            )
+            .tactileCard(isSelected: isSelected)
         }
         .buttonStyle(TactileButtonStyle())
         .accessibilityIdentifier(accessibilityID)
@@ -154,6 +136,17 @@ struct PaywallPlanCard: View {
         pricing.offerPricing(offer)
     }
 
+    private func savePill(_ title: String) -> some View {
+        Text(title)
+            .font(AppTheme.Typography.captionEmphasis)
+            .foregroundStyle(AppTheme.Color.buttonLabel)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, AppTheme.Space.sm)
+            .padding(.vertical, 4)
+            .background(AppTheme.Color.buttonFill)
+            .clipShape(Capsule())
+    }
 }
 
 struct PaywallWatchHero: View {

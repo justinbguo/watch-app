@@ -15,6 +15,7 @@ struct CollectionView: View {
                     title: "Collection",
                     accessibilityID: "tab-header-collection",
                     actionTitle: "Add",
+                    actionSystemImage: "plus",
                     actionAccessibilityID: "collection-add",
                     actionAccessibilityLabel: "Add a watch",
                     action: addWatch
@@ -166,8 +167,14 @@ struct CollectionView: View {
                                 .foregroundStyle(sort == option ? AppTheme.Color.textPrimary : AppTheme.Color.textSecondary)
                                 .padding(.horizontal, AppTheme.Space.sm)
                                 .frame(minHeight: AppTheme.TapTarget.minimum)
-                                .background(sort == option ? AppTheme.Color.surfaceSecondary : Color.clear)
+                                .background(sort == option ? AppTheme.Color.surface : Color.clear)
                                 .clipShape(Capsule())
+                                .overlay {
+                                    if sort == option {
+                                        Capsule()
+                                            .stroke(AppTheme.Color.accent, lineWidth: 2)
+                                    }
+                                }
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier(option.accessibilityIdentifier)
@@ -202,21 +209,22 @@ struct CollectionView: View {
         let value = appState.latestValuation(for: watch.id)?.estimatedValueCents ?? 0
         let gain = PortfolioAggregator.gainLossCents(for: watch, valuations: appState.valuations)
         let percent = PortfolioAggregator.gainLossTenthsOfPercent(for: watch, valuations: appState.valuations)
+        let brandLine = WatchNameFormatting.displayBrand(brand: watch.brand, model: watch.model)
         let modelLine = WatchNameFormatting.displayModel(brand: watch.brand, model: watch.model)
 
         return VStack(spacing: 0) {
             HStack(alignment: .center, spacing: AppTheme.Space.md) {
                 WatchArtworkView(watch: watch, size: 92, presentation: .plain)
                 VStack(alignment: .leading, spacing: 3) {
-                    if let brand = watch.brand, !brand.isEmpty {
-                        Text(brand)
-                            .font(AppTheme.Typography.headline)
-                            .tracking(AppTheme.Tracking.headline)
-                            .foregroundStyle(AppTheme.Color.textPrimary)
-                    }
+                    Text(brandLine.isEmpty ? "Watch" : brandLine)
+                        .font(AppTheme.Typography.headline)
+                        .tracking(AppTheme.Tracking.headline)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                        .lineLimit(1)
                     Text(modelLine)
                         .font(AppTheme.Typography.callout)
                         .foregroundStyle(AppTheme.Color.textSecondary)
+                        .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                     if let reference = watch.reference, !reference.isEmpty {
                         Text(reference)
@@ -224,8 +232,11 @@ struct CollectionView: View {
                             .monospacedDigit()
                             .tracking(AppTheme.Tracking.numeric)
                             .foregroundStyle(AppTheme.Color.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
                 }
+                .layoutPriority(1)
                 Spacer(minLength: AppTheme.Space.xs)
                 VStack(alignment: .trailing, spacing: 4) {
                     MoneyText(cents: value, font: AppTheme.Typography.moneyCaption)

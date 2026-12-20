@@ -171,8 +171,14 @@ struct RangeSelector: View {
                         .font(AppTheme.Typography.captionEmphasis)
                         .foregroundStyle(selection == range ? AppTheme.Color.textPrimary : AppTheme.Color.textSecondary)
                         .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
-                        .background(selection == range ? AppTheme.Color.surfaceSecondary : Color.clear)
+                        .background(selection == range ? AppTheme.Color.surface : Color.clear)
                         .clipShape(Capsule())
+                        .overlay {
+                            if selection == range {
+                                Capsule()
+                                    .stroke(AppTheme.Color.accent, lineWidth: 2)
+                            }
+                        }
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier(range.accessibilityIdentifier)

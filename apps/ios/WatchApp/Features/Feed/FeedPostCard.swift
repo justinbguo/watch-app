@@ -45,7 +45,7 @@ struct FeedPostCard: View {
 
             Text(post.resolvedWatchName)
                 .font(AppTheme.Typography.title3)
-                .tracking(AppTheme.Tracking.headline)
+                .tracking(AppTheme.Tracking.title)
                 .foregroundStyle(AppTheme.Color.textPrimary)
             Text(post.description ?? "")
                 .font(AppTheme.Typography.body)

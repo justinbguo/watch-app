@@ -9,7 +9,7 @@ The app runs on `LocalWatchAppService`, so no backend or API keys are needed. Th
 
 The Xcode project is generated from `apps/ios/project.yml`. If a new Swift file is missing from the build, run `apps/ios/scripts/generate-project.sh` and retry. Do not hand-edit `project.pbxproj`.
 
-Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `PricingCatalogTests`, `ProfilePreferencesTests`, `TypographyTrackingTests`, `WatchNameFormattingTests`, `WishlistAddFlowTests`, and chart formatting coverage in `PortfolioAggregatorTests`, live in `WatchAppTests` (79 tests). `WatchAppUITests` has 16 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
+Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `PricingCatalogTests`, `ProfilePreferencesTests`, `TypographyTrackingTests`, `WatchNameFormattingTests`, `WishlistAddFlowTests`, and chart formatting coverage in `PortfolioAggregatorTests`, live in `WatchAppTests` (82 tests). `WatchAppUITests` has 16 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
 
 ## Launch
 
@@ -44,12 +44,12 @@ The harness is XCUITest (`apps/ios/WatchAppUITests/WatchAppUITests.swift`). Sele
 - Feed unlocked: `feed-compose`, `feed-compose-caption`, `feed-compose-publish`, `feed-post-menu-@maya.wrist`, `feed-report-submit`, `feed-block-confirm`
 - Feed blocked empty: `feed-manage-blocked`, `feed-empty-compose`
 - Collection: `collection-add`, `collection-empty-add`
-- Paywall: `paywall-title`, `paywall-annual`, `paywall-monthly`, `paywall-start-trial`, `paywall-not-now`, `paywall-close`, `paywall-limit-context`, `paywall-terms`, `paywall-privacy`. Primary prices read `$9.99/mo` / `Billed $119.88/year` and `$19.99/mo` / `Billed monthly`. Annual shows a `Save 50%` pill.
-- Rescue paywall: `rescue-title`, `rescue-save-badge`, `rescue-annual`, `rescue-claim`, `rescue-continue-free`, `rescue-close`. Annual rescue shows `$6.49/mo` and `Billed $77.88/year`.
-- Onboarding: `hook-get-started`, `question-continue`, `validation-continue`, `personalizing-title`, `sample-rolex-submariner-124060`, `aha-save`, `paywall-not-now`, then `rescue-continue-free`. Required question titles include `What frustrates you about watch collecting?`, `Where do you normally buy your watches?`, `How often do you buy a watch?`, and `How many watches do you want to collect this year?`.
+- Paywall: `paywall-title`, `paywall-annual`, `paywall-monthly`, `paywall-start-trial`, `paywall-close`, `paywall-limit-context`, `paywall-terms`, `paywall-privacy`. Primary prices read `$9.99/mo` / `Billed $119.88/year` and `$19.99/mo` / `Billed monthly`. Annual shows a `Save 50%` pill. Dismiss with the top-right `X` (`paywall-close`).
+- Rescue paywall: `rescue-title`, `rescue-save-badge`, `rescue-annual`, `rescue-claim`, `rescue-continue-free`, `rescue-close`. Annual rescue shows `$6.49/mo` and `Billed $77.88/year`. Rescue `X` continues free.
+- Onboarding: `hook-get-started`, `question-continue`, `validation-continue`, `personalizing-title`, `sample-rolex-submariner-124060`, `aha-save`, `paywall-close`, then `rescue-close`. Required question titles include `What frustrates you about watch collecting?`, `Where do you normally buy your watches?`, `How often do you buy a watch?`, and `How many watches do you want to collect this year?`.
 - Collection chart: `portfolio-value`, `portfolio-gain-loss`, `portfolio-chart`, ranges `portfolio-range-1M`, `portfolio-range-3M`, `portfolio-range-6M`, `portfolio-range-1Y`, `portfolio-range-ALL`. Default range label is `Past year`. Drag the chart to scrub; the hero value and date update while the finger is down.
-- Watch detail: `watch-edit`, `watch-delete`, `log-wear-today`, `wear-count`
-- Wishlist: `wishlist-add`, `wishlist-catalog-search`, `wishlist-catalog-grand-seiko-snowflake`, `wishlist-save`, `wishlist-add-custom`, `wishlist-row-Grand Seiko`, `move-to-collection-Grand Seiko`, `move-confirm`. Add is two steps: catalog pick, then target price and notes.
+- Watch detail: `watch-detail-name` reads a single-line Brand + Model such as `Rolex Submariner`. Actions: `watch-edit`, `watch-delete`, `log-wear-today`, `wear-count`
+- Wishlist: `wishlist-add`, `wishlist-catalog-search`, `wishlist-catalog-grand-seiko-snowflake`, `wishlist-save`, `wishlist-add-custom`, `wishlist-row-Grand Seiko`. Tapping a row opens `wishlist-detail-name`, then `move-to-collection-Grand Seiko`, `wishlist-edit-Grand Seiko`, `wishlist-delete-Grand Seiko`, and `move-confirm`. Add is two steps: catalog pick, then target price and notes.
 - Profile: `tab-header-profile`, `profile-upgrade`, `profile-edit`, `profile-save`, `profile-delete-account`, `tester-feed-0`, `tester-feed-2`, `tester-feed-3`, `tester-load-demo`. Plan labels read `Free plan`, `Annual plan`, `Monthly plan`, or `Annual plan rescue`.
 
 To cover a new feature, add a test method. Use `waitForExistence(timeout:)` for anything that appears after a tap. Attach a screenshot with `XCTAttachment` and `lifetime = .keepAlways`.
@@ -94,4 +94,4 @@ xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp -destinati
 - New `.swift` files under `WatchApp`, `WatchAppTests`, or `WatchAppUITests` are picked up when the project is regenerated from `project.yml`. Do not add them by editing `project.pbxproj`.
 - First launch shows onboarding. Tab tests must pass `-UITestSkipOnboarding`.
 - Delete Account is a two-step alert. Confirm both `Continue` and `Delete Account` before expecting the onboarding hook.
-- Dismissing the primary paywall (`paywall-not-now` or `paywall-close`) opens the 35%-off rescue paywall once. Continue to Free with `rescue-continue-free`. The paywall sheet does not swipe-dismiss, so Close / Not now stay the abandon path.
+- Dismissing the primary paywall with `paywall-close` opens the 35%-off rescue paywall once. Continue to Free with `rescue-close` or `rescue-continue-free`. The paywall sheet does not swipe-dismiss, so the `X` stays the abandon path.

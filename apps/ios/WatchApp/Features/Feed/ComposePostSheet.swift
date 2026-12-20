@@ -19,7 +19,7 @@ struct ComposePostSheet: View {
                 VStack(alignment: .leading, spacing: Tokens.Space.md) {
                     Text("Post a wrist shot")
                         .font(Tokens.Typography.title)
-                        .tracking(Tokens.Tracking.headline)
+                        .tracking(Tokens.Tracking.title)
                         .foregroundStyle(Tokens.Color.textPrimary)
 
                     WristShotArtworkView(
@@ -37,12 +37,7 @@ struct ComposePostSheet: View {
                             .font(Tokens.Typography.headline)
                             .foregroundStyle(Tokens.Color.textPrimary)
                             .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.button)
-                            .background(Tokens.Color.surface)
-                            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous)
-                                    .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
-                            )
+                            .tactileCard(cornerRadius: Tokens.Radius.sm)
                     }
                     .accessibilityIdentifier("feed-compose-photo")
 
@@ -73,11 +68,8 @@ struct ComposePostSheet: View {
                             .font(Tokens.Typography.body)
                             .frame(minHeight: 96)
                             .padding(Tokens.Space.xs)
-                            .background(Tokens.Color.background)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous)
-                                    .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
-                            )
+                            .background(Tokens.Color.surfaceSecondary)
+                            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous))
                             .accessibilityIdentifier("feed-compose-caption")
                     }
 
@@ -136,8 +128,7 @@ struct ComposePostSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
-                        .accessibilityIdentifier("feed-compose-close")
+                    CloseIconButton(accessibilityID: "feed-compose-close") { dismiss() }
                 }
             }
             .onAppear {

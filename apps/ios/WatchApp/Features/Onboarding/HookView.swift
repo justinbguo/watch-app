@@ -12,7 +12,7 @@ struct HookView: View {
                         .padding(.top, AppTheme.Space.sm)
                     Text("See what your collection is worth")
                         .font(AppTheme.Typography.display)
-                        .tracking(AppTheme.Tracking.headline)
+                        .tracking(AppTheme.Tracking.title)
                         .foregroundStyle(AppTheme.Color.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("hook-title")

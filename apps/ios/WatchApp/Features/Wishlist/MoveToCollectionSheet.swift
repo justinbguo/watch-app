@@ -71,7 +71,7 @@ struct MoveToCollectionSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    CloseIconButton(accessibilityID: "move-close") { dismiss() }
                 }
             }
             .onAppear {

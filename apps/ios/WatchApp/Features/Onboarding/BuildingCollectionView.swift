@@ -15,7 +15,7 @@ struct BuildingCollectionView: View {
             Spacer()
             Text("Building your collection…")
                 .font(Tokens.Typography.display)
-                .tracking(Tokens.Tracking.headline)
+                .tracking(Tokens.Tracking.title)
                 .foregroundStyle(Tokens.Color.textPrimary)
                 .accessibilityIdentifier("building-title")
             VStack(alignment: .leading, spacing: Tokens.Space.md) {

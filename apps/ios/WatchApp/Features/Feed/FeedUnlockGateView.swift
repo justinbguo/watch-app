@@ -15,6 +15,7 @@ struct FeedUnlockGateView: View {
                 VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                     Text("Invite 3 friends to unlock the feed")
                         .font(AppTheme.Typography.title)
+                        .tracking(AppTheme.Tracking.title)
                         .foregroundStyle(AppTheme.Color.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     Text("Wrist shots, ratings, and notes from collectors you trust. The feed opens after three friends join.")

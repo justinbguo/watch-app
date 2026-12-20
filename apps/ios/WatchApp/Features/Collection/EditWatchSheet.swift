@@ -58,10 +58,7 @@ struct EditWatchSheet: View {
                             .frame(minHeight: 96)
                             .padding(Tokens.Space.xs)
                             .background(Tokens.Color.surfaceSecondary)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous)
-                                    .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
-                            )
+                            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous))
                             .accessibilityIdentifier("edit-notes")
                     }
 
@@ -80,7 +77,7 @@ struct EditWatchSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    CloseIconButton(accessibilityID: "edit-watch-close") { dismiss() }
                 }
             }
         }

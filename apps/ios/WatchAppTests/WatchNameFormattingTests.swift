@@ -37,4 +37,42 @@ final class WatchNameFormattingTests: XCTestCase {
         XCTAssertEqual(WatchNameFormatting.displayModel(brand: "Tudor", model: "Tudor"), "Tudor")
         XCTAssertEqual(WatchNameFormatting.displayModel(brand: nil, model: nil), "Untitled watch")
     }
+
+    func testDisplayBrandKeepsOmegaOnTheSpeedmasterRow() {
+        XCTAssertEqual(
+            WatchNameFormatting.displayBrand(brand: "Omega", model: "Speedmaster Professional"),
+            "Omega"
+        )
+        XCTAssertEqual(
+            WatchNameFormatting.displayBrand(brand: nil, model: "Speedmaster Professional"),
+            "Omega"
+        )
+        XCTAssertEqual(
+            WatchNameFormatting.displayBrand(brand: "  ", model: "Omega Speedmaster Professional"),
+            "Omega"
+        )
+        XCTAssertEqual(
+            WatchNameFormatting.displayModel(brand: nil, model: "Speedmaster Professional"),
+            "Speedmaster Professional"
+        )
+    }
+
+    func testDisplayTitleJoinsBrandAndModelOnOneLine() {
+        XCTAssertEqual(
+            WatchNameFormatting.displayTitle(brand: "Rolex", model: "Submariner"),
+            "Rolex Submariner"
+        )
+        XCTAssertEqual(
+            WatchNameFormatting.displayTitle(brand: "Omega", model: "Speedmaster Professional"),
+            "Omega Speedmaster Professional"
+        )
+        XCTAssertEqual(
+            WatchNameFormatting.displayTitle(brand: "Tudor", model: "Tudor Black Bay 58"),
+            "Tudor Black Bay 58"
+        )
+        XCTAssertEqual(
+            WatchNameFormatting.displayTitle(brand: nil, model: nil),
+            "Untitled watch"
+        )
+    }
 }

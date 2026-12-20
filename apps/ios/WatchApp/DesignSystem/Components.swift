@@ -51,6 +51,7 @@ struct PrimaryButton: View {
 
 struct SecondaryButton: View {
     let title: String
+    var systemImage: String? = nil
     var accessibilityID: String?
     var isEnabled: Bool = true
     var isLoading: Bool = false
@@ -63,9 +64,15 @@ struct SecondaryButton: View {
             action()
         } label: {
             ZStack {
-                Text(title)
-                    .font(Tokens.Typography.headline)
-                    .opacity(isLoading ? 0 : 1)
+                HStack(spacing: AppTheme.Space.xs) {
+                    if let systemImage {
+                        Image(systemName: systemImage)
+                            .font(.system(size: 16, weight: .semibold))
+                    }
+                    Text(title)
+                        .font(Tokens.Typography.headline)
+                }
+                .opacity(isLoading ? 0 : 1)
                 if isLoading {
                     ProgressView()
                         .tint(Tokens.Color.accent)
@@ -74,12 +81,7 @@ struct SecondaryButton: View {
             .foregroundStyle(Tokens.Color.textPrimary)
             .padding(.horizontal, Tokens.Layout.buttonHorizontalPadding)
             .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.button)
-            .background(Tokens.Color.surface)
-            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous)
-                    .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
-            )
+            .tactileCard()
         }
         .buttonStyle(TactileButtonStyle())
         .disabled(!isEnabled || isLoading)
@@ -109,6 +111,60 @@ struct TextLinkButton: View {
     }
 }
 
+struct CloseIconButton: View {
+    var accessibilityID: String
+    var accessibilityLabel: String = "Close"
+    var action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptics.lightImpact()
+            action()
+        } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
+                .background(AppTheme.Color.surfaceSecondary)
+                .clipShape(Circle())
+        }
+        .buttonStyle(TactileButtonStyle())
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityIdentifier(accessibilityID)
+    }
+}
+
+struct IconActionButton: View {
+    let title: String
+    let systemImage: String
+    var accessibilityID: String
+    var accessibilityLabel: String? = nil
+    var tint: Color = AppTheme.Color.accent
+    var action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptics.lightImpact()
+            action()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 14, weight: .semibold))
+                Text(title)
+                    .font(AppTheme.Typography.headline)
+            }
+            .foregroundStyle(tint)
+            .padding(.horizontal, AppTheme.Space.sm)
+            .frame(minHeight: AppTheme.TapTarget.minimum)
+            .background(AppTheme.Color.surface)
+            .clipShape(Capsule())
+        }
+        .buttonStyle(TactileButtonStyle())
+        .accessibilityLabel(accessibilityLabel ?? title)
+        .accessibilityIdentifier(accessibilityID)
+    }
+}
+
 struct Card<Content: View>: View {
     @ViewBuilder var content: Content
 
@@ -116,12 +172,7 @@ struct Card<Content: View>: View {
         content
             .padding(Tokens.Space.md)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Tokens.Color.surface)
-            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous)
-                    .stroke(Tokens.Color.hairline, lineWidth: Tokens.Stroke.hairline)
-            )
+            .tactileCard()
     }
 }
 
@@ -142,14 +193,14 @@ struct GroupedSection<Content: View>: View {
             if let title {
                 Text(title)
                     .font(AppTheme.Typography.captionEmphasis)
+                    .tracking(AppTheme.Tracking.title)
                     .foregroundStyle(AppTheme.Color.textSecondary)
                     .padding(.horizontal, AppTheme.Space.md)
             }
             VStack(spacing: 0) {
                 content
             }
-            .background(AppTheme.Color.surface)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+            .tactileCard()
             .padding(.horizontal, AppTheme.Space.md)
         }
     }
@@ -159,6 +210,7 @@ struct GroupedRow<Trailing: View>: View {
     let title: String
     var subtitle: String?
     var systemImage: String? = nil
+    var leadingAccessory: AnyView? = nil
     var titleColor: Color = AppTheme.Color.textPrimary
     var showsDivider: Bool = true
     var accessibilityID: String?
@@ -167,7 +219,11 @@ struct GroupedRow<Trailing: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .center, spacing: AppTheme.Space.sm) {
-                if let systemImage {
+                if let leadingAccessory {
+                    leadingAccessory
+                        .frame(width: 28, height: 28)
+                        .accessibilityHidden(true)
+                } else if let systemImage {
                     Image(systemName: systemImage)
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(AppTheme.Color.accent)
@@ -196,7 +252,7 @@ struct GroupedRow<Trailing: View>: View {
 
             if showsDivider {
                 HairlineDivider()
-                    .padding(.leading, systemImage == nil ? AppTheme.Space.md : 52)
+                    .padding(.leading, (systemImage == nil && leadingAccessory == nil) ? AppTheme.Space.md : 52)
             }
         }
     }
@@ -207,6 +263,7 @@ extension GroupedRow where Trailing == EmptyView {
         title: String,
         subtitle: String? = nil,
         systemImage: String? = nil,
+        leadingAccessory: AnyView? = nil,
         titleColor: Color = AppTheme.Color.textPrimary,
         showsDivider: Bool = true,
         accessibilityID: String? = nil
@@ -214,6 +271,7 @@ extension GroupedRow where Trailing == EmptyView {
         self.title = title
         self.subtitle = subtitle
         self.systemImage = systemImage
+        self.leadingAccessory = leadingAccessory
         self.titleColor = titleColor
         self.showsDivider = showsDivider
         self.accessibilityID = accessibilityID
@@ -236,6 +294,7 @@ struct EmptyState: View {
             Spacer(minLength: Tokens.Space.lg)
             Text(title)
                 .font(Tokens.Typography.title)
+                .tracking(AppTheme.Tracking.title)
                 .foregroundStyle(Tokens.Color.textPrimary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -275,10 +334,8 @@ struct SampleDataBadge: View {
             .foregroundStyle(Tokens.Color.textSecondary)
             .padding(.horizontal, Tokens.Space.xs)
             .padding(.vertical, Tokens.Space.xxs)
-            .overlay(
-                Capsule()
-                    .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
-            )
+            .background(Tokens.Color.surfaceSecondary)
+            .clipShape(Capsule())
             .accessibilityLabel("Sample data")
     }
 }
@@ -355,10 +412,8 @@ struct SpecBadge: View {
             .foregroundStyle(isOn == true ? Tokens.Color.textPrimary : Tokens.Color.textSecondary)
             .padding(.horizontal, Tokens.Space.xs)
             .padding(.vertical, Tokens.Space.xxs)
-            .overlay(
-                Capsule()
-                    .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
-            )
+            .background(Tokens.Color.surfaceSecondary)
+            .clipShape(Capsule())
     }
 
     private var label: String {
@@ -405,26 +460,85 @@ struct TabBarClearance: ViewModifier {
     }
 }
 
+struct TactileCardModifier: ViewModifier {
+    var cornerRadius: CGFloat = AppTheme.Radius.md
+    var isSelected: Bool = false
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        content
+            .background(AppTheme.Color.surface)
+            .clipShape(shape)
+            .overlay(alignment: .bottom) {
+                shape
+                    .stroke(lipColor, lineWidth: 1.25)
+                    .mask(
+                        LinearGradient(
+                            colors: [.clear, .black],
+                            startPoint: .center,
+                            endPoint: .bottom
+                        )
+                    )
+                    .allowsHitTesting(false)
+            }
+            .overlay {
+                if isSelected {
+                    shape.stroke(AppTheme.Color.accent, lineWidth: 2)
+                }
+            }
+            .shadow(
+                color: Color.black.opacity(colorScheme == .dark ? 0.42 : 0.08),
+                radius: colorScheme == .dark ? 10 : 8,
+                y: 3
+            )
+    }
+
+    private var lipColor: Color {
+        colorScheme == .dark
+            ? Color.black.opacity(0.55)
+            : Color.black.opacity(0.08)
+    }
+}
+
+struct TactileOptionModifier: ViewModifier {
+    var isSelected: Bool
+
+    func body(content: Content) -> some View {
+        content.modifier(TactileCardModifier(isSelected: isSelected))
+    }
+}
+
 struct TabScreenHeader: View {
     let title: String
     var accessibilityID: String
     var actionTitle: String? = nil
+    var actionSystemImage: String? = nil
     var actionAccessibilityID: String? = nil
     var actionAccessibilityLabel: String? = nil
     var action: (() -> Void)? = nil
     var leadingTitle: String? = nil
+    var leadingSystemImage: String? = nil
     var leadingAccessibilityID: String? = nil
     var leadingAction: (() -> Void)? = nil
     var secondaryTitle: String? = nil
 
     var body: some View {
         HStack(alignment: .center, spacing: AppTheme.Space.sm) {
-            if let leadingTitle, let leadingAction {
-                Button(leadingTitle, action: leadingAction)
-                    .font(AppTheme.Typography.callout)
-                    .foregroundStyle(AppTheme.Color.accent)
-                    .frame(minHeight: AppTheme.TapTarget.minimum)
-                    .accessibilityIdentifier(leadingAccessibilityID ?? leadingTitle)
+            if let leadingAction {
+                Button(action: leadingAction) {
+                    if let leadingSystemImage {
+                        Image(systemName: leadingSystemImage)
+                            .font(.system(size: 16, weight: .semibold))
+                    } else if let leadingTitle {
+                        Text(leadingTitle)
+                            .font(AppTheme.Typography.callout)
+                    }
+                }
+                .foregroundStyle(AppTheme.Color.accent)
+                .frame(minWidth: AppTheme.TapTarget.minimum, minHeight: AppTheme.TapTarget.minimum)
+                .accessibilityLabel(leadingTitle ?? "Back")
+                .accessibilityIdentifier(leadingAccessibilityID ?? leadingTitle ?? "header-leading")
             }
 
             Group {
@@ -443,19 +557,36 @@ struct TabScreenHeader: View {
                 }
             }
             .font(AppTheme.Typography.title)
-            .tracking(AppTheme.Tracking.headline)
+            .tracking(AppTheme.Tracking.title)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier(accessibilityID)
 
             Spacer(minLength: AppTheme.Space.sm)
 
-            if let actionTitle, let action {
-                Button(actionTitle, action: action)
-                    .font(AppTheme.Typography.headline)
-                    .foregroundStyle(AppTheme.Color.accent)
-                    .frame(minHeight: AppTheme.TapTarget.minimum)
-                    .accessibilityLabel(actionAccessibilityLabel ?? actionTitle)
-                    .accessibilityIdentifier(actionAccessibilityID ?? actionTitle)
+            if let action {
+                Button(action: action) {
+                    HStack(spacing: 6) {
+                        if let actionSystemImage {
+                            Image(systemName: actionSystemImage)
+                                .font(.system(size: 14, weight: .semibold))
+                        }
+                        if let actionTitle {
+                            Text(actionTitle)
+                                .font(AppTheme.Typography.headline)
+                        }
+                    }
+                    .foregroundStyle(AppTheme.Color.buttonLabel)
+                    .padding(.horizontal, actionTitle == nil ? 0 : AppTheme.Space.sm)
+                    .frame(
+                        minWidth: AppTheme.TapTarget.minimum,
+                        minHeight: 36
+                    )
+                    .background(AppTheme.Color.buttonFill)
+                    .clipShape(Capsule())
+                }
+                .buttonStyle(TactileButtonStyle())
+                .accessibilityLabel(actionAccessibilityLabel ?? actionTitle ?? "Action")
+                .accessibilityIdentifier(actionAccessibilityID ?? actionTitle ?? "header-action")
             }
         }
         .padding(.horizontal, AppTheme.Space.md)
@@ -477,8 +608,23 @@ extension View {
         tracking(AppTheme.Tracking.headline)
     }
 
+    func watchTitleTracking() -> some View {
+        tracking(AppTheme.Tracking.title)
+    }
+
     func watchNumericTracking() -> some View {
         tracking(AppTheme.Tracking.numeric)
+    }
+
+    func tactileCard(
+        cornerRadius: CGFloat = AppTheme.Radius.md,
+        isSelected: Bool = false
+    ) -> some View {
+        modifier(TactileCardModifier(cornerRadius: cornerRadius, isSelected: isSelected))
+    }
+
+    func tactileOption(isSelected: Bool) -> some View {
+        modifier(TactileOptionModifier(isSelected: isSelected))
     }
 }
 
@@ -499,10 +645,7 @@ struct LabeledField: View {
                 .padding(.horizontal, Tokens.Space.sm)
                 .frame(minHeight: Tokens.TapTarget.minimum)
                 .background(Tokens.Color.surfaceSecondary)
-                .overlay(
-                    RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous)
-                        .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
-                )
+                .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous))
                 .accessibilityIdentifier(accessibilityID ?? title)
         }
     }

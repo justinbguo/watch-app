@@ -13,6 +13,7 @@ struct QuestionView: View {
                     VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                         Text(question.title)
                             .font(AppTheme.Typography.title)
+                            .tracking(AppTheme.Tracking.title)
                             .foregroundStyle(AppTheme.Color.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("question-title")
@@ -27,6 +28,7 @@ struct QuestionView: View {
                             OptionCard(
                                 title: option,
                                 isSelected: selected.contains(option),
+                                selectionMode: question.mode,
                                 symbolName: OnboardingOptionCatalog.symbolName(for: question.id, option: option),
                                 marketplace: OnboardingOptionCatalog.marketplace(for: option),
                                 accessibilityID: "\(question.optionAccessibilityPrefix)-\(option)"
@@ -52,6 +54,7 @@ struct QuestionView: View {
 struct OptionCard: View {
     let title: String
     let isSelected: Bool
+    var selectionMode: OnboardingSelectionMode = .single
     var symbolName: String? = nil
     var marketplace: MarketplaceBrand? = nil
     var accessibilityID: String
@@ -70,20 +73,13 @@ struct OptionCard: View {
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: AppTheme.Space.sm)
-                checkmarkBadge
+                selectionIndicator
             }
             .padding(.horizontal, AppTheme.Space.md)
             .padding(.vertical, AppTheme.Space.sm)
             .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button, alignment: .leading)
-            .background(isSelected ? AppTheme.Color.accentMuted : AppTheme.Color.surface)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous)
-                    .stroke(
-                        isSelected ? AppTheme.Color.accent : AppTheme.Color.stroke,
-                        lineWidth: isSelected ? 2 : AppTheme.Stroke.hairline
-                    )
-            )
+            .background(isSelected ? AppTheme.Color.accentMuted : Color.clear)
+            .tactileOption(isSelected: isSelected)
         }
         .buttonStyle(TactileButtonStyle())
         .accessibilityIdentifier(accessibilityID)
@@ -104,16 +100,29 @@ struct OptionCard: View {
         }
     }
 
-    private var checkmarkBadge: some View {
+    private var selectionIndicator: some View {
         ZStack {
-            Circle()
-                .fill(isSelected ? AppTheme.Color.accent : AppTheme.Color.surfaceSecondary)
-                .frame(width: 24, height: 24)
-            Image(systemName: "checkmark")
-                .font(AppTheme.Typography.captionEmphasis)
-                .foregroundStyle(isSelected ? AppTheme.Color.buttonLabel : Color.clear)
-                .scaleEffect(isSelected ? 1 : 0.4)
-                .opacity(isSelected ? 1 : 0)
+            if selectionMode == .single {
+                Circle()
+                    .stroke(isSelected ? AppTheme.Color.accent : AppTheme.Color.textSecondary, lineWidth: 2)
+                    .frame(width: 22, height: 22)
+                Circle()
+                    .fill(AppTheme.Color.accent)
+                    .frame(width: 10, height: 10)
+                    .opacity(isSelected ? 1 : 0)
+            } else {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .stroke(isSelected ? AppTheme.Color.accent : AppTheme.Color.textSecondary, lineWidth: 2)
+                    .frame(width: 22, height: 22)
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(AppTheme.Color.accent)
+                    .frame(width: 22, height: 22)
+                    .opacity(isSelected ? 1 : 0)
+                Image(systemName: "checkmark")
+                    .font(AppTheme.Typography.captionEmphasis)
+                    .foregroundStyle(AppTheme.Color.buttonLabel)
+                    .opacity(isSelected ? 1 : 0)
+            }
         }
         .accessibilityHidden(true)
     }
