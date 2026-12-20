@@ -25,7 +25,7 @@ struct MoveToCollectionSheet: View {
                                     .font(Tokens.Typography.headline)
                                 if let reference = item.reference, !reference.isEmpty {
                                     Text(reference)
-                                        .font(Tokens.Typography.caption.monospaced())
+                                        .font(Tokens.Typography.caption.monospacedDigit())
                                         .foregroundStyle(Tokens.Color.textSecondary)
                                 }
                                 SampleDataBadge()

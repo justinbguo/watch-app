@@ -3,7 +3,7 @@
 ## Sub-features
 
 - Empty state: "Collect the watches you want", with the action "Add a wishlist item".
-- Ranked list: rank, artwork, name, reference, target price, notes, Move to Collection, Edit, and Delete.
+- Ranked rows: rank, large collectible artwork, name, reference, target price, notes, Move to Collection, Edit, and Delete.
 - Add sheet: sample catalog picks (`wishlist-catalog-<id>`) or custom brand / model / reference, target price, and notes.
 - Reorder: when more than one item is present, Reorder persist `rank`.
 - Move to Collection: confirmation sheet prefilled with the target price, box/papers, and purchase date. The move checks the entitlement cap. On success the item leaves Wishlist and appears in Collection.

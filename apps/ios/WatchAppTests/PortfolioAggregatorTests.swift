@@ -101,6 +101,113 @@ final class PortfolioAggregatorTests: XCTestCase {
         XCTAssertEqual(searched.map(\.brand), ["Omega"])
     }
 
+    func testRangeLabelsStayInSentenceCase() {
+        XCTAssertEqual(PortfolioChartFormatting.rangeLabel(for: .oneMonth), "Past month")
+        XCTAssertEqual(PortfolioChartFormatting.rangeLabel(for: .threeMonths), "Past 3 months")
+        XCTAssertEqual(PortfolioChartFormatting.rangeLabel(for: .sixMonths), "Past 6 months")
+        XCTAssertEqual(PortfolioChartFormatting.rangeLabel(for: .oneYear), "Past year")
+        XCTAssertEqual(PortfolioChartFormatting.rangeLabel(for: .all), "All time")
+    }
+
+    func testDeltaLineUsesSignedDollarsAndPercent() {
+        XCTAssertEqual(
+            PortfolioChartFormatting.deltaLine(cents: 105_000, tenthsOfPercent: 107),
+            "+$1,050 (+10.7%)"
+        )
+        XCTAssertEqual(
+            PortfolioChartFormatting.deltaLine(cents: -250_000, tenthsOfPercent: -25),
+            "-$2,500 (-2.5%)"
+        )
+        XCTAssertEqual(
+            PortfolioChartFormatting.deltaLine(cents: 0, tenthsOfPercent: 0),
+            "$0 (0.0%)"
+        )
+        XCTAssertEqual(
+            PortfolioChartFormatting.deltaLine(cents: 12_000, tenthsOfPercent: nil),
+            "+$120"
+        )
+    }
+
+    func testDeltaUsesRangeStartAndScrubbedPoint() {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let mid = start.addingTimeInterval(86_400)
+        let end = start.addingTimeInterval(172_800)
+        let points = [
+            PortfolioPoint(date: start, valueCents: 1_000_000),
+            PortfolioPoint(date: mid, valueCents: 1_050_000),
+            PortfolioPoint(date: end, valueCents: 1_100_000)
+        ]
+
+        XCTAssertEqual(PortfolioChartFormatting.deltaCents(in: points, selected: nil), 100_000)
+        XCTAssertEqual(PortfolioChartFormatting.deltaTenthsOfPercent(in: points, selected: nil), 100)
+        XCTAssertFalse(PortfolioChartFormatting.isNegative(in: points))
+
+        let scrubbed = points[1]
+        XCTAssertEqual(PortfolioChartFormatting.deltaCents(in: points, selected: scrubbed), 50_000)
+        XCTAssertEqual(PortfolioChartFormatting.deltaTenthsOfPercent(in: points, selected: scrubbed), 50)
+        XCTAssertEqual(
+            PortfolioChartFormatting.displayedValueCents(in: points, selected: scrubbed, fallbackCents: 0),
+            1_050_000
+        )
+        XCTAssertEqual(
+            PortfolioChartFormatting.displayedValueCents(in: points, selected: nil, fallbackCents: 42),
+            1_100_000
+        )
+    }
+
+    func testNegativeRangeAndZeroBaseline() {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let down = [
+            PortfolioPoint(date: start, valueCents: 800_000),
+            PortfolioPoint(date: start.addingTimeInterval(86_400), valueCents: 720_000)
+        ]
+        XCTAssertTrue(PortfolioChartFormatting.isNegative(in: down))
+        XCTAssertEqual(PortfolioChartFormatting.deltaCents(in: down, selected: nil), -80_000)
+        XCTAssertEqual(PortfolioChartFormatting.deltaTenthsOfPercent(in: down, selected: nil), -100)
+
+        let zeroStart = [
+            PortfolioPoint(date: start, valueCents: 0),
+            PortfolioPoint(date: start.addingTimeInterval(86_400), valueCents: 50_000)
+        ]
+        XCTAssertNil(PortfolioChartFormatting.deltaTenthsOfPercent(in: zeroStart, selected: nil))
+        XCTAssertEqual(PortfolioChartFormatting.deltaCents(in: zeroStart, selected: nil), 50_000)
+    }
+
+    func testScrubIndexAndNearestPoint() {
+        XCTAssertEqual(PortfolioChartFormatting.index(atX: 0, width: 100, count: 5), 0)
+        XCTAssertEqual(PortfolioChartFormatting.index(atX: 100, width: 100, count: 5), 4)
+        XCTAssertEqual(PortfolioChartFormatting.index(atX: 50, width: 100, count: 5), 2)
+        XCTAssertEqual(PortfolioChartFormatting.index(atX: -10, width: 100, count: 5), 0)
+        XCTAssertEqual(PortfolioChartFormatting.index(atX: 140, width: 100, count: 5), 4)
+        XCTAssertNil(PortfolioChartFormatting.index(atX: 10, width: 0, count: 5))
+        XCTAssertEqual(PortfolioChartFormatting.index(atX: 20, width: 80, count: 1), 0)
+
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let points = [
+            PortfolioPoint(date: start, valueCents: 1),
+            PortfolioPoint(date: start.addingTimeInterval(100), valueCents: 2),
+            PortfolioPoint(date: start.addingTimeInterval(200), valueCents: 3)
+        ]
+        XCTAssertEqual(
+            PortfolioChartFormatting.nearestIndex(to: start.addingTimeInterval(140), in: points),
+            1
+        )
+        XCTAssertEqual(
+            PortfolioAggregator.nearestPoint(to: start.addingTimeInterval(140), in: points)?.valueCents,
+            2
+        )
+    }
+
+    func testScrubDateLabelUsesAStableEnglishFormat() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let date = Date(timeIntervalSince1970: 1_704_067_200) // 2024-01-01 00:00:00 UTC
+        XCTAssertEqual(
+            PortfolioChartFormatting.scrubDateLabel(date, calendar: calendar),
+            "Jan 1, 2024"
+        )
+    }
+
     private func makeWatch(
         owner: UUID,
         brand: String,

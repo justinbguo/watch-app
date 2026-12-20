@@ -90,6 +90,8 @@ final class WatchAppUITests: XCTestCase {
         launchDemoCollection()
         XCTAssertTrue(app.otherElements["portfolio-chart"].waitForExistence(timeout: 5)
             || app.descendants(matching: .any)["portfolio-chart"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["portfolio-value"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Past year"].waitForExistence(timeout: 3))
         attachScreenshot(named: "collection-chart")
 
         for range in ["1M", "3M", "6M", "1Y", "ALL"] {

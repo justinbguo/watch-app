@@ -19,6 +19,8 @@ struct WatchArtworkView: View {
     enum Presentation {
         case thumbnail
         case hero
+        /// Transparent collectible PNG with no boxed tile, for list rows.
+        case plain
     }
 
     var body: some View {
@@ -45,12 +47,14 @@ struct WatchArtworkView: View {
         }
         .frame(width: frameWidth, height: frameHeight)
         .frame(maxWidth: presentation == .hero ? .infinity : nil)
-        .background(AppTheme.Color.surfaceSecondary)
+        .background(presentation == .plain ? Color.clear : AppTheme.Color.surfaceSecondary)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .stroke(AppTheme.Color.hairline, lineWidth: AppTheme.Stroke.hairline)
-        )
+        .overlay {
+            if presentation != .plain {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .stroke(AppTheme.Color.hairline, lineWidth: AppTheme.Stroke.hairline)
+            }
+        }
         .accessibilityHidden(true)
     }
 
@@ -68,7 +72,11 @@ struct WatchArtworkView: View {
     }
 
     private var cornerRadius: CGFloat {
-        presentation == .hero ? AppTheme.Radius.md : AppTheme.Radius.sm
+        switch presentation {
+        case .hero: return AppTheme.Radius.md
+        case .plain: return 0
+        case .thumbnail: return AppTheme.Radius.sm
+        }
     }
 
     private var placeholder: some View {

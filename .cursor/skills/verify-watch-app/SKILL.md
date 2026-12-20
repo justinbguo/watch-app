@@ -9,7 +9,7 @@ The app runs on `LocalWatchAppService`, so no backend or API keys are needed. Th
 
 The Xcode project is generated from `apps/ios/project.yml`. If a new Swift file is missing from the build, run `apps/ios/scripts/generate-project.sh` and retry. Do not hand-edit `project.pbxproj`.
 
-Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, and `PricingCatalogTests`, live in `WatchAppTests` (53 tests). `WatchAppUITests` has 16 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
+Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `PricingCatalogTests`, and chart formatting coverage in `PortfolioAggregatorTests`, live in `WatchAppTests` (59 tests). `WatchAppUITests` has 16 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
 
 ## Launch
 
@@ -46,7 +46,7 @@ The harness is XCUITest (`apps/ios/WatchAppUITests/WatchAppUITests.swift`). Sele
 - Paywall: `paywall-title`, `paywall-standard`, `paywall-premium`, `paywall-start-trial`, `paywall-not-now`, `paywall-close`, `paywall-limit-context`, `paywall-terms`, `paywall-privacy`. Primary prices read `$10/mo` / `Billed $120/year` and `$30/mo` / `Billed $360/year`.
 - Rescue paywall: `rescue-title`, `rescue-save-badge`, `rescue-standard`, `rescue-premium`, `rescue-claim`, `rescue-continue-free`, `rescue-close`. Standard rescue shows `$6.50/mo` and `Billed $78/year`. Premium rescue shows `$19.50/mo` and `Billed $234/year`.
 - Onboarding: `hook-get-started`, `question-continue`, `validation-continue`, `personalizing-title`, `sample-rolex-submariner-124060`, `aha-save`, `paywall-not-now`, then `rescue-continue-free`. Required question titles include `What frustrates you about watch collecting?`, `Where do you normally buy your watches`, `How often do you buy a watch`, and `How many watches do you want to collect this year?`.
-- Collection chart ranges: `portfolio-range-1M`, `portfolio-range-3M`, `portfolio-range-6M`, `portfolio-range-1Y`, `portfolio-range-ALL`
+- Collection chart: `portfolio-value`, `portfolio-gain-loss`, `portfolio-chart`, ranges `portfolio-range-1M`, `portfolio-range-3M`, `portfolio-range-6M`, `portfolio-range-1Y`, `portfolio-range-ALL`. Default range label is `Past year`. Drag the chart to scrub; the hero value and date update while the finger is down.
 - Watch detail: `watch-edit`, `watch-delete`, `log-wear-today`, `wear-count`
 - Wishlist: `wishlist-add`, `wishlist-catalog-grand-seiko-snowflake`, `wishlist-save`, `move-to-collection-Grand Seiko`, `move-confirm`
 - Profile: `profile-edit`, `profile-save`, `profile-delete-account`, `tester-feed-0`, `tester-feed-2`, `tester-feed-3`, `tester-load-demo`

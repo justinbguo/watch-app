@@ -87,6 +87,7 @@ struct FeedView: View {
                         actionAccessibilityID: "feed-empty-compose",
                         action: { showCompose = true }
                     )
+                    .watchTabBarClearance()
                 } else {
                     EmptyState(
                         title: "Your feed is quiet",
@@ -99,11 +100,11 @@ struct FeedView: View {
                         secondaryAction: { showCompose = true }
                     )
                     .accessibilityIdentifier("feed-empty-blocked")
+                    .watchTabBarClearance()
                 }
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Tokens.Space.md) {
-                        OverlineLabel(text: "Collector feed")
                         Text("Wrist shots from people you follow")
                             .font(Tokens.Typography.title)
                             .foregroundStyle(Tokens.Color.textPrimary)

@@ -57,7 +57,7 @@ struct EditWatchSheet: View {
                             .font(Tokens.Typography.body)
                             .frame(minHeight: 96)
                             .padding(Tokens.Space.xs)
-                            .background(Tokens.Color.background)
+                            .background(Tokens.Color.surfaceSecondary)
                             .overlay(
                                 RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous)
                                     .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)

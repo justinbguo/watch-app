@@ -98,4 +98,6 @@ Artwork: six transparent collectible PNGs ship in `Assets.xcassets` as `watch-ro
 
 Onboarding is a data-driven `OnboardingFlow` of `OnboardingStep` values. The sequence asks watch count, frustrations, buy location, buy frequency, price range, makers, and yearly collect target; interleaves validation slides that reflect those answers; then plays a `Personalizing your experience` slide before the first-watch / paywall path. Structured answers persist in `OnboardingAnswers` on `OnboardingState`. `-UITestMode` keeps personalizing and identification animations short.
 
-Current verification: `WatchAppTests` 53 tests, `WatchAppUITests` 16 tests.
+Collection uses a Robinhood-style full-bleed portfolio chart: hero balance, a single delta line, no grid or axis labels, adaptive `#006039` / emerald stroke (red when the selected range is down), drag-to-scrub with `Haptics.selection()`, and `1M` `3M` `6M` `1Y` `ALL` pills. Profile and Collection drop nested cards for grouped rows and hairline dividers. Collection and Wishlist rows showcase bundled `WatchArtworkView` PNGs. Scrollable tabs keep clearance above `FloatingIconTabBar`.
+
+Current verification: `WatchAppTests` 59 tests, `WatchAppUITests` 16 tests.

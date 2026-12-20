@@ -6,6 +6,7 @@ struct CollectionView: View {
     @State private var range: PortfolioRange = .oneYear
     @State private var sort: CollectionSort = .recentlyAdded
     @State private var query = ""
+    @State private var scrubbedPoint: PortfolioPoint?
 
     var body: some View {
         NavigationStack {
@@ -18,26 +19,36 @@ struct CollectionView: View {
                         actionAccessibilityID: "collection-empty-add",
                         action: addWatch
                     )
+                    .watchTabBarClearance()
                 } else {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: Tokens.Space.sm) {
+                        VStack(alignment: .leading, spacing: 0) {
                             portfolioHeader
+                            PortfolioChartView(
+                                points: chartPoints,
+                                isNegative: PortfolioChartFormatting.isNegative(in: chartPoints, selected: scrubbedPoint),
+                                selectedPoint: $scrubbedPoint
+                            )
+                            .padding(.top, AppTheme.Space.md)
+
+                            RangeSelector(selection: $range)
+                                .padding(.horizontal, AppTheme.Space.md)
+                                .padding(.top, AppTheme.Space.sm)
+
+                            Text("Sample data")
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(AppTheme.Color.textSecondary)
+                                .padding(.horizontal, AppTheme.Space.md)
+                                .padding(.top, AppTheme.Space.xs)
+                                .accessibilityLabel("Sample data")
+
                             controls
-                            ForEach(visibleWatches) { watch in
-                                NavigationLink(value: watch) {
-                                    watchCard(watch)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                            if visibleWatches.isEmpty {
-                                Text("No watches match that search.")
-                                    .font(Tokens.Typography.callout)
-                                    .foregroundStyle(Tokens.Color.textSecondary)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
+                                .padding(.horizontal, AppTheme.Space.md)
+                                .padding(.top, AppTheme.Space.lg)
+
+                            watchList
                         }
-                        .padding(Tokens.Space.md)
-                        .padding(.bottom, Tokens.Space.md)
+                        .padding(.bottom, AppTheme.Space.md)
                     }
                     .watchTabBarClearance()
                     .navigationDestination(for: Watch.self) { watch in
@@ -58,6 +69,7 @@ struct CollectionView: View {
                 AddWatchSheet()
             }
             .onChange(of: range) { _, newValue in
+                scrubbedPoint = nil
                 appState.track("collection_chart_range", properties: ["range": newValue.rawValue])
             }
             .onChange(of: sort) { _, newValue in
@@ -79,72 +91,76 @@ struct CollectionView: View {
         appState.portfolioSeries(range: range)
     }
 
+    private var displayedValueCents: Int {
+        PortfolioChartFormatting.displayedValueCents(
+            in: chartPoints,
+            selected: scrubbedPoint,
+            fallbackCents: appState.collectionValueCents
+        )
+    }
+
+    private var deltaCents: Int {
+        PortfolioChartFormatting.deltaCents(in: chartPoints, selected: scrubbedPoint)
+    }
+
+    private var deltaTenths: Int? {
+        PortfolioChartFormatting.deltaTenthsOfPercent(in: chartPoints, selected: scrubbedPoint)
+    }
+
     private var portfolioHeader: some View {
-        Card {
-            VStack(alignment: .leading, spacing: Tokens.Space.sm) {
-                HStack {
-                    OverlineLabel(text: "Portfolio value")
-                    Spacer()
-                    SampleDataBadge()
-                }
-                MoneyText(cents: appState.collectionValueCents, font: Tokens.Typography.moneyLarge)
-                    .accessibilityIdentifier("portfolio-value")
-                HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.sm) {
-                    GainLossPill(
-                        cents: appState.profitAndLossCents,
-                        tenthsOfPercent: appState.profitAndLossTenthsOfPercent
-                    )
+        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+            MoneyText(cents: displayedValueCents, font: AppTheme.Typography.moneyLarge)
+                .accessibilityIdentifier("portfolio-value")
+
+            HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
+                Text(PortfolioChartFormatting.deltaLine(cents: deltaCents, tenthsOfPercent: deltaTenths))
+                    .font(AppTheme.Typography.captionEmphasis.monospacedDigit())
+                    .foregroundStyle(deltaCents >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative)
                     .accessibilityIdentifier("portfolio-gain-loss")
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text("Cost")
-                            .font(Tokens.Typography.caption)
-                            .foregroundStyle(Tokens.Color.textSecondary)
-                        MoneyText(cents: appState.costBasisCents, font: Tokens.Typography.moneyCaption)
-                    }
-                }
-                RangeSelector(selection: $range)
-                PortfolioChartView(points: chartPoints, height: 118)
-                Text("Sample values. Chart uses placeholder market history.")
-                    .font(Tokens.Typography.caption)
-                    .foregroundStyle(Tokens.Color.textSecondary)
+
+                Text(scrubCaption)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .accessibilityIdentifier(scrubbedPoint == nil ? "portfolio-range-label" : "portfolio-chart-selection")
             }
         }
+        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.top, AppTheme.Space.sm)
+    }
+
+    private var scrubCaption: String {
+        if let scrubbedPoint {
+            return PortfolioChartFormatting.scrubDateLabel(scrubbedPoint.date)
+        }
+        return PortfolioChartFormatting.rangeLabel(for: range)
     }
 
     private var controls: some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.sm) {
+        VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
             if appState.watches.count > 1 {
                 TextField("Search collection", text: $query)
-                    .font(Tokens.Typography.body)
-                    .padding(.horizontal, Tokens.Space.sm)
-                    .frame(minHeight: Tokens.TapTarget.minimum)
-                    .background(Tokens.Color.surface)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous)
-                            .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
-                    )
+                    .font(AppTheme.Typography.body)
+                    .padding(.horizontal, AppTheme.Space.sm)
+                    .frame(minHeight: AppTheme.TapTarget.minimum)
+                    .background(AppTheme.Color.surfaceSecondary)
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous))
                     .accessibilityIdentifier("collection-search")
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Tokens.Space.xs) {
+                HStack(spacing: AppTheme.Space.xs) {
                     ForEach(CollectionSort.allCases) { option in
                         Button {
                             Haptics.selection()
                             sort = option
                         } label: {
                             Text(option.rawValue)
-                                .font(Tokens.Typography.captionEmphasis)
-                                .foregroundStyle(sort == option ? Tokens.Color.buttonLabel : Tokens.Color.textPrimary)
-                                .padding(.horizontal, Tokens.Space.sm)
-                                .frame(minHeight: Tokens.TapTarget.minimum)
-                                .background(sort == option ? Tokens.Color.buttonFill : Tokens.Color.surface)
+                                .font(AppTheme.Typography.captionEmphasis)
+                                .foregroundStyle(sort == option ? AppTheme.Color.textPrimary : AppTheme.Color.textSecondary)
+                                .padding(.horizontal, AppTheme.Space.sm)
+                                .frame(minHeight: AppTheme.TapTarget.minimum)
+                                .background(sort == option ? AppTheme.Color.surfaceSecondary : Color.clear)
                                 .clipShape(Capsule())
-                                .overlay(
-                                    Capsule()
-                                        .stroke(Tokens.Color.stroke, lineWidth: sort == option ? 0 : Tokens.Stroke.hairline)
-                                )
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier(option.accessibilityIdentifier)
@@ -155,37 +171,68 @@ struct CollectionView: View {
         }
     }
 
-    private func watchCard(_ watch: Watch) -> some View {
+    private var watchList: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(visibleWatches.enumerated()), id: \.element.id) { index, watch in
+                NavigationLink(value: watch) {
+                    watchRow(watch, showsDivider: index < visibleWatches.count - 1)
+                }
+                .buttonStyle(.plain)
+            }
+            if visibleWatches.isEmpty {
+                Text("No watches match that search.")
+                    .font(AppTheme.Typography.callout)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, AppTheme.Space.md)
+                    .padding(.top, AppTheme.Space.md)
+            }
+        }
+        .padding(.top, AppTheme.Space.sm)
+    }
+
+    private func watchRow(_ watch: Watch, showsDivider: Bool) -> some View {
         let value = appState.latestValuation(for: watch.id)?.estimatedValueCents ?? 0
         let gain = PortfolioAggregator.gainLossCents(for: watch, valuations: appState.valuations)
         let percent = PortfolioAggregator.gainLossTenthsOfPercent(for: watch, valuations: appState.valuations)
 
-        return Card {
-            HStack(alignment: .top, spacing: Tokens.Space.md) {
-                WatchArtworkView(watch: watch, size: 64)
-                VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        return VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: AppTheme.Space.md) {
+                WatchArtworkView(watch: watch, size: 92, presentation: .plain)
+                VStack(alignment: .leading, spacing: 3) {
                     if let brand = watch.brand, !brand.isEmpty {
                         Text(brand)
-                            .font(Tokens.Typography.overline)
-                            .foregroundStyle(Tokens.Color.textSecondary)
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Color.textSecondary)
                     }
                     Text(watch.displayName)
-                        .font(Tokens.Typography.headline)
-                        .foregroundStyle(Tokens.Color.textPrimary)
+                        .font(AppTheme.Typography.headline)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     if let reference = watch.reference, !reference.isEmpty {
                         Text(reference)
-                            .font(Tokens.Typography.caption.monospaced())
-                            .foregroundStyle(Tokens.Color.textSecondary)
+                            .font(AppTheme.Typography.caption.monospacedDigit())
+                            .foregroundStyle(AppTheme.Color.textSecondary)
                     }
-                    GainLossPill(cents: gain, tenthsOfPercent: percent)
                 }
-                Spacer(minLength: Tokens.Space.xs)
-                MoneyText(cents: value, font: Tokens.Typography.moneyCaption)
+                Spacer(minLength: AppTheme.Space.xs)
+                VStack(alignment: .trailing, spacing: 4) {
+                    MoneyText(cents: value, font: AppTheme.Typography.moneyCaption)
+                    Text(PortfolioChartFormatting.deltaLine(cents: gain, tenthsOfPercent: percent))
+                        .font(AppTheme.Typography.caption.monospacedDigit())
+                        .foregroundStyle(gain >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative)
+                }
+            }
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.vertical, AppTheme.Space.md)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("watch-row-\(watch.brand ?? "watch")")
+
+            if showsDivider {
+                HairlineDivider()
+                    .padding(.leading, 92 + AppTheme.Space.md + AppTheme.Space.md)
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("watch-row-\(watch.brand ?? "watch")")
     }
 
     private func addWatch() {

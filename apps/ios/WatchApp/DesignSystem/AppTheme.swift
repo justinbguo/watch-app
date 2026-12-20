@@ -37,9 +37,9 @@ enum AppTheme {
         static let caption = helvetica(size: 12, weight: .regular, relativeTo: .caption)
         static let captionEmphasis = helvetica(size: 12, weight: .semibold, relativeTo: .caption)
         static let overline = helvetica(size: 13, weight: .semibold, relativeTo: .caption)
-        static let mono = Font.system(.body, design: .monospaced)
+        static let mono = helvetica(size: 16, weight: .regular, relativeTo: .body).monospacedDigit()
         static let money = helvetica(size: 28, weight: .bold, relativeTo: .title).monospacedDigit()
-        static let moneyLarge = helvetica(size: 40, weight: .bold, relativeTo: .largeTitle).monospacedDigit()
+        static let moneyLarge = helvetica(size: 44, weight: .bold, relativeTo: .largeTitle).monospacedDigit()
         static let moneyCaption = helvetica(size: 16, weight: .semibold, relativeTo: .callout).monospacedDigit()
 
         enum Weight {
@@ -102,6 +102,7 @@ enum AppTheme {
         static let tabBarClearance: CGFloat = 108
         static let tabBarHeight: CGFloat = 58
         static let buttonHorizontalPadding: CGFloat = 22
+        static let portfolioChartHeight: CGFloat = 228
     }
 
     static func applyChrome() {
