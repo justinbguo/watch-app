@@ -238,15 +238,26 @@ final class LocalWatchAppService: SupabaseService {
         return try? Data(contentsOf: url)
     }
 
-    func startTrial(plan: EntitlementState.Plan) {
-        store.entitlementState.startTrial(plan: plan)
+    func startTrial(plan: EntitlementState.Plan, offer: EntitlementState.Offer) {
+        store.entitlementState.startTrial(plan: plan, offer: offer)
         persist()
         track(
             AnalyticsEvent(
                 name: "trial_started",
-                properties: ["plan": plan.rawValue]
+                properties: [
+                    "plan": plan.rawValue,
+                    "offer": offer.rawValue
+                ]
             )
         )
+        if offer == .rescue {
+            track(
+                AnalyticsEvent(
+                    name: "rescue_offer_claimed",
+                    properties: ["plan": plan.rawValue]
+                )
+            )
+        }
     }
 
     func continueFree() {
@@ -410,13 +421,16 @@ final class LocalWatchAppService: SupabaseService {
         }
     }
 
-    func setTesterPlan(_ plan: EntitlementState.Plan) {
-        LocalStoreMutations.setPlan(plan, in: &store)
+    func setTesterPlan(_ plan: EntitlementState.Plan, offer: EntitlementState.Offer) {
+        LocalStoreMutations.setPlan(plan, offer: offer, in: &store)
         persist()
         track(
             AnalyticsEvent(
                 name: "tester_tier_changed",
-                properties: ["plan": plan.rawValue]
+                properties: [
+                    "plan": plan.rawValue,
+                    "offer": offer.rawValue
+                ]
             )
         )
     }

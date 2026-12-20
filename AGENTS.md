@@ -6,7 +6,7 @@ For watch collectors, Watch App turns a photo of a watch into its model, value o
 
 UX references: Copilot Money (portfolio charts), Depop / Airbnb (swipeable cards), Cal AI / PictureThis (camera to fast result). Domain watch-outs: licensed price data (label sample values until a source is chosen), collection-value privacy, App Store report/block for user content, Sign in with Apple if Google sign-in is offered.
 
-Standard: $120/year. Premium (10+ watches): $360/year. Free trial length is still an open product decision. Track install-to-trial, trial-to-paid, and activation (logged 2+ watches).
+Standard: $120/year, shown as $10/mo with "Billed $120/year". Premium (10+ watches): $360/year, shown as $30/mo with "Billed $360/year". A 35%-off first-year rescue offer is $78/year ($6.50/mo) for Standard and $234/year ($19.50/mo) for Premium. `PricingCatalog` is the integer-cent source of truth for those amounts. Free trial length is still an open product decision. Track install-to-trial, trial-to-paid, and activation (logged 2+ watches).
 
 ## Stack (nothing else)
 
@@ -90,10 +90,12 @@ Works in the running iOS app (or local Supabase for schema-only work), migration
 
 The shipping iOS client uses `LocalWatchAppService` and a JSON `LocalStore` behind the `SupabaseService` protocol. Collection, Wishlist, Feed, and Profile persist on device. Social Feed stays locked until three friends join (`inviteGate` / `feed_unlocked_at`). Report and block hide user content immediately. If every author is blocked, Feed shows a quiet empty state with Manage Blocked Users. A corrupt or unreadable `store.json` recovers to a clean default. Free holds 3 watches; Add Watch and Wishlist Move to Collection open the paywall at the cap and keep the wishlist item. Delete Account wipes the local store and returns to onboarding.
 
+Paywall: `PricingCatalog` owns Standard and Premium annual cents, `$/mo` equivalents, 35%-off rescue cents, savings, and product IDs. The primary paywall leads with `$10/mo` / `$30/mo`, discloses annual billing, and uses collectible `WatchArtworkView` heroes plus tactile plan cards. Dismissing or tapping Not now shows the 35%-off rescue paywall once per paywall session. Rescue claims persist `EntitlementState.offer = .rescue` so Profile and tester controls show the discounted plan. Continue free on rescue returns to the 3-watch Free tier.
+
 Design system: adaptive `AppTheme` follows iOS Light and Dark appearance. Canvas, elevated card, secondary surface, hairline, primary/secondary/tertiary text, and positive/negative deltas are semantic tokens. Primary buttons fill with `#006039` and white label text in both appearances. Light-mode accents use `#006039`; Dark mode uses the high-contrast emerald token for icons, links, highlights, and positive deltas. Typography is Helvetica (`Helvetica-Bold` for bold/semibold/medium tokens, `Helvetica` for regular) with tabular numerals on money, counts, and percentages. Section labels stay in sentence case. Primary and secondary buttons use a 54 pt minimum height, press-scale feedback, and disabled/loading states. The tab shell is an icon-only `FloatingIconTabBar` with accessibility labels `Collection` / `Wishlist` / `Feed` / `Profile` and identifiers `tab-collection` / `tab-wishlist` / `tab-feed` / `tab-profile`. `Haptics` fires on tab switches, button presses, and option selection, and no-ops in tests.
 
 Artwork: six transparent collectible PNGs ship in `Assets.xcassets` as `watch-rolex-submariner-124060`, `watch-tudor-black-bay-58`, `watch-omega-speedmaster-professional`, `watch-cartier-santos-medium`, `watch-seiko-skx007`, and `watch-grand-seiko-snowflake`. `WatchArtworkView` resolves `watch-<slug>` from catalog id, brand/model/reference, watch name, or artwork style, and falls back to a minimal placeholder.
 
 Onboarding is a data-driven `OnboardingFlow` of `OnboardingStep` values. The sequence asks watch count, frustrations, buy location, buy frequency, price range, makers, and yearly collect target; interleaves validation slides that reflect those answers; then plays a `Personalizing your experience` slide before the first-watch / paywall path. Structured answers persist in `OnboardingAnswers` on `OnboardingState`. `-UITestMode` keeps personalizing and identification animations short.
 
-Current verification: `WatchAppTests` 45 tests, `WatchAppUITests` 14 tests.
+Current verification: `WatchAppTests` 53 tests, `WatchAppUITests` 16 tests.

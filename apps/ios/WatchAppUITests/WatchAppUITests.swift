@@ -56,10 +56,12 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["aha-save"].tap()
 
         XCTAssertTrue(app.staticTexts["Keep the full collection in view"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["$120 / year"].exists)
-        XCTAssertTrue(app.staticTexts["$360 / year"].exists)
+        XCTAssertTrue(app.staticTexts["$10/mo"].exists)
+        XCTAssertTrue(app.staticTexts["Billed $120/year"].exists)
+        XCTAssertTrue(app.staticTexts["$30/mo"].exists)
+        XCTAssertTrue(app.staticTexts["Billed $360/year"].exists)
         attachScreenshot(named: "onboarding-paywall")
-        app.buttons["paywall-continue-free"].tap()
+        continueFreeThroughRescuePaywall()
 
         XCTAssertTrue(app.navigationBars["Collection"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 5))
@@ -276,7 +278,7 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Keep the full collection in view"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Free holds 3 watches. Upgrade to add another watch to your collection."].waitForExistence(timeout: 3))
         attachScreenshot(named: "paywall-free-cap-add")
-        app.buttons["paywall-continue-free"].tap()
+        continueFreeThroughRescuePaywall()
         XCTAssertTrue(app.navigationBars["Collection"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 5))
     }
@@ -297,7 +299,7 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["move-confirm"].tap()
         XCTAssertTrue(app.staticTexts["Free holds 3 watches. Upgrade to add another watch to your collection."].waitForExistence(timeout: 5))
         attachScreenshot(named: "paywall-free-cap-wishlist")
-        app.buttons["paywall-continue-free"].tap()
+        continueFreeThroughRescuePaywall()
 
         XCTAssertTrue(app.staticTexts["Grand Seiko Snowflake"].waitForExistence(timeout: 5))
         tapTab("Collection")
@@ -327,6 +329,61 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "feed-blocked-users-sheet")
     }
 
+    func testPrimaryPaywallDismissShowsRescueThenContinueFree() throws {
+        launchSkippingOnboarding()
+        tapTab("Profile")
+        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 5))
+        scrollUntilHittable(app.buttons["profile-upgrade"])
+        XCTAssertTrue(app.buttons["profile-upgrade"].waitForExistence(timeout: 5))
+        app.buttons["profile-upgrade"].tap()
+
+        XCTAssertTrue(app.staticTexts["Keep the full collection in view"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["$10/mo"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Billed $120/year"].exists)
+        attachScreenshot(named: "paywall-primary-monthly")
+
+        scrollUntilHittable(app.buttons["paywall-not-now"])
+        app.buttons["paywall-not-now"].tap()
+        XCTAssertTrue(app.staticTexts["Save 35%"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Keep the first year for less"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["$6.50/mo"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Billed $78/year"].exists)
+        attachScreenshot(named: "paywall-rescue-standard")
+
+        app.buttons["rescue-premium"].tap()
+        XCTAssertTrue(app.staticTexts["$19.50/mo"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Billed $234/year"].exists)
+        attachScreenshot(named: "paywall-rescue-premium")
+
+        scrollUntilHittable(app.buttons["rescue-continue-free"])
+        app.buttons["rescue-continue-free"].tap()
+        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Free · up to 3 watches"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "profile-after-rescue-continue-free")
+    }
+
+    func testRescuePaywallClaimRecordsDiscountedStandard() throws {
+        launchSkippingOnboarding()
+        tapTab("Profile")
+        scrollUntilHittable(app.buttons["profile-upgrade"])
+        XCTAssertTrue(app.buttons["profile-upgrade"].waitForExistence(timeout: 5))
+        app.buttons["profile-upgrade"].tap()
+        scrollUntilHittable(app.buttons["paywall-not-now"])
+        XCTAssertTrue(app.buttons["paywall-not-now"].waitForExistence(timeout: 5))
+        app.buttons["paywall-not-now"].tap()
+        scrollUntilHittable(app.buttons["rescue-claim"])
+        XCTAssertTrue(app.buttons["rescue-claim"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "paywall-rescue-claim")
+        app.buttons["rescue-claim"].tap()
+
+        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.staticTexts["Standard rescue · $6.50/mo · billed $78/year · up to 10 watches"]
+                .waitForExistence(timeout: 5)
+        )
+        attachScreenshot(named: "profile-standard-rescue")
+    }
+
     func testCaptureTenCoreScreens() throws {
         app.launchArguments = ["-UITestMode"]
         app.launch()
@@ -345,7 +402,7 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["aha-save"].tap()
         XCTAssertTrue(app.staticTexts["Keep the full collection in view"].waitForExistence(timeout: 5))
         attachScreenshot(named: "03-paywall")
-        app.buttons["paywall-continue-free"].tap()
+        continueFreeThroughRescuePaywall()
         if app.buttons["notification-not-now"].waitForExistence(timeout: 3) {
             app.buttons["notification-not-now"].tap()
         }
@@ -399,6 +456,22 @@ final class WatchAppUITests: XCTestCase {
         }
         XCTAssertTrue(app.staticTexts["Collector"].waitForExistence(timeout: 5))
         attachScreenshot(named: "10-profile")
+    }
+
+    private func continueFreeThroughRescuePaywall() {
+        let notNow = app.buttons["paywall-not-now"]
+        if !notNow.waitForExistence(timeout: 3) || !notNow.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(notNow.waitForExistence(timeout: 5), "Primary paywall Not now button missing")
+        notNow.tap()
+        XCTAssertTrue(app.staticTexts["Save 35%"].waitForExistence(timeout: 5), "Rescue paywall did not appear")
+        let continueFree = app.buttons["rescue-continue-free"]
+        if !continueFree.waitForExistence(timeout: 3) || !continueFree.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(continueFree.waitForExistence(timeout: 5), "Rescue Continue free button missing")
+        continueFree.tap()
     }
 
     private func completeOnboardingQuestions(attachValidationShots: Bool) {

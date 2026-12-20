@@ -247,8 +247,8 @@ final class AppState: ObservableObject {
         track("onboarding_completed", properties: ["path": "demo"])
     }
 
-    func startTrial(plan: EntitlementState.Plan) {
-        service.startTrial(plan: plan)
+    func startTrial(plan: EntitlementState.Plan, offer: EntitlementState.Offer = .listPrice) {
+        service.startTrial(plan: plan, offer: offer)
         refresh()
     }
 
@@ -345,8 +345,8 @@ final class AppState: ObservableObject {
         refresh()
     }
 
-    func setTesterPlan(_ plan: EntitlementState.Plan) {
-        service.setTesterPlan(plan)
+    func setTesterPlan(_ plan: EntitlementState.Plan, offer: EntitlementState.Offer = .listPrice) {
+        service.setTesterPlan(plan, offer: offer)
         refresh()
     }
 

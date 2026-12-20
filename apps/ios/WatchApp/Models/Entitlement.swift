@@ -51,6 +51,8 @@ struct EntitlementState: Codable, Hashable {
     var status: Status
     var trialEndsAt: Date?
     var lastPurchasedPlan: Plan?
+    var offer: Offer
+    var lastPurchasedOffer: Offer?
     var updatedAt: Date
 
     enum Plan: String, Codable, Hashable, CaseIterable {
@@ -67,11 +69,7 @@ struct EntitlementState: Codable, Hashable {
         }
 
         var annualPriceCents: Int {
-            switch self {
-            case .free: return 0
-            case .standardAnnual: return 12_000
-            case .premiumAnnual: return 36_000
-            }
+            PricingCatalog.pricing(for: self)?.list.annualCents ?? 0
         }
 
         var watchLimit: Int? {
@@ -83,12 +81,13 @@ struct EntitlementState: Codable, Hashable {
         }
 
         var productID: String? {
-            switch self {
-            case .free: return nil
-            case .standardAnnual: return "watchapp.standard.annual"
-            case .premiumAnnual: return "watchapp.premium.annual"
-            }
+            PricingCatalog.productID(for: self, offer: .listPrice)
         }
+    }
+
+    enum Offer: String, Codable, Hashable {
+        case listPrice
+        case rescue
     }
 
     enum Status: String, Codable, Hashable {
@@ -98,7 +97,46 @@ struct EntitlementState: Codable, Hashable {
         case canceled
     }
 
+    enum CodingKeys: String, CodingKey {
+        case plan
+        case status
+        case trialEndsAt
+        case lastPurchasedPlan
+        case offer
+        case lastPurchasedOffer
+        case updatedAt
+    }
+
     static let trialLengthDays = 7
+
+    init(
+        plan: Plan,
+        status: Status,
+        trialEndsAt: Date?,
+        lastPurchasedPlan: Plan?,
+        offer: Offer = .listPrice,
+        lastPurchasedOffer: Offer? = nil,
+        updatedAt: Date
+    ) {
+        self.plan = plan
+        self.status = status
+        self.trialEndsAt = trialEndsAt
+        self.lastPurchasedPlan = lastPurchasedPlan
+        self.offer = offer
+        self.lastPurchasedOffer = lastPurchasedOffer
+        self.updatedAt = updatedAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        plan = try container.decode(Plan.self, forKey: .plan)
+        status = try container.decode(Status.self, forKey: .status)
+        trialEndsAt = try container.decodeIfPresent(Date.self, forKey: .trialEndsAt)
+        lastPurchasedPlan = try container.decodeIfPresent(Plan.self, forKey: .lastPurchasedPlan)
+        offer = try container.decodeIfPresent(Offer.self, forKey: .offer) ?? .listPrice
+        lastPurchasedOffer = try container.decodeIfPresent(Offer.self, forKey: .lastPurchasedOffer)
+        updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+    }
 
     static func free(now: Date = Date()) -> EntitlementState {
         EntitlementState(
@@ -106,11 +144,32 @@ struct EntitlementState: Codable, Hashable {
             status: .active,
             trialEndsAt: nil,
             lastPurchasedPlan: nil,
+            offer: .listPrice,
+            lastPurchasedOffer: nil,
             updatedAt: now
         )
     }
 
     var watchLimit: Int? { plan.watchLimit }
+
+    var isRescueOffer: Bool {
+        plan != .free && offer == .rescue
+    }
+
+    var membershipCopy: String {
+        switch plan {
+        case .free:
+            return "Free · up to 3 watches"
+        case .standardAnnual, .premiumAnnual:
+            guard let pricing = PricingCatalog.pricing(for: plan) else {
+                return plan.displayName
+            }
+            let priced = pricing.offerPricing(offer)
+            let name = offer == .rescue ? "\(pricing.displayName) rescue" : pricing.displayName
+            let limit = plan == .premiumAnnual ? "unlimited" : pricing.watchLimitCopy.lowercased()
+            return "\(name) · \(priced.monthlyDisplay) · billed \(priced.annualDisplay) · \(limit)"
+        }
+    }
 
     func canAddWatch(currentCount: Int) -> Bool {
         guard status == .active || status == .trialing else {
@@ -138,31 +197,35 @@ struct EntitlementState: Codable, Hashable {
             userID: userID,
             tier: tier,
             status: mappedStatus,
-            productID: plan.productID,
+            productID: PricingCatalog.productID(for: plan, offer: offer),
             expiresAt: trialEndsAt,
             source: "local",
             updatedAt: updatedAt
         )
     }
 
-    mutating func startTrial(plan: Plan, now: Date = Date()) {
+    mutating func startTrial(plan: Plan, offer: Offer = .listPrice, now: Date = Date()) {
         guard plan != .free else { return }
         self.plan = plan
+        self.offer = offer
         self.status = .trialing
         self.trialEndsAt = Calendar.current.date(byAdding: .day, value: Self.trialLengthDays, to: now)
         self.lastPurchasedPlan = plan
+        self.lastPurchasedOffer = offer
         self.updatedAt = now
     }
 
     mutating func restorePurchases(now: Date = Date()) {
         guard let restored = lastPurchasedPlan, restored != .free else { return }
         plan = restored
+        offer = lastPurchasedOffer ?? .listPrice
         status = trialEndsAt.map { $0 > now } == true ? .trialing : .active
         updatedAt = now
     }
 
     mutating func continueFree(now: Date = Date()) {
         plan = .free
+        offer = .listPrice
         status = .active
         trialEndsAt = nil
         updatedAt = now

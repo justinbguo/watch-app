@@ -30,5 +30,5 @@ Covered by `testWishlistAddAndMoveToCollection`, `testEmptyCollectionAndWishlist
 ## Gotchas
 
 - Adding a wishlist item emits `wishlist_added`. A successful move emits `wishlist_moved_to_collection` and `watch_added`. UI tests do not assert events.
-- If Collection is already at the plan cap, Move to Collection opens the paywall and the wishlist item stays.
+- If Collection is already at the plan cap, Move to Collection opens the paywall and the wishlist item stays. Dismiss with `paywall-not-now`, then `rescue-continue-free`.
 - Rank is a client-only field. `wishlist_items` in `0001_initial_schema.sql` has no rank column.

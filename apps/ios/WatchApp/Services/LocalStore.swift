@@ -508,12 +508,19 @@ enum LocalStoreMutations {
         }
     }
 
-    static func setPlan(_ plan: EntitlementState.Plan, in store: inout LocalStore, now: Date = Date()) {
+    static func setPlan(
+        _ plan: EntitlementState.Plan,
+        offer: EntitlementState.Offer = .listPrice,
+        in store: inout LocalStore,
+        now: Date = Date()
+    ) {
         store.entitlementState.plan = plan
         store.entitlementState.status = .active
         store.entitlementState.trialEndsAt = nil
+        store.entitlementState.offer = plan == .free ? .listPrice : offer
         if plan != .free {
             store.entitlementState.lastPurchasedPlan = plan
+            store.entitlementState.lastPurchasedOffer = offer
         }
         store.entitlementState.updatedAt = now
     }

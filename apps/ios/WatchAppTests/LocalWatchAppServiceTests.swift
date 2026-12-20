@@ -78,13 +78,13 @@ final class LocalWatchAppServiceTests: XCTestCase {
         XCTAssertFalse(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 3))
         XCTAssertThrowsError(try addSampleWatches(count: 1, to: service))
 
-        service.startTrial(plan: .standardAnnual)
+        service.startTrial(plan: .standardAnnual, offer: .listPrice)
         XCTAssertTrue(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 3))
         try addSampleWatches(count: 7, to: service)
         XCTAssertEqual(service.loadSnapshot().watches.count, 10)
         XCTAssertThrowsError(try addSampleWatches(count: 1, to: service))
 
-        service.startTrial(plan: .premiumAnnual)
+        service.startTrial(plan: .premiumAnnual, offer: .listPrice)
         try addSampleWatches(count: 2, to: service)
         XCTAssertEqual(service.loadSnapshot().watches.count, 12)
         XCTAssertNil(service.loadSnapshot().entitlementState.watchLimit)
@@ -107,11 +107,39 @@ final class LocalWatchAppServiceTests: XCTestCase {
 
     func testRestorePurchasesReturnsLastPlan() {
         let service = LocalWatchAppService(directory: directory)
-        service.startTrial(plan: .standardAnnual)
+        service.startTrial(plan: .standardAnnual, offer: .listPrice)
         service.continueFree()
         XCTAssertEqual(service.loadSnapshot().entitlementState.plan, .free)
         let restored = service.restorePurchases()
         XCTAssertEqual(restored.plan, .standardAnnual)
+        XCTAssertEqual(restored.offer, .listPrice)
+    }
+
+    func testRescueOfferPersistsAndRestores() {
+        let service = LocalWatchAppService(directory: directory)
+        service.startTrial(plan: .standardAnnual, offer: .rescue)
+        var snapshot = service.loadSnapshot()
+        XCTAssertEqual(snapshot.entitlementState.plan, .standardAnnual)
+        XCTAssertEqual(snapshot.entitlementState.offer, .rescue)
+        XCTAssertTrue(snapshot.entitlementState.isRescueOffer)
+        XCTAssertEqual(snapshot.entitlement.productID, "watchapp.standard.annual.rescue")
+        XCTAssertTrue(snapshot.entitlementState.membershipCopy.contains("$6.50/mo"))
+        XCTAssertTrue(snapshot.events.contains(where: { $0.name == "rescue_offer_claimed" }))
+
+        service.continueFree()
+        XCTAssertEqual(service.loadSnapshot().entitlementState.plan, .free)
+        XCTAssertEqual(service.loadSnapshot().entitlementState.offer, .listPrice)
+
+        let restored = service.restorePurchases()
+        XCTAssertEqual(restored.plan, .standardAnnual)
+        XCTAssertEqual(restored.offer, .rescue)
+
+        service.setTesterPlan(.premiumAnnual, offer: .rescue)
+        snapshot = service.loadSnapshot()
+        XCTAssertEqual(snapshot.entitlementState.plan, .premiumAnnual)
+        XCTAssertEqual(snapshot.entitlementState.offer, .rescue)
+        XCTAssertTrue(snapshot.entitlementState.membershipCopy.contains("$19.50/mo"))
+        XCTAssertNil(snapshot.entitlementState.watchLimit)
     }
 
     @discardableResult

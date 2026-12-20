@@ -93,7 +93,7 @@ final class CollectionWishlistServiceTests: XCTestCase {
         XCTAssertEqual(service.loadSnapshot().wishlist.count, 1)
         XCTAssertEqual(service.loadSnapshot().watches.count, 3)
 
-        service.startTrial(plan: .standardAnnual)
+        service.startTrial(plan: .standardAnnual, offer: .listPrice)
         let moved = try service.moveWishlistItemToCollection(
             id: item.id,
             confirmation: MoveToCollectionDraft(
