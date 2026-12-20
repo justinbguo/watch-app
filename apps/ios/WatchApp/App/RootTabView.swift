@@ -23,5 +23,6 @@ struct RootTabView: View {
                     Label("Profile", systemImage: "person.crop.circle")
                 }
         }
+        .tint(Tokens.Color.textPrimary)
     }
 }

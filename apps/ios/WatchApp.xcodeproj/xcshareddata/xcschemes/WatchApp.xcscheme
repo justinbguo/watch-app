@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "0E8A3AD980EC179856012B7E"
+               BlueprintIdentifier = "99889D60A11D60E2AA54819D"
                BuildableName = "WatchApp.app"
                BlueprintName = "WatchApp"
                ReferencedContainer = "container:WatchApp.xcodeproj">
@@ -33,7 +33,17 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "5A1C0E0F3B2D4A6C8E1F0A01"
+               BlueprintIdentifier = "16802231B09F155B7A42A5DC"
+               BuildableName = "WatchAppTests.xctest"
+               BlueprintName = "WatchAppTests"
+               ReferencedContainer = "container:WatchApp.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "4C70860B40F8D4EBB1E3E0F0"
                BuildableName = "WatchAppUITests.xctest"
                BlueprintName = "WatchAppUITests"
                ReferencedContainer = "container:WatchApp.xcodeproj">
@@ -55,7 +65,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "0E8A3AD980EC179856012B7E"
+            BlueprintIdentifier = "99889D60A11D60E2AA54819D"
             BuildableName = "WatchApp.app"
             BlueprintName = "WatchApp"
             ReferencedContainer = "container:WatchApp.xcodeproj">
@@ -72,7 +82,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "0E8A3AD980EC179856012B7E"
+            BlueprintIdentifier = "99889D60A11D60E2AA54819D"
             BuildableName = "WatchApp.app"
             BlueprintName = "WatchApp"
             ReferencedContainer = "container:WatchApp.xcodeproj">

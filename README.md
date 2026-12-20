@@ -55,7 +55,7 @@ Requires a Mac with Xcode 15 or later.
 2. Select the **WatchApp** scheme and an iPhone simulator.
 3. Run.
 
-The starter uses `StubSupabaseService`, so the four-tab shell runs without a live backend. Social Feed starts locked and shows invite progress (`0 of 3 friends joined`).
+The iOS app uses `LocalWatchAppService`, so onboarding and the four-tab shell run without a live backend. Social Feed starts locked and shows invite progress (`0 of 3 friends joined`).
 
 Next iOS steps: add the Supabase Swift package, point a live `SupabaseService` at your project URL and anon key, and replace stub identification with an Edge Function call.
 

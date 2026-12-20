@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CollectionView: View {
     @EnvironmentObject private var appState: AppState
+    @State private var showAddWatch = false
 
     var body: some View {
         NavigationStack {
@@ -14,24 +15,24 @@ struct CollectionView: View {
                         action: addWatch
                     )
                 } else {
-                    List {
-                        Section {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: Tokens.Space.md) {
                             portfolioHeader
-                        }
-                        Section("Watches") {
                             ForEach(appState.watches) { watch in
                                 NavigationLink(value: watch) {
                                     watchRow(watch)
                                 }
+                                .buttonStyle(.plain)
                             }
                         }
+                        .padding(Tokens.Space.md)
                     }
                     .navigationDestination(for: Watch.self) { watch in
                         WatchProfileView(watch: watch)
                     }
                 }
             }
-            .background(Tokens.Color.background)
+            .watchScreenBackground()
             .navigationTitle("Collection")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -39,47 +40,78 @@ struct CollectionView: View {
                         .accessibilityLabel("Add a watch")
                 }
             }
+            .sheet(isPresented: $showAddWatch) {
+                AddWatchSheet()
+            }
         }
     }
 
     private var portfolioHeader: some View {
         Card {
-            VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+            VStack(alignment: .leading, spacing: Tokens.Space.sm) {
                 HStack {
-                    Text("Portfolio value")
-                        .font(Tokens.Typography.caption)
-                        .foregroundStyle(Tokens.Color.textSecondary)
+                    OverlineLabel(text: "Portfolio value")
                     Spacer()
                     SampleDataBadge()
                 }
-                Text(CurrencyFormat.usd(appState.collectionValue))
-                    .font(Tokens.Typography.largeTitle)
-                Text("Cost \(CurrencyFormat.usd(appState.costBasis))  ·  P&L \(CurrencyFormat.usd(appState.profitAndLoss))")
-                    .font(Tokens.Typography.callout)
-                    .foregroundStyle(Tokens.Color.textSecondary)
-                Text("Chart and timeframe filters land with live valuations.")
+                MoneyText(cents: appState.collectionValueCents, font: Tokens.Typography.moneyLarge)
+                    .accessibilityIdentifier("portfolio-value")
+                HStack(spacing: Tokens.Space.md) {
+                    labeledMoney("Cost", appState.costBasisCents)
+                    labeledMoney("P&L", appState.profitAndLossCents, signed: true)
+                }
+                SparklineView(values: portfolioSeries)
+                    .frame(height: 56)
+                Text("Sample values. Chart uses placeholder market history.")
                     .font(Tokens.Typography.caption)
                     .foregroundStyle(Tokens.Color.textSecondary)
             }
         }
-        .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.clear)
+    }
+
+    private var portfolioSeries: [Int] {
+        let series = appState.watches.flatMap { appState.series(for: $0.id).map(\.estimatedValueCents) }
+        if series.isEmpty { return [appState.collectionValueCents] }
+        return appState.watches.first.map { appState.series(for: $0.id).map(\.estimatedValueCents) } ?? series
+    }
+
+    private func labeledMoney(_ title: String, _ cents: Int, signed: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(Tokens.Typography.caption)
+                .foregroundStyle(Tokens.Color.textSecondary)
+            MoneyText(cents: cents, font: Tokens.Typography.moneyCaption, signed: signed)
+        }
     }
 
     private func watchRow(_ watch: Watch) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-            Text(watch.displayName.isEmpty ? "Untitled watch" : watch.displayName)
-                .font(Tokens.Typography.headline)
-            if let value = appState.latestValuation(for: watch.id) {
-                Text(CurrencyFormat.usd(value.estimatedValue))
-                    .font(Tokens.Typography.callout)
-                    .foregroundStyle(Tokens.Color.textSecondary)
+        Card {
+            HStack(spacing: Tokens.Space.md) {
+                WatchArtworkView(style: watch.artworkStyle, size: 56)
+                VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+                    Text(watch.displayName)
+                        .font(Tokens.Typography.headline)
+                        .foregroundStyle(Tokens.Color.textPrimary)
+                    if let reference = watch.reference, !reference.isEmpty {
+                        Text(reference)
+                            .font(Tokens.Typography.caption.monospaced())
+                            .foregroundStyle(Tokens.Color.textSecondary)
+                    }
+                }
+                Spacer()
+                if let value = appState.latestValuation(for: watch.id) {
+                    MoneyText(cents: value.estimatedValueCents, font: Tokens.Typography.moneyCaption)
+                }
             }
         }
-        .padding(.vertical, Tokens.Space.xxs)
+        .accessibilityIdentifier("watch-row-\(watch.brand ?? "watch")")
     }
 
     private func addWatch() {
-        appState.addSampleWatch()
+        if appState.canAddWatch {
+            showAddWatch = true
+        } else {
+            appState.presentPaywall(.featureGate)
+        }
     }
 }
