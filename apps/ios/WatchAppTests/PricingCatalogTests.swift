@@ -24,11 +24,15 @@ final class PricingCatalogTests: XCTestCase {
         XCTAssertNil(monthly.savePercent)
     }
 
-    func testAnnualIsHalfTheMonthlyRunRate() {
+    func testAnnualSaveBadgeAnchorsAgainstTheMonthlyRunRate() {
         let monthlyYearCents = PricingCatalog.monthly.list.monthlyCents * PricingCatalog.monthsPerYear
         XCTAssertEqual(monthlyYearCents, 23_988)
-        XCTAssertEqual(PricingCatalog.annual.list.billedCents * 2, monthlyYearCents)
+        XCTAssertEqual(PricingCatalog.annual.list.billedCents, 11_988)
         XCTAssertEqual(PricingCatalog.annualSavePercent, 50)
+        XCTAssertEqual(PricingCatalog.annual.saveBadgeCopy, "Save 50%")
+        // $9.99 × 12 = $119.88, which is $0.06 under half of $19.99 × 12.
+        XCTAssertEqual((monthlyYearCents / 2) - PricingCatalog.annual.list.billedCents, 6)
+        XCTAssertLessThan(PricingCatalog.annual.list.billedCents, monthlyYearCents)
     }
 
     func testAnnualRescueIsThirtyFivePercentOffMonthlyEquivalentWithoutFloatingPoint() {
