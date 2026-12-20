@@ -11,9 +11,9 @@ struct ValidationSlideView: View {
                     WatchHeroCard(sampleID: content.sampleID, size: 120)
 
                     VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-                        OverlineLabel(text: content.eyebrow)
                         Text(content.title)
                             .font(AppTheme.Typography.title)
+                            .tracking(AppTheme.Tracking.headline)
                             .foregroundStyle(AppTheme.Color.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("validation-title")

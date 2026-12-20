@@ -4,6 +4,7 @@ import SwiftUI
 enum Tokens {
     typealias Color = AppTheme.Color
     typealias Typography = AppTheme.Typography
+    typealias Tracking = AppTheme.Tracking
     typealias Space = AppTheme.Space
     typealias Radius = AppTheme.Radius
     typealias Stroke = AppTheme.Stroke

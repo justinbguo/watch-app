@@ -17,7 +17,7 @@ Tap the "Profile" tab (person icon).
 
 ```swift
 app.buttons["tab-profile"].tap()
-XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 5))
+XCTAssertTrue(app.descendants(matching: .any)["tab-header-profile"].waitForExistence(timeout: 5))
 app.buttons["profile-edit"].tap()
 app.buttons["profile-save"].tap()
 app.buttons["profile-delete-account"].tap()

@@ -37,10 +37,13 @@ enum AppTheme {
         static let caption = helvetica(size: 12, weight: .regular, relativeTo: .caption)
         static let captionEmphasis = helvetica(size: 12, weight: .semibold, relativeTo: .caption)
         static let overline = helvetica(size: 13, weight: .semibold, relativeTo: .caption)
-        static let mono = helvetica(size: 16, weight: .regular, relativeTo: .body).monospacedDigit()
-        static let money = helvetica(size: 28, weight: .bold, relativeTo: .title).monospacedDigit()
-        static let moneyLarge = helvetica(size: 44, weight: .bold, relativeTo: .largeTitle).monospacedDigit()
-        static let moneyCaption = helvetica(size: 16, weight: .semibold, relativeTo: .callout).monospacedDigit()
+        static let mono = mono(size: 16, weight: .medium)
+        static let money = mono(size: 28, weight: .bold)
+        static let moneyLarge = mono(size: 44, weight: .bold)
+        static let moneyCaption = mono(size: 16, weight: .medium)
+
+        static let jetBrainsMonoMediumName = "JetBrainsMono-Medium"
+        static let jetBrainsMonoBoldName = "JetBrainsMono-Bold"
 
         enum Weight {
             case regular
@@ -61,6 +64,53 @@ enum AppTheme {
             }
             return .custom(name, size: size, relativeTo: textStyle)
         }
+
+        /// JetBrains Mono for prices, deltas, references, and hero balances.
+        /// Falls back to the system monospaced face when the bundled cuts are missing.
+        static func mono(size: CGFloat, weight: Weight) -> Font {
+            let name: String
+            switch weight {
+            case .regular, .medium:
+                name = jetBrainsMonoMediumName
+            case .semibold, .bold:
+                name = jetBrainsMonoBoldName
+            }
+            if UIFont(name: name, size: size) != nil {
+                return .custom(name, size: size)
+            }
+            return .system(size: size, weight: fallbackWeight(weight), design: .monospaced)
+        }
+
+        static func isCustomMonoAvailable(weight: Weight = .medium) -> Bool {
+            let name: String
+            switch weight {
+            case .regular, .medium:
+                name = jetBrainsMonoMediumName
+            case .semibold, .bold:
+                name = jetBrainsMonoBoldName
+            }
+            return UIFont(name: name, size: 16) != nil
+        }
+
+        private static func fallbackWeight(_ weight: Weight) -> Font.Weight {
+            switch weight {
+            case .regular: return .regular
+            case .medium: return .medium
+            case .semibold: return .semibold
+            case .bold: return .bold
+            }
+        }
+    }
+
+    enum Tracking {
+        /// Large hero balances, about -1.1 pt.
+        static let hero: CGFloat = -1.1
+        /// Prices, deltas, and watch references.
+        static let numeric: CGFloat = -0.4
+        /// Helvetica headlines and titles.
+        static let headline: CGFloat = -0.3
+        /// Compact labels that still need a slightly tighter fit.
+        static let tight: CGFloat = -0.2
     }
 
     enum Space {
@@ -99,10 +149,12 @@ enum AppTheme {
 
     enum Layout {
         /// Extra scroll clearance so the last control sits above the floating tab bar.
-        static let tabBarClearance: CGFloat = 108
+        static let tabBarClearance: CGFloat = 120
         static let tabBarHeight: CGFloat = 58
         static let buttonHorizontalPadding: CGFloat = 22
         static let portfolioChartHeight: CGFloat = 228
+        static let sampleWatchImageSlot: CGFloat = 108
+        static let sampleWatchCardHeight: CGFloat = 214
     }
 
     static func applyChrome() {
@@ -115,11 +167,13 @@ enum AppTheme {
         navigation.backgroundColor = UIColor(named: "Background")
         navigation.titleTextAttributes = [
             .font: titleFont,
-            .foregroundColor: UIColor(named: "TextPrimary") ?? .label
+            .foregroundColor: UIColor(named: "TextPrimary") ?? .label,
+            .kern: Tracking.headline
         ]
         navigation.largeTitleTextAttributes = [
             .font: largeTitleFont,
-            .foregroundColor: UIColor(named: "TextPrimary") ?? .label
+            .foregroundColor: UIColor(named: "TextPrimary") ?? .label,
+            .kern: Tracking.headline
         ]
         UINavigationBar.appearance().standardAppearance = navigation
         UINavigationBar.appearance().scrollEdgeAppearance = navigation
@@ -131,5 +185,8 @@ enum AppTheme {
 
         UITextField.appearance().font = bodyFont
         UITextView.appearance().font = bodyFont
+
+        // The custom floating bar is the only tab chrome. Hide any residual UITabBar.
+        UITabBar.appearance().isHidden = true
     }
 }

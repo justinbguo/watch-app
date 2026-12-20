@@ -9,22 +9,27 @@ struct ProfileView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-                    header
-                    collectionSection
-                    membershipSection
-                    goalSection
-                    settingsSection
-                    testerSection
-                    accountSection
+            VStack(spacing: 0) {
+                TabScreenHeader(
+                    title: "Profile",
+                    accessibilityID: "tab-header-profile"
+                )
+                ScrollView {
+                    VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+                        header
+                        collectionSection
+                        membershipSection
+                        goalSection
+                        settingsSection
+                        testerSection
+                        accountSection
+                    }
+                    .padding(.bottom, AppTheme.Space.md)
                 }
-                .padding(.vertical, AppTheme.Space.sm)
-                .padding(.bottom, AppTheme.Space.md)
+                .watchTabBarClearance()
             }
-            .watchTabBarClearance()
             .watchScreenBackground()
-            .navigationTitle("Profile")
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showEditProfile) {
                 EditProfileSheet()
             }
@@ -55,6 +60,7 @@ struct ProfileView: View {
                 VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
                     Text(appState.profile.resolvedDisplayName)
                         .font(AppTheme.Typography.title)
+                        .tracking(AppTheme.Tracking.headline)
                         .foregroundStyle(AppTheme.Color.textPrimary)
                         .accessibilityIdentifier("profile-display-name")
                     Text(appState.profile.resolvedHandle)
@@ -92,7 +98,9 @@ struct ProfileView: View {
         GroupedSection(title: "Collection") {
             GroupedRow(title: "Watches") {
                 Text("\(appState.userProfile.watchCount)")
-                    .font(AppTheme.Typography.body.monospacedDigit())
+                    .font(AppTheme.Typography.mono(size: 17, weight: .medium))
+                    .monospacedDigit()
+                    .tracking(AppTheme.Tracking.numeric)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .accessibilityIdentifier("profile-stat-watches")
             }
@@ -102,13 +110,17 @@ struct ProfileView: View {
             }
             GroupedRow(title: "Total wears") {
                 Text("\(appState.userProfile.wearCount)")
-                    .font(AppTheme.Typography.body.monospacedDigit())
+                    .font(AppTheme.Typography.mono(size: 17, weight: .medium))
+                    .monospacedDigit()
+                    .tracking(AppTheme.Tracking.numeric)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .accessibilityIdentifier("profile-stat-wears")
             }
             GroupedRow(title: "Friends invited") {
                 Text(appState.userProfile.friendsInvitedLabel)
-                    .font(AppTheme.Typography.body.monospacedDigit())
+                    .font(AppTheme.Typography.mono(size: 17, weight: .medium))
+                    .monospacedDigit()
+                    .tracking(AppTheme.Tracking.numeric)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .accessibilityIdentifier("profile-stat-friends")
             }

@@ -12,7 +12,7 @@ Segments 1–3 landed adaptive `AppTheme`, collectible artwork, data-driven onbo
 
 ## Decision
 
-- Collection leads with a hero portfolio balance, one delta line (`+$X,XXX (+X.X%)` plus a sentence-case range label), and a full-bleed line chart. The chart has no grid, no axis labels, a subtle gradient under the stroke, and a dotted baseline.
+- Collection leads with a hero portfolio balance, one delta line (`+$X,XXX (+X.X%)` plus a sentence-case range label), and a full-bleed line chart. The chart has no grid, no axis labels, a subtle gradient under the stroke, and a dotted baseline. Pass 2A sets the hero balance in JetBrains Mono with `AppTheme.Tracking.hero`.
 - Chart stroke uses `#006039` in Light mode and emerald `#3DDC97` in Dark mode. A down range uses the negative token.
 - Drag-to-scrub updates the hero value and date, and fires `Haptics.selection()` when the nearest point changes. Range pills stay `1M` `3M` `6M` `1Y` `ALL`.
 - `PortfolioChartFormatting` owns range labels, delta copy, scrub index mapping, and negative-range detection so unit tests can cover the header without driving the gesture.

@@ -10,9 +10,9 @@ struct PersonalizingView: View {
         VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
             Spacer()
             WatchHeroCard(sampleID: SampleWatchCatalog.cartierSantos.id, size: 120)
-            OverlineLabel(text: "Almost ready")
             Text("Personalizing your experience")
                 .font(AppTheme.Typography.display)
+                .tracking(AppTheme.Tracking.headline)
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("personalizing-title")

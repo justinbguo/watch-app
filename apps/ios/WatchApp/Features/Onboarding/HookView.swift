@@ -10,9 +10,9 @@ struct HookView: View {
                 VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
                     WatchShowcaseView()
                         .padding(.top, AppTheme.Space.sm)
-                    OverlineLabel(text: "Watch App")
                     Text("See what your collection is worth")
                         .font(AppTheme.Typography.display)
+                        .tracking(AppTheme.Tracking.headline)
                         .foregroundStyle(AppTheme.Color.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("hook-title")

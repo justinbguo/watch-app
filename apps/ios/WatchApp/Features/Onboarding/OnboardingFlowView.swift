@@ -31,6 +31,7 @@ struct OnboardingFlowView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .watchScreenBackground()
+        .safeAreaPadding(.top, 0)
         .animation(AppTheme.Motion.editorial, value: step)
         .onAppear {
             answers = appState.onboarding.answers

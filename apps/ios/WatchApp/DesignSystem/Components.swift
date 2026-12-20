@@ -294,6 +294,7 @@ struct MoneyText: View {
         Text(signed ? CurrencyMath.formatSignedUSD(cents: cents) : CurrencyMath.formatUSD(cents: cents))
             .font(font)
             .monospacedDigit()
+            .tracking(Tokens.Tracking.numeric)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
             .foregroundStyle(signed ? (cents >= 0 ? Tokens.Color.positive : Tokens.Color.negative) : Tokens.Color.textPrimary)
@@ -311,7 +312,9 @@ struct GainLossPill: View {
                 Text(CurrencyMath.formatPercent(tenthsOfPercent: tenthsOfPercent))
             }
         }
-        .font(Tokens.Typography.caption.monospacedDigit())
+        .font(Tokens.Typography.mono(size: 12, weight: .medium))
+        .monospacedDigit()
+        .tracking(Tokens.Tracking.numeric)
         .foregroundStyle(cents >= 0 ? Tokens.Color.positive : Tokens.Color.negative)
         .padding(.horizontal, Tokens.Space.xs)
         .padding(.vertical, Tokens.Space.xxs)
@@ -354,16 +357,6 @@ struct SpecBadge: View {
     }
 }
 
-struct OverlineLabel: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(Tokens.Typography.overline)
-            .foregroundStyle(Tokens.Color.textSecondary)
-    }
-}
-
 struct ProgressTrack: View {
     let progress: Double
 
@@ -399,6 +392,51 @@ struct TabBarClearance: ViewModifier {
     }
 }
 
+struct TabScreenHeader: View {
+    let title: String
+    var accessibilityID: String
+    var actionTitle: String? = nil
+    var actionAccessibilityID: String? = nil
+    var actionAccessibilityLabel: String? = nil
+    var action: (() -> Void)? = nil
+    var leadingTitle: String? = nil
+    var leadingAccessibilityID: String? = nil
+    var leadingAction: (() -> Void)? = nil
+
+    var body: some View {
+        HStack(alignment: .center, spacing: AppTheme.Space.sm) {
+            if let leadingTitle, let leadingAction {
+                Button(leadingTitle, action: leadingAction)
+                    .font(AppTheme.Typography.callout)
+                    .foregroundStyle(AppTheme.Color.accent)
+                    .frame(minHeight: AppTheme.TapTarget.minimum)
+                    .accessibilityIdentifier(leadingAccessibilityID ?? leadingTitle)
+            }
+
+            Text(title)
+                .font(AppTheme.Typography.title)
+                .tracking(AppTheme.Tracking.headline)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(accessibilityID)
+
+            Spacer(minLength: AppTheme.Space.sm)
+
+            if let actionTitle, let action {
+                Button(actionTitle, action: action)
+                    .font(AppTheme.Typography.headline)
+                    .foregroundStyle(AppTheme.Color.accent)
+                    .frame(minHeight: AppTheme.TapTarget.minimum)
+                    .accessibilityLabel(actionAccessibilityLabel ?? actionTitle)
+                    .accessibilityIdentifier(actionAccessibilityID ?? actionTitle)
+            }
+        }
+        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.top, AppTheme.Space.xs)
+        .padding(.bottom, AppTheme.Space.xs)
+    }
+}
+
 extension View {
     func watchScreenBackground() -> some View {
         modifier(ScreenBackground())
@@ -406,6 +444,14 @@ extension View {
 
     func watchTabBarClearance() -> some View {
         modifier(TabBarClearance())
+    }
+
+    func watchHeadlineTracking() -> some View {
+        tracking(AppTheme.Tracking.headline)
+    }
+
+    func watchNumericTracking() -> some View {
+        tracking(AppTheme.Tracking.numeric)
     }
 }
 

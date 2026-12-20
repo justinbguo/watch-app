@@ -41,7 +41,6 @@ struct PaywallView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
                 HStack {
-                    OverlineLabel(text: "Membership")
                     Spacer()
                     Button("Close") { presentRescueOrFinish() }
                         .font(AppTheme.Typography.callout)
@@ -53,6 +52,7 @@ struct PaywallView: View {
 
                 Text("Keep the full collection in view")
                     .font(AppTheme.Typography.display)
+                    .tracking(AppTheme.Tracking.headline)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("paywall-title")

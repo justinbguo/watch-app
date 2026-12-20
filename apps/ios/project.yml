@@ -21,7 +21,11 @@ targets:
       - path: WatchApp
         excludes:
           - Resources/Info.plist
+          - Resources/Fonts/**
           - "**/.DS_Store"
+      - path: WatchApp/Resources/Fonts
+        buildPhase: resources
+        type: group
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.watchcollection.WatchApp

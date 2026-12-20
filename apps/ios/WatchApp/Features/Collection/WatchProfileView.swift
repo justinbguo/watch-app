@@ -34,6 +34,7 @@ struct WatchProfileView: View {
         .watchHidesTabBar()
         .navigationTitle("Watch")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .sheet(isPresented: $showEdit) {
             EditWatchSheet(watch: current)
@@ -67,16 +68,20 @@ struct WatchProfileView: View {
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                 if let brand = current.brand, !brand.isEmpty {
                     Text(brand)
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
+                        .font(AppTheme.Typography.headline)
+                        .tracking(AppTheme.Tracking.headline)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
                 }
-                Text(current.model ?? current.displayName)
+                Text(WatchNameFormatting.displayModel(brand: current.brand, model: current.model))
                     .font(AppTheme.Typography.title)
+                    .tracking(AppTheme.Tracking.headline)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .accessibilityIdentifier("watch-detail-name")
                 if let reference = current.reference, !reference.isEmpty {
                     Text(reference)
-                        .font(AppTheme.Typography.mono)
+                        .font(AppTheme.Typography.mono(size: 16, weight: .medium))
+                        .monospacedDigit()
+                        .tracking(AppTheme.Tracking.numeric)
                         .foregroundStyle(AppTheme.Color.textSecondary)
                 }
                 HStack(spacing: AppTheme.Space.xs) {
@@ -103,10 +108,13 @@ struct WatchProfileView: View {
             }
             if let value = appState.latestValuation(for: current.id) {
                 MoneyText(cents: value.estimatedValueCents, font: AppTheme.Typography.moneyLarge)
+                    .tracking(AppTheme.Tracking.hero)
                 let gain = PortfolioAggregator.gainLossCents(for: current, valuations: appState.valuations)
                 let percent = PortfolioAggregator.gainLossTenthsOfPercent(for: current, valuations: appState.valuations)
                 Text(PortfolioChartFormatting.deltaLine(cents: gain, tenthsOfPercent: percent))
-                    .font(AppTheme.Typography.captionEmphasis.monospacedDigit())
+                    .font(AppTheme.Typography.mono(size: 13, weight: .medium))
+                    .monospacedDigit()
+                    .tracking(AppTheme.Tracking.numeric)
                     .foregroundStyle(gain >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative)
                 SparklineView(values: appState.series(for: current.id).map(\.estimatedValueCents))
                     .frame(height: 72)
@@ -144,7 +152,9 @@ struct WatchProfileView: View {
                     .foregroundStyle(AppTheme.Color.textPrimary)
                 Spacer()
                 Text("\(logs.count)")
-                    .font(AppTheme.Typography.headline.monospacedDigit())
+                    .font(AppTheme.Typography.mono(size: 17, weight: .medium))
+                    .monospacedDigit()
+                    .tracking(AppTheme.Tracking.numeric)
                     .accessibilityIdentifier("wear-count")
                     .accessibilityLabel("\(logs.count)")
             }
@@ -181,7 +191,9 @@ struct WatchProfileView: View {
     private func detailRow(_ title: String, _ value: String, showsDivider: Bool = true) -> some View {
         GroupedRow(title: title, showsDivider: showsDivider) {
             Text(value)
-                .font(AppTheme.Typography.body.monospacedDigit())
+                .font(AppTheme.Typography.mono(size: 16, weight: .medium))
+                .monospacedDigit()
+                .tracking(AppTheme.Tracking.numeric)
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .multilineTextAlignment(.trailing)
         }

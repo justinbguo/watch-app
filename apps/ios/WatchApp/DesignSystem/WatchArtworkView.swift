@@ -5,6 +5,7 @@ import UIKit
 /// Resolves a bundled image from `Assets.xcassets` by catalog slug
 /// (`watch-<slug>`), brand/model/reference, watch name, or artwork style.
 /// Missing assets fall back to a minimal placeholder that follows `AppTheme`.
+/// The default background is clear: no border, box, or inner rounded tile.
 struct WatchArtworkView: View {
     var style: WatchArtworkStyle = .generic
     var reference: String? = nil
@@ -40,21 +41,14 @@ struct WatchArtworkView: View {
                 Image(assetName)
                     .resizable()
                     .scaledToFit()
-                    .padding(presentation == .hero ? size * 0.06 : size * 0.08)
+                    .padding(presentation == .hero ? size * 0.04 : size * 0.04)
             } else {
                 placeholder
             }
         }
         .frame(width: frameWidth, height: frameHeight)
         .frame(maxWidth: presentation == .hero ? .infinity : nil)
-        .background(presentation == .plain ? Color.clear : AppTheme.Color.surfaceSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        .overlay {
-            if presentation != .plain {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(AppTheme.Color.hairline, lineWidth: AppTheme.Stroke.hairline)
-            }
-        }
+        .background(Color.clear)
         .accessibilityHidden(true)
     }
 
@@ -71,22 +65,11 @@ struct WatchArtworkView: View {
         presentation == .hero ? max(size, 196) : size
     }
 
-    private var cornerRadius: CGFloat {
-        switch presentation {
-        case .hero: return AppTheme.Radius.md
-        case .plain: return 0
-        case .thumbnail: return AppTheme.Radius.sm
-        }
-    }
-
     private var placeholder: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(AppTheme.Color.surfaceSecondary)
-            Image(systemName: "watch.analog")
-                .font(.system(size: placeholderGlyphSize, weight: .regular))
-                .foregroundStyle(AppTheme.Color.accent)
-        }
+        Image(systemName: "watch.analog")
+            .font(.system(size: placeholderGlyphSize, weight: .regular))
+            .foregroundStyle(AppTheme.Color.accent)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var placeholderGlyphSize: CGFloat {

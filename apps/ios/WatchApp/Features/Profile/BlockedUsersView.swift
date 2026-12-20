@@ -39,5 +39,6 @@ struct BlockedUsersView: View {
         .watchTabBarClearance()
         .navigationTitle("Blocked Users")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
     }
 }

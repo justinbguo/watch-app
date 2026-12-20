@@ -4,7 +4,7 @@
 
 - Empty state: "Collect the watches you want", with the action "Add a wishlist item".
 - Ranked rows: rank, large collectible artwork, name, reference, target price, notes, Move to Collection, Edit, and Delete.
-- Add sheet: sample catalog picks (`wishlist-catalog-<id>`) or custom brand / model / reference, target price, and notes.
+- Add flow: catalog picker with search (`wishlist-catalog-search`) and borderless rows (`wishlist-catalog-<id>`). Tapping a watch opens target price, notes, and `wishlist-save`. `wishlist-add-custom` is the fallback for watches outside the catalog.
 - Reorder: when more than one item is present, Reorder persist `rank`.
 - Move to Collection: confirmation sheet prefilled with the target price, box/papers, and purchase date. The move checks the entitlement cap. On success the item leaves Wishlist and appears in Collection.
 
@@ -16,7 +16,7 @@ Tap the "Wishlist" tab (heart icon).
 
 ```swift
 app.buttons["tab-wishlist"].tap()
-XCTAssertTrue(app.navigationBars["Wishlist"].waitForExistence(timeout: 5))
+XCTAssertTrue(app.descendants(matching: .any)["tab-header-wishlist"].waitForExistence(timeout: 5))
 XCTAssertTrue(app.staticTexts["Collect the watches you want"].exists)
 app.buttons["wishlist-add"].tap()
 app.buttons["wishlist-catalog-grand-seiko-snowflake"].tap()

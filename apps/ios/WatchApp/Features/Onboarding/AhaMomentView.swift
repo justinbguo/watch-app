@@ -14,89 +14,96 @@ struct AhaMomentView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Tokens.Space.sm) {
-                OverlineLabel(text: "Identified")
+            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                 Text("Your first watch")
-                    .font(Tokens.Typography.title)
-                    .foregroundStyle(Tokens.Color.textPrimary)
+                    .font(AppTheme.Typography.title)
+                    .tracking(AppTheme.Tracking.headline)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
                     .accessibilityIdentifier("aha-title")
 
-                Card {
-                    VStack(alignment: .leading, spacing: Tokens.Space.sm) {
-                        HStack(alignment: .top, spacing: Tokens.Space.md) {
-                            WatchArtworkView(
-                                style: artwork,
-                                reference: reference,
-                                slug: WatchArtworkAsset.slug(brand: brand, model: model, reference: reference),
-                                brand: brand,
-                                model: model,
-                                watchName: displayName,
-                                size: 56
-                            )
-                            VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-                                Text(displayName)
-                                    .font(Tokens.Typography.title3)
-                                    .foregroundStyle(Tokens.Color.textPrimary)
-                                if let identification, identification.confidence > 0 {
-                                    ConfidenceBadge(confidence: identification.confidence)
-                                }
-                                SampleDataBadge()
+                VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+                    HStack(alignment: .top, spacing: AppTheme.Space.md) {
+                        WatchArtworkView(
+                            style: artwork,
+                            reference: reference,
+                            slug: WatchArtworkAsset.slug(brand: brand, model: model, reference: reference),
+                            brand: brand,
+                            model: model,
+                            watchName: displayName,
+                            size: 72,
+                            presentation: .plain
+                        )
+                        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                            Text(displayName)
+                                .font(AppTheme.Typography.title3)
+                                .tracking(AppTheme.Tracking.headline)
+                                .foregroundStyle(AppTheme.Color.textPrimary)
+                            if !reference.isEmpty {
+                                Text(reference)
+                                    .font(AppTheme.Typography.mono(size: 13, weight: .medium))
+                                    .monospacedDigit()
+                                    .tracking(AppTheme.Tracking.numeric)
+                                    .foregroundStyle(AppTheme.Color.textSecondary)
                             }
-                        }
-
-                        HairlineDivider()
-
-                        HStack {
-                            VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-                                Text("Estimated value")
-                                    .font(Tokens.Typography.caption)
-                                    .foregroundStyle(Tokens.Color.textSecondary)
-                                MoneyText(cents: collectionTotalCents, font: Tokens.Typography.money)
+                            if let identification, identification.confidence > 0 {
+                                ConfidenceBadge(confidence: identification.confidence)
                             }
-                            Spacer()
-                            SparklineView(values: identification?.historicalSeries.map(\.valueCents) ?? [collectionTotalCents])
-                                .frame(width: 112, height: 44)
+                            SampleDataBadge()
                         }
-
-                        Text("Estimate only. Sample values until a licensed source is chosen.")
-                            .font(Tokens.Typography.caption)
-                            .foregroundStyle(Tokens.Color.textSecondary)
                     }
+
+                    HairlineDivider()
+
+                    HStack {
+                        VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
+                            Text("Estimated value")
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(AppTheme.Color.textSecondary)
+                            MoneyText(cents: collectionTotalCents, font: AppTheme.Typography.money)
+                        }
+                        Spacer()
+                        SparklineView(values: identification?.historicalSeries.map(\.valueCents) ?? [collectionTotalCents])
+                            .frame(width: 112, height: 44)
+                    }
+
+                    Text("Estimate only. Sample values until a licensed source is chosen.")
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
                 }
                 .accessibilityIdentifier("aha-result")
 
-                Card {
-                    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-                        HStack {
-                            Text("Confirm or edit")
-                                .font(Tokens.Typography.headline)
-                            Spacer()
-                            Text("Collection")
-                                .font(Tokens.Typography.caption)
-                                .foregroundStyle(Tokens.Color.textSecondary)
-                            MoneyText(cents: collectionTotalCents, font: Tokens.Typography.moneyCaption)
-                        }
-                        LabeledField(title: "Brand", text: $brand, accessibilityID: "field-brand")
-                        LabeledField(title: "Model", text: $model, accessibilityID: "field-model")
-                        LabeledField(title: "Reference", text: $reference, accessibilityID: "field-reference")
-                        LabeledField(title: "Purchase price", text: $purchasePrice, keyboard: .decimalPad, accessibilityID: "field-cost")
-                        LabeledField(title: "Estimated value", text: $estimatedValue, keyboard: .decimalPad, accessibilityID: "field-value")
+                VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                    HStack {
+                        Text("Confirm or edit")
+                            .font(AppTheme.Typography.headline)
+                            .tracking(AppTheme.Tracking.headline)
+                        Spacer()
+                        Text("Collection")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                        MoneyText(cents: collectionTotalCents, font: AppTheme.Typography.moneyCaption)
                     }
+                    LabeledField(title: "Brand", text: $brand, accessibilityID: "field-brand")
+                    LabeledField(title: "Model", text: $model, accessibilityID: "field-model")
+                    LabeledField(title: "Reference", text: $reference, accessibilityID: "field-reference")
+                    LabeledField(title: "Purchase price", text: $purchasePrice, keyboard: .decimalPad, accessibilityID: "field-cost")
+                    LabeledField(title: "Estimated value", text: $estimatedValue, keyboard: .decimalPad, accessibilityID: "field-value")
                 }
 
                 if let errorMessage {
                     Text(errorMessage)
-                        .font(Tokens.Typography.caption)
-                        .foregroundStyle(Tokens.Color.negative)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Color.negative)
                 }
 
                 PrimaryButton(title: "Save to collection", accessibilityID: "aha-save", action: onConfirm)
-                    .padding(.top, Tokens.Space.sm)
+                    .padding(.top, AppTheme.Space.sm)
             }
-            .padding(.horizontal, Tokens.Space.lg)
-            .padding(.top, Tokens.Space.md)
-            .padding(.bottom, Tokens.Space.xl)
+            .padding(.horizontal, AppTheme.Space.lg)
+            .padding(.top, AppTheme.Space.md)
+            .padding(.bottom, AppTheme.Space.xl)
         }
+        .safeAreaPadding(.top, AppTheme.Space.sm)
     }
 
     private var displayName: String {

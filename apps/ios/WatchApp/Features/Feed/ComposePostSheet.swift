@@ -17,9 +17,9 @@ struct ComposePostSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Space.md) {
-                    OverlineLabel(text: "New take")
                     Text("Post a wrist shot")
                         .font(Tokens.Typography.title)
+                        .tracking(Tokens.Tracking.headline)
                         .foregroundStyle(Tokens.Color.textPrimary)
 
                     WristShotArtworkView(
@@ -95,13 +95,15 @@ struct ComposePostSheet: View {
                                 selectedWatchID = watch.id
                             } label: {
                                 HStack(spacing: Tokens.Space.sm) {
-                                    WatchArtworkView(watch: watch, size: 44)
+                                    WatchArtworkView(watch: watch, size: 44, presentation: .plain)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(watch.displayName)
                                             .font(Tokens.Typography.headline)
                                             .foregroundStyle(Tokens.Color.textPrimary)
                                         Text(watch.reference ?? "")
-                                            .font(Tokens.Typography.caption.monospacedDigit())
+                                            .font(Tokens.Typography.mono(size: 12, weight: .medium))
+                                            .monospacedDigit()
+                                            .tracking(Tokens.Tracking.numeric)
                                             .foregroundStyle(Tokens.Color.textSecondary)
                                     }
                                     Spacer()

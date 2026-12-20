@@ -12,8 +12,6 @@ struct WristShotArtworkView: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous)
-                .fill(Tokens.Color.background)
             if let photoData, let image = UIImage(data: photoData) {
                 Image(uiImage: image)
                     .resizable()
@@ -26,10 +24,11 @@ struct WristShotArtworkView: View {
                         brand: brand,
                         model: model,
                         watchName: watchName,
-                        size: min(height * 0.62, 148)
+                        size: min(height * 0.62, 148),
+                        presentation: .plain
                     )
                     Text("Wrist shot")
-                        .font(Tokens.Typography.overline)
+                        .font(Tokens.Typography.caption)
                         .foregroundStyle(Tokens.Color.textSecondary)
                 }
             }
@@ -37,11 +36,6 @@ struct WristShotArtworkView: View {
         .frame(maxWidth: .infinity)
         .frame(height: height)
         .clipped()
-        .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous)
-                .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
-        )
         .accessibilityHidden(true)
     }
 }

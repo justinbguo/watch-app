@@ -12,7 +12,6 @@ struct RescuePaywallView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
                 HStack {
-                    OverlineLabel(text: "First-year offer")
                     Spacer()
                     Button("Close") { onContinueFree() }
                         .font(AppTheme.Typography.callout)
@@ -33,6 +32,7 @@ struct RescuePaywallView: View {
 
                 Text("Keep the first year for less")
                     .font(AppTheme.Typography.display)
+                    .tracking(AppTheme.Tracking.headline)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("rescue-title")
@@ -118,6 +118,7 @@ struct RescuePaywallView: View {
                     .font(AppTheme.Typography.moneyLarge)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .monospacedDigit()
+                    .tracking(AppTheme.Tracking.hero)
                     .accessibilityIdentifier("rescue-discount-monthly")
             }
             Text(selectedPricing.rescue.billedAnnuallyDisplay)

@@ -8,69 +8,53 @@ struct AddFirstWatchView: View {
 
     @State private var pickerItem: PhotosPickerItem?
 
+    private let columns = [
+        GridItem(.flexible(), spacing: AppTheme.Space.sm),
+        GridItem(.flexible(), spacing: AppTheme.Space.sm)
+    ]
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Tokens.Space.lg) {
-                VStack(alignment: .leading, spacing: Tokens.Space.sm) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+                VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                     Text("Add your first watch")
-                        .font(Tokens.Typography.title)
-                        .foregroundStyle(Tokens.Color.textPrimary)
+                        .font(AppTheme.Typography.title)
+                        .tracking(AppTheme.Tracking.headline)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
                         .accessibilityIdentifier("add-watch-title")
                     Text("Use a photo, tap a sample, or enter the reference yourself.")
-                        .font(Tokens.Typography.body)
-                        .foregroundStyle(Tokens.Color.textSecondary)
+                        .font(AppTheme.Typography.body)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
                 }
 
                 PhotosPicker(selection: $pickerItem, matching: .images) {
                     HStack {
                         Image(systemName: "photo")
                         Text("Choose a photo")
-                            .font(Tokens.Typography.headline)
+                            .font(AppTheme.Typography.headline)
                         Spacer()
                     }
-                    .foregroundStyle(Tokens.Color.textPrimary)
-                    .padding(.horizontal, Tokens.Space.md)
-                    .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.button)
-                    .background(Tokens.Color.surface)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous)
-                            .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
-                    )
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .padding(.horizontal, AppTheme.Space.md)
+                    .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button)
+                    .background(AppTheme.Color.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous))
                 }
                 .accessibilityIdentifier("choose-photo")
 
-                OverlineLabel(text: "Sample watches")
+                Text("Sample watches")
+                    .font(AppTheme.Typography.title3)
+                    .tracking(AppTheme.Tracking.headline)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .accessibilityIdentifier("sample-watches-title")
 
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Tokens.Space.sm) {
+                LazyVGrid(columns: columns, spacing: AppTheme.Space.sm) {
                     ForEach(SampleWatchCatalog.onboardingSamples) { sample in
                         Button {
                             Haptics.selection()
                             onSample(sample)
                         } label: {
-                            VStack(alignment: .leading, spacing: Tokens.Space.sm) {
-                                WatchArtworkView(sample: sample, size: 72)
-                                    .frame(maxWidth: .infinity)
-                                Text(sample.brand)
-                                    .font(Tokens.Typography.caption)
-                                    .foregroundStyle(Tokens.Color.textSecondary)
-                                Text(sample.model)
-                                    .font(Tokens.Typography.headline)
-                                    .foregroundStyle(Tokens.Color.textPrimary)
-                                    .lineLimit(2)
-                                    .minimumScaleFactor(0.85)
-                                Text(sample.referenceNumber)
-                                    .font(Tokens.Typography.caption.monospacedDigit())
-                                    .foregroundStyle(Tokens.Color.textSecondary)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.7)
-                            }
-                            .padding(Tokens.Space.sm)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Tokens.Color.surface)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous)
-                                    .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
-                            )
+                            sampleTile(sample)
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("sample-\(sample.id)")
@@ -81,7 +65,7 @@ struct AddFirstWatchView: View {
                 TextLinkButton(title: "Enter manually", accessibilityID: "enter-manually", action: onManual)
                     .frame(maxWidth: .infinity)
             }
-            .padding(Tokens.Space.lg)
+            .padding(AppTheme.Space.lg)
         }
         .onChange(of: pickerItem) { _, newItem in
             guard let newItem else { return }
@@ -91,5 +75,37 @@ struct AddFirstWatchView: View {
                 }
             }
         }
+    }
+
+    private func sampleTile(_ sample: SampleWatchReference) -> some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+            WatchArtworkView(sample: sample, size: AppTheme.Layout.sampleWatchImageSlot, presentation: .plain)
+                .frame(maxWidth: .infinity)
+                .frame(height: AppTheme.Layout.sampleWatchImageSlot)
+
+            Text(sample.brand)
+                .font(AppTheme.Typography.headline)
+                .tracking(AppTheme.Tracking.headline)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .lineLimit(1)
+
+            Text(WatchNameFormatting.displayModel(brand: sample.brand, model: sample.model))
+                .font(AppTheme.Typography.callout)
+                .foregroundStyle(AppTheme.Color.textSecondary)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, minHeight: 40, alignment: .topLeading)
+
+            Text(sample.referenceNumber)
+                .font(AppTheme.Typography.mono(size: 12, weight: .medium))
+                .monospacedDigit()
+                .tracking(AppTheme.Tracking.numeric)
+                .foregroundStyle(AppTheme.Color.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .padding(AppTheme.Space.sm)
+        .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.sampleWatchCardHeight, maxHeight: AppTheme.Layout.sampleWatchCardHeight, alignment: .topLeading)
+        .background(AppTheme.Color.surface)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
     }
 }

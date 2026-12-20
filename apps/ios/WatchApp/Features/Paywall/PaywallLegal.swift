@@ -107,6 +107,7 @@ struct PaywallPlanCard: View {
                         .font(AppTheme.Typography.money)
                         .foregroundStyle(AppTheme.Color.textPrimary)
                         .monospacedDigit()
+                        .tracking(AppTheme.Tracking.numeric)
                         .accessibilityIdentifier("\(accessibilityID)-monthly")
                     if isSelected {
                         Image(systemName: "checkmark.circle.fill")
@@ -143,11 +144,11 @@ struct PaywallPlanCard: View {
 struct PaywallWatchHero: View {
     var body: some View {
         HStack(spacing: -22) {
-            WatchArtworkView(sample: SampleWatchCatalog.omegaSpeedmaster, size: 92)
+            WatchArtworkView(sample: SampleWatchCatalog.omegaSpeedmaster, size: 92, presentation: .plain)
                 .rotationEffect(.degrees(-8))
-            WatchArtworkView(sample: SampleWatchCatalog.rolexSubmariner, size: 118)
+            WatchArtworkView(sample: SampleWatchCatalog.rolexSubmariner, size: 118, presentation: .plain)
                 .zIndex(1)
-            WatchArtworkView(sample: SampleWatchCatalog.cartierSantos, size: 92)
+            WatchArtworkView(sample: SampleWatchCatalog.cartierSantos, size: 92, presentation: .plain)
                 .rotationEffect(.degrees(8))
         }
         .frame(maxWidth: .infinity)

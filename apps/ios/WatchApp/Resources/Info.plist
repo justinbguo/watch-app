@@ -37,5 +37,10 @@
 	<string>Watch App uses the camera to photograph a watch for identification.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Watch App uses your photo library so you can add pictures of watches you already own.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>JetBrainsMono-Medium.ttf</string>
+		<string>JetBrainsMono-Bold.ttf</string>
+	</array>
 </dict>
 </plist>

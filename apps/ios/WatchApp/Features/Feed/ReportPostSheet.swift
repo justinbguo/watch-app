@@ -24,9 +24,9 @@ struct ReportPostSheet: View {
                         dismiss()
                     }
                 } else {
-                    OverlineLabel(text: "Moderation")
                     Text("Report Post")
                         .font(Tokens.Typography.title)
+                        .tracking(Tokens.Tracking.headline)
                     Text("Choose a reason. The report stays in your local store for review.")
                         .font(Tokens.Typography.body)
                         .foregroundStyle(Tokens.Color.textSecondary)

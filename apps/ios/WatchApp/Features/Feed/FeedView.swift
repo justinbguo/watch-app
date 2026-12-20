@@ -11,24 +11,26 @@ struct FeedView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if appState.isFeedUnlocked {
-                    unlockedFeed
-                } else {
-                    FeedUnlockGateView()
-                }
-            }
-            .watchScreenBackground()
-            .navigationTitle("Feed")
-            .toolbar {
-                if appState.isFeedUnlocked {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("Post") { showCompose = true }
-                            .accessibilityIdentifier("feed-compose")
-                            .accessibilityLabel("Compose a wrist-shot post")
+            VStack(spacing: 0) {
+                TabScreenHeader(
+                    title: "Feed",
+                    accessibilityID: "tab-header-feed",
+                    actionTitle: appState.isFeedUnlocked ? "Post" : nil,
+                    actionAccessibilityID: "feed-compose",
+                    actionAccessibilityLabel: "Compose a wrist-shot post",
+                    action: appState.isFeedUnlocked ? { showCompose = true } : nil
+                )
+
+                Group {
+                    if appState.isFeedUnlocked {
+                        unlockedFeed
+                    } else {
+                        FeedUnlockGateView()
                     }
                 }
             }
+            .watchScreenBackground()
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showCompose) {
                 ComposePostSheet()
             }
@@ -104,10 +106,11 @@ struct FeedView: View {
                 }
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: Tokens.Space.md) {
+                    VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                         Text("Wrist shots from people you follow")
-                            .font(Tokens.Typography.title)
-                            .foregroundStyle(Tokens.Color.textPrimary)
+                            .font(AppTheme.Typography.title)
+                            .tracking(AppTheme.Tracking.headline)
+                            .foregroundStyle(AppTheme.Color.textPrimary)
                         ForEach(appState.feedPosts) { post in
                             FeedPostCard(
                                 post: post,
@@ -118,8 +121,8 @@ struct FeedView: View {
                             )
                         }
                     }
-                    .padding(Tokens.Space.md)
-                    .padding(.bottom, Tokens.Space.md)
+                    .padding(.horizontal, AppTheme.Space.md)
+                    .padding(.bottom, AppTheme.Space.md)
                 }
                 .watchTabBarClearance()
             }
