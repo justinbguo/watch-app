@@ -9,7 +9,7 @@ The app runs on `LocalWatchAppService`, so no backend or API keys are needed. Th
 
 The Xcode project is generated from `apps/ios/project.yml`. If a new Swift file is missing from the build, run `apps/ios/scripts/generate-project.sh` and retry. Do not hand-edit `project.pbxproj`.
 
-Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, and `OnboardingFlowTests`, live in `WatchAppTests` (45 tests). `WatchAppUITests` has 14 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
+Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, and `PricingCatalogTests`, live in `WatchAppTests` (53 tests). `WatchAppUITests` has 16 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
 
 ## Launch
 
@@ -43,8 +43,9 @@ The harness is XCUITest (`apps/ios/WatchAppUITests/WatchAppUITests.swift`). Sele
 - Feed unlocked: `feed-compose`, `feed-compose-caption`, `feed-compose-publish`, `feed-post-menu-@maya.wrist`, `feed-report-submit`, `feed-block-confirm`
 - Feed blocked empty: `feed-manage-blocked`, `feed-empty-compose`
 - Collection: `collection-add`, `collection-empty-add`
-- Paywall: `paywall-limit-context`, `paywall-terms`, `paywall-privacy`
-- Onboarding: `hook-get-started`, `question-continue`, `validation-continue`, `personalizing-title`, `sample-rolex-submariner-124060`, `aha-save`, `paywall-continue-free`. Required question titles include `What frustrates you about watch collecting?`, `Where do you normally buy your watches`, `How often do you buy a watch`, and `How many watches do you want to collect this year?`.
+- Paywall: `paywall-title`, `paywall-standard`, `paywall-premium`, `paywall-start-trial`, `paywall-not-now`, `paywall-close`, `paywall-limit-context`, `paywall-terms`, `paywall-privacy`. Primary prices read `$10/mo` / `Billed $120/year` and `$30/mo` / `Billed $360/year`.
+- Rescue paywall: `rescue-title`, `rescue-save-badge`, `rescue-standard`, `rescue-premium`, `rescue-claim`, `rescue-continue-free`, `rescue-close`. Standard rescue shows `$6.50/mo` and `Billed $78/year`. Premium rescue shows `$19.50/mo` and `Billed $234/year`.
+- Onboarding: `hook-get-started`, `question-continue`, `validation-continue`, `personalizing-title`, `sample-rolex-submariner-124060`, `aha-save`, `paywall-not-now`, then `rescue-continue-free`. Required question titles include `What frustrates you about watch collecting?`, `Where do you normally buy your watches`, `How often do you buy a watch`, and `How many watches do you want to collect this year?`.
 - Collection chart ranges: `portfolio-range-1M`, `portfolio-range-3M`, `portfolio-range-6M`, `portfolio-range-1Y`, `portfolio-range-ALL`
 - Watch detail: `watch-edit`, `watch-delete`, `log-wear-today`, `wear-count`
 - Wishlist: `wishlist-add`, `wishlist-catalog-grand-seiko-snowflake`, `wishlist-save`, `move-to-collection-Grand Seiko`, `move-confirm`
@@ -92,3 +93,4 @@ xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp -destinati
 - New `.swift` files under `WatchApp`, `WatchAppTests`, or `WatchAppUITests` are picked up when the project is regenerated from `project.yml`. Do not add them by editing `project.pbxproj`.
 - First launch shows onboarding. Tab tests must pass `-UITestSkipOnboarding`.
 - Delete Account is a two-step alert. Confirm both `Continue` and `Delete Account` before expecting the onboarding hook.
+- Dismissing the primary paywall (`paywall-not-now` or `paywall-close`) opens the 35%-off rescue paywall once. Continue to Free with `rescue-continue-free`. The paywall sheet does not swipe-dismiss, so Close / Not now stay the abandon path.

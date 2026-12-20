@@ -6,8 +6,9 @@ Owner: Justin Guo · Dec 19, 2026 · Enhanced with the AI App Playbook (blakeand
 
 A useful and fun social experience for watch collecting. Monetize through:
 
-- Initial subscriptions (freemium model → $120 / year)
-- Premium for 10+ watches ($360 / year)
+- Initial subscriptions (freemium model → $120 / year, shown as $10/mo)
+- Premium for 10+ watches ($360 / year, shown as $30/mo)
+- 35%-off first-year rescue: Standard $78/year ($6.50/mo), Premium $234/year ($19.50/mo)
 
 One-liner to sharpen (Playbook format): "For watch collectors, [app] turns a photo of a watch into its model, value over time and a collection portfolio in seconds." The bracket is the working title.
 
@@ -34,7 +35,7 @@ How to sequence it (Playbook onboarding pattern):
 - Add the first watch by photo before asking for an account. Playbook rule: value before signup; anonymous use first, account at the paywall or for sync.
 - "Building your collection…" with animated steps while AI identifies the watch.
 - Personalized result, the aha moment: the watch identified, its value over time, and the collection total.
-- Paywall with free trial and highlighted yearly plan, after the aha moment.
+- Paywall with free trial, prominent `$/mo` yearly plans, and annual billing disclosure, after the aha moment. Dismissing that paywall shows a once-per-session 35%-off rescue offer before Free.
 - First win within 60 seconds: first watch logged and valued.
 - Ask for notification permission after the first win, never on launch.
 - Persist structured answers in `OnboardingAnswers` on the local `OnboardingState`.
@@ -66,7 +67,7 @@ How to sequence it (Playbook onboarding pattern):
 - Fields: photos, brand, model, reference, cost, month bought, box, papers, condition, personal notes.
 - Portfolio chart: total value, cost basis, P&L in dollars and percent; timeframe pills `1M` `3M` `6M` `1Y` `ALL`; scrub a point to see the value on that date. Integer-cent math throughout. Values stay labeled `Sample data` until a licensed source is chosen.
 - Collection cards show brand, model, reference, artwork, estimated value, and a gain/loss pill. Sort by Value, Gain/Loss, Recently Added, or Brand. Search appears when the collection has more than one watch.
-- Tier caps: Free holds 3 watches, Standard ($120/year) holds 10, Premium ($360/year) is unlimited. Adding past the cap opens the paywall with that limit in context.
+- Tier caps: Free holds 3 watches, Standard ($120/year, shown as $10/mo) holds 10, Premium ($360/year, shown as $30/mo) is unlimited. Adding past the cap opens the paywall with that limit in context.
 - Watch profile: hero artwork or photo, value over time, cost basis, gain/loss, box/papers badges, purchase date, notes, Edit Watch, Delete Watch with confirmation, and a local wear log (`Log wear today`, count, recent history).
 - Price over time needs a data source. Earlier research found licensed data (WatchCharts, auction data) has terms and costs; until chosen, show "Sample data" labels. Watch profiles note that data needs to be sourced.
 - States: empty collection with an add prompt; identification failure falls back to search; loading skeletons; error keeps entered data.
@@ -132,13 +133,17 @@ How to sequence it (Playbook onboarding pattern):
 - Header with name, photo, bio, badges, follower counts; collection grid below.
 - Collection value and P&L visible to others only if the owner allows it. Earlier research found collectors worry about exposing valuable collections.
 - Settings: edit profile, subscription, Restore Purchases, notification controls, Delete Account.
-- Local-first Phase 3 Profile: editable display name and handle, tier pill, collection stats (watches, portfolio value, wears, friends invited `X/3`), subscription copy, Paywall, Restore Purchases, daily wear reminder toggle, Blocked Users with Unblock, and a two-step Delete Account that wipes `LocalStore` and returns to the onboarding hook. Tester controls switch feed lock (`0/3`, `2/3`, `3/3`), tier, demo collection, and onboarding reset.
+- Local-first Phase 3 Profile: editable display name and handle, tier pill, collection stats (watches, portfolio value, wears, friends invited `X/3`), subscription copy, Paywall, Restore Purchases, daily wear reminder toggle, Blocked Users with Unblock, and a two-step Delete Account that wipes `LocalStore` and returns to the onboarding hook. Tester controls switch feed lock (`0/3`, `2/3`, `3/3`), list-price and 35%-off rescue tiers, demo collection, and onboarding reset.
 - Phase 4 QA: empty Collection and Wishlist stay centered with an add action; Free 3-watch cap opens the paywall from Add Watch and from Wishlist Move to Collection without dropping the wishlist item; a corrupt `store.json` recovers to a clean default; Paywall Terms and Privacy open in-app legal sheets.
+- Segment 3 Profile copy reads from `PricingCatalog`: Free, Standard `$10/mo` billed `$120/year`, Premium `$30/mo` billed `$360/year`, and the matching rescue rates when `EntitlementState.offer` is `.rescue`.
 
 ## 4. Paywall and monetization
 
 - Tiers: freemium with initial subscriptions at $120 / year; Premium for 10+ watches at $360 / year.
+- `PricingCatalog` is the integer-cent source of truth for list prices, `$/mo` equivalents, and the 35%-off first-year rescue math: Standard `$10/mo` billed `$120/year`, Premium `$30/mo` billed `$360/year`, Standard rescue `$6.50/mo` billed `$78/year` (save `$42/year`), Premium rescue `$19.50/mo` billed `$234/year` (save `$126/year`).
 - Placement (Playbook): hard paywall after the aha moment, onboarding, personalized result, then paywall. Placements: `onboarding_end`, `feature_gate`, `settings_upgrade`.
+- Primary paywall: collectible watch hero, `$/mo` anchoring, annual billing disclosure, tactile Standard / Premium cards, 7-day trial CTA, Restore Purchases, Terms, and Privacy.
+- Dismiss or Not now on the primary paywall shows the 35%-off rescue paywall once per paywall session. Rescue shows a sentence-case "Save 35%" badge, crossed-out regular `$/mo`, discounted `$/mo`, annual total, claim CTA, and Continue free to the 3-watch Free tier.
 - Show yearly price per week or month equivalent; at most one shorter option; free trial (3 or 7 days) with a reminder before it ends; one discounted yearly offer shown once on abandon.
 - Free tier capped (Playbook: any free tier is capped daily). Define what freemium includes.
 - Paywall must show price, period, trial length, auto-renews until cancelled, Terms and Privacy links, Restore Purchases, and a visible close button.

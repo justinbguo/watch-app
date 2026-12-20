@@ -20,7 +20,7 @@ apps/ios/                 SwiftUI iOS app (project.yml generates WatchApp.xcodep
 - **iOS:** SwiftUI
 - **Backend:** Supabase (Postgres, Auth, Storage, Edge Functions)
 - **AI identification:** OpenRouter (DeepSeek default) or OpenAI, called only from the server
-- **Paywalls:** Superwall. Standard $120/year; Premium $360/year for 10+ watches. `entitlements` is the server source of truth.
+- **Paywalls:** Superwall. `PricingCatalog` lists Standard at $120/year ($10/mo) and Premium at $360/year ($30/mo), plus a 35%-off first-year rescue offer. `entitlements` is the server source of truth.
 
 Android (React Native) is out of scope for this scaffold. See `docs/later.md`.
 
@@ -58,9 +58,9 @@ open apps/ios/WatchApp.xcodeproj
 
 Then select the **WatchApp** scheme and an iPhone simulator, and Run.
 
-The Xcode project is generated from `apps/ios/project.yml`. Do not hand-edit `project.pbxproj`. `WatchAppTests` (45 tests, including `SchemaContractTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, and `OnboardingFlowTests`) run in GitHub Actions on every pull request. `WatchAppUITests` has 14 simulator journeys.
+The Xcode project is generated from `apps/ios/project.yml`. Do not hand-edit `project.pbxproj`. `WatchAppTests` (53 tests, including `SchemaContractTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, and `PricingCatalogTests`) run in GitHub Actions on every pull request. `WatchAppUITests` has 16 simulator journeys.
 
-The iOS app uses `LocalWatchAppService`, so onboarding and the four-tab shell run without a live backend. Social Feed starts locked and shows invite progress (`0 of 3 friends joined`). After three friends join, collectors can post wrist shots, like, report, and block. If every author is blocked, Feed shows a quiet empty state with Manage Blocked Users. Profile holds subscription, moderation, and Delete Account. Free holds 3 watches; adding or moving a fourth watch opens the paywall and keeps the wishlist item.
+The iOS app uses `LocalWatchAppService`, so onboarding and the four-tab shell run without a live backend. Social Feed starts locked and shows invite progress (`0 of 3 friends joined`). After three friends join, collectors can post wrist shots, like, report, and block. If every author is blocked, Feed shows a quiet empty state with Manage Blocked Users. Profile holds subscription, moderation, and Delete Account. Free holds 3 watches; adding or moving a fourth watch opens the `$/mo` paywall and keeps the wishlist item. Dismissing that paywall shows a once-per-session 35%-off rescue offer.
 
 Next iOS steps: add the Supabase Swift package, point a live `SupabaseService` at your project URL and anon key, and replace stub identification with an Edge Function call.
 

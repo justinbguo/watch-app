@@ -37,7 +37,7 @@ protocol SupabaseService: AnyObject {
     func reorderWishlist(ids: [UUID]) throws
     func moveWishlistItemToCollection(id: UUID, confirmation: MoveToCollectionDraft) throws -> Watch
     func photoData(path: String) -> Data?
-    func startTrial(plan: EntitlementState.Plan)
+    func startTrial(plan: EntitlementState.Plan, offer: EntitlementState.Offer)
     func continueFree()
     func restorePurchases() -> EntitlementState
     func redeemInvite(inviteeID: UUID) -> InviteGateState
@@ -50,7 +50,7 @@ protocol SupabaseService: AnyObject {
     func updateProfile(displayName: String, handle: String, bio: String?)
     func setDailyWearReminder(_ enabled: Bool)
     func setTesterFeedProgress(_ count: Int)
-    func setTesterPlan(_ plan: EntitlementState.Plan)
+    func setTesterPlan(_ plan: EntitlementState.Plan, offer: EntitlementState.Offer)
     func deleteAccount()
     func markNotificationPromptShown()
     func seedDemoCollection()
@@ -124,8 +124,8 @@ final class StubSupabaseService: SupabaseService {
         nil
     }
 
-    func startTrial(plan: EntitlementState.Plan) {
-        store.entitlementState.startTrial(plan: plan)
+    func startTrial(plan: EntitlementState.Plan, offer: EntitlementState.Offer) {
+        store.entitlementState.startTrial(plan: plan, offer: offer)
     }
 
     func continueFree() {
@@ -184,8 +184,8 @@ final class StubSupabaseService: SupabaseService {
         LocalStoreMutations.setFeedProgress(count, in: &store)
     }
 
-    func setTesterPlan(_ plan: EntitlementState.Plan) {
-        LocalStoreMutations.setPlan(plan, in: &store)
+    func setTesterPlan(_ plan: EntitlementState.Plan, offer: EntitlementState.Offer) {
+        LocalStoreMutations.setPlan(plan, offer: offer, in: &store)
     }
 
     func deleteAccount() {

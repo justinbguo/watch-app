@@ -20,6 +20,7 @@ struct RootView: View {
             PaywallView(placement: placement, onFinished: {
                 appState.paywallPlacement = nil
             })
+            .interactiveDismissDisabled(true)
         }
     }
 

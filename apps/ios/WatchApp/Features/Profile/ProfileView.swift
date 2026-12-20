@@ -64,7 +64,7 @@ struct ProfileView: View {
                             .accessibilityIdentifier("profile-handle")
                     }
                     Spacer()
-                    Text(appState.entitlementState.plan.displayName)
+                    Text(tierPillLabel)
                         .font(Tokens.Typography.caption)
                         .padding(.horizontal, Tokens.Space.xs)
                         .padding(.vertical, Tokens.Space.xxs)
@@ -137,7 +137,7 @@ struct ProfileView: View {
             VStack(alignment: .leading, spacing: Tokens.Space.sm) {
                 Text("Subscription")
                     .font(Tokens.Typography.headline)
-                Text(membershipCopy)
+                Text(appState.entitlementState.membershipCopy)
                     .font(Tokens.Typography.callout)
                     .foregroundStyle(Tokens.Color.textSecondary)
                     .accessibilityIdentifier("profile-membership-copy")
@@ -242,6 +242,14 @@ struct ProfileView: View {
                         appState.setTesterPlan(.premiumAnnual)
                     }
                 }
+                HStack(spacing: Tokens.Space.xs) {
+                    testerChip("Standard 35%", id: "tester-tier-standard-rescue") {
+                        appState.setTesterPlan(.standardAnnual, offer: .rescue)
+                    }
+                    testerChip("Premium 35%", id: "tester-tier-premium-rescue") {
+                        appState.setTesterPlan(.premiumAnnual, offer: .rescue)
+                    }
+                }
 
                 SecondaryButton(title: "Load Demo Collection", accessibilityID: "tester-load-demo") {
                     appState.loadDemoCollectionFromProfile()
@@ -260,15 +268,11 @@ struct ProfileView: View {
         )
     }
 
-    private var membershipCopy: String {
-        switch appState.entitlementState.plan {
-        case .free:
-            return "Free · up to 3 watches"
-        case .standardAnnual:
-            return "Standard · $120/yr · up to 10 watches"
-        case .premiumAnnual:
-            return "Premium · $360/yr · unlimited"
+    private var tierPillLabel: String {
+        if appState.entitlementState.isRescueOffer {
+            return "\(appState.entitlementState.plan.displayName) rescue"
         }
+        return appState.entitlementState.plan.displayName
     }
 
     private func statRow(title: String, value: String, id: String) -> some View {
