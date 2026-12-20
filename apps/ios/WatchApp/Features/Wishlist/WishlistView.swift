@@ -19,6 +19,7 @@ struct WishlistView: View {
                         actionAccessibilityID: "wishlist-empty-add",
                         action: { showAdd = true }
                     )
+                    .watchTabBarClearance()
                 } else if isReordering {
                     reorderList
                 } else {
@@ -78,13 +79,12 @@ struct WishlistView: View {
 
     private var rankedList: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Tokens.Space.md) {
+            VStack(spacing: 0) {
                 ForEach(Array(appState.wishlist.enumerated()), id: \.element.id) { index, item in
-                    wishlistCard(item, rank: index + 1)
+                    wishlistRow(item, rank: index + 1, showsDivider: index < appState.wishlist.count - 1)
                 }
             }
-            .padding(Tokens.Space.md)
-            .padding(.bottom, Tokens.Space.md)
+            .padding(.bottom, AppTheme.Space.md)
         }
         .watchTabBarClearance()
     }
@@ -92,76 +92,100 @@ struct WishlistView: View {
     private var reorderList: some View {
         List {
             ForEach(appState.wishlist) { item in
-                HStack(spacing: Tokens.Space.sm) {
+                HStack(spacing: AppTheme.Space.sm) {
                     Text("\(item.rank + 1)")
-                        .font(Tokens.Typography.headline.monospacedDigit())
-                        .foregroundStyle(Tokens.Color.textSecondary)
+                        .font(AppTheme.Typography.headline.monospacedDigit())
+                        .foregroundStyle(AppTheme.Color.textSecondary)
                         .frame(width: 24)
+                    WatchArtworkView(item: item, size: 44, presentation: .plain)
                     Text(item.displayName)
-                        .font(Tokens.Typography.headline)
+                        .font(AppTheme.Typography.headline)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
                 }
-                .listRowBackground(Tokens.Color.surface)
+                .listRowBackground(AppTheme.Color.canvas)
             }
             .onMove(perform: move)
         }
         .listStyle(.plain)
+        .scrollContentBackground(.hidden)
         .environment(\.editMode, .constant(.active))
         .accessibilityIdentifier("wishlist-reorder-list")
         .watchTabBarClearance()
     }
 
-    private func wishlistCard(_ item: WishlistItem, rank: Int) -> some View {
-        Card {
-            VStack(alignment: .leading, spacing: Tokens.Space.sm) {
-                HStack(alignment: .top, spacing: Tokens.Space.sm) {
-                    Text("\(rank)")
-                        .font(Tokens.Typography.title3.monospacedDigit())
-                        .foregroundStyle(Tokens.Color.textSecondary)
-                        .frame(width: 22, alignment: .leading)
-                    WatchArtworkView(item: item, size: 56)
-                    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(item.displayName)
-                                .font(Tokens.Typography.headline)
-                                .foregroundStyle(Tokens.Color.textPrimary)
-                                .lineLimit(2)
-                                .minimumScaleFactor(0.85)
-                            Spacer(minLength: Tokens.Space.xs)
-                            SampleDataBadge()
-                        }
-                        if let reference = item.reference, !reference.isEmpty {
-                            Text(reference)
-                                .font(Tokens.Typography.caption.monospaced())
-                                .foregroundStyle(Tokens.Color.textSecondary)
-                        }
-                        if let price = item.estimatedPriceCents {
-                            HStack(spacing: Tokens.Space.xs) {
-                                Text("Target")
-                                    .font(Tokens.Typography.caption)
-                                    .foregroundStyle(Tokens.Color.textSecondary)
-                                MoneyText(cents: price, font: Tokens.Typography.moneyCaption)
-                            }
+    private func wishlistRow(_ item: WishlistItem, rank: Int, showsDivider: Bool) -> some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+            HStack(alignment: .center, spacing: AppTheme.Space.md) {
+                Text("\(rank)")
+                    .font(AppTheme.Typography.title3.monospacedDigit())
+                    .foregroundStyle(AppTheme.Color.textTertiary)
+                    .frame(width: 22, alignment: .leading)
+                WatchArtworkView(item: item, size: 88, presentation: .plain)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(item.displayName)
+                        .font(AppTheme.Typography.headline)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                        .lineLimit(2)
+                    if let reference = item.reference, !reference.isEmpty {
+                        Text(reference)
+                            .font(AppTheme.Typography.caption.monospacedDigit())
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                    }
+                    if let price = item.estimatedPriceCents {
+                        HStack(spacing: AppTheme.Space.xs) {
+                            Text("Target")
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(AppTheme.Color.textSecondary)
+                            MoneyText(cents: price, font: AppTheme.Typography.moneyCaption)
                         }
                     }
+                    if let notes = item.notes, !notes.isEmpty {
+                        Text(notes)
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                            .lineLimit(2)
+                    }
                 }
-                if let notes = item.notes, !notes.isEmpty {
-                    Text(notes)
-                        .font(Tokens.Typography.caption)
-                        .foregroundStyle(Tokens.Color.textSecondary)
-                }
-                PrimaryButton(title: "Move to Collection", accessibilityID: "move-to-collection-\(item.brand ?? "watch")") {
+                Spacer(minLength: 0)
+            }
+
+            HStack(spacing: AppTheme.Space.md) {
+                Button {
+                    Haptics.mediumImpact()
                     movingItem = item
+                } label: {
+                    Text("Move to Collection")
+                        .font(AppTheme.Typography.callout)
+                        .foregroundStyle(AppTheme.Color.accent)
+                        .frame(minHeight: AppTheme.TapTarget.minimum)
                 }
-                HStack(spacing: Tokens.Space.sm) {
-                    SecondaryButton(title: "Edit", accessibilityID: "wishlist-edit-\(item.brand ?? "watch")") {
-                        editingItem = item
-                    }
-                    SecondaryButton(title: "Delete", accessibilityID: "wishlist-delete-\(item.brand ?? "watch")") {
-                        pendingDelete = item
-                    }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("move-to-collection-\(item.brand ?? "watch")")
+
+                Spacer()
+
+                Button("Edit") {
+                    editingItem = item
                 }
+                .font(AppTheme.Typography.callout)
+                .foregroundStyle(AppTheme.Color.textSecondary)
+                .accessibilityIdentifier("wishlist-edit-\(item.brand ?? "watch")")
+
+                Button("Delete") {
+                    pendingDelete = item
+                }
+                .font(AppTheme.Typography.callout)
+                .foregroundStyle(AppTheme.Color.negative)
+                .accessibilityIdentifier("wishlist-delete-\(item.brand ?? "watch")")
+            }
+            .padding(.leading, 22 + AppTheme.Space.md)
+
+            if showsDivider {
+                HairlineDivider()
             }
         }
+        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.vertical, AppTheme.Space.md)
         .accessibilityElement(children: .contain)
     }
 

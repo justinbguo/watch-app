@@ -65,8 +65,8 @@ How to sequence it (Playbook onboarding pattern):
 - Core loop on day 1 (Playbook): photo, AI identification, confirm model, enter cost and month bought, see value. Fake the AI response until the screens are right.
 - Identification returns the top candidates with confidence; the user confirms or searches manually. Manual entry never blocks saving.
 - Fields: photos, brand, model, reference, cost, month bought, box, papers, condition, personal notes.
-- Portfolio chart: total value, cost basis, P&L in dollars and percent; timeframe pills `1M` `3M` `6M` `1Y` `ALL`; scrub a point to see the value on that date. Integer-cent math throughout. Values stay labeled `Sample data` until a licensed source is chosen.
-- Collection cards show brand, model, reference, artwork, estimated value, and a gain/loss pill. Sort by Value, Gain/Loss, Recently Added, or Brand. Search appears when the collection has more than one watch.
+- Portfolio chart: Robinhood-style full-bleed header. Hero balance in Helvetica tabular numerals, a single delta line (`+$X,XXX (+X.X%)` plus range label such as `Past year`), an edge-to-edge line with no grid or axis labels, a subtle gradient under the stroke (`#006039` in Light mode, emerald `#3DDC97` in Dark mode, red when the range is down), a dotted baseline, drag-to-scrub with `Haptics.selection()` ticks, and range pills `1M` `3M` `6M` `1Y` `ALL`. Integer-cent math throughout. Values stay labeled `Sample data` until a licensed source is chosen.
+- Collection and Wishlist use uncluttered rows with prominent `WatchArtworkView` collectible PNGs, estimated value or target price, and gain/loss. Sort by Value, Gain/Loss, Recently Added, or Brand. Search appears when the collection has more than one watch.
 - Tier caps: Free holds 3 watches, Standard ($120/year, shown as $10/mo) holds 10, Premium ($360/year, shown as $30/mo) is unlimited. Adding past the cap opens the paywall with that limit in context.
 - Watch profile: hero artwork or photo, value over time, cost basis, gain/loss, box/papers badges, purchase date, notes, Edit Watch, Delete Watch with confirmation, and a local wear log (`Log wear today`, count, recent history).
 - Price over time needs a data source. Earlier research found licensed data (WatchCharts, auction data) has terms and costs; until chosen, show "Sample data" labels. Watch profiles note that data needs to be sourced.
@@ -90,7 +90,7 @@ How to sequence it (Playbook onboarding pattern):
 **How to build it**
 
 - Empty state: "Collect the watches you want" with Add a wishlist item.
-- Ranked cards: rank, artwork, name, reference, target price, notes, Move to Collection, Edit, Delete. Reorder when the list has more than one item.
+- Ranked rows: rank, large collectible artwork, name, reference, target price, notes, Move to Collection, Edit, Delete. Reorder when the list has more than one item.
 - Add sheet: sample catalog picks or custom fields, target price, notes.
 - Move to Collection is atomic in `LocalWatchAppService`. If the current plan is at its watch cap, the paywall opens and the wishlist item stays put.
 - Seed preferences from onboarding answers for a future recommendation feed. V1 ranking of recommendations can wait.
@@ -136,6 +136,7 @@ How to sequence it (Playbook onboarding pattern):
 - Local-first Phase 3 Profile: editable display name and handle, tier pill, collection stats (watches, portfolio value, wears, friends invited `X/3`), subscription copy, Paywall, Restore Purchases, daily wear reminder toggle, Blocked Users with Unblock, and a two-step Delete Account that wipes `LocalStore` and returns to the onboarding hook. Tester controls switch feed lock (`0/3`, `2/3`, `3/3`), list-price and 35%-off rescue tiers, demo collection, and onboarding reset.
 - Phase 4 QA: empty Collection and Wishlist stay centered with an add action; Free 3-watch cap opens the paywall from Add Watch and from Wishlist Move to Collection without dropping the wishlist item; a corrupt `store.json` recovers to a clean default; Paywall Terms and Privacy open in-app legal sheets.
 - Segment 3 Profile copy reads from `PricingCatalog`: Free, Standard `$10/mo` billed `$120/year`, Premium `$30/mo` billed `$360/year`, and the matching rescue rates when `EntitlementState.offer` is `.rescue`.
+- Segment 4 Profile uses grouped native rows with hairline dividers for collection stats, membership and rescue status, the onboarding collecting-goal summary, tester controls, and account actions.
 
 ## 4. Paywall and monetization
 
@@ -194,7 +195,7 @@ Add (Playbook):
 - Design tokens first: color (light and dark), type scale, spacing, radius, motion. Kit: Button, Card, Sheet, ListRow, Input, Paywall, EmptyState, Toast.
 - Seed-watch artwork uses bundled transparent `watch-<slug>` PNGs in `Assets.xcassets`, resolved by `WatchArtworkView` on Light and Dark surfaces.
 - Earlier Mobbin searches for this project failed because the Mobbin connector requires a paid plan.
-- Current iOS kit lives in `AppTheme` (`apps/ios/WatchApp/DesignSystem/AppTheme.swift`). Surfaces and text follow the system Light / Dark appearance. Primary buttons fill with `#006039` and white labels. Light-mode accents use `#006039`; Dark mode uses a high-contrast emerald for icons, links, highlights, and positive deltas. Type is Helvetica with tabular numerals for money, counts, and percentages. Headers stay in sentence case. The tab shell is an icon-only floating pill (`FloatingIconTabBar`). `Haptics` covers tab switches, button presses, and option selection. `WatchArtworkView` loads `watch-<slug>` images from `Assets.xcassets` and falls back to a minimal placeholder until collectible PNGs land.
+- Current iOS kit lives in `AppTheme` (`apps/ios/WatchApp/DesignSystem/AppTheme.swift`). Surfaces and text follow the system Light / Dark appearance. Primary buttons fill with `#006039` and white labels. Light-mode accents use `#006039`; Dark mode uses a high-contrast emerald for icons, links, highlights, and positive deltas. Type is Helvetica with tabular numerals for money, counts, and percentages. Headers stay in sentence case. The tab shell is an icon-only floating pill (`FloatingIconTabBar`). `Haptics` covers tab switches, button presses, option selection, and chart scrubbing. `WatchArtworkView` loads `watch-<slug>` images from `Assets.xcassets` and falls back to a minimal placeholder. Segment 4 finishes the four-part UI overhaul with the Robinhood-style Collection chart, grouped Profile rows, and a whole-app pass for Helvetica type, adaptive contrast, sentence-case headers, and tab-bar scroll clearance.
 
 ## 9. Tech stack
 

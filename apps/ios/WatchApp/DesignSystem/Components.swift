@@ -133,6 +133,81 @@ struct HairlineDivider: View {
     }
 }
 
+struct GroupedSection<Content: View>: View {
+    var title: String?
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+            if let title {
+                Text(title)
+                    .font(AppTheme.Typography.captionEmphasis)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .padding(.horizontal, AppTheme.Space.md)
+            }
+            VStack(spacing: 0) {
+                content
+            }
+        }
+    }
+}
+
+struct GroupedRow<Trailing: View>: View {
+    let title: String
+    var subtitle: String?
+    var titleColor: Color = AppTheme.Color.textPrimary
+    var showsDivider: Bool = true
+    var accessibilityID: String?
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: AppTheme.Space.sm) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(AppTheme.Typography.body)
+                        .foregroundStyle(titleColor)
+                    if let subtitle, !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: AppTheme.Space.sm)
+                trailing
+            }
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.vertical, AppTheme.Space.sm)
+            .frame(minHeight: AppTheme.TapTarget.minimum)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(accessibilityID ?? title)
+
+            if showsDivider {
+                HairlineDivider()
+                    .padding(.leading, AppTheme.Space.md)
+            }
+        }
+    }
+}
+
+extension GroupedRow where Trailing == EmptyView {
+    init(
+        title: String,
+        subtitle: String? = nil,
+        titleColor: Color = AppTheme.Color.textPrimary,
+        showsDivider: Bool = true,
+        accessibilityID: String? = nil
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.titleColor = titleColor
+        self.showsDivider = showsDivider
+        self.accessibilityID = accessibilityID
+        self.trailing = EmptyView()
+    }
+}
+
 struct EmptyState: View {
     let title: String
     let message: String

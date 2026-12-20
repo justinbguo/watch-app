@@ -101,7 +101,7 @@ struct ComposePostSheet: View {
                                             .font(Tokens.Typography.headline)
                                             .foregroundStyle(Tokens.Color.textPrimary)
                                         Text(watch.reference ?? "")
-                                            .font(Tokens.Typography.caption.monospaced())
+                                            .font(Tokens.Typography.caption.monospacedDigit())
                                             .foregroundStyle(Tokens.Color.textSecondary)
                                     }
                                     Spacer()

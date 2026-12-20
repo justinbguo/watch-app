@@ -2,12 +2,12 @@
 
 ## Sub-features
 
-- Header: display name, handle, subscription tier pill (`Free`, `Standard`, `Premium`), and Edit Profile.
-- Stats: watch count, portfolio value, total wears, friends invited `X/3`.
-- Collection value card: "Collection value", a "Sample data" badge, value, P&L, and the privacy line.
-- Subscription: `Free · up to 3 watches`, `Standard · $10/mo · billed $120/year · up to 10 watches`, `Premium · $30/mo · billed $360/year · unlimited`, or the matching rescue copy (`Standard rescue · $6.50/mo · billed $78/year · up to 10 watches`), plus View plans and Restore Purchases.
+- Header: display name, handle, subscription tier (`Free`, `Standard`, `Premium`, or a rescue label), and Edit Profile.
+- Grouped rows: watch count, portfolio value, total wears, friends invited `X/3`, collection value, P&L, and the privacy line.
+- Membership: `Free · up to 3 watches`, `Standard · $10/mo · billed $120/year · up to 10 watches`, `Premium · $30/mo · billed $360/year · unlimited`, or the matching rescue copy (`Standard rescue · $6.50/mo · billed $78/year · up to 10 watches`), plus View plans and Restore Purchases.
+- Collecting goal: saved onboarding answers for watches owned, favorite makers, typical price, and this year's target.
 - Settings: daily wear reminder toggle, Blocked Users, and Delete Account with a two-step confirmation that wipes local state and returns to the onboarding hook.
-- Tester / Demo Controls: feed lock switcher, list-price and 35%-off rescue tier switcher, Load Demo Collection, Reset to Onboarding.
+- Tester controls: feed lock switcher, list-price and 35%-off rescue tier switcher, Load Demo Collection, Reset to Onboarding.
 
 ## How to get to it (user POV)
 

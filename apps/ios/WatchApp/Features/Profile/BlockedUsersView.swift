@@ -36,6 +36,7 @@ struct BlockedUsersView: View {
             }
         }
         .watchScreenBackground()
+        .watchTabBarClearance()
         .navigationTitle("Blocked Users")
         .navigationBarTitleDisplayMode(.inline)
     }

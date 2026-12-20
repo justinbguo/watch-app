@@ -59,7 +59,7 @@ struct AddFirstWatchView: View {
                                     .lineLimit(2)
                                     .minimumScaleFactor(0.85)
                                 Text(sample.referenceNumber)
-                                    .font(Tokens.Typography.caption.monospaced())
+                                    .font(Tokens.Typography.caption.monospacedDigit())
                                     .foregroundStyle(Tokens.Color.textSecondary)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.7)

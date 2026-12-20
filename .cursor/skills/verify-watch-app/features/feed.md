@@ -2,7 +2,7 @@
 
 ## Sub-features
 
-- Invite gate (locked): editorial card, "Invite 3 friends to unlock the feed", live progress "N of 3 friends joined", a 3-slot progress row, the persisted invite code, Share invite, Copy Invite Code, and Redeem a Friend's Code.
+- Invite gate (locked): "Invite 3 friends to unlock the feed", live progress "N of 3 friends joined", a 3-slot progress row, the persisted invite code, Share invite, Copy Invite Code, and Redeem a Friend's Code.
 - Unlocked feed: seeded collector wrist shots with author, handle, artwork, 0.0–10.0 rating, caption, like toggle, and a `...` menu.
 - Compose: pick a collection watch or attach a photo, set a rating, write a caption, Publish.
 - Moderation: Report Post records a reason in the local store; Block User hides every post from that author.

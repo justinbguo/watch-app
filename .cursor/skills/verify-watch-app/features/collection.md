@@ -7,9 +7,9 @@
 - First-watch flow: sample cards, PhotosPicker, manual entry, identification result, `$/mo` paywall, optional 35%-off rescue paywall, then Collection.
 - Empty state: "See what your collection is worth", with an "Add a watch" action.
 - Add a watch: the toolbar "Add" button (accessibility label "Add a watch") opens the photo / sample / manual sheet. If the current plan is at its watch cap (Free 3, Standard 10, Premium unlimited), the paywall opens with that limit.
-- Portfolio header: "Portfolio value", a "Sample data" badge, gain/loss in dollars and percent, cost, and an interactive chart. Range pills: `1M`, `3M`, `6M`, `1Y`, `ALL`. Scrub the chart to see the value on a date.
+- Portfolio header: hero balance (`portfolio-value`), a single delta line (`portfolio-gain-loss`) such as `+$1,050 (+10.7%) Past year`, a full-bleed chart with no axes, and a quiet `Sample data` caption. Range pills: `1M`, `3M`, `6M`, `1Y`, `ALL`. Drag the chart to scrub; the hero shows that date and value, then returns to the live total on release.
 - Sort: Value, Gain/Loss, Recently Added, Brand. Search appears when the collection has more than one watch.
-- Watch cards: artwork, brand, model, reference, estimated value, and a gain/loss pill. Tapping a card opens the watch detail screen, titled "Watch".
+- Watch rows: large collectible artwork, brand, model, reference, estimated value, and gain/loss. Tapping a row opens the watch detail screen, titled "Watch".
 - Watch detail: hero artwork, value over time, cost basis, gain/loss, box/papers badges, purchase date, notes, Edit Watch, Delete Watch confirmation, and Wear log (`Log wear today`, count, recent history).
 
 ## How to get to it (user POV)
