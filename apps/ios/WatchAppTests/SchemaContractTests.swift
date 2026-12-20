@@ -240,9 +240,9 @@ private struct PostgresSchema {
 
     private static func columns(in body: String) -> Set<String> {
         var columns: Set<String> = []
-        for rawLine in body.split(separator: "\n", omittingEmptySubsequences: false) {
-            let line = rawLine.trimmingCharacters(in: .whitespaces)
-            if line.isEmpty || line.hasPrefix("--") { continue }
+        for clause in topLevelClauses(in: body) {
+            let line = stripSQLComments(clause).trimmingCharacters(in: .whitespacesAndNewlines)
+            if line.isEmpty { continue }
             let lowered = line.lowercased()
             if lowered.hasPrefix("constraint ")
                 || lowered.hasPrefix("primary key")
@@ -258,6 +258,42 @@ private struct PostgresSchema {
             }
         }
         return columns
+    }
+
+    /// Split a CREATE TABLE body on commas that are not inside nested parentheses.
+    private static func topLevelClauses(in body: String) -> [String] {
+        var clauses: [String] = []
+        var current = ""
+        var depth = 0
+        for character in body {
+            if character == "(" {
+                depth += 1
+                current.append(character)
+            } else if character == ")" {
+                depth = max(0, depth - 1)
+                current.append(character)
+            } else if character == "," && depth == 0 {
+                clauses.append(current)
+                current = ""
+            } else {
+                current.append(character)
+            }
+        }
+        if !current.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            clauses.append(current)
+        }
+        return clauses
+    }
+
+    private static func stripSQLComments(_ sql: String) -> String {
+        sql.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { line -> String in
+                if let range = line.range(of: "--") {
+                    return String(line[..<range.lowerBound])
+                }
+                return String(line)
+            }
+            .joined(separator: "\n")
     }
 
     private static func checkInConstraints(in body: String) -> [String: Set<String>] {
