@@ -65,6 +65,7 @@ Proof standards for this app:
 - A UI test proves what the user sees. It does not prove side effects. Events (`AnalyticsEvent`) and persistence writes are covered by `WatchAppTests`. Schema drift is covered by `SchemaContractTests`.
 - Capture the action and the resulting screen. A tab title alone is weak proof when the change is in the content.
 - Read at least one exported PNG before you claim a visual change works.
+- Run the pre-merge UI critique in `DESIGN.md` against those screenshots: hierarchy, spacing rhythm, contrast, copy, artwork, states, touch feel, and zero slop.
 
 ## Cleanup
 

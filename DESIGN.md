@@ -1,0 +1,386 @@
+---
+version: alpha
+name: Watch App
+description: iOS SwiftUI design system for Watch App. Tokens document AppTheme; prose is the agent-facing source of truth for look, feel, motion, and pre-merge critique.
+colors:
+  primary: "#006039"
+  on-primary: "#FFFFFF"
+  emerald: "#3DDC97"
+  light:
+    canvas: "#F4F5F3"
+    surface: "#FFFFFF"
+    surface-secondary: "#E6EEE9"
+    hairline: "#D3DDD7"
+    text-primary: "#102018"
+    text-secondary: "#4B5C53"
+    text-tertiary: "#7A8B82"
+    accent: "#006039"
+    accent-muted: "#D5E8DC"
+    positive: "#006039"
+    negative: "#9B3A32"
+  dark:
+    canvas: "#0B100D"
+    surface: "#131A16"
+    surface-secondary: "#1C2722"
+    hairline: "#2C3B34"
+    text-primary: "#F2F7F4"
+    text-secondary: "#B3C2BA"
+    text-tertiary: "#7E8F86"
+    accent: "#3DDC97"
+    accent-muted: "#163528"
+    positive: "#3DDC97"
+    negative: "#E08A82"
+typography:
+  display:
+    fontFamily: Helvetica-Bold
+    fontSize: 34px
+    fontWeight: 700
+    letterSpacing: -0.018em
+  title:
+    fontFamily: Helvetica-Bold
+    fontSize: 22px
+    fontWeight: 700
+    letterSpacing: -0.027em
+  title3:
+    fontFamily: Helvetica-Bold
+    fontSize: 20px
+    fontWeight: 700
+    letterSpacing: -0.018em
+  headline:
+    fontFamily: Helvetica-Bold
+    fontSize: 17px
+    fontWeight: 700
+    letterSpacing: -0.018em
+  body:
+    fontFamily: Helvetica
+    fontSize: 17px
+    fontWeight: 400
+  callout:
+    fontFamily: Helvetica
+    fontSize: 16px
+    fontWeight: 400
+  caption:
+    fontFamily: Helvetica
+    fontSize: 12px
+    fontWeight: 400
+  caption-emphasis:
+    fontFamily: Helvetica-Bold
+    fontSize: 12px
+    fontWeight: 700
+  overline:
+    fontFamily: Helvetica-Bold
+    fontSize: 13px
+    fontWeight: 700
+  money-hero:
+    fontFamily: JetBrains Mono
+    fontSize: 44px
+    fontWeight: 700
+    letterSpacing: -0.025em
+  money:
+    fontFamily: JetBrains Mono
+    fontSize: 28px
+    fontWeight: 700
+    letterSpacing: -0.014em
+  money-paywall:
+    fontFamily: JetBrains Mono
+    fontSize: 23px
+    fontWeight: 700
+    letterSpacing: -0.017em
+  mono:
+    fontFamily: JetBrains Mono
+    fontSize: 16px
+    fontWeight: 500
+    letterSpacing: -0.025em
+rounded:
+  sm: 10px
+  md: 16px
+  lg: 22px
+  pill: 999px
+spacing:
+  xxs: 4px
+  xs: 8px
+  sm: 12px
+  md: 16px
+  lg: 24px
+  xl: 32px
+  xxl: 48px
+  xxxl: 64px
+motion:
+  press:
+    duration: 280ms
+    timingFunction: ease-out
+  quick:
+    duration: 120ms
+    timingFunction: ease-out
+  standard:
+    duration: 220ms
+    timingFunction: ease-in-out
+  editorial:
+    duration: 380ms
+    timingFunction: ease-in-out
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.headline}"
+    rounded: "{rounded.md}"
+    height: 54px
+    padding: 22px
+  button-primary-pressed:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.md}"
+    height: 54px
+  button-secondary:
+    backgroundColor: "{colors.light.surface}"
+    textColor: "{colors.light.text-primary}"
+    typography: "{typography.headline}"
+    rounded: "{rounded.md}"
+    height: 54px
+    padding: 22px
+  card:
+    backgroundColor: "{colors.light.surface}"
+    textColor: "{colors.light.text-primary}"
+    rounded: "{rounded.md}"
+    padding: 16px
+  card-dark:
+    backgroundColor: "{colors.dark.surface}"
+    textColor: "{colors.dark.text-primary}"
+    rounded: "{rounded.md}"
+    padding: 16px
+  card-selected:
+    backgroundColor: "{colors.light.surface}"
+    textColor: "{colors.light.accent}"
+    rounded: "{rounded.md}"
+  card-selected-dark:
+    backgroundColor: "{colors.dark.surface}"
+    textColor: "{colors.dark.accent}"
+    rounded: "{rounded.md}"
+  close-button:
+    backgroundColor: "{colors.light.surface-secondary}"
+    textColor: "{colors.light.text-primary}"
+    rounded: "{rounded.pill}"
+    size: 44px
+  close-button-dark:
+    backgroundColor: "{colors.dark.surface-secondary}"
+    textColor: "{colors.dark.text-primary}"
+    rounded: "{rounded.pill}"
+    size: 44px
+  canvas:
+    backgroundColor: "{colors.light.canvas}"
+    textColor: "{colors.light.text-primary}"
+  canvas-dark:
+    backgroundColor: "{colors.dark.canvas}"
+    textColor: "{colors.dark.text-primary}"
+  caption:
+    backgroundColor: "{colors.light.surface}"
+    textColor: "{colors.light.text-secondary}"
+    typography: "{typography.caption}"
+  caption-dark:
+    backgroundColor: "{colors.dark.surface}"
+    textColor: "{colors.dark.text-secondary}"
+    typography: "{typography.caption}"
+  meta:
+    backgroundColor: "{colors.light.surface}"
+    textColor: "{colors.light.text-tertiary}"
+    typography: "{typography.caption}"
+  meta-dark:
+    backgroundColor: "{colors.dark.surface}"
+    textColor: "{colors.dark.text-tertiary}"
+    typography: "{typography.caption}"
+  hairline:
+    backgroundColor: "{colors.light.hairline}"
+    textColor: "{colors.light.text-primary}"
+    height: 1px
+  hairline-dark:
+    backgroundColor: "{colors.dark.hairline}"
+    textColor: "{colors.dark.text-primary}"
+    height: 1px
+  chip-muted:
+    backgroundColor: "{colors.light.accent-muted}"
+    textColor: "{colors.light.accent}"
+    rounded: "{rounded.pill}"
+  chip-muted-dark:
+    backgroundColor: "{colors.dark.accent-muted}"
+    textColor: "{colors.dark.accent}"
+    rounded: "{rounded.pill}"
+  delta-positive:
+    backgroundColor: "{colors.light.surface}"
+    textColor: "{colors.light.positive}"
+    typography: "{typography.mono}"
+  delta-positive-dark:
+    backgroundColor: "{colors.dark.surface}"
+    textColor: "{colors.dark.positive}"
+    typography: "{typography.mono}"
+  accent-emerald:
+    backgroundColor: "{colors.dark.canvas}"
+    textColor: "{colors.emerald}"
+    typography: "{typography.mono}"
+  delta-negative:
+    backgroundColor: "{colors.light.surface}"
+    textColor: "{colors.light.negative}"
+    typography: "{typography.mono}"
+  delta-negative-dark:
+    backgroundColor: "{colors.dark.surface}"
+    textColor: "{colors.dark.negative}"
+    typography: "{typography.mono}"
+---
+
+# Watch App design system
+
+Canonical visual, motion, and UI-critique source of truth for the SwiftUI client. Runtime values live in `AppTheme` (`apps/ios/WatchApp/DesignSystem/AppTheme.swift`) and `Assets.xcassets`. If this file and `AppTheme` drift, update both in the same change. Token dimensions use `px` as the DESIGN.md interchange unit; in SwiftUI those values are points.
+
+Watch App Pass 1–3 rules win whenever a general design reference disagrees. Helvetica stays. Compact same-row tab headers stay. `FloatingIconTabBar` stays. Resting cards stay borderless.
+
+## Overview
+
+Watch App is a collector's instrument: a photo becomes a model, a value, and a portfolio. The UI should feel like a quiet watch box on a workbench — tactile, precise, and unhurried — rather than a marketing site or a generic dashboard.
+
+The north star is Copilot Money's portfolio clarity, with marketplace trust from Depop and Airbnb, and camera-to-result speed from Cal AI and PictureThis. One primary action per screen. Sample prices stay labeled until a licensed source exists.
+
+Key characteristics:
+
+- Adaptive Light and Dark surfaces with a single Rolex-green action color.
+- Borderless tactile cards: contrast plus a soft bottom lip, never a resting stroke.
+- Transparent collectible watch PNGs and Style A enamel / brushed-metal icons.
+- Helvetica for language, JetBrains Mono for money and references.
+- Press, spring, and haptic feedback that confirm touch without decorating the session.
+
+## Colors
+
+`#006039` is the only filled action color. Light-mode accents, links, and positive deltas use that green. Dark mode switches interactive accents, links, highlights, and positive deltas to emerald `#3DDC97` so they stay readable on `#0B100D`. Primary buttons keep `#006039` fill and white labels in both appearances.
+
+Surfaces separate by contrast, not by outline:
+
+- Light: `{colors.light.surface}` cards on `{colors.light.canvas}`.
+- Dark: `{colors.dark.surface}` cards on `{colors.dark.canvas}`.
+
+Secondary surfaces (`surface-secondary`) hold close chips, fields, and quiet fills. Hairlines (`hairline`) divide grouped rows. They are not card borders. Negative deltas use the appearance-specific negative token. Tertiary text is quiet metadata, not body copy; keep essential labels on primary or secondary. Do not invent extra brand colors, gradient text, or decorative glass.
+
+## Typography
+
+Headlines and body copy stay Helvetica. Medium, semibold, and bold tokens use `Helvetica-Bold`; regular tokens use `Helvetica`. Prices, deltas, references, and hero balances use bundled JetBrains Mono through `AppTheme.Typography.mono(size:weight:)`. Helvetica tokens use `relativeTo:` so they follow Dynamic Type; keep that mapping when adding sizes.
+
+Tracking is size-specific and lives on `AppTheme.Tracking`:
+
+- Hero balances: `-1.1` pt (`hero`).
+- Screen titles and section headers: `-0.6` pt (`title`). Keep header tracking in the `-0.5` to `-0.8` pt range.
+- Prices, deltas, and references: `-0.4` pt (`numeric`).
+- Helvetica headlines: `-0.3` pt (`headline`).
+- Compact labels: `-0.2` pt (`tight`).
+
+Do not apply display tracking to body copy. Changing numbers use the mono face so digits do not jitter. Watch Detail and Wishlist Detail titles stay one line with `lineLimit(1)` and `minimumScaleFactor(0.8)`.
+
+## Layout
+
+Spacing follows `AppTheme.Space` on a 4 pt base. Screen padding is typically `{spacing.md}`. Tab and sheet headers sit tight to the safe area. Primary actions such as `Add` or `Post` stay on the same row as the title (`TabScreenHeader`). Tab roots keep compact headers; pushed detail screens may use the navigation bar.
+
+Do not nest containers. Grouped rows share one rounded tactile surface with hairline dividers. Grids keep uniform equal-height cells: sample-watch tiles, option rows, and plan cards in the same group share height. Scrollable tabs keep `AppTheme.Layout.tabBarClearance` (168 pt) above `FloatingIconTabBar`.
+
+Touch targets are at least 44 pt. Primary and secondary buttons use a 54 pt minimum height. If a glyph is smaller than 44 pt, expand the hit area; do not grow the mark just to fill the target.
+
+Wishlist list cards stay scannable: borderless watch, single-line Brand + Model, reference, target price, and a short notes preview. `Move to Collection`, `Edit`, and `Delete` live on `WishlistDetailView`. Collection rows always show the brand line, including Omega on the Speedmaster row.
+
+## Elevation & Depth
+
+Resting cards, rows, and containers have no stroked borders. Depth comes from surface contrast plus the shared `tactileCard` / `tactileOption` bottom lip and shadow. A crisp `#006039` / `#3DDC97` border appears only on the selected state: a paywall plan, onboarding option, brand tile, or active chip.
+
+The lip is a bottom-masked stroke, not a full outline. Light shadow is black at 8% opacity; Dark shadow is black at 42%. Do not add a second resting border, a colored glow, or a hard offset shadow. Hairline dividers inside a grouped surface are the only structural strokes.
+
+Watch artwork and Style A icons sit on a clear background. Do not put a boxed tile, inner border, filled plate, or photo outline behind a transparent `watch-<slug>` PNG.
+
+## Shapes
+
+Corners use continuous squircles from `AppTheme.Radius`: 10 pt small, 16 pt cards and buttons, 22 pt large, pill for chips and the floating tab bar. Close is a 44 pt circle.
+
+When two rounded shapes sit close with an even inset, keep them concentric: outer radius ≈ inner radius + padding. If the inset is large or uneven, choose each radius on its own. Prefer `RoundedRectangle(..., style: .continuous)`.
+
+Optical alignment beats mathematical centering. Center the hit area first. If an SF Symbol still looks heavy or off-axis next to its label, nudge the glyph 1–2 pt and leave the target still. A triangular or directional mark may sit toward its point. Icon weight should match adjacent Helvetica: regular labels take a lighter symbol, headlines take semibold.
+
+## Motion & Micro-interaction
+
+Motion exists to confirm touch, show state, keep spatial continuity, or prevent a jarring cut. If the purpose is only decoration, and the collector will see it often, skip it.
+
+Frequency gate:
+
+- Tab switches, scrolling, and other high-frequency actions stay immediate. Tabs are peers: do not slide between them. `RootTabView` already swaps a mounted `ZStack`.
+- Press feedback is near-imperceptible: `TactileButtonStyle` scales to `0.97` and opacity `0.92` with `AppTheme.Motion.press`.
+- Sheets, paywalls, onboarding steps, and the personalizing slide may use standard or editorial timing.
+- First-run and success moments may take the delight budget. Personalizing holds about 3.8 seconds in normal launches and about 900 ms under `-UITestMode`.
+
+SwiftUI springs and timing:
+
+- Prefer `Animation.spring(response:dampingFraction:)` for anything a finger can interrupt: press, sheet settle, snap-back, chart scrub follow-through. DESIGN.md motion tokens record duration and a CSS-style curve for interchange; SwiftUI implements press as `AppTheme.Motion.press`.
+- Default UI settle: damping near `1.0` (no bounce), response `0.28`–`0.40`. The shipped press spring is response `0.28`, damping `0.72`.
+- Add bounce only when the gesture itself carried momentum, such as a flick or drag release.
+- Timing curves: enter and exit with ease-out; on-screen morphs use ease-in-out. Never use ease-in on UI. `AppTheme.Motion.quick` is 120 ms ease-out; `standard` is 220 ms ease-in-out; `editorial` is 380 ms ease-in-out for rare narrative moments.
+- Keep ordinary UI motion under 300 ms. Sheets and the platform navigation transition may run longer. Exit is a bit faster than enter.
+- Animate `scale`, `opacity`, and offset. Do not animate layout width, height, or padding for decoration.
+- Never appear from `scale(0)`. Start near `0.95`–`0.97` with opacity if a surface must scale in.
+- Interruptible motion retargets from the current on-screen value. A second tap must reverse or redirect without waiting for the first animation to finish. Do not lock input during a transition.
+- Feedback lands on press-in. The action commits on press-out. Disabled and loading buttons do not press-scale into a false affordance; they drop to 0.45 opacity.
+- Honor Reduce Motion: keep opacity and color that explain state; drop large slides, parallax, and overshoot. Crossfade instead.
+
+Haptics pair with the visual on the same frame, one event per semantic commit, through `Haptics`:
+
+- `selection()` — tab change, option pick, range pill, chart scrub tick.
+- `lightImpact()` — secondary buttons, close, icon actions, likes.
+- `mediumImpact()` — primary buttons and other commits.
+- `success()` — completed personalizing or a finished save.
+
+Haptics never fire as the only feedback, never fire per scroll frame, and no-op in tests. Respect the collector's Profile toggle.
+
+## Voice & Content Strategy
+
+Copy is clean, collector-specific, and properly punctuated. Questions end with `?`. Headers, section labels, buttons, and empty states use sentence case or title case. Never render all-caps headers. Do not add small eyebrow headers above titles; the headline carries the screen.
+
+Use the product's own nouns: Collection, Wishlist, Feed, Profile, Move to Collection. Buttons name the outcome (`Add`, `Post`, `Claim 35% off`, `Continue free`). Empty states say what belongs there and offer the add action. Errors keep entered data and suggest the next step. Prices use `PricingCatalog` copy: `$9.99/mo` billed `$119.88/year`, Monthly `$19.99/mo`, rescue `$6.49/mo` billed `$77.88/year`. Sample values stay labeled `Sample data`.
+
+Remove stiff placeholder disclaimers from onboarding and paywall surfaces. Keep product copy, comments, tests, and docs free of unrelated personal names.
+
+## Components
+
+Implement from `apps/ios/WatchApp/DesignSystem/` and `@apps/ios/WatchApp/DesignSystem/Components.swift`. Do not restyle a screen with one-off chrome when a shared component already exists.
+
+- **Buttons:** `PrimaryButton`, `SecondaryButton`, `IconActionButton`, `CloseIconButton`, `TextLinkButton`. Icon-first: a crisp SF Symbol, or an icon plus a short label when the icon alone is unclear. Close is `xmark`. Add can be `plus` or a `plus` + `Add` pill. Minimum height 54 pt, press-scale, disabled and loading states.
+- **Cards and options:** `Card`, `tactileCard`, `tactileOption`. Resting state has no stroke. Selected state draws the accent border.
+- **Grouped rows:** `GroupedSection` + `GroupedRow` with hairline dividers. Interactive rows show an SF Symbol, a Style A icon, or a real brand mark.
+- **Artwork:** `WatchArtworkView` for watches, `StyleAIcon` for the twelve enamel / metal `icon-*` assets with original rendering, `BrandLogoView` for square Light/Dark watchmaker and marketplace marks.
+- **Chrome:** `TabScreenHeader`, `FloatingIconTabBar`, `PortfolioChartView`.
+- **Selection:** single-select onboarding rows use a visible radio circle in Light and Dark mode. Multi-select rows use a visible checkbox.
+- **Paywall:** Annual pre-selected, Save 50% pill untruncated, compact JetBrains Mono prices, top-right `X` into the once-per-session rescue offer.
+
+Style A icons are tactile 3D enamel and brushed metal. Keep their natural colors. Do not template-tint them into a flat SF Symbol.
+
+## Do's and Don'ts
+
+- Do read tokens from `AppTheme` and this file. Do not hard-code a second palette.
+- Do keep resting surfaces borderless and selected surfaces outlined.
+- Do keep watch PNGs transparent and borderless.
+- Do keep Style A icons in original enamel and metal color.
+- Do pair press scale with the matching haptic.
+- Do capture and read screenshots of changed screens before calling visual work done.
+- Don't add hover-only affordances. This is a touch client.
+- Don't nest cards, restore boxed watch tiles, or outline resting containers.
+- Don't use all-caps headers or eyebrow labels.
+- Don't replace Helvetica with SF Pro, or JetBrains Mono with a proportional face, for money.
+- Don't animate tab switches, keyboard appearance, or other high-frequency actions.
+- Don't use haptics on every frame or as a substitute for visible state.
+- Don't import web, CSS, Tailwind, or hover patterns into this client.
+
+## Pre-Merge UI Critique
+
+Run this pass on every UI PR before merge. It is a native design review: inspect the running simulator screens and the SwiftUI source. Score findings P0–P3. P0 blocks the task. P1 ships only after a fix. P2 and P3 can follow if named.
+
+1. **Specificity.** Could an unrelated finance or marketplace app wear this screen unchanged? If yes, the work is unfinished. Watch App should read as a collector instrument: tactile surfaces, real watches, real marks.
+2. **Hierarchy.** Squint at the screenshot. The primary action, the hero value or watch, and the supporting group should still read in that order. One primary action per screen.
+3. **Spacing rhythm.** Tight groups, generous separation. Same-role gaps use the spacing scale. Equal-height cells in a grid. No nested containers compensating for weak proximity.
+4. **Contrast and appearance.** Check Light and Dark. Body text stays readable on canvas and surface. Accent green and emerald keep their roles. Selected borders remain the only card strokes.
+5. **Type and copy.** Helvetica for language, mono for numbers. Sentence case. Questions end with `?`. No eyebrows, no all-caps headers, no placeholder disclaimers. Long names truncate or scale instead of colliding with actions.
+6. **Artwork and icons.** Transparent watches, Style A original rendering, square brand marks, SF Symbols aligned to their labels. No generic placeholder marks on marketplace or maker rows.
+7. **States.** Empty, loading, error, disabled, selected, and capped-paywall states exist and keep the layout still. Loading labels must not shove neighboring controls.
+8. **Touch feel.** Press feedback on pressables, 44 pt targets, interruptible transitions, Reduce Motion considered, haptics paired and restrained.
+9. **Platform honesty.** Safe areas, edge-swipe back, system sheets, and the custom floating tab bar behave as shipped. No web-shaped hover chrome, no reinvented back gesture.
+10. **Zero slop.** No gradient text, decorative glass, glow halos, identical icon-heading-body card grids as page structure, monospace used as costume, emoji standing in for icons, or motion added only to look busy.
+
+Verification still requires simulator screenshots. Read the images. A passing unit test does not prove hierarchy, contrast, or feel.
