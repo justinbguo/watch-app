@@ -2,7 +2,8 @@
 
 ## Sub-features
 
-- Onboarding hook: "See what your collection is worth", "Get Started", and "Explore Demo Collection".
+- Onboarding hook: collectible watch showcase, "See what your collection is worth", "Get Started", and "Explore Demo Collection".
+- Data-driven questions from `OnboardingFlow`: watch count, frustrations, buy location, buy frequency, price range, makers, and yearly collect target, with validation slides and a "Personalizing your experience" step before the first watch.
 - First-watch flow: sample cards, PhotosPicker, manual entry, identification result, paywall, then Collection.
 - Empty state: "See what your collection is worth", with an "Add a watch" action.
 - Add a watch: the toolbar "Add" button (accessibility label "Add a watch") opens the photo / sample / manual sheet. If the current plan is at its watch cap (Free 3, Standard 10, Premium unlimited), the paywall opens with that limit.
@@ -29,7 +30,7 @@ app.buttons["log-wear-today"].tap()
 app.buttons["watch-edit"].tap()
 ```
 
-Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection`, `testExploreDemoCollectionLandsOnCollection`, `testCollectionChartRangeSwitching`, `testWatchDetailWearLogAndEdit`, `testEmptyCollectionAndWishlistShowPrompts`, and `testFreeCapOpensPaywallOnAddWatch`.
+Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection`, `testExploreDemoCollectionLandsOnCollection`, `testCollectionChartRangeSwitching`, `testWatchDetailWearLogAndEdit`, `testEmptyCollectionAndWishlistShowPrompts`, and `testFreeCapOpensPaywallOnAddWatch`. The onboarding journey taps `question-continue` and `validation-continue` through frustrations, buying habits, yearly target, and `Personalizing your experience`.
 
 ## Gotchas
 

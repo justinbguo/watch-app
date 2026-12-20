@@ -30,6 +30,7 @@ struct AhaMomentView: View {
                                 slug: WatchArtworkAsset.slug(brand: brand, model: model, reference: reference),
                                 brand: brand,
                                 model: model,
+                                watchName: displayName,
                                 size: 56
                             )
                             VStack(alignment: .leading, spacing: Tokens.Space.xs) {

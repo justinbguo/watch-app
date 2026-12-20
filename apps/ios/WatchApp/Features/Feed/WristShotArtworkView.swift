@@ -4,6 +4,10 @@ import UIKit
 struct WristShotArtworkView: View {
     let style: WatchArtworkStyle
     var photoData: Data?
+    var watchName: String? = nil
+    var brand: String? = nil
+    var model: String? = nil
+    var reference: String? = nil
     var height: CGFloat = 220
 
     var body: some View {
@@ -16,7 +20,14 @@ struct WristShotArtworkView: View {
                     .scaledToFill()
             } else {
                 VStack(spacing: Tokens.Space.sm) {
-                    WatchArtworkView(style: style, size: min(height * 0.62, 148))
+                    WatchArtworkView(
+                        style: style,
+                        reference: reference,
+                        brand: brand,
+                        model: model,
+                        watchName: watchName,
+                        size: min(height * 0.62, 148)
+                    )
                     Text("Wrist shot")
                         .font(Tokens.Typography.overline)
                         .foregroundStyle(Tokens.Color.textSecondary)

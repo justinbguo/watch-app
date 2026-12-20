@@ -18,21 +18,28 @@ Playbook fit check. The playbook scores a niche on 7 criteria and says build onl
 Questions:
 
 - How many watches do you own?
-- Range
+- What frustrates you about watch collecting?
+- Where do you normally buy your watches
+- How often do you buy a watch
+- What is your typical price range?
 - What makers are your favorite?
+- How many watches do you want to collect this year?
 
 How to sequence it (Playbook onboarding pattern):
 
-- Hook: one promise ("See what your collection is worth") and one button.
-- Personal questions with a progress bar: the three questions above, plus price range and case width or color if used for recommendations.
-- Social proof partway through, using real numbers only.
+- Hook: one promise ("See what your collection is worth"), a showcase of the bundled collectible watch PNGs, and one button.
+- Personal questions with a progress bar, driven by the declarative `OnboardingFlow` / `OnboardingStep` sequence so questions, validation slides, and later inserts stay data-driven.
+- After the frustration, buying-habit, and yearly-target answers, show a short validation slide whose copy and cards reflect those selections.
+- Before the first-watch step, play a fast "Personalizing your experience" slide with staged checkmarks tailored to the answers. `-UITestMode` keeps that animation deterministic and short.
 - Add the first watch by photo before asking for an account. Playbook rule: value before signup; anonymous use first, account at the paywall or for sync.
 - "Building your collection…" with animated steps while AI identifies the watch.
 - Personalized result, the aha moment: the watch identified, its value over time, and the collection total.
 - Paywall with free trial and highlighted yearly plan, after the aha moment.
 - First win within 60 seconds: first watch logged and valued.
 - Ask for notification permission after the first win, never on launch.
+- Persist structured answers in `OnboardingAnswers` on the local `OnboardingState`.
 - Track every step with an `onboarding_step` event so drop-off is visible.
+- Seed watches resolve bundled `watch-<slug>` images from `Assets.xcassets` through `WatchArtworkView`.
 
 ## 3. Features
 
@@ -180,6 +187,7 @@ Add (Playbook):
 - Pick one reference per screen, not per app. Copy patterns, not assets.
 - Principles (Playbook): one primary action per screen; tap response under 100 ms; skeletons while loading; haptics on important taps; Dynamic Type, VoiceOver labels, 44 pt tap targets; honest trials and easy cancel.
 - Design tokens first: color (light and dark), type scale, spacing, radius, motion. Kit: Button, Card, Sheet, ListRow, Input, Paywall, EmptyState, Toast.
+- Seed-watch artwork uses bundled transparent `watch-<slug>` PNGs in `Assets.xcassets`, resolved by `WatchArtworkView` on Light and Dark surfaces.
 - Earlier Mobbin searches for this project failed because the Mobbin connector requires a paid plan.
 - Current iOS kit lives in `AppTheme` (`apps/ios/WatchApp/DesignSystem/AppTheme.swift`). Surfaces and text follow the system Light / Dark appearance. Primary buttons fill with `#006039` and white labels. Light-mode accents use `#006039`; Dark mode uses a high-contrast emerald for icons, links, highlights, and positive deltas. Type is Helvetica with tabular numerals for money, counts, and percentages. Headers stay in sentence case. The tab shell is an icon-only floating pill (`FloatingIconTabBar`). `Haptics` covers tab switches, button presses, and option selection. `WatchArtworkView` loads `watch-<slug>` images from `Assets.xcassets` and falls back to a minimal placeholder until collectible PNGs land.
 

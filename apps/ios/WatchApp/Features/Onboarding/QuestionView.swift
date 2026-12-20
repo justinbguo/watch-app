@@ -1,139 +1,102 @@
 import SwiftUI
 
 struct QuestionView: View {
-    let title: String
-    let subtitle: String
-    let options: [String]
-    let selection: String?
+    let question: OnboardingQuestion
+    let selected: Set<String>
     var onSelect: (String) -> Void
     var onContinue: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.lg) {
-            VStack(alignment: .leading, spacing: Tokens.Space.sm) {
-                Text(title)
-                    .font(Tokens.Typography.title)
-                    .foregroundStyle(Tokens.Color.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("question-title")
-                Text(subtitle)
-                    .font(Tokens.Typography.body)
-                    .foregroundStyle(Tokens.Color.textSecondary)
-            }
+        VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+                    VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+                        Text(question.title)
+                            .font(AppTheme.Typography.title)
+                            .foregroundStyle(AppTheme.Color.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("question-title")
+                        Text(question.subtitle)
+                            .font(AppTheme.Typography.body)
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
-            VStack(spacing: Tokens.Space.sm) {
-                ForEach(options, id: \.self) { option in
-                    Button {
-                        Haptics.selection()
-                        onSelect(option)
-                    } label: {
-                        HStack {
-                            Text(option)
-                                .font(Tokens.Typography.body)
-                                .foregroundStyle(Tokens.Color.textPrimary)
-                            Spacer()
-                            if selection == option {
-                                Image(systemName: "checkmark")
-                                    .foregroundStyle(Tokens.Color.accent)
+                    VStack(spacing: AppTheme.Space.sm) {
+                        ForEach(question.options, id: \.self) { option in
+                            OptionCard(
+                                title: option,
+                                isSelected: selected.contains(option),
+                                accessibilityID: "\(question.optionAccessibilityPrefix)-\(option)"
+                            ) {
+                                onSelect(option)
                             }
                         }
-                        .padding(.horizontal, Tokens.Space.md)
-                        .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.minimum)
-                        .background(Tokens.Color.surface)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous)
-                                .stroke(
-                                    selection == option ? Tokens.Color.accent : Tokens.Color.stroke,
-                                    lineWidth: Tokens.Stroke.hairline
-                                )
-                        )
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("option-\(option)")
                 }
             }
 
-            Spacer()
             PrimaryButton(
                 title: "Continue",
                 accessibilityID: "question-continue",
-                isEnabled: selection != nil,
+                isEnabled: !selected.isEmpty,
                 action: onContinue
             )
         }
-        .padding(Tokens.Space.lg)
+        .padding(AppTheme.Space.lg)
     }
 }
 
-struct MakersQuestionView: View {
-    @Binding var selection: Set<String>
-    var onContinue: () -> Void
+struct OptionCard: View {
+    let title: String
+    let isSelected: Bool
+    var accessibilityID: String
+    var action: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.lg) {
-            VStack(alignment: .leading, spacing: Tokens.Space.sm) {
-                Text("What makers are your favorite?")
-                    .font(Tokens.Typography.title)
-                    .foregroundStyle(Tokens.Color.textPrimary)
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            HStack(spacing: AppTheme.Space.sm) {
+                Text(title)
+                    .font(AppTheme.Typography.body)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("question-title")
-                Text("Choose as many as you like.")
-                    .font(Tokens.Typography.body)
-                    .foregroundStyle(Tokens.Color.textSecondary)
+                Spacer(minLength: AppTheme.Space.sm)
+                checkmarkBadge
             }
-
-            FlexibleMakerGrid(selection: $selection)
-
-            Spacer()
-            PrimaryButton(
-                title: "Continue",
-                accessibilityID: "question-continue",
-                isEnabled: !selection.isEmpty,
-                action: onContinue
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.vertical, AppTheme.Space.sm)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button, alignment: .leading)
+            .background(isSelected ? AppTheme.Color.accentMuted : AppTheme.Color.surface)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous)
+                    .stroke(
+                        isSelected ? AppTheme.Color.accent : AppTheme.Color.stroke,
+                        lineWidth: isSelected ? 2 : AppTheme.Stroke.hairline
+                    )
             )
         }
-        .padding(Tokens.Space.lg)
+        .buttonStyle(TactileButtonStyle())
+        .accessibilityIdentifier(accessibilityID)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .animation(AppTheme.Motion.standard, value: isSelected)
     }
-}
 
-private struct FlexibleMakerGrid: View {
-    @Binding var selection: Set<String>
-
-    var body: some View {
-        VStack(spacing: Tokens.Space.sm) {
-            ForEach(OnboardingAnswers.makers, id: \.self) { maker in
-                Button {
-                    Haptics.selection()
-                    if selection.contains(maker) {
-                        selection.remove(maker)
-                    } else {
-                        selection.insert(maker)
-                    }
-                } label: {
-                    HStack {
-                        Text(maker)
-                            .font(Tokens.Typography.body)
-                            .foregroundStyle(Tokens.Color.textPrimary)
-                        Spacer()
-                        if selection.contains(maker) {
-                            Image(systemName: "checkmark")
-                                .foregroundStyle(Tokens.Color.accent)
-                        }
-                    }
-                    .padding(.horizontal, Tokens.Space.md)
-                    .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.minimum)
-                    .background(Tokens.Color.surface)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous)
-                            .stroke(
-                                selection.contains(maker) ? Tokens.Color.accent : Tokens.Color.stroke,
-                                lineWidth: Tokens.Stroke.hairline
-                            )
-                    )
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("maker-\(maker)")
-            }
+    private var checkmarkBadge: some View {
+        ZStack {
+            Circle()
+                .fill(isSelected ? AppTheme.Color.accent : AppTheme.Color.surfaceSecondary)
+                .frame(width: 24, height: 24)
+            Image(systemName: "checkmark")
+                .font(AppTheme.Typography.captionEmphasis)
+                .foregroundStyle(isSelected ? AppTheme.Color.buttonLabel : Color.clear)
+                .scaleEffect(isSelected ? 1 : 0.4)
+                .opacity(isSelected ? 1 : 0)
         }
+        .accessibilityHidden(true)
     }
 }

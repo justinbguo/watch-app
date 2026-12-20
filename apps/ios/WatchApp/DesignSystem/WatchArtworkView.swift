@@ -2,16 +2,16 @@ import SwiftUI
 import UIKit
 
 /// Single artwork surface for watch thumbnails and heroes.
-/// Resolves a bundled image from `Assets.xcassets` by normalized reference or
-/// slug (`watch-<slug>`). Segment 2 can drop transparent collectible PNGs into
-/// the catalog with no view changes. Missing assets fall back to a minimal
-/// placeholder that follows `AppTheme`.
+/// Resolves a bundled image from `Assets.xcassets` by catalog slug
+/// (`watch-<slug>`), brand/model/reference, watch name, or artwork style.
+/// Missing assets fall back to a minimal placeholder that follows `AppTheme`.
 struct WatchArtworkView: View {
     var style: WatchArtworkStyle = .generic
     var reference: String? = nil
     var slug: String? = nil
     var brand: String? = nil
     var model: String? = nil
+    var watchName: String? = nil
     var photoData: Data? = nil
     var size: CGFloat = 88
     var presentation: Presentation = .thumbnail
@@ -32,7 +32,8 @@ struct WatchArtworkView: View {
                 brand: brand,
                 model: model,
                 reference: reference,
-                style: style
+                style: style,
+                watchName: watchName
             ) {
                 Image(assetName)
                     .resizable()
@@ -93,6 +94,7 @@ extension WatchArtworkView {
             slug: WatchArtworkAsset.slug(brand: watch.brand, model: watch.model, reference: watch.reference),
             brand: watch.brand,
             model: watch.model,
+            watchName: watch.displayName,
             photoData: photoData,
             size: size,
             presentation: presentation
@@ -106,6 +108,7 @@ extension WatchArtworkView {
             slug: WatchArtworkAsset.slug(brand: item.brand, model: item.model, reference: item.reference),
             brand: item.brand,
             model: item.model,
+            watchName: [item.brand, item.model].compactMap { $0 }.joined(separator: " "),
             size: size,
             presentation: presentation
         )
@@ -152,7 +155,8 @@ enum WatchArtworkAsset {
         brand: String?,
         model: String?,
         reference: String?,
-        style: WatchArtworkStyle
+        style: WatchArtworkStyle,
+        watchName: String? = nil
     ) -> [String] {
         var names: [String] = []
         func append(_ raw: String?) {
@@ -164,7 +168,19 @@ enum WatchArtworkAsset {
         }
 
         append(slug)
+        if let catalog = catalogMatch(
+            slug: slug,
+            brand: brand,
+            model: model,
+            reference: reference,
+            style: style,
+            watchName: watchName
+        ) {
+            append(catalog.id)
+        }
         append(Self.slug(brand: brand, model: model, reference: reference))
+        append(Self.slug(brand: brand, model: model, reference: nil))
+        append(watchName)
         append(reference)
         append(style.rawValue)
 
@@ -172,20 +188,81 @@ enum WatchArtworkAsset {
         return names.filter { seen.insert($0).inserted }
     }
 
+    static func catalogMatch(
+        slug: String?,
+        brand: String?,
+        model: String?,
+        reference: String?,
+        style: WatchArtworkStyle,
+        watchName: String? = nil
+    ) -> SampleWatchReference? {
+        if let slug {
+            let normalized = normalizedSlug(slug)
+            if let match = SampleWatchCatalog.reference(id: slug) ?? SampleWatchCatalog.reference(id: normalized) {
+                return match
+            }
+        }
+
+        let brandValue = brand?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let modelValue = model?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !brandValue.isEmpty, !modelValue.isEmpty,
+           let match = SampleWatchCatalog.all.first(where: {
+               $0.brand.compare(brandValue, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+                   && $0.model.compare(modelValue, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+           }) {
+            return match
+        }
+
+        if let reference, !reference.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let normalizedReference = normalizedSlug(reference)
+            if let match = SampleWatchCatalog.all.first(where: {
+                $0.referenceNumber.compare(reference, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+                    || normalizedSlug($0.referenceNumber) == normalizedReference
+            }) {
+                return match
+            }
+        }
+
+        if let watchName {
+            let trimmed = watchName.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty,
+               let match = SampleWatchCatalog.all.first(where: {
+                   $0.displayName.compare(trimmed, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+               }) {
+                return match
+            }
+        }
+
+        if style != .generic {
+            let styleMatches = SampleWatchCatalog.all.filter { $0.artworkStyle == style }
+            if styleMatches.count == 1 {
+                return styleMatches[0]
+            }
+        }
+
+        return nil
+    }
+
     static func bundledImageName(
         slug: String?,
         brand: String?,
         model: String?,
         reference: String?,
-        style: WatchArtworkStyle
+        style: WatchArtworkStyle,
+        watchName: String? = nil
     ) -> String? {
         candidateAssetNames(
             slug: slug,
             brand: brand,
             model: model,
             reference: reference,
-            style: style
+            style: style,
+            watchName: watchName
         ).first { UIImage(named: $0) != nil }
+    }
+
+    static var bundledCatalogAssetNames: [String] {
+        SampleWatchCatalog.all.map { catalogPrefix + $0.id }
     }
 }
 

@@ -37,7 +37,8 @@ struct FeedPostCard: View {
 
                 WristShotArtworkView(
                     style: post.artworkStyle ?? .generic,
-                    photoData: post.photoPath.flatMap { appState.photoData(for: $0) }
+                    photoData: post.photoPath.flatMap { appState.photoData(for: $0) },
+                    watchName: post.resolvedWatchName
                 )
 
                 Text(post.resolvedWatchName)

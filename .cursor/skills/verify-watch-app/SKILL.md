@@ -9,7 +9,7 @@ The app runs on `LocalWatchAppService`, so no backend or API keys are needed. Th
 
 The Xcode project is generated from `apps/ios/project.yml`. If a new Swift file is missing from the build, run `apps/ios/scripts/generate-project.sh` and retry. Do not hand-edit `project.pbxproj`.
 
-Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, and `WatchArtworkAssetTests`, live in `WatchAppTests` (38 tests). `WatchAppUITests` has 14 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
+Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, and `OnboardingFlowTests`, live in `WatchAppTests` (45 tests). `WatchAppUITests` has 14 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
 
 ## Launch
 
@@ -44,7 +44,7 @@ The harness is XCUITest (`apps/ios/WatchAppUITests/WatchAppUITests.swift`). Sele
 - Feed blocked empty: `feed-manage-blocked`, `feed-empty-compose`
 - Collection: `collection-add`, `collection-empty-add`
 - Paywall: `paywall-limit-context`, `paywall-terms`, `paywall-privacy`
-- Onboarding: `hook-get-started`, `question-continue`, `sample-rolex-submariner-124060`, `aha-save`, `paywall-continue-free`
+- Onboarding: `hook-get-started`, `question-continue`, `validation-continue`, `personalizing-title`, `sample-rolex-submariner-124060`, `aha-save`, `paywall-continue-free`. Required question titles include `What frustrates you about watch collecting?`, `Where do you normally buy your watches`, `How often do you buy a watch`, and `How many watches do you want to collect this year?`.
 - Collection chart ranges: `portfolio-range-1M`, `portfolio-range-3M`, `portfolio-range-6M`, `portfolio-range-1Y`, `portfolio-range-ALL`
 - Watch detail: `watch-edit`, `watch-delete`, `log-wear-today`, `wear-count`
 - Wishlist: `wishlist-add`, `wishlist-catalog-grand-seiko-snowflake`, `wishlist-save`, `move-to-collection-Grand Seiko`, `move-confirm`

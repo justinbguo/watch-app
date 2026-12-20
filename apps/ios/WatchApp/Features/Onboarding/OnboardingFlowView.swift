@@ -4,9 +4,7 @@ import PhotosUI
 struct OnboardingFlowView: View {
     @EnvironmentObject private var appState: AppState
     @State private var step: OnboardingState.Step = .hook
-    @State private var watchCount: String?
-    @State private var priceRange: String?
-    @State private var makers: Set<String> = []
+    @State private var answers = OnboardingAnswers.empty
     @State private var identification: WatchIdentificationResult?
     @State private var photoData: Data?
     @State private var selectedSampleID: String?
@@ -20,106 +18,105 @@ struct OnboardingFlowView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if showsProgress {
-                ProgressTrack(progress: progress)
-                    .padding(.horizontal, Tokens.Space.lg)
-                    .padding(.top, Tokens.Space.md)
+            if currentStep.showsProgress {
+                ProgressTrack(progress: OnboardingFlow.progress(for: step))
+                    .padding(.horizontal, AppTheme.Space.lg)
+                    .padding(.top, AppTheme.Space.md)
                     .accessibilityIdentifier("onboarding-progress")
             }
 
-            Group {
-                switch step {
-                case .hook:
-                    HookView(
-                        onGetStarted: startQuestions,
-                        onExploreDemo: exploreDemo
-                    )
-                case .watchCount:
-                    QuestionView(
-                        title: "How many watches do you own?",
-                        subtitle: "A rough count is enough. You can add pieces later.",
-                        options: OnboardingAnswers.watchCounts,
-                        selection: watchCount,
-                        onSelect: { watchCount = $0 },
-                        onContinue: { advance(to: .priceRange) }
-                    )
-                case .priceRange:
-                    QuestionView(
-                        title: "What is your typical price range?",
-                        subtitle: "This helps us frame value, not lock you in.",
-                        options: OnboardingAnswers.priceRanges.map(\.label),
-                        selection: priceRange,
-                        onSelect: { priceRange = $0 },
-                        onContinue: { advance(to: .makers) }
-                    )
-                case .makers:
-                    MakersQuestionView(
-                        selection: $makers,
-                        onContinue: {
-                            appState.applyAnswers(
-                                watchCount: watchCount,
-                                priceRange: priceRange,
-                                makers: Array(makers).sorted()
-                            )
-                            advance(to: .addWatch)
-                        }
-                    )
-                case .addWatch:
-                    AddFirstWatchView(
-                        onSample: { sample in
-                            selectedSampleID = sample.id
-                            photoData = nil
-                            beginIdentification()
-                        },
-                        onPhoto: { data in
-                            selectedSampleID = nil
-                            photoData = data
-                            beginIdentification()
-                        },
-                        onManual: beginManual
-                    )
-                case .building:
-                    BuildingCollectionView(stepIndex: buildingIndex)
-                case .aha:
-                    AhaMomentView(
-                        identification: identification,
-                        artwork: identification?.artworkStyle ?? .generic,
-                        brand: $brand,
-                        model: $model,
-                        reference: $reference,
-                        purchasePrice: $purchasePrice,
-                        estimatedValue: $estimatedValue,
-                        collectionTotalCents: previewCollectionTotal,
-                        errorMessage: errorMessage,
-                        onConfirm: confirmWatch
-                    )
-                case .paywall:
-                    PaywallView(placement: .onboardingEnd, onFinished: finishOnboarding)
-                case .done:
-                    Color.clear
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            stepContent
+                .id(step)
+                .transition(stepTransition)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .watchScreenBackground()
+        .animation(AppTheme.Motion.editorial, value: step)
         .onAppear {
-            step = appState.onboarding.currentStep == .done ? .hook : appState.onboarding.currentStep
+            answers = appState.onboarding.answers
+            let restored = appState.onboarding.currentStep
+            step = restored == .done ? .hook : restored
             appState.recordOnboardingStep(step)
         }
     }
 
-    private var showsProgress: Bool {
-        [.watchCount, .priceRange, .makers, .addWatch].contains(step)
+    @ViewBuilder
+    private var stepContent: some View {
+        switch currentStep.kind {
+        case .hook:
+            HookView(
+                onGetStarted: startQuestions,
+                onExploreDemo: exploreDemo
+            )
+        case .question:
+            if let question = currentStep.question {
+                QuestionView(
+                    question: question,
+                    selected: OnboardingFlow.selectedOptions(for: question, answers: answers),
+                    onSelect: { option in
+                        answers = OnboardingFlow.applyingSelection(option, question: question, to: answers)
+                        appState.applyAnswers(answers)
+                    },
+                    onContinue: continueFromQuestion
+                )
+            }
+        case .validation:
+            if let validationID = currentStep.validationID {
+                ValidationSlideView(
+                    content: OnboardingValidation.content(for: validationID, answers: answers),
+                    onContinue: advanceToNext
+                )
+            }
+        case .personalizing:
+            PersonalizingView(
+                stages: OnboardingValidation.personalizingStages(for: answers),
+                onFinished: advanceToNext
+            )
+        case .addWatch:
+            AddFirstWatchView(
+                onSample: { sample in
+                    selectedSampleID = sample.id
+                    photoData = nil
+                    beginIdentification()
+                },
+                onPhoto: { data in
+                    selectedSampleID = nil
+                    photoData = data
+                    beginIdentification()
+                },
+                onManual: beginManual
+            )
+        case .building:
+            BuildingCollectionView(stepIndex: buildingIndex)
+        case .aha:
+            AhaMomentView(
+                identification: identification,
+                artwork: identification?.artworkStyle ?? .generic,
+                brand: $brand,
+                model: $model,
+                reference: $reference,
+                purchasePrice: $purchasePrice,
+                estimatedValue: $estimatedValue,
+                collectionTotalCents: previewCollectionTotal,
+                errorMessage: errorMessage,
+                onConfirm: confirmWatch
+            )
+        case .paywall:
+            PaywallView(placement: .onboardingEnd, onFinished: finishOnboarding)
+        case .done:
+            Color.clear
+        }
     }
 
-    private var progress: Double {
-        switch step {
-        case .watchCount: return 0.25
-        case .priceRange: return 0.50
-        case .makers: return 0.75
-        case .addWatch: return 1.0
-        default: return 0
-        }
+    private var currentStep: OnboardingStep {
+        OnboardingFlow.step(for: step)
+    }
+
+    private var stepTransition: AnyTransition {
+        .asymmetric(
+            insertion: .move(edge: .trailing).combined(with: .opacity),
+            removal: .move(edge: .leading).combined(with: .opacity)
+        )
     }
 
     private var previewCollectionTotal: Int {
@@ -127,15 +124,25 @@ struct OnboardingFlowView: View {
     }
 
     private func startQuestions() {
-        advance(to: .watchCount)
+        advance(to: OnboardingFlow.next(after: .hook) ?? .watchCount)
     }
 
     private func exploreDemo() {
         appState.exploreDemoCollection()
     }
 
+    private func continueFromQuestion() {
+        appState.applyAnswers(answers)
+        advanceToNext()
+    }
+
+    private func advanceToNext() {
+        guard let next = OnboardingFlow.next(after: step) else { return }
+        advance(to: next)
+    }
+
     private func advance(to next: OnboardingState.Step) {
-        withAnimation(Tokens.Motion.standard) {
+        withAnimation(AppTheme.Motion.editorial) {
             step = next
         }
         appState.recordOnboardingStep(next)
