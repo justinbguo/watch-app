@@ -7,16 +7,17 @@ struct FeedUnlockGateView: View {
     var body: some View {
         VStack(spacing: Tokens.Space.lg) {
             Spacer()
+            OverlineLabel(text: "Social")
             Text("Invite 3 friends to unlock the feed")
                 .font(Tokens.Typography.title)
                 .multilineTextAlignment(.center)
+                .foregroundStyle(Tokens.Color.textPrimary)
             Text("\(joinedCount) of \(requiredCount) friends joined")
-                .font(Tokens.Typography.headline)
+                .font(Tokens.Typography.headline.monospacedDigit())
                 .foregroundStyle(Tokens.Color.accent)
                 .accessibilityLabel("\(joinedCount) of \(requiredCount) friends joined")
 
-            ProgressView(value: Double(joinedCount), total: Double(requiredCount))
-                .tint(Tokens.Color.accent)
+            ProgressTrack(progress: Double(joinedCount) / Double(requiredCount))
                 .padding(.horizontal, Tokens.Space.xl)
 
             Text("Only friends who install and sign up count toward the unlock.")

@@ -5,11 +5,18 @@ description: Drive the WatchApp iOS app (SwiftUI, apps/ios) in the iPhone simula
 
 # Verify WatchApp (iOS)
 
-The app runs on `StubSupabaseService`, so no backend or API keys are needed. The UI test target `WatchAppUITests` launches the real app, taps the real tabs, and attaches screenshots. Feature maps live in `features/`.
+The app runs on `LocalWatchAppService`, so no backend or API keys are needed. The UI test target `WatchAppUITests` launches the real app, walks onboarding or the main tabs, and attaches screenshots. Feature maps live in `features/`.
 
 ## Launch
 
 The test run is the launch. `xcodebuild test` builds the app, boots a simulator if needed, installs the app, and starts the test bundle.
+
+Launch arguments:
+
+- `-UITestMode` resets the local JSON store so each test starts clean.
+- `-UITestSkipOnboarding` marks onboarding complete and opens the tab shell.
+
+Tab and Feed tests pass both arguments. The onboarding test passes only `-UITestMode`.
 
 Run the helper (see Helpers). It needs full permissions. The sandbox blocks CoreSimulator.
 
@@ -30,6 +37,7 @@ The harness is XCUITest (`apps/ios/WatchAppUITests/WatchAppUITests.swift`). Sele
 - Tabs: `app.tabBars.buttons["Collection" | "Wishlist" | "Feed" | "Profile"]`
 - Nav titles: `app.navigationBars["<tab name>"]`
 - Feed gate: `app.staticTexts["0 of 3 friends joined"]`
+- Onboarding: `hook-get-started`, `question-continue`, `sample-rolex-submariner-124060`, `aha-save`, `paywall-continue-free`
 
 To cover a new feature, add a test method. Use `waitForExistence(timeout:)` for anything that appears after a tap. Attach a screenshot with `XCTAttachment` and `lifetime = .keepAlways`.
 
@@ -41,7 +49,7 @@ Screenshots are attachments in the result bundle. The helper exports them to `$W
 
 Proof standards for this app:
 
-- A UI test proves what the user sees. It does not prove side effects. Events (`AnalyticsEvent`) and Supabase writes are not checked here.
+- A UI test proves what the user sees. It does not prove side effects. Events (`AnalyticsEvent`) and persistence writes are covered by `WatchAppTests`.
 - Capture the action and the resulting screen. A tab title alone is weak proof when the change is in the content.
 - Read at least one exported PNG before you claim a visual change works.
 
@@ -63,5 +71,6 @@ Set `WATCH_SIM` to pick a device and `WATCH_VERIFY_OUT` to change the evidence f
 
 - Run with full permissions. The sandbox blocks CoreSimulator, and `simctl` and `xcodebuild` fail with `CoreSimulatorService connection became invalid`.
 - The tab bar labels come from `RootTabView.swift`. Renaming a tab breaks the selectors.
-- `FeedView` shows the gate until `isFeedUnlocked` is true. The stub has zero accepted invites, so the gate shows. Unlock tests need a stub or launch argument first.
+- `FeedView` shows the gate until `isFeedUnlocked` is true. A fresh local store has zero accepted invites, so the gate shows. Unlock tests need a stub or launch argument first.
 - A new `.swift` test file must be listed in `WatchAppUITests` in `project.pbxproj`. Adding a file in Finder does not add it to the target.
+- First launch shows onboarding. Tab tests must pass `-UITestSkipOnboarding`.

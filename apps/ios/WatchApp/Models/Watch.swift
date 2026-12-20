@@ -6,13 +6,15 @@ struct Watch: Identifiable, Codable, Hashable {
     var brand: String?
     var model: String?
     var reference: String?
-    var cost: Decimal?
+    var costCents: Int?
+    var currencyCode: String
     var monthBought: Date?
     var hasBox: Bool?
     var hasPapers: Bool?
     var condition: String?
     var personalNotes: String?
     var photoPaths: [String]
+    var artworkStyle: WatchArtworkStyle
     var identificationStatus: IdentificationStatus
     var identificationConfidence: Double?
     var createdAt: Date
@@ -31,13 +33,15 @@ struct Watch: Identifiable, Codable, Hashable {
         case brand
         case model
         case reference
-        case cost
+        case costCents = "cost_cents"
+        case currencyCode = "currency_code"
         case monthBought = "month_bought"
         case hasBox = "has_box"
         case hasPapers = "has_papers"
         case condition
         case personalNotes = "personal_notes"
         case photoPaths = "photo_paths"
+        case artworkStyle = "artwork_style"
         case identificationStatus = "identification_status"
         case identificationConfidence = "identification_confidence"
         case createdAt = "created_at"
@@ -45,7 +49,8 @@ struct Watch: Identifiable, Codable, Hashable {
     }
 
     var displayName: String {
-        [brand, model].compactMap { $0 }.joined(separator: " ")
+        let name = [brand, model].compactMap { $0 }.joined(separator: " ")
+        return name.isEmpty ? "Untitled watch" : name
     }
 
     static func sampleDraft(ownerID: UUID) -> Watch {
@@ -54,18 +59,33 @@ struct Watch: Identifiable, Codable, Hashable {
             userID: ownerID,
             brand: "Omega",
             model: "Speedmaster Professional",
-            reference: "310.30.42.50.01.002",
-            cost: 6200,
+            reference: "310.30.42.50.01.001",
+            costCents: 620_000,
+            currencyCode: CurrencyMath.usd,
             monthBought: Date(),
             hasBox: true,
             hasPapers: true,
             condition: "excellent",
-            personalNotes: "Stub identification until the Edge Function is wired.",
+            personalNotes: "Placeholder identification until the Edge Function is wired.",
             photoPaths: [],
+            artworkStyle: .speedmaster,
             identificationStatus: .identified,
             identificationConfidence: 0.91,
             createdAt: Date(),
             updatedAt: Date()
         )
     }
+}
+
+struct WatchDraft: Hashable {
+    var brand: String
+    var model: String
+    var reference: String
+    var costCents: Int?
+    var identificationStatus: Watch.IdentificationStatus
+    var identificationConfidence: Double?
+    var artworkStyle: WatchArtworkStyle
+    var photoPath: String?
+    var estimatedMarketValueCents: Int
+    var historicalSeries: [PricePoint]
 }

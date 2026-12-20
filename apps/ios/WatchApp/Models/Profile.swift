@@ -8,9 +8,9 @@ struct Profile: Identifiable, Codable, Hashable {
     var inviteCode: String
     var onboardingWatchCount: String?
     var favoriteMakers: [String]
-    var preferredPriceMin: Decimal?
-    var preferredPriceMax: Decimal?
-    var preferredCaseWidthMm: Decimal?
+    var preferredPriceMinCents: Int?
+    var preferredPriceMaxCents: Int?
+    var preferredCaseWidthMm: Double?
     var preferredColors: [String]
     var showCollectionValue: Bool
     var feedUnlockedAt: Date?
@@ -25,8 +25,8 @@ struct Profile: Identifiable, Codable, Hashable {
         case inviteCode = "invite_code"
         case onboardingWatchCount = "onboarding_watch_count"
         case favoriteMakers = "favorite_makers"
-        case preferredPriceMin = "preferred_price_min"
-        case preferredPriceMax = "preferred_price_max"
+        case preferredPriceMinCents = "preferred_price_min_cents"
+        case preferredPriceMaxCents = "preferred_price_max_cents"
         case preferredCaseWidthMm = "preferred_case_width_mm"
         case preferredColors = "preferred_colors"
         case showCollectionValue = "show_collection_value"
@@ -41,12 +41,12 @@ struct Profile: Identifiable, Codable, Hashable {
         avatarURL: nil,
         bio: "Collecting daily wear and a couple of grails.",
         inviteCode: "watch01",
-        onboardingWatchCount: "2-5",
-        favoriteMakers: ["Omega", "Grand Seiko"],
-        preferredPriceMin: 2000,
-        preferredPriceMax: 12000,
-        preferredCaseWidthMm: 39,
-        preferredColors: ["black", "blue"],
+        onboardingWatchCount: nil,
+        favoriteMakers: [],
+        preferredPriceMinCents: nil,
+        preferredPriceMaxCents: nil,
+        preferredCaseWidthMm: nil,
+        preferredColors: [],
         showCollectionValue: false,
         feedUnlockedAt: nil,
         createdAt: Date(),

@@ -8,14 +8,14 @@ SwiftUI starter for Collection, Wishlist, Social Feed, and Profile.
 2. Choose the **WatchApp** scheme and an iPhone simulator.
 3. Run.
 
-The app currently talks to `StubSupabaseService`, so it builds without API keys. Social Feed shows the invite gate until three friends have joined.
+The app currently talks to `LocalWatchAppService`, a JSON-backed local store behind the `SupabaseService` protocol, so it builds without API keys. Social Feed shows the invite gate until three friends have joined.
 
 ## Layout
 
-- `WatchApp/Design` — color, type, spacing, radius, and shared components
-- `WatchApp/Models` — types that match `supabase/migrations/0001_initial_schema.sql`
-- `WatchApp/Services` — `SupabaseService` protocol and stub
-- `WatchApp/Features` — the four tabs and empty / gated states
+- `WatchApp/DesignSystem` — color, type, spacing, radius, and shared components
+- `WatchApp/Models` — types that match `supabase/migrations/0001_initial_schema.sql`, with money stored as integer cents
+- `WatchApp/Services` — `SupabaseService` protocol and local-first implementation
+- `WatchApp/Features` — onboarding, paywall, and the four tabs
 
 ## Next
 

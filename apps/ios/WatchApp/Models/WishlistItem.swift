@@ -7,7 +7,8 @@ struct WishlistItem: Identifiable, Codable, Hashable {
     var model: String?
     var reference: String?
     var photoURL: String?
-    var estimatedPrice: Decimal?
+    var estimatedPriceCents: Int?
+    var currencyCode: String
     var rating: Int?
     var notes: String?
     var createdAt: Date
@@ -20,7 +21,8 @@ struct WishlistItem: Identifiable, Codable, Hashable {
         case model
         case reference
         case photoURL = "photo_url"
-        case estimatedPrice = "estimated_price"
+        case estimatedPriceCents = "estimated_price_cents"
+        case currencyCode = "currency_code"
         case rating
         case notes
         case createdAt = "created_at"
@@ -39,7 +41,8 @@ struct WishlistItem: Identifiable, Codable, Hashable {
             model: "Snowflake",
             reference: "SBGA211",
             photoURL: nil,
-            estimatedPrice: 5800,
+            estimatedPriceCents: 580_000,
+            currencyCode: CurrencyMath.usd,
             rating: nil,
             notes: "Ranked from onboarding makers and price range.",
             createdAt: Date(),

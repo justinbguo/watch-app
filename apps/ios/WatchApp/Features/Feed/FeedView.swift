@@ -12,7 +12,7 @@ struct FeedView: View {
                     FeedUnlockGateView(joinedCount: appState.acceptedInviteCount)
                 }
             }
-            .background(Tokens.Color.background)
+            .watchScreenBackground()
             .navigationTitle("Feed")
         }
     }

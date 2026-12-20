@@ -16,12 +16,14 @@ struct ProfileView: View {
                                     .font(Tokens.Typography.body)
                                     .foregroundStyle(Tokens.Color.textSecondary)
                             }
-                            Text(appState.entitlement.tier.rawValue.capitalized)
+                            Text(appState.entitlementState.plan.displayName)
                                 .font(Tokens.Typography.caption)
                                 .padding(.horizontal, Tokens.Space.xs)
                                 .padding(.vertical, Tokens.Space.xxs)
-                                .background(Tokens.Color.accentMuted)
-                                .clipShape(Capsule())
+                                .overlay(
+                                    Capsule()
+                                        .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
+                                )
                         }
                     }
 
@@ -33,10 +35,8 @@ struct ProfileView: View {
                                 Spacer()
                                 SampleDataBadge()
                             }
-                            Text(CurrencyFormat.usd(appState.collectionValue))
-                                .font(Tokens.Typography.largeTitle)
-                            Text("P&L \(CurrencyFormat.usd(appState.profitAndLoss))")
-                                .foregroundStyle(Tokens.Color.textSecondary)
+                            MoneyText(cents: appState.collectionValueCents, font: Tokens.Typography.moneyLarge)
+                            MoneyText(cents: appState.profitAndLossCents, font: Tokens.Typography.moneyCaption, signed: true)
                             Text(
                                 appState.profile.showCollectionValue
                                     ? "Visible on your public profile."
@@ -56,16 +56,46 @@ struct ProfileView: View {
                                     .foregroundStyle(Tokens.Color.textSecondary)
                             } else {
                                 ForEach(appState.watches) { watch in
-                                    Text(watch.displayName)
+                                    HStack {
+                                        Text(watch.displayName)
+                                        Spacer()
+                                        if let value = appState.latestValuation(for: watch.id) {
+                                            MoneyText(cents: value.estimatedValueCents, font: Tokens.Typography.caption)
+                                        }
+                                    }
                                 }
+                            }
+                        }
+                    }
+
+                    Card {
+                        VStack(alignment: .leading, spacing: Tokens.Space.sm) {
+                            Text("Membership")
+                                .font(Tokens.Typography.headline)
+                            Text(membershipCopy)
+                                .font(Tokens.Typography.callout)
+                                .foregroundStyle(Tokens.Color.textSecondary)
+                            SecondaryButton(title: "Upgrade") {
+                                appState.presentPaywall(.settingsUpgrade)
+                            }
+                            TextLinkButton(title: "Restore Purchases") {
+                                appState.restorePurchases()
                             }
                         }
                     }
                 }
                 .padding(Tokens.Space.md)
             }
-            .background(Tokens.Color.background)
+            .watchScreenBackground()
             .navigationTitle("Profile")
         }
+    }
+
+    private var membershipCopy: String {
+        let limit = appState.entitlementState.watchLimit.map { "Up to \($0) watches" } ?? "Unlimited watches"
+        if appState.entitlementState.status == .trialing {
+            return "Trial active · \(limit)"
+        }
+        return "\(appState.entitlementState.plan.displayName) · \(limit)"
     }
 }

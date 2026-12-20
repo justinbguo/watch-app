@@ -14,35 +14,31 @@ struct WishlistView: View {
                         action: { appState.addWishlistSample() }
                     )
                 } else {
-                    List(appState.wishlist) { item in
-                        Card {
-                            VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-                                Text(item.displayName)
-                                    .font(Tokens.Typography.headline)
-                                if let price = item.estimatedPrice {
-                                    Text(CurrencyFormat.usd(price))
-                                        .foregroundStyle(Tokens.Color.textSecondary)
+                    ScrollView {
+                        VStack(spacing: Tokens.Space.md) {
+                            ForEach(appState.wishlist) { item in
+                                Card {
+                                    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+                                        Text(item.displayName)
+                                            .font(Tokens.Typography.headline)
+                                        if let price = item.estimatedPriceCents {
+                                            MoneyText(cents: price, font: Tokens.Typography.moneyCaption)
+                                        }
+                                        if let notes = item.notes {
+                                            Text(notes)
+                                                .font(Tokens.Typography.caption)
+                                                .foregroundStyle(Tokens.Color.textSecondary)
+                                        }
+                                        SampleDataBadge()
+                                    }
                                 }
-                                if let notes = item.notes {
-                                    Text(notes)
-                                        .font(Tokens.Typography.caption)
-                                        .foregroundStyle(Tokens.Color.textSecondary)
-                                }
-                                HStack {
-                                    Button("Add to wishlist") {}
-                                    Spacer()
-                                    Button("Skip") {}
-                                }
-                                .font(Tokens.Typography.callout)
                             }
                         }
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
+                        .padding(Tokens.Space.md)
                     }
-                    .listStyle(.plain)
                 }
             }
-            .background(Tokens.Color.background)
+            .watchScreenBackground()
             .navigationTitle("Wishlist")
         }
     }

@@ -2,34 +2,42 @@ import SwiftUI
 
 struct WatchProfileView: View {
     @EnvironmentObject private var appState: AppState
+    @Environment(\.dismiss) private var dismiss
     let watch: Watch
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.md) {
                 Card {
-                    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-                        Text(watch.displayName)
-                            .font(Tokens.Typography.title)
-                        if let reference = watch.reference {
-                            Text(reference)
-                                .font(Tokens.Typography.mono)
-                                .foregroundStyle(Tokens.Color.textSecondary)
+                    HStack(alignment: .top, spacing: Tokens.Space.md) {
+                        WatchArtworkView(style: current.artworkStyle, size: 84)
+                        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+                            Text(current.displayName)
+                                .font(Tokens.Typography.title)
+                            if let reference = current.reference {
+                                Text(reference)
+                                    .font(Tokens.Typography.mono)
+                                    .foregroundStyle(Tokens.Color.textSecondary)
+                            }
+                            if let confidence = current.identificationConfidence, confidence > 0 {
+                                ConfidenceBadge(confidence: confidence)
+                            }
                         }
                     }
                 }
 
                 Card {
-                    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+                    VStack(alignment: .leading, spacing: Tokens.Space.sm) {
                         HStack {
                             Text("Value over time")
                                 .font(Tokens.Typography.headline)
                             Spacer()
                             SampleDataBadge()
                         }
-                        if let value = appState.latestValuation(for: watch.id) {
-                            Text(CurrencyFormat.usd(value.estimatedValue))
-                                .font(Tokens.Typography.largeTitle)
+                        if let value = appState.latestValuation(for: current.id) {
+                            MoneyText(cents: value.estimatedValueCents, font: Tokens.Typography.moneyLarge)
+                            SparklineView(values: appState.series(for: current.id).map(\.estimatedValueCents))
+                                .frame(height: 64)
                             Text("Estimate only. Not a guaranteed sale price.")
                                 .font(Tokens.Typography.caption)
                                 .foregroundStyle(Tokens.Color.textSecondary)
@@ -38,22 +46,34 @@ struct WatchProfileView: View {
                 }
 
                 Card {
-                    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-                        labeled("Cost", watch.cost.map(CurrencyFormat.usd) ?? "—")
-                        labeled("Box", boolLabel(watch.hasBox))
-                        labeled("Papers", boolLabel(watch.hasPapers))
-                        labeled("Condition", watch.condition ?? "—")
-                        if let notes = watch.personalNotes, !notes.isEmpty {
+                    VStack(alignment: .leading, spacing: Tokens.Space.sm) {
+                        labeled("Cost", current.costCents.map { CurrencyMath.formatUSD(cents: $0) } ?? "—")
+                        if let cost = current.costCents, let value = appState.latestValuation(for: current.id)?.estimatedValueCents {
+                            labeled("P&L", CurrencyMath.formatSignedUSD(cents: CurrencyMath.gainLossCents(valueCents: value, costCents: cost)))
+                        }
+                        labeled("Box", boolLabel(current.hasBox))
+                        labeled("Papers", boolLabel(current.hasPapers))
+                        labeled("Condition", current.condition ?? "—")
+                        if let notes = current.personalNotes, !notes.isEmpty {
                             labeled("Notes", notes)
                         }
                     }
                 }
+
+                SecondaryButton(title: "Remove from collection") {
+                    try? appState.deleteWatch(id: current.id)
+                    dismiss()
+                }
             }
             .padding(Tokens.Space.md)
         }
-        .background(Tokens.Color.background)
+        .watchScreenBackground()
         .navigationTitle("Watch")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var current: Watch {
+        appState.watches.first(where: { $0.id == watch.id }) ?? watch
     }
 
     private func labeled(_ title: String, _ value: String) -> some View {
@@ -62,6 +82,7 @@ struct WatchProfileView: View {
                 .foregroundStyle(Tokens.Color.textSecondary)
             Spacer()
             Text(value)
+                .monospacedDigit()
                 .multilineTextAlignment(.trailing)
         }
         .font(Tokens.Typography.body)
