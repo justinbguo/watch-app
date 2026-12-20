@@ -159,6 +159,107 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "collection-after-move")
     }
 
+    func testFeedUnlockComposeReportAndBlock() throws {
+        launchSkippingOnboarding()
+        app.tabBars.buttons["Feed"].tap()
+        XCTAssertTrue(app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["feed-copy-invite"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["feed-redeem"].exists)
+        attachScreenshot(named: "feed-locked")
+
+        app.tabBars.buttons["Profile"].tap()
+        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 5))
+        scrollToTesterControls()
+        app.buttons["tester-load-demo"].tap()
+        app.buttons["tester-feed-3"].tap()
+
+        app.tabBars.buttons["Feed"].tap()
+        XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Wrist shots from people you follow"].exists)
+        attachScreenshot(named: "feed-unlocked")
+
+        app.buttons["feed-compose"].tap()
+        XCTAssertTrue(app.navigationBars["Compose"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "feed-compose")
+        let caption = app.textViews["feed-compose-caption"]
+        if !caption.waitForExistence(timeout: 3) || !caption.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(caption.waitForExistence(timeout: 3))
+        caption.tap()
+        caption.typeText("Night shot after the unlock.")
+        app.buttons["feed-compose-publish"].tap()
+        XCTAssertTrue(app.staticTexts["Night shot after the unlock."].waitForExistence(timeout: 5))
+        attachScreenshot(named: "feed-composed-post")
+
+        let mayaMenu = app.buttons["feed-post-menu-@maya.wrist"]
+        if !mayaMenu.waitForExistence(timeout: 3) || !mayaMenu.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(mayaMenu.waitForExistence(timeout: 5))
+        mayaMenu.tap()
+        XCTAssertTrue(app.buttons["Report Post"].firstMatch.waitForExistence(timeout: 3))
+        app.buttons["Report Post"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["feed-report-submit"].waitForExistence(timeout: 5))
+        app.buttons["feed-report-reason-Spam or scam"].tap()
+        app.buttons["feed-report-submit"].tap()
+        XCTAssertTrue(app.staticTexts["Report received"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "feed-report-confirmation")
+        app.buttons["feed-report-done"].tap()
+
+        let julianMenu = app.buttons["feed-post-menu-@julian.collects"]
+        if !julianMenu.waitForExistence(timeout: 3) || !julianMenu.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(julianMenu.waitForExistence(timeout: 5))
+        julianMenu.tap()
+        XCTAssertTrue(app.buttons["Block User"].firstMatch.waitForExistence(timeout: 3))
+        app.buttons["Block User"].firstMatch.tap()
+        XCTAssertTrue(app.alerts.buttons["Block User"].firstMatch.waitForExistence(timeout: 3) || app.buttons["feed-block-confirm"].firstMatch.waitForExistence(timeout: 2))
+        if app.alerts.buttons["Block User"].firstMatch.exists {
+            app.alerts.buttons["Block User"].firstMatch.tap()
+        } else {
+            app.buttons["feed-block-confirm"].firstMatch.tap()
+        }
+        attachScreenshot(named: "feed-after-block")
+        XCTAssertTrue(app.navigationBars["Feed"].waitForExistence(timeout: 5))
+    }
+
+    func testProfileStatsEditAndDeleteAccount() throws {
+        launchSkippingOnboarding()
+        app.tabBars.buttons["Profile"].tap()
+        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Collector"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["profile-stat-watches"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Free · up to 3 watches"].exists)
+        attachScreenshot(named: "profile-home")
+
+        app.buttons["profile-edit"].tap()
+        XCTAssertTrue(app.navigationBars["Edit Profile"].waitForExistence(timeout: 5))
+        let name = app.textFields["profile-edit-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 3))
+        name.tap()
+        name.clearAndType("Justin Guo")
+        let handle = app.textFields["profile-edit-handle"]
+        handle.tap()
+        handle.clearAndType("justin.collects")
+        app.buttons["profile-save"].tap()
+        XCTAssertTrue(app.staticTexts["Justin Guo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["@justin.collects"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "profile-edited")
+
+        app.swipeUp()
+        app.buttons["profile-delete-account"].tap()
+        XCTAssertTrue(app.alerts["Delete account?"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "profile-delete-confirm")
+        app.alerts.buttons["profile-delete-continue"].firstMatch.tap()
+        XCTAssertTrue(app.alerts["Delete everything?"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "profile-delete-final")
+        app.alerts.buttons["profile-delete-confirm"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["See what your collection is worth"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "onboarding-after-delete")
+    }
+
     private func launchSkippingOnboarding() {
         app.launchArguments = ["-UITestMode", "-UITestSkipOnboarding"]
         app.launch()
@@ -178,5 +279,29 @@ final class WatchAppUITests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    private func scrollToTesterControls() {
+        let tester = app.buttons["tester-feed-3"]
+        if tester.waitForExistence(timeout: 2), tester.isHittable {
+            return
+        }
+        for _ in 0..<6 {
+            app.swipeUp()
+            if tester.waitForExistence(timeout: 1), tester.isHittable {
+                return
+            }
+        }
+    }
+}
+
+private extension XCUIElement {
+    func clearAndType(_ text: String) {
+        guard let current = value as? String else {
+            typeText(text)
+            return
+        }
+        let deletes = String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count)
+        typeText(deletes + text)
     }
 }

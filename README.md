@@ -57,7 +57,7 @@ Requires a Mac with Xcode 15 or later.
 
 The Xcode project is generated from `apps/ios/project.yml`. After adding sources, run `apps/ios/scripts/generate-project.sh`. Do not hand-edit `project.pbxproj`. Unit tests, including `SchemaContractTests`, run in GitHub Actions on every pull request.
 
-The iOS app uses `LocalWatchAppService`, so onboarding and the four-tab shell run without a live backend. Social Feed starts locked and shows invite progress (`0 of 3 friends joined`).
+The iOS app uses `LocalWatchAppService`, so onboarding and the four-tab shell run without a live backend. Social Feed starts locked and shows invite progress (`0 of 3 friends joined`). After three friends join, collectors can post wrist shots, like, report, and block. Profile holds subscription, moderation, and Delete Account.
 
 Next iOS steps: add the Supabase Swift package, point a live `SupabaseService` at your project URL and anon key, and replace stub identification with an Edge Function call.
 

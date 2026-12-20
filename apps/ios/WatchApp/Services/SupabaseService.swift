@@ -13,6 +13,10 @@ struct AppSnapshot {
     var onboarding: OnboardingState
     var acceptedInviteCount: Int
     var events: [AnalyticsEvent]
+    var referrals: [Referral]
+    var reports: [ContentReport]
+    var blockedUsers: [BlockedUser]
+    var dailyWearReminderEnabled: Bool
 }
 
 /// Thin boundary around database, auth, and storage.
@@ -37,6 +41,17 @@ protocol SupabaseService: AnyObject {
     func continueFree()
     func restorePurchases() -> EntitlementState
     func redeemInvite(inviteeID: UUID) -> InviteGateState
+    func redeemFriendCode(_ code: String) throws -> Referral
+    func createFeedPost(_ draft: FeedPostDraft) throws -> FeedPost
+    func toggleLike(postID: UUID) throws -> FeedPost
+    func reportPost(postID: UUID, reason: String, details: String?) throws -> ContentReport
+    func blockUser(blockedID: UUID, displayName: String, handle: String) throws -> BlockedUser
+    func unblockUser(blockedID: UUID) throws
+    func updateProfile(displayName: String, handle: String, bio: String?)
+    func setDailyWearReminder(_ enabled: Bool)
+    func setTesterFeedProgress(_ count: Int)
+    func setTesterPlan(_ plan: EntitlementState.Plan)
+    func deleteAccount()
     func markNotificationPromptShown()
     func seedDemoCollection()
     func resetForTesting()
@@ -124,10 +139,57 @@ final class StubSupabaseService: SupabaseService {
 
     func redeemInvite(inviteeID: UUID) -> InviteGateState {
         store.inviteGate.redeem(inviteeID: inviteeID)
-        if store.inviteGate.isUnlocked {
-            store.profile.feedUnlockedAt = Date()
-        }
+        LocalStoreMutations.unlockFeedIfNeeded(in: &store)
         return store.inviteGate
+    }
+
+    func redeemFriendCode(_ code: String) throws -> Referral {
+        try LocalStoreMutations.redeemFriendCode(code, in: &store)
+    }
+
+    func createFeedPost(_ draft: FeedPostDraft) throws -> FeedPost {
+        try LocalStoreMutations.createFeedPost(draft, photoPath: nil, in: &store)
+    }
+
+    func toggleLike(postID: UUID) throws -> FeedPost {
+        try LocalStoreMutations.toggleLike(postID: postID, in: &store)
+    }
+
+    func reportPost(postID: UUID, reason: String, details: String?) throws -> ContentReport {
+        try LocalStoreMutations.reportPost(postID: postID, reason: reason, details: details, in: &store)
+    }
+
+    func blockUser(blockedID: UUID, displayName: String, handle: String) throws -> BlockedUser {
+        try LocalStoreMutations.blockUser(
+            blockedID: blockedID,
+            displayName: displayName,
+            handle: handle,
+            in: &store
+        )
+    }
+
+    func unblockUser(blockedID: UUID) throws {
+        try LocalStoreMutations.unblockUser(blockedID: blockedID, in: &store)
+    }
+
+    func updateProfile(displayName: String, handle: String, bio: String?) {
+        LocalStoreMutations.updateProfile(displayName: displayName, handle: handle, bio: bio, in: &store)
+    }
+
+    func setDailyWearReminder(_ enabled: Bool) {
+        store.dailyWearReminderEnabled = enabled
+    }
+
+    func setTesterFeedProgress(_ count: Int) {
+        LocalStoreMutations.setFeedProgress(count, in: &store)
+    }
+
+    func setTesterPlan(_ plan: EntitlementState.Plan) {
+        LocalStoreMutations.setPlan(plan, in: &store)
+    }
+
+    func deleteAccount() {
+        resetForTesting()
     }
 
     func markNotificationPromptShown() {
@@ -170,13 +232,17 @@ func snapshot(from store: LocalStore) -> AppSnapshot {
         valuations: store.valuations,
         wishlist: LocalStoreMutations.rankedWishlist(store.wishlist),
         wearLogs: store.wearLogs.sorted { $0.wornOn > $1.wornOn },
-        feedPosts: store.feedPosts,
+        feedPosts: store.visibleFeedPosts,
         entitlement: store.entitlementState.asEntitlement(userID: store.profile.id),
         entitlementState: store.entitlementState,
         inviteGate: store.inviteGate,
         onboarding: store.onboarding,
         acceptedInviteCount: store.inviteGate.acceptedCount,
-        events: store.events
+        events: store.events,
+        referrals: store.referrals,
+        reports: store.reports,
+        blockedUsers: store.blockedUsers.sorted { $0.createdAt > $1.createdAt },
+        dailyWearReminderEnabled: store.dailyWearReminderEnabled
     )
 }
 

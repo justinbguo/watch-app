@@ -15,6 +15,8 @@ final class SchemaContractTests: XCTestCase {
         ("FeedPost", "feed_posts", "Social.swift"),
         ("ContentReport", "content_reports", "Social.swift"),
         ("UserBlock", "user_blocks", "Social.swift"),
+        ("Referral", "invites", "Social.swift"),
+        ("BlockedUser", "user_blocks", "Social.swift"),
         ("AnalyticsEvent", "events", "AnalyticsEvent.swift")
     ]
 
@@ -24,9 +26,28 @@ final class SchemaContractTests: XCTestCase {
     ///   `watch_valuations.currency` is a real column and is mapped by `WatchValuation`.
     /// - `rank` on WishlistItem: persisted locally for ranked wishlist order. `wishlist_items` has no rank column.
     /// - `artwork_style` on WishlistItem: local catalog artwork for wishlist cards.
+    /// - `handle` on Profile: local collector handle. `profiles` has no handle column yet.
+    /// - FeedPost display fields (`author_display_name`, `author_handle`, `watch_name`, `artwork_style`,
+    ///   `photo_path`, `like_count`, `liked_by_me`) are local feed presentation. `feed_posts` has no like table yet.
+    /// - `rating_tenths` on FeedPost: local 0.0...10.0 rating in tenths. Postgres `feed_posts.rating` stays a 1...10 smallint.
+    /// - `invitee_display_name` on Referral: local label for a redeemed friend code.
+    /// - `display_name` and `handle` on BlockedUser: local labels for the blocked-users list.
     private let clientOnlyColumns: [String: Set<String>] = [
         "Watch": ["artwork_style", "currency_code"],
-        "WishlistItem": ["currency_code", "rank", "artwork_style"]
+        "WishlistItem": ["currency_code", "rank", "artwork_style"],
+        "Profile": ["handle"],
+        "FeedPost": [
+            "author_display_name",
+            "author_handle",
+            "watch_name",
+            "artwork_style",
+            "photo_path",
+            "rating_tenths",
+            "like_count",
+            "liked_by_me"
+        ],
+        "Referral": ["invitee_display_name"],
+        "BlockedUser": ["display_name", "handle"]
     ]
 
     /// Swift stores money as integer cents. Postgres stores the same amounts as `numeric(12, 2)` dollars.
@@ -152,9 +173,27 @@ final class SchemaContractTests: XCTestCase {
         XCTAssertNil(schema.tables["onboarding_states"])
         XCTAssertNil(schema.tables["entitlement_states"])
         XCTAssertNil(schema.tables["wear_logs"])
+        XCTAssertNil(schema.tables["user_profiles"])
         XCTAssertNotNil(schema.tables["profiles"])
         XCTAssertNotNil(schema.tables["watches"])
         XCTAssertNotNil(schema.tables["wishlist_items"])
+        XCTAssertNotNil(schema.tables["feed_posts"])
+        XCTAssertNotNil(schema.tables["invites"])
+        XCTAssertNotNil(schema.tables["content_reports"])
+        XCTAssertNotNil(schema.tables["user_blocks"])
+    }
+
+    func testPhase3ClientOnlyModelsStayDocumented() throws {
+        let profile = try loadModelSource("Profile.swift")
+        XCTAssertTrue(profile.contains("struct UserProfile"))
+        XCTAssertTrue(profile.contains("var handle: String"))
+        let social = try loadModelSource("Social.swift")
+        XCTAssertTrue(social.contains("struct Referral"))
+        XCTAssertTrue(social.contains("struct BlockedUser"))
+        XCTAssertTrue(social.contains("rating_tenths"))
+        let sql = try loadMigrationSQL()
+        XCTAssertTrue(sql.contains("rating smallint check (rating is null or (rating >= 1 and rating <= 10))"))
+        XCTAssertFalse(sql.contains("create table public.user_profiles"))
     }
 
     func testWearLogEntriesStayClientOnly() throws {

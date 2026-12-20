@@ -229,7 +229,7 @@ struct ProgressTrack: View {
                     .fill(Tokens.Color.stroke)
                 Capsule()
                     .fill(Tokens.Color.textPrimary)
-                    .frame(width: max(8, proxy.size.width * min(max(progress, 0), 1)))
+                    .frame(width: progress <= 0 ? 0 : max(8, proxy.size.width * min(max(progress, 0), 1)))
             }
         }
         .frame(height: 3)
