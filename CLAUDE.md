@@ -7,3 +7,5 @@ Every PR that changes architecture, data models, folder layout, verification scr
 `apps/ios/project.yml` is the source of truth for the Xcode project. Regenerate with `apps/ios/scripts/generate-project.sh`. Do not hand-edit `project.pbxproj`.
 
 `SchemaContractTests` must stay green whenever Swift models or `supabase/migrations/0001_initial_schema.sql` change. GitHub Actions runs `WatchAppTests` via `.github/workflows/ios-ci.yml`.
+
+The iOS app is local-first: `LocalWatchAppService` + `LocalStore`. Phase 3 adds the invite-gated Feed, compose / like / report / block, and Profile settings including Delete Account.

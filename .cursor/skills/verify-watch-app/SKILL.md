@@ -9,7 +9,7 @@ The app runs on `LocalWatchAppService`, so no backend or API keys are needed. Th
 
 The Xcode project is generated from `apps/ios/project.yml`. If a new Swift file is missing from the build, run `apps/ios/scripts/generate-project.sh` and retry. Do not hand-edit `project.pbxproj`.
 
-Unit tests, including `SchemaContractTests`, live in `WatchAppTests`. GitHub Actions runs those on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
+Unit tests, including `SchemaContractTests` and `FeedProfileServiceTests`, live in `WatchAppTests`. GitHub Actions runs those on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
 
 ## Launch
 
@@ -39,11 +39,13 @@ The harness is XCUITest (`apps/ios/WatchAppUITests/WatchAppUITests.swift`). Sele
 
 - Tabs: `app.tabBars.buttons["Collection" | "Wishlist" | "Feed" | "Profile"]`
 - Nav titles: `app.navigationBars["<tab name>"]`
-- Feed gate: `app.staticTexts["0 of 3 friends joined"]`
+- Feed gate: `app.staticTexts["0 of 3 friends joined"]`, `feed-copy-invite`, `feed-redeem`
+- Feed unlocked: `feed-compose`, `feed-compose-caption`, `feed-compose-publish`, `feed-post-menu-@maya.wrist`, `feed-report-submit`, `feed-block-confirm`
 - Onboarding: `hook-get-started`, `question-continue`, `sample-rolex-submariner-124060`, `aha-save`, `paywall-continue-free`
 - Collection chart ranges: `portfolio-range-1M`, `portfolio-range-3M`, `portfolio-range-6M`, `portfolio-range-1Y`, `portfolio-range-ALL`
 - Watch detail: `watch-edit`, `watch-delete`, `log-wear-today`, `wear-count`
 - Wishlist: `wishlist-add`, `wishlist-catalog-grand-seiko-snowflake`, `wishlist-save`, `move-to-collection-Grand Seiko`, `move-confirm`
+- Profile: `profile-edit`, `profile-save`, `profile-delete-account`, `tester-feed-0`, `tester-feed-2`, `tester-feed-3`, `tester-load-demo`
 
 To cover a new feature, add a test method. Use `waitForExistence(timeout:)` for anything that appears after a tap. Attach a screenshot with `XCTAttachment` and `lifetime = .keepAlways`.
 
@@ -83,6 +85,7 @@ xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp -destinati
 
 - Run with full permissions. The sandbox blocks CoreSimulator, and `simctl` and `xcodebuild` fail with `CoreSimulatorService connection became invalid`.
 - The tab bar labels come from `RootTabView.swift`. Renaming a tab breaks the selectors.
-- `FeedView` shows the gate until `isFeedUnlocked` is true. A fresh local store has zero accepted invites, so the gate shows. Unlock tests need a stub or launch argument first.
+- `FeedView` shows the gate until `isFeedUnlocked` is true. A fresh local store has zero accepted invites, so the gate shows. Unlock from Profile tester controls (`tester-feed-3`) or by redeeming three friend codes.
 - New `.swift` files under `WatchApp`, `WatchAppTests`, or `WatchAppUITests` are picked up when the project is regenerated from `project.yml`. Do not add them by editing `project.pbxproj`.
 - First launch shows onboarding. Tab tests must pass `-UITestSkipOnboarding`.
+- Delete Account is a two-step alert. Confirm both `Continue` and `Delete Account` before expecting the onboarding hook.

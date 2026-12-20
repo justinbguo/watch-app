@@ -15,6 +15,10 @@ final class AppState: ObservableObject {
     @Published var onboarding: OnboardingState
     @Published var acceptedInviteCount: Int
     @Published var events: [AnalyticsEvent]
+    @Published var referrals: [Referral]
+    @Published var reports: [ContentReport]
+    @Published var blockedUsers: [BlockedUser]
+    @Published var dailyWearReminderEnabled: Bool
     @Published var paywallPlacement: PaywallPlacement?
     @Published var showNotificationPrompt = false
 
@@ -35,12 +39,32 @@ final class AppState: ObservableObject {
         self.onboarding = snapshot.onboarding
         self.acceptedInviteCount = snapshot.acceptedInviteCount
         self.events = snapshot.events
+        self.referrals = snapshot.referrals
+        self.reports = snapshot.reports
+        self.blockedUsers = snapshot.blockedUsers
+        self.dailyWearReminderEnabled = snapshot.dailyWearReminderEnabled
         service.track(AnalyticsEvent(name: "app_opened"))
         refresh()
     }
 
     var isFeedUnlocked: Bool {
         profile.feedUnlockedAt != nil || inviteGate.isUnlocked
+    }
+
+    var userProfile: UserProfile {
+        UserProfile(
+            profile: profile,
+            watchCount: watches.count,
+            portfolioValueCents: collectionValueCents,
+            wearCount: wearLogs.count,
+            referralsCount: acceptedInviteCount,
+            requiredReferralCount: inviteGate.requiredCount,
+            tierName: entitlementState.plan.displayName
+        )
+    }
+
+    var inviteShareText: String {
+        "Join me on Watch App. Use invite code \(profile.inviteCode) to unlock the collector feed."
     }
 
     var portfolioTotals: PortfolioTotals {
@@ -112,6 +136,10 @@ final class AppState: ObservableObject {
         onboarding = snapshot.onboarding
         acceptedInviteCount = snapshot.acceptedInviteCount
         events = snapshot.events
+        referrals = snapshot.referrals
+        reports = snapshot.reports
+        blockedUsers = snapshot.blockedUsers
+        dailyWearReminderEnabled = snapshot.dailyWearReminderEnabled
     }
 
     func track(_ name: String, properties: [String: String] = [:]) {
@@ -265,6 +293,87 @@ final class AppState: ObservableObject {
     func presentPaywall(_ placement: PaywallPlacement) {
         paywallPlacement = placement
         track("paywall_viewed", properties: ["placement": placement.rawValue])
+    }
+
+    func redeemFriendCode(_ code: String) throws {
+        _ = try service.redeemFriendCode(code)
+        refresh()
+    }
+
+    @discardableResult
+    func createFeedPost(_ draft: FeedPostDraft) throws -> FeedPost {
+        let post = try service.createFeedPost(draft)
+        refresh()
+        return post
+    }
+
+    func toggleLike(postID: UUID) throws {
+        _ = try service.toggleLike(postID: postID)
+        refresh()
+    }
+
+    func reportPost(postID: UUID, reason: String, details: String? = nil) throws {
+        _ = try service.reportPost(postID: postID, reason: reason, details: details)
+        refresh()
+    }
+
+    func blockUser(from post: FeedPost) throws {
+        try service.blockUser(
+            blockedID: post.authorID,
+            displayName: post.resolvedAuthorName,
+            handle: post.resolvedHandle
+        )
+        refresh()
+    }
+
+    func unblockUser(blockedID: UUID) throws {
+        try service.unblockUser(blockedID: blockedID)
+        refresh()
+    }
+
+    func updateProfile(displayName: String, handle: String, bio: String?) {
+        service.updateProfile(displayName: displayName, handle: handle, bio: bio)
+        refresh()
+    }
+
+    func setDailyWearReminder(_ enabled: Bool) {
+        service.setDailyWearReminder(enabled)
+        refresh()
+    }
+
+    func setTesterFeedProgress(_ count: Int) {
+        service.setTesterFeedProgress(count)
+        refresh()
+    }
+
+    func setTesterPlan(_ plan: EntitlementState.Plan) {
+        service.setTesterPlan(plan)
+        refresh()
+    }
+
+    func resetToOnboarding() {
+        service.resetForTesting()
+        paywallPlacement = nil
+        showNotificationPrompt = false
+        refresh()
+        track("tester_reset_onboarding")
+    }
+
+    func loadDemoCollectionFromProfile() {
+        service.seedDemoCollection()
+        refresh()
+    }
+
+    func deleteAccount() {
+        service.deleteAccount()
+        paywallPlacement = nil
+        showNotificationPrompt = false
+        refresh()
+    }
+
+    func trackShareInvite() {
+        track("share_tapped", properties: ["surface": "feed_invite"])
+        track("referral_sent", properties: ["accepted_count": "\(acceptedInviteCount)", "source": "share"])
     }
 }
 

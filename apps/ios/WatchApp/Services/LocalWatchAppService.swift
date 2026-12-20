@@ -257,9 +257,7 @@ final class LocalWatchAppService: SupabaseService {
 
     func redeemInvite(inviteeID: UUID) -> InviteGateState {
         let inserted = store.inviteGate.redeem(inviteeID: inviteeID)
-        if store.inviteGate.isUnlocked {
-            store.profile.feedUnlockedAt = store.profile.feedUnlockedAt ?? Date()
-        }
+        LocalStoreMutations.unlockFeedIfNeeded(in: &store)
         persist()
         if inserted {
             track(
@@ -273,6 +271,154 @@ final class LocalWatchAppService: SupabaseService {
             }
         }
         return store.inviteGate
+    }
+
+    func redeemFriendCode(_ code: String) throws -> Referral {
+        let referral = try LocalStoreMutations.redeemFriendCode(code, in: &store)
+        persist()
+        track(
+            AnalyticsEvent(
+                name: "referral_sent",
+                properties: [
+                    "accepted_count": "\(store.inviteGate.acceptedCount)",
+                    "source": "redeem"
+                ]
+            )
+        )
+        if store.inviteGate.isUnlocked {
+            track(AnalyticsEvent(name: "feed_unlocked"))
+        }
+        return referral
+    }
+
+    func createFeedPost(_ draft: FeedPostDraft) throws -> FeedPost {
+        var photoPath: String?
+        if let data = draft.photoData {
+            photoPath = try savePhoto(data, watchID: UUID())
+        }
+        let post = try LocalStoreMutations.createFeedPost(draft, photoPath: photoPath, in: &store)
+        persist()
+        track(
+            AnalyticsEvent(
+                name: "take_posted",
+                properties: [
+                    "rating_tenths": "\(post.resolvedRatingTenths)",
+                    "has_photo": photoPath == nil ? "false" : "true"
+                ]
+            )
+        )
+        track(AnalyticsEvent(name: "core_action", properties: ["action": "take_posted"]))
+        return post
+    }
+
+    func toggleLike(postID: UUID) throws -> FeedPost {
+        let post = try LocalStoreMutations.toggleLike(postID: postID, in: &store)
+        persist()
+        track(
+            AnalyticsEvent(
+                name: "feed_post_liked",
+                properties: [
+                    "post_id": postID.uuidString,
+                    "liked": post.likedByMe ? "true" : "false"
+                ]
+            )
+        )
+        return post
+    }
+
+    func reportPost(postID: UUID, reason: String, details: String?) throws -> ContentReport {
+        let report = try LocalStoreMutations.reportPost(
+            postID: postID,
+            reason: reason,
+            details: details,
+            in: &store
+        )
+        persist()
+        track(
+            AnalyticsEvent(
+                name: "content_reported",
+                properties: [
+                    "target_type": "post",
+                    "reason": reason
+                ]
+            )
+        )
+        return report
+    }
+
+    func blockUser(blockedID: UUID, displayName: String, handle: String) throws -> BlockedUser {
+        let blocked = try LocalStoreMutations.blockUser(
+            blockedID: blockedID,
+            displayName: displayName,
+            handle: handle,
+            in: &store
+        )
+        persist()
+        track(
+            AnalyticsEvent(
+                name: "user_blocked",
+                properties: ["blocked_id": blockedID.uuidString]
+            )
+        )
+        return blocked
+    }
+
+    func unblockUser(blockedID: UUID) throws {
+        try LocalStoreMutations.unblockUser(blockedID: blockedID, in: &store)
+        persist()
+        track(
+            AnalyticsEvent(
+                name: "user_unblocked",
+                properties: ["blocked_id": blockedID.uuidString]
+            )
+        )
+    }
+
+    func updateProfile(displayName: String, handle: String, bio: String?) {
+        LocalStoreMutations.updateProfile(displayName: displayName, handle: handle, bio: bio, in: &store)
+        persist()
+        track(AnalyticsEvent(name: "profile_updated"))
+    }
+
+    func setDailyWearReminder(_ enabled: Bool) {
+        store.dailyWearReminderEnabled = enabled
+        persist()
+        track(
+            AnalyticsEvent(
+                name: "notification_preference_changed",
+                properties: ["daily_wear_reminder": enabled ? "true" : "false"]
+            )
+        )
+    }
+
+    func setTesterFeedProgress(_ count: Int) {
+        LocalStoreMutations.setFeedProgress(count, in: &store)
+        persist()
+        track(
+            AnalyticsEvent(
+                name: "tester_feed_state",
+                properties: ["accepted_count": "\(store.inviteGate.acceptedCount)"]
+            )
+        )
+        if store.isFeedUnlocked {
+            track(AnalyticsEvent(name: "feed_unlocked"))
+        }
+    }
+
+    func setTesterPlan(_ plan: EntitlementState.Plan) {
+        LocalStoreMutations.setPlan(plan, in: &store)
+        persist()
+        track(
+            AnalyticsEvent(
+                name: "tester_tier_changed",
+                properties: ["plan": plan.rawValue]
+            )
+        )
+    }
+
+    func deleteAccount() {
+        track(AnalyticsEvent(name: "account_deleted"))
+        resetForTesting()
     }
 
     func markNotificationPromptShown() {

@@ -75,9 +75,17 @@ Intentional client-only fields, documented in that test:
 - `Watch.artwork_style` and `Watch.currency_code`
 - `WishlistItem.currency_code`, `WishlistItem.rank`, and `WishlistItem.artwork_style`
 - `WearLogEntry` (`wear_logs` is not a table in `0001_initial_schema.sql`; entries persist in the local JSON store)
+- `Profile.handle` (local collector handle; `profiles` has no handle column yet)
+- `FeedPost` display fields: `author_display_name`, `author_handle`, `watch_name`, `artwork_style`, `photo_path`, `rating_tenths`, `like_count`, `liked_by_me`. Postgres `feed_posts.rating` stays a 1...10 smallint; the client stores 0.0...10.0 ratings as integer tenths.
+- `Referral.invitee_display_name` and `BlockedUser.display_name` / `BlockedUser.handle`
+- `UserProfile` is a computed Profile-tab snapshot, not a table
 
 Money stays integer cents in Swift (`costCents`, `estimatedValueCents`, and so on). Postgres stores those amounts as `numeric(12, 2)` dollars on `cost`, `estimated_value`, `estimated_price`, `preferred_price_min`, and `preferred_price_max`. CodingKeys use the SQL column names. Convert at the service boundary when a live Supabase client lands.
 
 ## Done means
 
 Works in the running iOS app (or local Supabase for schema-only work), migrations apply cleanly, RLS policies match the access model, events fire for user-visible features, `WatchAppTests` pass, living docs match the change, and the PR says how you verified.
+
+## Local-first iOS (current)
+
+The shipping iOS client uses `LocalWatchAppService` and a JSON `LocalStore` behind the `SupabaseService` protocol. Collection, Wishlist, Feed, and Profile persist on device. Social Feed stays locked until three friends join (`inviteGate` / `feed_unlocked_at`). Report and block hide user content immediately. Delete Account wipes the local store and returns to onboarding.

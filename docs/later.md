@@ -7,7 +7,7 @@ Post-MVP parking lot. Do not pull these into the current scaffold unless a decis
 - Superwall paywall placements, webhook verification, and Restore Purchases
 - Licensed price data source (until then, label values as sample data)
 - Anonymous-first Supabase session and live account sync
-- Messaging / inbox, follows, likes, and comments
+- Messaging / inbox, follows, and comments
 - Push notifications, weekly recap, and share cards
 - Universal links and App Store listing assets
 - Optional backend migration off Supabase, using the existing service boundaries
