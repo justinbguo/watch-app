@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 @testable import WatchApp
 
@@ -27,6 +28,69 @@ final class WatchArtworkAssetTests: XCTestCase {
         XCTAssertEqual(names.first, "watch-rolex-submariner-124060")
         XCTAssertTrue(names.contains("watch-124060"))
         XCTAssertTrue(names.contains("watch-submariner"))
+    }
+
+    func testCatalogMatchResolvesSeedWatchesFromBrandModelAndFeedName() {
+        for sample in SampleWatchCatalog.all {
+            let fromBrandModel = WatchArtworkAsset.catalogMatch(
+                slug: WatchArtworkAsset.slug(
+                    brand: sample.brand,
+                    model: sample.model,
+                    reference: sample.referenceNumber
+                ),
+                brand: sample.brand,
+                model: sample.model,
+                reference: sample.referenceNumber,
+                style: sample.artworkStyle
+            )
+            XCTAssertEqual(fromBrandModel?.id, sample.id)
+
+            let fromFeedName = WatchArtworkAsset.catalogMatch(
+                slug: nil,
+                brand: nil,
+                model: nil,
+                reference: nil,
+                style: sample.artworkStyle,
+                watchName: sample.displayName
+            )
+            XCTAssertEqual(fromFeedName?.id, sample.id)
+        }
+    }
+
+    func testBundledCollectibleWatchAssetsResolveFromCatalog() {
+        XCTAssertEqual(WatchArtworkAsset.bundledCatalogAssetNames.count, 6)
+        for sample in SampleWatchCatalog.all {
+            let assetName = "watch-\(sample.id)"
+            XCTAssertNotNil(
+                UIImage(named: assetName),
+                "Missing bundled asset \(assetName)"
+            )
+            XCTAssertEqual(
+                WatchArtworkAsset.bundledImageName(
+                    slug: sample.id,
+                    brand: sample.brand,
+                    model: sample.model,
+                    reference: sample.referenceNumber,
+                    style: sample.artworkStyle
+                ),
+                assetName
+            )
+            XCTAssertEqual(
+                WatchArtworkAsset.bundledImageName(
+                    slug: WatchArtworkAsset.slug(
+                        brand: sample.brand,
+                        model: sample.model,
+                        reference: sample.referenceNumber
+                    ),
+                    brand: sample.brand,
+                    model: sample.model,
+                    reference: sample.referenceNumber,
+                    style: sample.artworkStyle,
+                    watchName: sample.displayName
+                ),
+                assetName
+            )
+        }
     }
 
     func testHapticsStayDisabledInTests() {

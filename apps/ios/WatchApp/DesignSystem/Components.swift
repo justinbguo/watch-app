@@ -302,7 +302,7 @@ struct ProgressTrack: View {
                     .frame(width: progress <= 0 ? 0 : max(8, proxy.size.width * min(max(progress, 0), 1)))
             }
         }
-        .frame(height: 3)
+        .frame(height: 4)
         .accessibilityLabel("Progress")
         .accessibilityValue("\(Int((progress * 100).rounded())) percent")
     }

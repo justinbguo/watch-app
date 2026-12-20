@@ -25,6 +25,10 @@ struct ComposePostSheet: View {
                     WristShotArtworkView(
                         style: selectedWatch?.artworkStyle ?? .generic,
                         photoData: photoData,
+                        watchName: selectedWatch?.displayName,
+                        brand: selectedWatch?.brand,
+                        model: selectedWatch?.model,
+                        reference: selectedWatch?.reference,
                         height: 200
                     )
 

@@ -158,16 +158,15 @@ final class AppState: ObservableObject {
         track("onboarding_step", properties: ["step": step.rawValue])
     }
 
-    func applyAnswers(watchCount: String?, priceRange: String?, makers: [String]) {
-        profile.onboardingWatchCount = watchCount
-        profile.favoriteMakers = makers
-        if let priceRange, let match = OnboardingAnswers.priceRanges.first(where: { $0.label == priceRange }) {
+    func applyAnswers(_ answers: OnboardingAnswers) {
+        profile.onboardingWatchCount = answers.watchCount
+        profile.favoriteMakers = answers.favoriteMakers
+        if let priceRange = answers.priceRange,
+           let match = OnboardingAnswers.priceRanges.first(where: { $0.label == priceRange }) {
             profile.preferredPriceMinCents = match.minCents
             profile.preferredPriceMaxCents = match.maxCents
         }
-        onboarding.watchCountAnswer = watchCount
-        onboarding.priceRangeAnswer = priceRange
-        onboarding.favoriteMakers = makers
+        onboarding.answers = answers
         saveOnboarding()
     }
 
