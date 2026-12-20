@@ -3,6 +3,11 @@ import Foundation
 enum OnboardingStepKind: String, Hashable {
     case hook
     case question
+    case brandPicker
+    case scanTry
+    case scanIdentifying
+    case scanResult
+    case socialProof
     case validation
     case personalizing
     case addWatch
@@ -20,6 +25,10 @@ enum OnboardingQuestionID: String, Hashable {
     case priceRange
     case makers
     case yearlyTarget
+    case collectorGoal
+    case favoriteBrand
+    case collectionYears
+    case priceCheckFrequency
 }
 
 enum OnboardingSelectionMode: String, Hashable {
@@ -57,94 +66,73 @@ enum OnboardingFlow {
     static let steps: [OnboardingStep] = [
         OnboardingStep(id: "hook", kind: .hook, persistedStep: .hook, showsProgress: false),
         questionStep(
-            persisted: .watchCount,
+            persisted: .collectorGoal,
             question: OnboardingQuestion(
-                id: .watchCount,
-                title: "How many watches do you own?",
-                subtitle: "A rough count is enough. You can add the rest later.",
-                options: OnboardingAnswers.watchCounts,
+                id: .collectorGoal,
+                title: "What brings you to Watch App?",
+                subtitle: "Pick the goal that matters most right now.",
+                options: OnboardingAnswers.collectorGoals,
+                mode: .single,
+                optionAccessibilityPrefix: "option"
+            )
+        ),
+        OnboardingStep(
+            id: "favoriteBrand",
+            kind: .brandPicker,
+            persistedStep: .favoriteBrand,
+            question: OnboardingQuestion(
+                id: .favoriteBrand,
+                title: "Choose your favorite brand",
+                subtitle: "We will use this maker for your first scan.",
+                options: OnboardingAnswers.makers,
+                mode: .single,
+                optionAccessibilityPrefix: "brand"
+            ),
+            showsProgress: true
+        ),
+        questionStep(
+            persisted: .collectionYears,
+            question: OnboardingQuestion(
+                id: .collectionYears,
+                title: "How long have you collected?",
+                subtitle: "A rough span is enough. You can change this later.",
+                options: OnboardingAnswers.collectionYearOptions,
                 mode: .single,
                 optionAccessibilityPrefix: "option"
             )
         ),
         questionStep(
-            persisted: .frustrations,
+            persisted: .priceCheckFrequency,
             question: OnboardingQuestion(
-                id: .frustrations,
-                title: "What frustrates you about watch collecting?",
-                subtitle: "Pick every pain point that sounds familiar.",
-                options: OnboardingAnswers.frustrationsOptions,
-                mode: .multiple,
+                id: .priceCheckFrequency,
+                title: "How often do you check prices?",
+                subtitle: "This sets how closely we keep market value in view.",
+                options: OnboardingAnswers.priceCheckFrequencies,
+                mode: .single,
                 optionAccessibilityPrefix: "option"
             )
         ),
-        validationStep(persisted: .validationFrustration, id: .frustration),
         questionStep(
             persisted: .buyLocation,
             question: OnboardingQuestion(
                 id: .buyLocation,
                 title: "Where do you normally buy your watches?",
-                subtitle: "Chrono24, a dealer, or a late-night Reddit thread. Pick the place you use most.",
-                options: OnboardingAnswers.buyLocations,
-                mode: .single,
-                optionAccessibilityPrefix: "option"
-            )
-        ),
-        questionStep(
-            persisted: .buyFrequency,
-            question: OnboardingQuestion(
-                id: .buyFrequency,
-                title: "How often do you buy a watch?",
-                subtitle: "A rough yearly rhythm is enough. You can change this later.",
-                options: OnboardingAnswers.buyFrequencies,
-                mode: .single,
-                optionAccessibilityPrefix: "option"
-            )
-        ),
-        validationStep(persisted: .validationBuying, id: .buying),
-        questionStep(
-            persisted: .priceRange,
-            question: OnboardingQuestion(
-                id: .priceRange,
-                title: "What is your typical price range?",
-                subtitle: "This helps us frame value. It does not lock a budget.",
-                options: OnboardingAnswers.priceRanges.map(\.label),
-                mode: .single,
-                optionAccessibilityPrefix: "option"
-            )
-        ),
-        questionStep(
-            persisted: .makers,
-            question: OnboardingQuestion(
-                id: .makers,
-                title: "What makers are your favorite?",
-                subtitle: "Choose every maker you actually wear or hunt.",
-                options: OnboardingAnswers.makers,
+                subtitle: "Pick every place you actually use.",
+                options: OnboardingAnswers.buyLocationsCatalog,
                 mode: .multiple,
-                optionAccessibilityPrefix: "maker"
-            )
-        ),
-        questionStep(
-            persisted: .yearlyTarget,
-            question: OnboardingQuestion(
-                id: .yearlyTarget,
-                title: "How many watches do you want to collect this year?",
-                subtitle: "We will size the collection around this goal.",
-                options: OnboardingAnswers.yearlyTargets,
-                mode: .single,
                 optionAccessibilityPrefix: "option"
             )
         ),
-        validationStep(persisted: .validationYearly, id: .yearly),
+        OnboardingStep(id: "scanTry", kind: .scanTry, persistedStep: .scanTry, showsProgress: true),
+        OnboardingStep(id: "scanIdentifying", kind: .scanIdentifying, persistedStep: .scanIdentifying, showsProgress: true),
+        OnboardingStep(id: "scanResult", kind: .scanResult, persistedStep: .scanResult, showsProgress: true),
+        OnboardingStep(id: "socialProof", kind: .socialProof, persistedStep: .socialProof, showsProgress: true),
         OnboardingStep(
             id: "personalizing",
             kind: .personalizing,
             persistedStep: .personalizing,
             showsProgress: true
         ),
-        OnboardingStep(id: "addWatch", kind: .addWatch, persistedStep: .addWatch, showsProgress: true),
-        OnboardingStep(id: "building", kind: .building, persistedStep: .building, showsProgress: false),
-        OnboardingStep(id: "aha", kind: .aha, persistedStep: .aha, showsProgress: false),
         OnboardingStep(id: "paywall", kind: .paywall, persistedStep: .paywall, showsProgress: false),
         OnboardingStep(id: "done", kind: .done, persistedStep: .done, showsProgress: false)
     ]
@@ -153,20 +141,38 @@ enum OnboardingFlow {
         steps.filter(\.showsProgress)
     }
 
+    static func resolvedStep(_ persisted: OnboardingState.Step) -> OnboardingState.Step {
+        if steps.contains(where: { $0.persistedStep == persisted }) {
+            return persisted
+        }
+        return .hook
+    }
+
     static func step(for persisted: OnboardingState.Step) -> OnboardingStep {
-        steps.first { $0.persistedStep == persisted } ?? steps[0]
+        let resolved = resolvedStep(persisted)
+        return steps.first { $0.persistedStep == resolved } ?? steps[0]
     }
 
     static func next(after persisted: OnboardingState.Step) -> OnboardingState.Step? {
-        guard let index = steps.firstIndex(where: { $0.persistedStep == persisted }) else { return nil }
+        let resolved = resolvedStep(persisted)
+        guard let index = steps.firstIndex(where: { $0.persistedStep == resolved }) else { return nil }
         let nextIndex = steps.index(after: index)
         guard nextIndex < steps.endIndex else { return nil }
         return steps[nextIndex].persistedStep
     }
 
+    static func previous(before persisted: OnboardingState.Step) -> OnboardingState.Step? {
+        let resolved = resolvedStep(persisted)
+        guard let index = steps.firstIndex(where: { $0.persistedStep == resolved }), index > 0 else {
+            return nil
+        }
+        return steps[steps.index(before: index)].persistedStep
+    }
+
     static func progress(for persisted: OnboardingState.Step) -> Double {
         let tracked = progressSteps
-        guard let index = tracked.firstIndex(where: { $0.persistedStep == persisted }) else { return 0 }
+        let resolved = resolvedStep(persisted)
+        guard let index = tracked.firstIndex(where: { $0.persistedStep == resolved }) else { return 0 }
         return Double(index + 1) / Double(tracked.count)
     }
 
@@ -177,7 +183,7 @@ enum OnboardingFlow {
         case .frustrations:
             return !answers.frustrations.isEmpty
         case .buyLocation:
-            return answers.buyLocation != nil
+            return !answers.resolvedBuyLocations.isEmpty
         case .buyFrequency:
             return answers.buyFrequency != nil
         case .priceRange:
@@ -186,6 +192,14 @@ enum OnboardingFlow {
             return !answers.favoriteMakers.isEmpty
         case .yearlyTarget:
             return answers.yearlyCollectTarget != nil
+        case .collectorGoal:
+            return answers.collectorGoal != nil
+        case .favoriteBrand:
+            return answers.resolvedFavoriteBrand != nil
+        case .collectionYears:
+            return answers.collectionYears != nil
+        case .priceCheckFrequency:
+            return answers.priceCheckFrequency != nil
         }
     }
 
@@ -196,7 +210,7 @@ enum OnboardingFlow {
         case .frustrations:
             return Set(answers.frustrations)
         case .buyLocation:
-            return Set([answers.buyLocation].compactMap { $0 })
+            return Set(answers.resolvedBuyLocations)
         case .buyFrequency:
             return Set([answers.buyFrequency].compactMap { $0 })
         case .priceRange:
@@ -205,6 +219,14 @@ enum OnboardingFlow {
             return Set(answers.favoriteMakers)
         case .yearlyTarget:
             return Set([answers.yearlyCollectTarget].compactMap { $0 })
+        case .collectorGoal:
+            return Set([answers.collectorGoal].compactMap { $0 })
+        case .favoriteBrand:
+            return Set([answers.resolvedFavoriteBrand].compactMap { $0 })
+        case .collectionYears:
+            return Set([answers.collectionYears].compactMap { $0 })
+        case .priceCheckFrequency:
+            return Set([answers.priceCheckFrequency].compactMap { $0 })
         }
     }
 
@@ -220,7 +242,7 @@ enum OnboardingFlow {
         case .frustrations:
             next.toggleFrustration(option)
         case .buyLocation:
-            next.buyLocation = option
+            next.toggleBuyLocation(option)
         case .buyFrequency:
             next.buyFrequency = option
         case .priceRange:
@@ -229,6 +251,14 @@ enum OnboardingFlow {
             next.toggleMaker(option)
         case .yearlyTarget:
             next.yearlyCollectTarget = option
+        case .collectorGoal:
+            next.collectorGoal = option
+        case .favoriteBrand:
+            next.selectFavoriteBrand(option)
+        case .collectionYears:
+            next.collectionYears = option
+        case .priceCheckFrequency:
+            next.priceCheckFrequency = option
         }
         return next
     }
@@ -242,19 +272,6 @@ enum OnboardingFlow {
             kind: .question,
             persistedStep: persisted,
             question: question,
-            showsProgress: true
-        )
-    }
-
-    private static func validationStep(
-        persisted: OnboardingState.Step,
-        id: OnboardingValidationID
-    ) -> OnboardingStep {
-        OnboardingStep(
-            id: persisted.rawValue,
-            kind: .validation,
-            persistedStep: persisted,
-            validationID: id,
             showsProgress: true
         )
     }

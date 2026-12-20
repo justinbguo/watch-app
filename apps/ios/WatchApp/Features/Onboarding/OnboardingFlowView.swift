@@ -1,28 +1,15 @@
 import SwiftUI
-import PhotosUI
 
 struct OnboardingFlowView: View {
     @EnvironmentObject private var appState: AppState
     @State private var step: OnboardingState.Step = .hook
     @State private var answers = OnboardingAnswers.empty
-    @State private var identification: WatchIdentificationResult?
-    @State private var photoData: Data?
-    @State private var selectedSampleID: String?
-    @State private var brand = ""
-    @State private var model = ""
-    @State private var reference = ""
-    @State private var purchasePrice = ""
-    @State private var estimatedValue = ""
-    @State private var buildingIndex = 0
-    @State private var errorMessage: String?
+    @State private var scanAdvanceLocked = false
 
     var body: some View {
         VStack(spacing: 0) {
             if currentStep.showsProgress {
-                ProgressTrack(progress: OnboardingFlow.progress(for: step))
-                    .padding(.horizontal, AppTheme.Space.lg)
-                    .padding(.top, AppTheme.Space.md)
-                    .accessibilityIdentifier("onboarding-progress")
+                progressHeader
             }
 
             stepContent
@@ -35,10 +22,34 @@ struct OnboardingFlowView: View {
         .animation(AppTheme.Motion.editorial, value: step)
         .onAppear {
             answers = appState.onboarding.answers
-            let restored = appState.onboarding.currentStep
+            let restored = OnboardingFlow.resolvedStep(appState.onboarding.currentStep)
             step = restored == .done ? .hook : restored
             appState.recordOnboardingStep(step)
         }
+    }
+
+    private var progressHeader: some View {
+        HStack(spacing: AppTheme.Space.sm) {
+            if OnboardingFlow.previous(before: step) != nil {
+                Button {
+                    Haptics.lightImpact()
+                    goBack()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                        .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
+                }
+                .buttonStyle(TactileButtonStyle())
+                .accessibilityLabel("Back")
+                .accessibilityIdentifier("onboarding-back")
+            }
+
+            ProgressTrack(progress: OnboardingFlow.progress(for: step))
+                .accessibilityIdentifier("onboarding-progress")
+        }
+        .padding(.horizontal, AppTheme.Space.lg)
+        .padding(.top, AppTheme.Space.md)
     }
 
     @ViewBuilder
@@ -61,6 +72,29 @@ struct OnboardingFlowView: View {
                     onContinue: continueFromQuestion
                 )
             }
+        case .brandPicker:
+            if let question = currentStep.question {
+                BrandPickerView(
+                    question: question,
+                    selected: OnboardingFlow.selectedOptions(for: question, answers: answers),
+                    onSelect: { option in
+                        answers = OnboardingFlow.applyingSelection(option, question: question, to: answers)
+                        appState.applyAnswers(answers)
+                    },
+                    onContinue: continueFromQuestion
+                )
+            }
+        case .scanTry:
+            ScanTryView(sample: demoWatch, onScan: {
+                scanAdvanceLocked = false
+                advanceToNext()
+            })
+        case .scanIdentifying:
+            ScanIdentifyingView(sample: demoWatch, onFinished: finishIdentifying)
+        case .scanResult:
+            ScanResultView(sample: demoWatch, onContinue: saveDemoWatchAndContinue)
+        case .socialProof:
+            SocialProofView(onContinue: advanceToNext)
         case .validation:
             if let validationID = currentStep.validationID {
                 ValidationSlideView(
@@ -73,35 +107,9 @@ struct OnboardingFlowView: View {
                 stages: OnboardingValidation.personalizingStages(for: answers),
                 onFinished: advanceToNext
             )
-        case .addWatch:
-            AddFirstWatchView(
-                onSample: { sample in
-                    selectedSampleID = sample.id
-                    photoData = nil
-                    beginIdentification()
-                },
-                onPhoto: { data in
-                    selectedSampleID = nil
-                    photoData = data
-                    beginIdentification()
-                },
-                onManual: beginManual
-            )
-        case .building:
-            BuildingCollectionView(stepIndex: buildingIndex)
-        case .aha:
-            AhaMomentView(
-                identification: identification,
-                artwork: identification?.artworkStyle ?? .generic,
-                brand: $brand,
-                model: $model,
-                reference: $reference,
-                purchasePrice: $purchasePrice,
-                estimatedValue: $estimatedValue,
-                collectionTotalCents: previewCollectionTotal,
-                errorMessage: errorMessage,
-                onConfirm: confirmWatch
-            )
+        case .addWatch, .building, .aha:
+            Color.clear
+                .onAppear { advanceToNext() }
         case .paywall:
             PaywallView(placement: .onboardingEnd, onFinished: finishOnboarding)
         case .done:
@@ -113,6 +121,10 @@ struct OnboardingFlowView: View {
         OnboardingFlow.step(for: step)
     }
 
+    private var demoWatch: SampleWatchReference {
+        WatchmakerBrand.demoWatch(forFavoriteBrand: answers.resolvedFavoriteBrand)
+    }
+
     private var stepTransition: AnyTransition {
         .asymmetric(
             insertion: .move(edge: .trailing).combined(with: .opacity),
@@ -120,12 +132,8 @@ struct OnboardingFlowView: View {
         )
     }
 
-    private var previewCollectionTotal: Int {
-        CurrencyMath.cents(fromDollarString: estimatedValue) ?? identification?.estimatedMarketValueCents ?? 0
-    }
-
     private func startQuestions() {
-        advance(to: OnboardingFlow.next(after: .hook) ?? .watchCount)
+        advance(to: OnboardingFlow.next(after: .hook) ?? .collectorGoal)
     }
 
     private func exploreDemo() {
@@ -135,6 +143,12 @@ struct OnboardingFlowView: View {
     private func continueFromQuestion() {
         appState.applyAnswers(answers)
         advanceToNext()
+    }
+
+    private func goBack() {
+        guard let previous = OnboardingFlow.previous(before: step) else { return }
+        scanAdvanceLocked = false
+        advance(to: previous)
     }
 
     private func advanceToNext() {
@@ -149,83 +163,32 @@ struct OnboardingFlowView: View {
         appState.recordOnboardingStep(next)
     }
 
-    private func beginManual() {
-        identification = PlaceholderWatchIdentifier.identify(sampleID: nil, photoData: nil)
-        brand = ""
-        model = ""
-        reference = ""
-        purchasePrice = ""
-        estimatedValue = ""
-        advance(to: .aha)
+    private func finishIdentifying() {
+        guard !scanAdvanceLocked else { return }
+        scanAdvanceLocked = true
+        advanceToNext()
     }
 
-    private func beginIdentification() {
-        advance(to: .building)
-        buildingIndex = 0
-        Task {
-            await animateBuilding()
-            let result = await appState.identify(sampleID: selectedSampleID, photoData: photoData)
-            await MainActor.run {
-                identification = result
-                brand = result.brand
-                model = result.model
-                reference = result.referenceNumber
-                estimatedValue = String(result.estimatedMarketValueCents / 100)
-                purchasePrice = ""
-                advance(to: .aha)
-            }
-        }
-    }
-
-    private func animateBuilding() async {
-        let steps = LaunchConfiguration.isUITestMode ? 2 : 4
-        for index in 0..<steps {
-            await MainActor.run { buildingIndex = index }
-            try? await Task.sleep(nanoseconds: LaunchConfiguration.isUITestMode ? 80_000_000 : 350_000_000)
-        }
-    }
-
-    private func confirmWatch() {
-        errorMessage = nil
-        let valueCents = CurrencyMath.cents(fromDollarString: estimatedValue)
-            ?? identification?.estimatedMarketValueCents
-            ?? 0
-        let costCents = CurrencyMath.cents(fromDollarString: purchasePrice)
-        let overridden = (identification ?? PlaceholderWatchIdentifier.identify(sampleID: nil, photoData: nil))
-            .applyingManualOverride(
-                brand: brand.trimmingCharacters(in: .whitespacesAndNewlines),
-                model: model.trimmingCharacters(in: .whitespacesAndNewlines),
-                referenceNumber: reference.trimmingCharacters(in: .whitespacesAndNewlines),
-                estimatedMarketValueCents: valueCents
+    private func saveDemoWatchAndContinue() {
+        let sample = demoWatch
+        let identification = sample.identification(confidence: sample.sampleConfidence)
+        if appState.watches.isEmpty {
+            let draft = WatchDraft(
+                brand: identification.brand,
+                model: identification.model,
+                reference: identification.referenceNumber,
+                costCents: nil,
+                identificationStatus: .identified,
+                identificationConfidence: identification.confidence,
+                artworkStyle: identification.artworkStyle,
+                photoPath: nil,
+                estimatedMarketValueCents: identification.estimatedMarketValueCents,
+                historicalSeries: identification.historicalSeries
             )
-        let wasEdited = overridden.brand != identification?.brand
-            || overridden.model != identification?.model
-            || overridden.referenceNumber != identification?.referenceNumber
-        var photoPath: String?
-        if let photoData {
-            photoPath = try? appState.savePhoto(photoData, watchID: UUID())
+            try? appState.addWatch(draft)
         }
-        let draft = WatchDraft(
-            brand: overridden.brand.isEmpty ? "Unknown" : overridden.brand,
-            model: overridden.model.isEmpty ? "Watch" : overridden.model,
-            reference: overridden.referenceNumber,
-            costCents: costCents,
-            identificationStatus: wasEdited || identification?.confidence == 0 ? .manual : .identified,
-            identificationConfidence: overridden.confidence,
-            artworkStyle: overridden.artworkStyle,
-            photoPath: photoPath,
-            estimatedMarketValueCents: valueCents,
-            historicalSeries: overridden.historicalSeries.isEmpty
-                ? SampleWatchCatalog.twelveMonthSeries(endingAt: max(valueCents, 1_000), seed: overridden.referenceNumber)
-                : overridden.historicalSeries
-        )
-        do {
-            try appState.addWatch(draft)
-            appState.track("paywall_viewed", properties: ["placement": PaywallPlacement.onboardingEnd.rawValue])
-            advance(to: .paywall)
-        } catch {
-            errorMessage = "Could not save this watch. Try again."
-        }
+        appState.track("paywall_viewed", properties: ["placement": PaywallPlacement.onboardingEnd.rawValue])
+        advanceToNext()
     }
 
     private func finishOnboarding() {

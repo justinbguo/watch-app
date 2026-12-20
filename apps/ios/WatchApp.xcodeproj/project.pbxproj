@@ -100,6 +100,14 @@
 		F7C0547CCC6E75680222B9AC /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F52F3D31BCA7FE41AC3AB555 /* Haptics.swift */; };
 		FE8ECBC327626AFFAB9ED74D /* JetBrainsMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B4917D534E39ED89A09F91DC /* JetBrainsMono-Bold.ttf */; };
 		FF3B376A0C0D6322FF8697AD /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6D67E630D75E6477859D6CA /* PaywallView.swift */; };
+		3CFBA3902408B81D6D1CF22A /* ScanDemoViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCE680ACC46B000AEDB94F6E /* ScanDemoViews.swift */; };
+		426347E3B174281FEE68641A /* SocialProofView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46C5DA362169B795B80AF539 /* SocialProofView.swift */; };
+		5E733C7B159D748B20FDAAD6 /* BrandLogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15A18924842CDF8C248B4779 /* BrandLogoView.swift */; };
+		C86CF38CE4D9DB8711B5865E /* WatchmakerBrand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DD2F56F1D9C94F556FCADAE /* WatchmakerBrand.swift */; };
+		D48E8F905FBD3E8BFFE6E592 /* PaywallFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F547E2D902C9225AAB5E49AE /* PaywallFlow.swift */; };
+		DEDD45458D4BAB8CBDE612B1 /* CatalogBrandMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 781F6C66D86CEC591E0CFDE8 /* CatalogBrandMappingTests.swift */; };
+		E1FF6701CF08A435E67B909F /* BrandPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FDB2FB8F5645023C8C77411 /* BrandPickerView.swift */; };
+		E68C81A1067B30429475D24D /* StyleAIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD63DDE4FC1F6F26121042CA /* StyleAIcon.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -216,6 +224,14 @@
 		F830FCC03A131A9E63733DCC /* SupabaseService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseService.swift; sourceTree = "<group>"; };
 		FDE80C8DAB75BCC6469D60A0 /* AddWishlistSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddWishlistSheet.swift; sourceTree = "<group>"; };
 		FF875F506CCE7626EB50F6DB /* ProfilePreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilePreferencesTests.swift; sourceTree = "<group>"; };
+		15A18924842CDF8C248B4779 /* BrandLogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandLogoView.swift; sourceTree = "<group>"; };
+		3FDB2FB8F5645023C8C77411 /* BrandPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandPickerView.swift; sourceTree = "<group>"; };
+		46C5DA362169B795B80AF539 /* SocialProofView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialProofView.swift; sourceTree = "<group>"; };
+		781F6C66D86CEC591E0CFDE8 /* CatalogBrandMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogBrandMappingTests.swift; sourceTree = "<group>"; };
+		9DD2F56F1D9C94F556FCADAE /* WatchmakerBrand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchmakerBrand.swift; sourceTree = "<group>"; };
+		BD63DDE4FC1F6F26121042CA /* StyleAIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StyleAIcon.swift; sourceTree = "<group>"; };
+		DCE680ACC46B000AEDB94F6E /* ScanDemoViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanDemoViews.swift; sourceTree = "<group>"; };
+		F547E2D902C9225AAB5E49AE /* PaywallFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallFlow.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -344,6 +360,7 @@
 		A3DB70B4D6ACB008ABFE0C6C /* WatchAppTests */ = {
 			isa = PBXGroup;
 			children = (
+				781F6C66D86CEC591E0CFDE8 /* CatalogBrandMappingTests.swift */,
 				599015F671DDB400907CA07B /* CollectionWishlistServiceTests.swift */,
 				925C5E7F8283798E7982CEF2 /* CurrencyMathTests.swift */,
 				6B48C4342BDD91C625D1E0BA /* FeedProfileServiceTests.swift */,
@@ -365,6 +382,8 @@
 		AD5B98B11986D2A20B3B043C /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				9DD2F56F1D9C94F556FCADAE /* WatchmakerBrand.swift */,
+				F547E2D902C9225AAB5E49AE /* PaywallFlow.swift */,
 				6DB6E8239BCD8412B4535D53 /* AnalyticsEvent.swift */,
 				40FE67DD2B559489BBC8DECB /* CollectorPreferences.swift */,
 				8A63A2A898AAA2D3189063F6 /* Entitlement.swift */,
@@ -403,6 +422,8 @@
 		B8818162D92C335C22AC0EC0 /* DesignSystem */ = {
 			isa = PBXGroup;
 			children = (
+				BD63DDE4FC1F6F26121042CA /* StyleAIcon.swift */,
+				15A18924842CDF8C248B4779 /* BrandLogoView.swift */,
 				8D9706765B7313171A68CDC0 /* AppTheme.swift */,
 				67832A13DA7C46E21E0C79A5 /* Components.swift */,
 				3F46E523FAE26F1360C704E6 /* CurrencyMath.swift */,
@@ -440,6 +461,9 @@
 		EEC5228702C8111BEA9535BB /* Onboarding */ = {
 			isa = PBXGroup;
 			children = (
+				46C5DA362169B795B80AF539 /* SocialProofView.swift */,
+				DCE680ACC46B000AEDB94F6E /* ScanDemoViews.swift */,
+				3FDB2FB8F5645023C8C77411 /* BrandPickerView.swift */,
 				D00E65A710BD8B3FF3BC22D4 /* AddFirstWatchView.swift */,
 				DDFF9A30A7686851D5E8A9F4 /* AhaMomentView.swift */,
 				93B69E5C1201196F315BDF1A /* BuildingCollectionView.swift */,
@@ -584,6 +608,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DEDD45458D4BAB8CBDE612B1 /* CatalogBrandMappingTests.swift in Sources */,
 				38EDA48F3F96B3ED4532FDDD /* CollectionWishlistServiceTests.swift in Sources */,
 				25D4DF06017841A9180E3E4C /* CurrencyMathTests.swift in Sources */,
 				BF35E1E66F4BBDDB855E34AF /* FeedProfileServiceTests.swift in Sources */,
@@ -605,6 +630,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				426347E3B174281FEE68641A /* SocialProofView.swift in Sources */,
+				3CFBA3902408B81D6D1CF22A /* ScanDemoViews.swift in Sources */,
+				E1FF6701CF08A435E67B909F /* BrandPickerView.swift in Sources */,
+				C86CF38CE4D9DB8711B5865E /* WatchmakerBrand.swift in Sources */,
+				D48E8F905FBD3E8BFFE6E592 /* PaywallFlow.swift in Sources */,
+				E68C81A1067B30429475D24D /* StyleAIcon.swift in Sources */,
+				5E733C7B159D748B20FDAAD6 /* BrandLogoView.swift in Sources */,
 				A28120D53CEE7292A9B0E445 /* AddFirstWatchView.swift in Sources */,
 				BCBF38B1ED1F395648E96454 /* AddWatchSheet.swift in Sources */,
 				A18378E8465E43FA67D2E0D9 /* AddWishlistSheet.swift in Sources */,

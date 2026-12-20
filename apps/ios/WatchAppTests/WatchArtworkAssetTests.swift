@@ -58,7 +58,7 @@ final class WatchArtworkAssetTests: XCTestCase {
     }
 
     func testBundledCollectibleWatchAssetsResolveFromCatalog() {
-        XCTAssertEqual(WatchArtworkAsset.bundledCatalogAssetNames.count, 6)
+        XCTAssertEqual(WatchArtworkAsset.bundledCatalogAssetNames.count, 14)
         for sample in SampleWatchCatalog.all {
             let assetName = "watch-\(sample.id)"
             XCTAssertNotNil(

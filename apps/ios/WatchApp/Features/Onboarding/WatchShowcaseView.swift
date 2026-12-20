@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct WatchShowcaseView: View {
-    var samples: [SampleWatchReference] = SampleWatchCatalog.all
+    var samples: [SampleWatchReference] = SampleWatchCatalog.showcaseSamples
     var heroSize: CGFloat = 168
 
     var body: some View {

@@ -3,8 +3,8 @@
 ## Sub-features
 
 - Onboarding hook: collectible watch showcase, "See what your collection is worth", "Get Started", and "Explore Demo Collection".
-- Data-driven questions from `OnboardingFlow`: watch count, frustrations, buy location, buy frequency, price range, makers, and yearly collect target, with validation slides and a "Personalizing your experience" step before the first watch.
-- First-watch flow: sample cards, PhotosPicker, manual entry, identification result, Monthly vs Annual `$/mo` paywall, optional 35%-off Annual rescue paywall, then Collection.
+- Data-driven questions from `OnboardingFlow`: collector goal, favorite brand, collecting years, price-check frequency, and buy locations, with a progress bar and inline back button after welcome.
+- Mock scan demo keyed to the favorite brand: Try this watch, Identifying, scan result, social proof, then "Personalizing your experience", Monthly vs Annual `$/mo` paywall, optional 35%-off Annual rescue paywall, then Collection.
 - Empty state: "See what your collection is worth", with an "Add a watch" action.
 - Add a watch: the header "Add" button (`collection-add`, accessibility label "Add a watch") sits on the same row as the Collection title and opens the photo / sample / manual sheet. If the current plan is at its watch cap (Free 3, Monthly or Annual 10), the paywall opens with that limit.
 - Portfolio header: hero balance (`portfolio-value`), a single delta line (`portfolio-gain-loss`) such as `+$1,050 (+10.7%) Past year`, a full-bleed chart with no axes, and a quiet `Sample data` caption. Range pills: `1M`, `3M`, `6M`, `1Y`, `ALL`. Drag the chart to scrub; the hero shows that date and value, then returns to the live total on release.
@@ -30,7 +30,7 @@ app.buttons["log-wear-today"].tap()
 app.buttons["watch-edit"].tap()
 ```
 
-Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection`, `testExploreDemoCollectionLandsOnCollection`, `testCollectionChartRangeSwitching`, `testWatchDetailWearLogAndEdit`, `testEmptyCollectionAndWishlistShowPrompts`, `testFreeCapOpensPaywallOnAddWatch`, `testPrimaryPaywallDismissShowsRescueThenContinueFree`, and `testRescuePaywallClaimRecordsDiscountedStandard`. The onboarding journey taps `question-continue` and `validation-continue` through frustrations, buying habits, yearly target, and `Personalizing your experience`. After the primary paywall, tests tap `paywall-close` and then `rescue-close`.
+Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection`, `testExploreDemoCollectionLandsOnCollection`, `testCollectionChartRangeSwitching`, `testWatchDetailWearLogAndEdit`, `testEmptyCollectionAndWishlistShowPrompts`, `testFreeCapOpensPaywallOnAddWatch`, `testPrimaryPaywallDismissShowsRescueThenContinueFree`, and `testRescuePaywallClaimRecordsDiscountedStandard`. The onboarding journey taps `question-continue` through goal, brand, years, price checks, and buy locations, then `scan-watch`, `scan-result-continue`, `social-proof-continue`, and `Personalizing your experience`. After the primary paywall, tests tap `paywall-close` and then `rescue-close`.
 
 ## Gotchas
 

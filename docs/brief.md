@@ -18,30 +18,27 @@ Playbook fit check. The playbook scores a niche on 7 criteria and says build onl
 
 Questions:
 
-- How many watches do you own?
-- What frustrates you about watch collecting?
+- What brings you to Watch App?
+- Choose your favorite brand
+- How long have you collected?
+- How often do you check prices?
 - Where do you normally buy your watches?
-- How often do you buy a watch?
-- What is your typical price range?
-- What makers are your favorite?
-- How many watches do you want to collect this year?
 
 How to sequence it (Playbook onboarding pattern):
 
-- Hook: one promise ("See what your collection is worth"), a showcase of the bundled collectible watch PNGs, and one button.
-- Personal questions with a progress bar, driven by the declarative `OnboardingFlow` / `OnboardingStep` sequence so questions, validation slides, and later inserts stay data-driven.
-- After the frustration, buying-habit, and yearly-target answers, show a short validation slide whose copy and cards reflect those selections.
-- Before the first-watch step, play a "Personalizing your experience" slide with staged checkmarks tailored to the answers. Normal launches hold it for about 3.8 seconds. `-UITestMode` keeps that animation deterministic and visible for about 900 ms.
-- Question rows show accent SF Symbols. Buy-location rows show marketplace marks for Chrono24, Bezel, Grailzee, eBay, The 1916 Company, Authorized Dealer, Whatnot, and Reddit r/watchexchange.
-- Add the first watch by photo before asking for an account. Playbook rule: value before signup; anonymous use first, account at the paywall or for sync.
-- "Building your collection…" with animated steps while AI identifies the watch.
-- Personalized result, the aha moment: the watch identified, its value over time, and the collection total.
-- Paywall with free trial, prominent `$/mo` yearly plans, and annual billing disclosure, after the aha moment. Dismissing that paywall shows a once-per-session 35%-off rescue offer before Free.
+- Hook: one promise ("See what your collection is worth"), a showcase of the bundled collectible watch PNGs, Style A value icons, and one button.
+- Personal questions with a progress bar and inline back button, driven by the declarative `OnboardingFlow` / `OnboardingStep` sequence.
+- Favorite brand is an 18-maker grid with real watchmaker logos. Buy-location rows are multi-select and show marketplace logos for Chrono24, eBay, Bezel, Grailzee, The 1916 Company, Whatnot, Reddit, and Authorized Dealer.
+- A three-screen mock scanner uses the favorite brand's bundled iconic watch: Try this watch, Identifying with a scan sweep, then a result with value, 30-day change, sparkline, and spec tiles.
+- Social proof shows a 4.7 rating, collector avatars, and three review cards.
+- Before the paywall, play a "Personalizing your experience" slide with Style A `icon-spark-ai` and staged checkmarks tailored to the answers. Normal launches hold it for about 3.8 seconds. `-UITestMode` keeps that animation deterministic and visible for about 900 ms.
+- The mock scan saves the matched watch as the first collection piece before asking for an account. Playbook rule: value before signup; anonymous use first, account at the paywall or for sync.
+- Paywall with free trial, prominent `$/mo` yearly plans, and annual billing disclosure, after personalizing. Dismissing that paywall shows a once-per-session 35%-off rescue offer with the 3D gift hero before Free.
 - First win within 60 seconds: first watch logged and valued.
 - Ask for notification permission after the first win, never on launch.
 - Persist structured answers in `OnboardingAnswers` on the local `OnboardingState`.
 - Track every step with an `onboarding_step` event so drop-off is visible.
-- Seed watches resolve bundled `watch-<slug>` images from `Assets.xcassets` through `WatchArtworkView`.
+- Seed watches resolve bundled `watch-<slug>` images from `Assets.xcassets` through `WatchArtworkView`. The catalog holds 14 iconic watches.
 
 ## 3. Features
 
@@ -146,7 +143,7 @@ How to sequence it (Playbook onboarding pattern):
 - `PricingCatalog` is the integer-cent source of truth for list prices, `$/mo` equivalents, Save 50% annual anchoring, and the 35%-off first-year rescue math: Annual `$9.99/mo` billed `$119.88/year`, Monthly `$19.99/mo` billed monthly, Annual rescue `$6.49/mo` billed `$77.88/year`.
 - Placement (Playbook): hard paywall after the aha moment, onboarding, personalized result, then paywall. Placements: `onboarding_end`, `feature_gate`, `settings_upgrade`.
 - Primary paywall: collectible watch hero, Annual pre-selected with a Save 50% pill, Monthly as the second card, compact 23 pt JetBrains Mono prices, 7-day trial CTA, Restore Purchases, Terms, and Privacy.
-- Tapping the primary paywall `X` shows the 35%-off Annual rescue paywall once per paywall session. Rescue shows a sentence-case "Save 35%" badge, `$6.49/mo`, `Billed $77.88/year`, claim CTA, and Continue free to the 3-watch Free tier. Rescue `X` also continues free. The Annual `Save 50%` pill stays fully visible.
+- Tapping the primary paywall `X` shows the 35%-off Annual rescue paywall once per paywall session. Rescue shows the 3D gift hero, a `35% off` badge, `$6.49/mo`, `Billed annually at $77.88/year`, struck-through `$119.88/year`, `Claim 35% off`, and Continue free to the 3-watch Free tier. Rescue `X` also continues free. The Annual `Save 50%` pill stays fully visible.
 - Show yearly price per week or month equivalent; at most one shorter option; free trial (3 or 7 days) with a reminder before it ends; one discounted yearly offer shown once on abandon.
 - Free tier capped (Playbook: any free tier is capped daily). Define what freemium includes.
 - Paywall must show price, period, trial length, auto-renews until cancelled, Terms and Privacy links, Restore Purchases, and a visible close button.
@@ -197,7 +194,7 @@ Add (Playbook):
 - Design tokens first: color (light and dark), type scale, spacing, radius, motion. Kit: Button, Card, Sheet, ListRow, Input, Paywall, EmptyState, Toast.
 - Seed-watch artwork uses bundled transparent `watch-<slug>` PNGs in `Assets.xcassets`, resolved by `WatchArtworkView` on Light and Dark surfaces.
 - Earlier Mobbin searches for this project failed because the Mobbin connector requires a paid plan.
-- Current iOS kit lives in `AppTheme` (`apps/ios/WatchApp/DesignSystem/AppTheme.swift`). Surfaces and text follow the system Light / Dark appearance. Resting cards have no stroked borders: Light `#FFFFFF` on `#F4F5F3`, Dark `#131A16` on `#0B100D`, with `tactileCard` / `tactileOption` depth. Selected state alone gets a `#006039` / `#3DDC97` border. Primary buttons fill with `#006039` and white labels. Light-mode accents use `#006039`; Dark mode uses a high-contrast emerald for icons, links, highlights, and positive deltas. Headlines and body copy stay Helvetica. Screen titles use `AppTheme.Tracking.title` (`-0.6`). JetBrains Mono covers money, references, and hero balances, with `AppTheme.Tracking` keeping large type tight. Headers stay in sentence case and drop small eyebrow labels. Buttons are icon-first. The tab shell is a state-driven container under an icon-only floating pill (`FloatingIconTabBar`), so no native `UITabBar` is created. `Haptics` covers tab switches, button presses, option selection, and chart scrubbing. `WatchArtworkView` loads `watch-<slug>` images from `Assets.xcassets` onto a clear background and falls back to a minimal placeholder. Pass 2A is the systemic design foundation: mono type, borderless artwork, compact same-row headers, and the two-step Wishlist flow. Pass 2B adds onboarding icons and marketplace marks, Monthly vs Annual paywall anchoring, and an icon-led Profile. Pass 3A adds borderless tactile surfaces, tighter title tracking, icon-first buttons, Paywall `X` dismiss, single-line Watch Detail titles, and Wishlist profile actions. Permanent design rules live in `.cursor/rules/watchapp-design-and-engineering.mdc`.
+- Current iOS kit lives in `AppTheme` (`apps/ios/WatchApp/DesignSystem/AppTheme.swift`). Surfaces and text follow the system Light / Dark appearance. Resting cards have no stroked borders: Light `#FFFFFF` on `#F4F5F3`, Dark `#131A16` on `#0B100D`, with `tactileCard` / `tactileOption` depth. Selected state alone gets a `#006039` / `#3DDC97` border. Primary buttons fill with `#006039` and white labels. Light-mode accents use `#006039`; Dark mode uses a high-contrast emerald for icons, links, highlights, and positive deltas. Headlines and body copy stay Helvetica. Screen titles use `AppTheme.Tracking.title` (`-0.6`). JetBrains Mono covers money, references, and hero balances, with `AppTheme.Tracking` keeping large type tight. Headers stay in sentence case and drop small eyebrow labels. Buttons are icon-first. The tab shell is a state-driven container under an icon-only floating pill (`FloatingIconTabBar`), so no native `UITabBar` is created. `Haptics` covers tab switches, button presses, option selection, and chart scrubbing. `WatchArtworkView` loads `watch-<slug>` images from `Assets.xcassets` onto a clear background and falls back to a minimal placeholder. Pass 2A is the systemic design foundation: mono type, borderless artwork, compact same-row headers, and the two-step Wishlist flow. Pass 2B adds onboarding icons and marketplace marks, Monthly vs Annual paywall anchoring, and an icon-led Profile. Pass 3A adds borderless tactile surfaces, tighter title tracking, icon-first buttons, Paywall `X` dismiss, single-line Watch Detail titles, and Wishlist profile actions. Pass 3B bundles Style A icons, 14 watch renders, Light/Dark logos, tactile onboarding with a brand-keyed scan demo, and a promotional rescue gift paywall. Permanent design rules live in `.cursor/rules/watchapp-design-and-engineering.mdc`.
 
 ## 9. Tech stack
 

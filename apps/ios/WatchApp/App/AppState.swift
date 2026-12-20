@@ -165,7 +165,9 @@ final class AppState: ObservableObject {
 
     func applyAnswers(_ answers: OnboardingAnswers) {
         profile.onboardingWatchCount = answers.watchCount
-        profile.favoriteMakers = answers.favoriteMakers
+        profile.favoriteMakers = answers.favoriteMakers.isEmpty
+            ? [answers.resolvedFavoriteBrand].compactMap { $0 }
+            : answers.favoriteMakers
         if let priceRange = answers.priceRange,
            let match = OnboardingAnswers.priceRanges.first(where: { $0.label == priceRange }) {
             profile.preferredPriceMinCents = match.minCents

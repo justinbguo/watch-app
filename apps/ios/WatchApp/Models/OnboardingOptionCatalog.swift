@@ -2,24 +2,37 @@ import Foundation
 
 enum MarketplaceBrand: String, Hashable, CaseIterable {
     case chrono24
+    case ebay
     case bezel
     case grailzee
-    case ebay
     case the1916Company
-    case authorizedDealer
     case whatnot
     case redditWatchExchange
+    case authorizedDealer
 
     var optionLabel: String {
         switch self {
         case .chrono24: return "Chrono24"
+        case .ebay: return "eBay"
         case .bezel: return "Bezel"
         case .grailzee: return "Grailzee"
-        case .ebay: return "eBay"
         case .the1916Company: return "The 1916 Company"
-        case .authorizedDealer: return "Authorized Dealer"
         case .whatnot: return "Whatnot"
-        case .redditWatchExchange: return "Reddit r/watchexchange"
+        case .redditWatchExchange: return "Reddit"
+        case .authorizedDealer: return "Authorized Dealer"
+        }
+    }
+
+    var logoAssetName: String {
+        switch self {
+        case .chrono24: return "logo-chrono24"
+        case .ebay: return "logo-ebay"
+        case .bezel: return "logo-bezel"
+        case .grailzee: return "logo-grailzee"
+        case .the1916Company: return "logo-1916"
+        case .whatnot: return "logo-whatnot"
+        case .redditWatchExchange: return "logo-reddit"
+        case .authorizedDealer: return "logo-ad"
         }
     }
 }
@@ -37,16 +50,62 @@ enum OnboardingOptionCatalog {
             return frequencySymbols[option]
         case .priceRange:
             return priceSymbols[option]
-        case .makers:
-            return "applewatch"
+        case .makers, .favoriteBrand:
+            return nil
         case .yearlyTarget:
             return yearlySymbols[option]
+        case .collectorGoal, .collectionYears, .priceCheckFrequency:
+            return nil
+        }
+    }
+
+    static func styleIconName(for question: OnboardingQuestionID, option: String) -> String? {
+        switch question {
+        case .collectorGoal:
+            return collectorGoalIcons[option]
+        case .collectionYears:
+            return collectionYearIcons[option]
+        case .priceCheckFrequency:
+            return priceCheckIcons[option]
+        default:
+            return nil
         }
     }
 
     static func marketplace(for option: String) -> MarketplaceBrand? {
-        MarketplaceBrand.allCases.first { $0.optionLabel == option }
+        if let match = MarketplaceBrand.allCases.first(where: { $0.optionLabel == option }) {
+            return match
+        }
+        if option == "Reddit r/watchexchange" {
+            return .redditWatchExchange
+        }
+        return nil
     }
+
+    static func brand(for option: String) -> WatchmakerBrand? {
+        WatchmakerBrand.named(option)
+    }
+
+    private static let collectorGoalIcons: [String: String] = [
+        "Track what my collection is worth": StyleAIconName.collectionWatch,
+        "Know if a price is fair": StyleAIconName.priceChart,
+        "Find the next grail": StyleAIconName.grailTrophy,
+        "Keep box and papers organized": StyleAIconName.boxPapers
+    ]
+
+    private static let collectionYearIcons: [String: String] = [
+        "Just getting started": StyleAIconName.sparkAI,
+        "1–3 years": StyleAIconName.calendarYears,
+        "3–10 years": StyleAIconName.calendarYears,
+        "10+ years": StyleAIconName.collectionWatch
+    ]
+
+    private static let priceCheckIcons: [String: String] = [
+        "Daily": StyleAIconName.clockFrequency,
+        "A few times a week": StyleAIconName.clockFrequency,
+        "Monthly": StyleAIconName.priceChart,
+        "Only when buying or selling": StyleAIconName.priceTag
+    ]
 
     private static let watchCountSymbols: [String: String] = [
         "None yet": "plus.circle",
