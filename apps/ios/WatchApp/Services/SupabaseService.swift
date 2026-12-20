@@ -5,6 +5,7 @@ struct AppSnapshot {
     var watches: [Watch]
     var valuations: [WatchValuation]
     var wishlist: [WishlistItem]
+    var wearLogs: [WearLogEntry]
     var feedPosts: [FeedPost]
     var entitlement: Entitlement
     var entitlementState: EntitlementState
@@ -25,6 +26,13 @@ protocol SupabaseService: AnyObject {
     func addWatch(_ draft: WatchDraft) throws -> Watch
     func updateWatch(_ watch: Watch) throws
     func deleteWatch(id: UUID) throws
+    func logWear(watchID: UUID, on date: Date) throws -> WearLogEntry
+    func addWishlistItem(_ draft: WishlistDraft) throws -> WishlistItem
+    func updateWishlistItem(_ item: WishlistItem) throws
+    func deleteWishlistItem(id: UUID) throws
+    func reorderWishlist(ids: [UUID]) throws
+    func moveWishlistItemToCollection(id: UUID, confirmation: MoveToCollectionDraft) throws -> Watch
+    func photoData(path: String) -> Data?
     func startTrial(plan: EntitlementState.Plan)
     func continueFree()
     func restorePurchases() -> EntitlementState
@@ -59,13 +67,7 @@ final class StubSupabaseService: SupabaseService {
     }
 
     func addWatch(_ draft: WatchDraft) throws -> Watch {
-        guard store.entitlementState.canAddWatch(currentCount: store.watches.count) else {
-            throw LocalStoreError.watchLimitReached
-        }
-        let watch = makeWatch(from: draft, ownerID: store.profile.id)
-        store.watches.insert(watch, at: 0)
-        store.valuations.append(contentsOf: valuations(for: watch, draft: draft))
-        return watch
+        try LocalStoreMutations.insertWatch(from: draft, into: &store)
     }
 
     func updateWatch(_ watch: Watch) throws {
@@ -76,8 +78,35 @@ final class StubSupabaseService: SupabaseService {
     }
 
     func deleteWatch(id: UUID) throws {
-        store.watches.removeAll { $0.id == id }
-        store.valuations.removeAll { $0.watchID == id }
+        LocalStoreMutations.deleteWatch(id: id, from: &store)
+    }
+
+    func logWear(watchID: UUID, on date: Date) throws -> WearLogEntry {
+        try LocalStoreMutations.logWear(watchID: watchID, on: date, in: &store)
+    }
+
+    func addWishlistItem(_ draft: WishlistDraft) throws -> WishlistItem {
+        LocalStoreMutations.addWishlistItem(draft, to: &store)
+    }
+
+    func updateWishlistItem(_ item: WishlistItem) throws {
+        try LocalStoreMutations.updateWishlistItem(item, in: &store)
+    }
+
+    func deleteWishlistItem(id: UUID) throws {
+        try LocalStoreMutations.deleteWishlistItem(id: id, from: &store)
+    }
+
+    func reorderWishlist(ids: [UUID]) throws {
+        try LocalStoreMutations.reorderWishlist(ids: ids, in: &store)
+    }
+
+    func moveWishlistItemToCollection(id: UUID, confirmation: MoveToCollectionDraft) throws -> Watch {
+        try LocalStoreMutations.moveWishlistItemToCollection(id: id, confirmation: confirmation, in: &store)
+    }
+
+    func photoData(path: String) -> Data? {
+        nil
     }
 
     func startTrial(plan: EntitlementState.Plan) {
@@ -139,7 +168,8 @@ func snapshot(from store: LocalStore) -> AppSnapshot {
         profile: store.profile,
         watches: store.watches,
         valuations: store.valuations,
-        wishlist: store.wishlist,
+        wishlist: LocalStoreMutations.rankedWishlist(store.wishlist),
+        wearLogs: store.wearLogs.sorted { $0.wornOn > $1.wornOn },
         feedPosts: store.feedPosts,
         entitlement: store.entitlementState.asEntitlement(userID: store.profile.id),
         entitlementState: store.entitlementState,
@@ -150,8 +180,7 @@ func snapshot(from store: LocalStore) -> AppSnapshot {
     )
 }
 
-func makeWatch(from draft: WatchDraft, ownerID: UUID) -> Watch {
-    let now = Date()
+func makeWatch(from draft: WatchDraft, ownerID: UUID, now: Date = Date()) -> Watch {
     return Watch(
         id: UUID(),
         userID: ownerID,
@@ -160,11 +189,11 @@ func makeWatch(from draft: WatchDraft, ownerID: UUID) -> Watch {
         reference: draft.reference,
         costCents: draft.costCents,
         currencyCode: CurrencyMath.usd,
-        monthBought: now,
-        hasBox: nil,
-        hasPapers: nil,
-        condition: nil,
-        personalNotes: nil,
+        monthBought: draft.monthBought ?? now,
+        hasBox: draft.hasBox,
+        hasPapers: draft.hasPapers,
+        condition: draft.condition,
+        personalNotes: draft.personalNotes,
         photoPaths: draft.photoPath.map { [$0] } ?? [],
         artworkStyle: draft.artworkStyle,
         identificationStatus: draft.identificationStatus,
@@ -174,8 +203,7 @@ func makeWatch(from draft: WatchDraft, ownerID: UUID) -> Watch {
     )
 }
 
-func valuations(for watch: Watch, draft: WatchDraft) -> [WatchValuation] {
-    let now = Date()
+func valuations(for watch: Watch, draft: WatchDraft, now: Date = Date()) -> [WatchValuation] {
     if draft.historicalSeries.isEmpty {
         return [
             WatchValuation(

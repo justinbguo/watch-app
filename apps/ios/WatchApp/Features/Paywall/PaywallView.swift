@@ -25,6 +25,13 @@ struct PaywallView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("paywall-title")
 
+                if placement == .featureGate {
+                    Text(featureGateCopy)
+                        .font(Tokens.Typography.body)
+                        .foregroundStyle(Tokens.Color.textPrimary)
+                        .accessibilityIdentifier("paywall-limit-context")
+                }
+
                 Text("Start with a \(EntitlementState.trialLengthDays)-day free trial. We will remind you before it ends. Cancel anytime.")
                     .font(Tokens.Typography.body)
                     .foregroundStyle(Tokens.Color.textSecondary)
@@ -83,6 +90,14 @@ struct PaywallView: View {
 
     private var trialCTA: String {
         selectedPlan == .premiumAnnual ? "Start Premium trial" : "Start Standard trial"
+    }
+
+    private var featureGateCopy: String {
+        let plan = appState.entitlementState.plan.displayName
+        if let limit = appState.entitlementState.watchLimit {
+            return "\(plan) holds \(limit) watches. Upgrade to add another watch to your collection."
+        }
+        return "Upgrade to keep adding watches to your collection."
     }
 
     private func continueFree() {

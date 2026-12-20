@@ -1,0 +1,167 @@
+import XCTest
+@testable import WatchApp
+
+final class CollectionWishlistServiceTests: XCTestCase {
+    private var directory: URL!
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("WatchAppPhase2-\(UUID().uuidString)", isDirectory: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    func testEditAndDeleteWatch() throws {
+        let service = LocalWatchAppService(directory: directory)
+        let saved = try addSample(SampleWatchCatalog.rolexSubmariner, to: service)
+        var edited = saved
+        edited.model = "Submariner Date"
+        edited.personalNotes = "Daily wearer"
+        edited.hasBox = true
+        edited.hasPapers = false
+        edited.costCents = 990_000
+        try service.updateWatch(edited)
+
+        let afterEdit = service.loadSnapshot()
+        XCTAssertEqual(afterEdit.watches.first?.model, "Submariner Date")
+        XCTAssertEqual(afterEdit.watches.first?.personalNotes, "Daily wearer")
+        XCTAssertEqual(afterEdit.watches.first?.hasPapers, false)
+        XCTAssertEqual(afterEdit.watches.first?.costCents, 990_000)
+        XCTAssertTrue(afterEdit.events.contains(where: { $0.name == "watch_updated" }))
+
+        try service.deleteWatch(id: saved.id)
+        let afterDelete = service.loadSnapshot()
+        XCTAssertTrue(afterDelete.watches.isEmpty)
+        XCTAssertTrue(afterDelete.valuations.isEmpty)
+        XCTAssertTrue(afterDelete.events.contains(where: { $0.name == "watch_deleted" }))
+    }
+
+    func testWearLoggingPersistsAndDedupesSameDay() throws {
+        let service = LocalWatchAppService(directory: directory)
+        let saved = try addSample(SampleWatchCatalog.omegaSpeedmaster, to: service)
+        let first = try service.logWear(watchID: saved.id, on: Date())
+        let second = try service.logWear(watchID: saved.id, on: Date())
+        XCTAssertEqual(first.id, second.id)
+        XCTAssertEqual(service.loadSnapshot().wearLogs.count, 1)
+
+        let reloaded = LocalWatchAppService(directory: directory)
+        XCTAssertEqual(reloaded.loadSnapshot().wearLogs.count, 1)
+        XCTAssertEqual(reloaded.loadSnapshot().wearLogs.first?.watchID, saved.id)
+
+        try service.deleteWatch(id: saved.id)
+        XCTAssertTrue(service.loadSnapshot().wearLogs.isEmpty)
+    }
+
+    func testWishlistReorderPersistsRank() throws {
+        let service = LocalWatchAppService(directory: directory)
+        let first = try service.addWishlistItem(draft(for: SampleWatchCatalog.rolexSubmariner))
+        let second = try service.addWishlistItem(draft(for: SampleWatchCatalog.omegaSpeedmaster))
+        let third = try service.addWishlistItem(draft(for: SampleWatchCatalog.tudorBlackBay58))
+        XCTAssertEqual(service.loadSnapshot().wishlist.map(\.id), [first.id, second.id, third.id])
+
+        try service.reorderWishlist(ids: [third.id, first.id, second.id])
+        let ranked = service.loadSnapshot().wishlist
+        XCTAssertEqual(ranked.map(\.id), [third.id, first.id, second.id])
+        XCTAssertEqual(ranked.map(\.rank), [0, 1, 2])
+
+        let reloaded = LocalWatchAppService(directory: directory)
+        XCTAssertEqual(reloaded.loadSnapshot().wishlist.map(\.id), [third.id, first.id, second.id])
+        XCTAssertTrue(service.loadSnapshot().events.contains(where: { $0.name == "wishlist_reordered" }))
+    }
+
+    func testMoveWishlistItemToCollectionIsAtomicAndHonorsCap() throws {
+        let service = LocalWatchAppService(directory: directory)
+        try addSampleWatches(count: 3, to: service)
+        let item = try service.addWishlistItem(draft(for: SampleWatchCatalog.cartierSantos))
+
+        XCTAssertThrowsError(
+            try service.moveWishlistItemToCollection(
+                id: item.id,
+                confirmation: MoveToCollectionDraft(
+                    costCents: 700_000,
+                    hasBox: true,
+                    hasPapers: true,
+                    monthBought: Date(),
+                    personalNotes: "Bought at the boutique"
+                )
+            )
+        ) { error in
+            XCTAssertEqual(error as? LocalStoreError, .watchLimitReached)
+        }
+        XCTAssertEqual(service.loadSnapshot().wishlist.count, 1)
+        XCTAssertEqual(service.loadSnapshot().watches.count, 3)
+
+        service.startTrial(plan: .standardAnnual)
+        let moved = try service.moveWishlistItemToCollection(
+            id: item.id,
+            confirmation: MoveToCollectionDraft(
+                costCents: 700_000,
+                hasBox: true,
+                hasPapers: false,
+                monthBought: Date(),
+                personalNotes: "Bought at the boutique"
+            )
+        )
+        let snapshot = service.loadSnapshot()
+        XCTAssertEqual(moved.brand, "Cartier")
+        XCTAssertEqual(moved.costCents, 700_000)
+        XCTAssertEqual(moved.hasBox, true)
+        XCTAssertEqual(moved.hasPapers, false)
+        XCTAssertEqual(snapshot.watches.count, 4)
+        XCTAssertTrue(snapshot.wishlist.isEmpty)
+        XCTAssertTrue(snapshot.events.contains(where: { $0.name == "wishlist_moved_to_collection" }))
+    }
+
+    func testWishlistEditAndDelete() throws {
+        let service = LocalWatchAppService(directory: directory)
+        var item = try service.addWishlistItem(draft(for: SampleWatchCatalog.seikoSKX))
+        item.notes = "Wait for a price drop"
+        item.estimatedPriceCents = 25_000
+        try service.updateWishlistItem(item)
+        XCTAssertEqual(service.loadSnapshot().wishlist.first?.notes, "Wait for a price drop")
+        XCTAssertEqual(service.loadSnapshot().wishlist.first?.estimatedPriceCents, 25_000)
+
+        try service.deleteWishlistItem(id: item.id)
+        XCTAssertTrue(service.loadSnapshot().wishlist.isEmpty)
+    }
+
+    private func draft(for reference: SampleWatchReference) -> WishlistDraft {
+        WishlistDraft(
+            brand: reference.brand,
+            model: reference.model,
+            reference: reference.referenceNumber,
+            estimatedPriceCents: reference.estimatedMarketValueCents,
+            notes: "Target",
+            artworkStyle: reference.artworkStyle,
+            catalogID: reference.id
+        )
+    }
+
+    @discardableResult
+    private func addSample(_ reference: SampleWatchReference, to service: LocalWatchAppService) throws -> Watch {
+        let result = reference.identification(confidence: reference.sampleConfidence)
+        return try service.addWatch(
+            WatchDraft(
+                brand: result.brand,
+                model: result.model,
+                reference: result.referenceNumber,
+                costCents: 100_000,
+                identificationStatus: .identified,
+                identificationConfidence: result.confidence,
+                artworkStyle: result.artworkStyle,
+                photoPath: nil,
+                estimatedMarketValueCents: result.estimatedMarketValueCents,
+                historicalSeries: result.historicalSeries
+            )
+        )
+    }
+
+    private func addSampleWatches(count: Int, to service: LocalWatchAppService) throws {
+        for index in 0..<count {
+            let reference = SampleWatchCatalog.all[index % SampleWatchCatalog.all.count]
+            _ = try addSample(reference, to: service)
+        }
+    }
+}

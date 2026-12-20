@@ -91,4 +91,9 @@ struct WatchDraft: Hashable {
     var photoPath: String?
     var estimatedMarketValueCents: Int
     var historicalSeries: [PricePoint]
+    var hasBox: Bool? = nil
+    var hasPapers: Bool? = nil
+    var condition: String? = nil
+    var personalNotes: String? = nil
+    var monthBought: Date? = nil
 }
