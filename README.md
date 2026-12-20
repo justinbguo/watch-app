@@ -12,7 +12,7 @@ docs/brief.md             Product brief
 docs/decisions/           Architecture decision records
 docs/later.md             Post-MVP parking lot
 supabase/                 Local config and SQL migrations
-apps/ios/                 SwiftUI iOS app (open WatchApp.xcodeproj)
+apps/ios/                 SwiftUI iOS app (project.yml generates WatchApp.xcodeproj)
 ```
 
 ## Stack
@@ -55,6 +55,8 @@ Requires a Mac with Xcode 15 or later.
 2. Select the **WatchApp** scheme and an iPhone simulator.
 3. Run.
 
+The Xcode project is generated from `apps/ios/project.yml`. After adding sources, run `apps/ios/scripts/generate-project.sh`. Do not hand-edit `project.pbxproj`. Unit tests, including `SchemaContractTests`, run in GitHub Actions on every pull request.
+
 The iOS app uses `LocalWatchAppService`, so onboarding and the four-tab shell run without a live backend. Social Feed starts locked and shows invite progress (`0 of 3 friends joined`).
 
 Next iOS steps: add the Supabase Swift package, point a live `SupabaseService` at your project URL and anon key, and replace stub identification with an Edge Function call.
@@ -63,4 +65,5 @@ Next iOS steps: add the Supabase Swift package, point a live `SupabaseService` a
 
 - Product brief: `docs/brief.md`
 - Backend decision: `docs/decisions/0001-supabase-backend.md`
+- Xcode project decision: `docs/decisions/0002-xcode-project-structure.md`
 - Agent rules: `AGENTS.md`

@@ -7,6 +7,10 @@ description: Drive the WatchApp iOS app (SwiftUI, apps/ios) in the iPhone simula
 
 The app runs on `LocalWatchAppService`, so no backend or API keys are needed. The UI test target `WatchAppUITests` launches the real app, walks onboarding or the main tabs, and attaches screenshots. Feature maps live in `features/`.
 
+The Xcode project is generated from `apps/ios/project.yml`. If a new Swift file is missing from the build, run `apps/ios/scripts/generate-project.sh` and retry. Do not hand-edit `project.pbxproj`.
+
+Unit tests, including `SchemaContractTests`, live in `WatchAppTests`. GitHub Actions runs those on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
+
 ## Launch
 
 The test run is the launch. `xcodebuild test` builds the app, boots a simulator if needed, installs the app, and starts the test bundle.
@@ -25,10 +29,9 @@ Run the helper (see Helpers). It needs full permissions. The sandbox blocks Core
 Run this first when a run fails or looks wrong:
 
 1. `xcodebuild -version` prints a version.
-2. `xcrun simctl list devices available` lists the device named by `WATCH_SIM` (default `iPhone 17`).
-3. `apps/ios/WatchApp.xcodeproj` lists the `WatchAppUITests` target: `xcodebuild -list -project apps/ios/WatchApp.xcodeproj`.
-
-AGENTS.md shows `iPhone 16`. That device is not installed on this Mac, so set `WATCH_SIM` to an installed name.
+2. `xcrun simctl list devices available` lists an iPhone. The helper uses `WATCH_SIM` when that device exists, otherwise the first available iPhone.
+3. `apps/ios/WatchApp.xcodeproj` lists the `WatchApp`, `WatchAppTests`, and `WatchAppUITests` targets: `xcodebuild -list -project apps/ios/WatchApp.xcodeproj`.
+4. If sources were added and the project looks stale, run `apps/ios/scripts/generate-project.sh`.
 
 ## Drive
 
@@ -49,7 +52,7 @@ Screenshots are attachments in the result bundle. The helper exports them to `$W
 
 Proof standards for this app:
 
-- A UI test proves what the user sees. It does not prove side effects. Events (`AnalyticsEvent`) and persistence writes are covered by `WatchAppTests`.
+- A UI test proves what the user sees. It does not prove side effects. Events (`AnalyticsEvent`) and persistence writes are covered by `WatchAppTests`. Schema drift is covered by `SchemaContractTests`.
 - Capture the action and the resulting screen. A tab title alone is weak proof when the change is in the content.
 - Read at least one exported PNG before you claim a visual change works.
 
@@ -67,10 +70,16 @@ Run from the repo root:
 
 Set `WATCH_SIM` to pick a device and `WATCH_VERIFY_OUT` to change the evidence folder. The script exits non-zero when the tests fail.
 
+Unit + schema contract tests:
+
+```bash
+xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp -destination "platform=iOS Simulator,id=<UDID>" -only-testing:WatchAppTests
+```
+
 ## Gotchas
 
 - Run with full permissions. The sandbox blocks CoreSimulator, and `simctl` and `xcodebuild` fail with `CoreSimulatorService connection became invalid`.
 - The tab bar labels come from `RootTabView.swift`. Renaming a tab breaks the selectors.
 - `FeedView` shows the gate until `isFeedUnlocked` is true. A fresh local store has zero accepted invites, so the gate shows. Unlock tests need a stub or launch argument first.
-- A new `.swift` test file must be listed in `WatchAppUITests` in `project.pbxproj`. Adding a file in Finder does not add it to the target.
+- New `.swift` files under `WatchApp`, `WatchAppTests`, or `WatchAppUITests` are picked up when the project is regenerated from `project.yml`. Do not add them by editing `project.pbxproj`.
 - First launch shows onboarding. Tab tests must pass `-UITestSkipOnboarding`.

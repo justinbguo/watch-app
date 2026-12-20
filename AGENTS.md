@@ -17,7 +17,7 @@ Standard: $120/year. Premium (10+ watches): $360/year. Free trial length is stil
 - AI: DeepSeek via OpenRouter by default, OpenAI as fallback. Calls only from Edge Functions. Timeout, fallback model, per-user quotas, validate model output, log cost.
 - Payments: Superwall on mobile. `entitlements` is the server source of truth, written only by verified webhooks. The app reads its own entitlement row.
 - Analytics: `events` table (`snake_case` names). Every user-visible feature emits an event.
-- iOS: SwiftUI (`apps/ios`). Android (React Native) is parked in `docs/later.md`.
+- iOS: SwiftUI (`apps/ios`). The Xcode project is generated from `apps/ios/project.yml`. See `docs/decisions/0002-xcode-project-structure.md`. Android (React Native) is parked in `docs/later.md`.
 
 ## Commands
 
@@ -30,24 +30,53 @@ Standard: $120/year. Premium (10+ watches): $360/year. Free trial length is stil
 | Reset local DB (applies migrations) | `supabase db reset` |
 | Push migrations (staging) | `supabase db push` |
 | Serve Edge Functions | `supabase functions serve` |
+| Regenerate Xcode project | `apps/ios/scripts/generate-project.sh` |
 | Open iOS app | `open apps/ios/WatchApp.xcodeproj` |
-| Build iOS (simulator) | `xcodebuild -project apps/ios/WatchApp.xcodeproj -scheme WatchApp -destination 'platform=iOS Simulator,name=iPhone 16' build` |
+| Unit + schema contract tests | `xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp -destination 'platform=iOS Simulator,id=<UDID>' -only-testing:WatchAppTests` |
+| UI verification | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh` |
+
+Pick a simulator UDID from `xcrun simctl list devices available`. Do not assume a device name exists on every Mac or GitHub runner.
 
 Humans only: production deploys, production data changes, App Store submission.
 
+## Living Documentation
+
+Every PR that changes architecture, data models, folder layout, verification scripts, or product behavior MUST update these in the same PR before merge:
+
+- `AGENTS.md`
+- `CLAUDE.md`
+- `docs/brief.md`
+- `docs/decisions/`
+- `.cursor/skills/`
+
+If a change makes any of those files wrong, the PR is not done.
+
 ## Rules
 
-1. Run the relevant checks before done. iOS: build in Xcode (or `xcodebuild`) and look at the screens you changed. SQL: apply migrations on a local Supabase (`supabase db reset`).
+1. Run the relevant checks before done. iOS: `WatchAppTests` (including `SchemaContractTests`) and, for UI changes, `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh`. SQL: apply migrations on a local Supabase (`supabase db reset`). GitHub Actions runs `WatchAppTests` on every pull request and on pushes to `main` (`.github/workflows/ios-ci.yml`).
 2. Ask before adding dependencies or vendors. Do not introduce a second backend, a second auth provider stack, or an ORM.
 3. Keep database, auth, and storage calls behind thin service boundaries so a future backend migration stays localized.
 4. AI keys never ship in the iOS app. Stream or return identification results from the server. Log every AI call (`ai_call`) with cost.
 5. Use existing design tokens and components in `apps/ios/WatchApp/DesignSystem/`.
 6. Every user-visible feature emits an event.
-7. Schema changes are SQL migrations, staging first. Enable RLS and write explicit policies and GRANTs for every new `public` table.
+7. Schema changes are SQL migrations, staging first. Enable RLS and write explicit policies and GRANTs for every new `public` table. Update Swift `CodingKeys` and `SchemaContractTests` in the same PR.
 8. Never touch production data, deploy to production, or commit secrets. Never put the service role key in a client.
 9. Decisions go in `docs/decisions/NNNN-title.md`. Park non-MVP work in `docs/later.md`.
 10. Entitlements are written only by verified Superwall / App Store webhooks.
+11. Treat `apps/ios/project.yml` as the source of truth for the Xcode project. Never hand-edit `project.pbxproj`. After adding sources or changing targets, run `apps/ios/scripts/generate-project.sh` and commit the generated project.
+12. Follow the Living Documentation rule above.
+
+## Schema contract
+
+`apps/ios/WatchAppTests/SchemaContractTests.swift` reads `supabase/migrations/0001_initial_schema.sql` from disk and checks Swift `CodingKeys` and enum raw values against Postgres columns and `CHECK (... IN (...))` constraints.
+
+Intentional client-only fields, documented in that test:
+
+- `Watch.artwork_style` and `Watch.currency_code`
+- `WishlistItem.currency_code`
+
+Money stays integer cents in Swift (`costCents`, `estimatedValueCents`, and so on). Postgres stores those amounts as `numeric(12, 2)` dollars on `cost`, `estimated_value`, `estimated_price`, `preferred_price_min`, and `preferred_price_max`. CodingKeys use the SQL column names. Convert at the service boundary when a live Supabase client lands.
 
 ## Done means
 
-Works in the running iOS app (or local Supabase for schema-only work), migrations apply cleanly, RLS policies match the access model, events fire for user-visible features, and the PR says how you verified.
+Works in the running iOS app (or local Supabase for schema-only work), migrations apply cleanly, RLS policies match the access model, events fire for user-visible features, `WatchAppTests` pass, living docs match the change, and the PR says how you verified.
