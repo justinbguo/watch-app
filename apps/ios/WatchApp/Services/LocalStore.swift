@@ -16,6 +16,7 @@ struct LocalStore: Codable {
     var blockedUsers: [BlockedUser]
     var dailyWearReminderEnabled: Bool
     var feedSeeded: Bool
+    var preferences: CollectorPreferences
 
     enum CodingKeys: String, CodingKey {
         case profile
@@ -33,6 +34,7 @@ struct LocalStore: Codable {
         case blockedUsers
         case dailyWearReminderEnabled
         case feedSeeded
+        case preferences
     }
 
     init(
@@ -50,7 +52,8 @@ struct LocalStore: Codable {
         reports: [ContentReport] = [],
         blockedUsers: [BlockedUser] = [],
         dailyWearReminderEnabled: Bool = false,
-        feedSeeded: Bool = false
+        feedSeeded: Bool = false,
+        preferences: CollectorPreferences = .default
     ) {
         self.profile = profile
         self.watches = watches
@@ -67,6 +70,7 @@ struct LocalStore: Codable {
         self.blockedUsers = blockedUsers
         self.dailyWearReminderEnabled = dailyWearReminderEnabled
         self.feedSeeded = feedSeeded
+        self.preferences = preferences
     }
 
     init(from decoder: Decoder) throws {
@@ -86,6 +90,7 @@ struct LocalStore: Codable {
         blockedUsers = try container.decodeIfPresent([BlockedUser].self, forKey: .blockedUsers) ?? []
         dailyWearReminderEnabled = try container.decodeIfPresent(Bool.self, forKey: .dailyWearReminderEnabled) ?? false
         feedSeeded = try container.decodeIfPresent(Bool.self, forKey: .feedSeeded) ?? false
+        preferences = try container.decodeIfPresent(CollectorPreferences.self, forKey: .preferences) ?? .default
     }
 
     static func fresh(now: Date = Date()) -> LocalStore {

@@ -61,7 +61,7 @@ enum OnboardingFlow {
             question: OnboardingQuestion(
                 id: .watchCount,
                 title: "How many watches do you own?",
-                subtitle: "A rough count is enough. You can add pieces later.",
+                subtitle: "A rough count is enough. You can add the rest later.",
                 options: OnboardingAnswers.watchCounts,
                 mode: .single,
                 optionAccessibilityPrefix: "option"
@@ -72,7 +72,7 @@ enum OnboardingFlow {
             question: OnboardingQuestion(
                 id: .frustrations,
                 title: "What frustrates you about watch collecting?",
-                subtitle: "Choose every pain point that sounds familiar.",
+                subtitle: "Pick every pain point that sounds familiar.",
                 options: OnboardingAnswers.frustrationsOptions,
                 mode: .multiple,
                 optionAccessibilityPrefix: "option"
@@ -83,8 +83,8 @@ enum OnboardingFlow {
             persisted: .buyLocation,
             question: OnboardingQuestion(
                 id: .buyLocation,
-                title: "Where do you normally buy your watches",
-                subtitle: "This shapes how we talk about price and papers.",
+                title: "Where do you normally buy your watches?",
+                subtitle: "Chrono24, a dealer, or a late-night Reddit thread. Pick the place you use most.",
                 options: OnboardingAnswers.buyLocations,
                 mode: .single,
                 optionAccessibilityPrefix: "option"
@@ -94,8 +94,8 @@ enum OnboardingFlow {
             persisted: .buyFrequency,
             question: OnboardingQuestion(
                 id: .buyFrequency,
-                title: "How often do you buy a watch",
-                subtitle: "A yearly rhythm is enough. You can change this later.",
+                title: "How often do you buy a watch?",
+                subtitle: "A rough yearly rhythm is enough. You can change this later.",
                 options: OnboardingAnswers.buyFrequencies,
                 mode: .single,
                 optionAccessibilityPrefix: "option"
@@ -107,7 +107,7 @@ enum OnboardingFlow {
             question: OnboardingQuestion(
                 id: .priceRange,
                 title: "What is your typical price range?",
-                subtitle: "This helps us frame value, not lock you in.",
+                subtitle: "This helps us frame value. It does not lock a budget.",
                 options: OnboardingAnswers.priceRanges.map(\.label),
                 mode: .single,
                 optionAccessibilityPrefix: "option"
@@ -118,7 +118,7 @@ enum OnboardingFlow {
             question: OnboardingQuestion(
                 id: .makers,
                 title: "What makers are your favorite?",
-                subtitle: "Choose as many as you like.",
+                subtitle: "Choose every maker you actually wear or hunt.",
                 options: OnboardingAnswers.makers,
                 mode: .multiple,
                 optionAccessibilityPrefix: "maker"
@@ -129,7 +129,7 @@ enum OnboardingFlow {
             question: OnboardingQuestion(
                 id: .yearlyTarget,
                 title: "How many watches do you want to collect this year?",
-                subtitle: "We will size the vault around this goal.",
+                subtitle: "We will size the collection around this goal.",
                 options: OnboardingAnswers.yearlyTargets,
                 mode: .single,
                 optionAccessibilityPrefix: "option"

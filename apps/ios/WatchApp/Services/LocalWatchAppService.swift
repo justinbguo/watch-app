@@ -407,6 +407,23 @@ final class LocalWatchAppService: SupabaseService {
         )
     }
 
+    func updatePreferences(_ preferences: CollectorPreferences) {
+        store.preferences = preferences
+        persist()
+        track(
+            AnalyticsEvent(
+                name: "preferences_updated",
+                properties: [
+                    "haptics": preferences.hapticsEnabled ? "true" : "false",
+                    "currency": preferences.currencyCode,
+                    "appearance": preferences.appearance.rawValue,
+                    "apple": preferences.signedInWithApple ? "true" : "false",
+                    "google": preferences.signedInWithGoogle ? "true" : "false"
+                ]
+            )
+        )
+    }
+
     func setTesterFeedProgress(_ count: Int) {
         LocalStoreMutations.setFeedProgress(count, in: &store)
         persist()

@@ -6,7 +6,7 @@ struct BuildingCollectionView: View {
     private let steps = [
         "Reading the dial and case",
         "Matching the reference",
-        "Pulling sample market values",
+        "Checking recent market values",
         "Building your collection"
     ]
 

@@ -23,18 +23,21 @@ struct ValidationSlideView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    VStack(spacing: AppTheme.Space.sm) {
-                        ForEach(content.cards) { card in
-                            Card {
-                                VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
-                                    Text(card.title)
-                                        .font(AppTheme.Typography.headline)
-                                        .foregroundStyle(AppTheme.Color.textPrimary)
-                                    Text(card.detail)
-                                        .font(AppTheme.Typography.callout)
-                                        .foregroundStyle(AppTheme.Color.textSecondary)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
+                    VStack(spacing: 0) {
+                        ForEach(Array(content.cards.enumerated()), id: \.element.id) { index, card in
+                            VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
+                                Text(card.title)
+                                    .font(AppTheme.Typography.headline)
+                                    .foregroundStyle(AppTheme.Color.textPrimary)
+                                Text(card.detail)
+                                    .font(AppTheme.Typography.callout)
+                                    .foregroundStyle(AppTheme.Color.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .padding(.vertical, AppTheme.Space.sm)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            if index < content.cards.count - 1 {
+                                HairlineDivider()
                             }
                         }
                     }

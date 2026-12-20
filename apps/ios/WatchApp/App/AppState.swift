@@ -19,6 +19,7 @@ final class AppState: ObservableObject {
     @Published var reports: [ContentReport]
     @Published var blockedUsers: [BlockedUser]
     @Published var dailyWearReminderEnabled: Bool
+    @Published var preferences: CollectorPreferences
     @Published var paywallPlacement: PaywallPlacement?
     @Published var showNotificationPrompt = false
 
@@ -43,6 +44,8 @@ final class AppState: ObservableObject {
         self.reports = snapshot.reports
         self.blockedUsers = snapshot.blockedUsers
         self.dailyWearReminderEnabled = snapshot.dailyWearReminderEnabled
+        self.preferences = snapshot.preferences
+        Haptics.userEnabled = snapshot.preferences.hapticsEnabled
         service.track(AnalyticsEvent(name: "app_opened"))
         refresh()
     }
@@ -140,6 +143,8 @@ final class AppState: ObservableObject {
         reports = snapshot.reports
         blockedUsers = snapshot.blockedUsers
         dailyWearReminderEnabled = snapshot.dailyWearReminderEnabled
+        preferences = snapshot.preferences
+        Haptics.userEnabled = snapshot.preferences.hapticsEnabled
     }
 
     func track(_ name: String, properties: [String: String] = [:]) {
@@ -338,6 +343,37 @@ final class AppState: ObservableObject {
     func setDailyWearReminder(_ enabled: Bool) {
         service.setDailyWearReminder(enabled)
         refresh()
+    }
+
+    func updatePreferences(_ next: CollectorPreferences) {
+        service.updatePreferences(next)
+        refresh()
+    }
+
+    func setHapticsEnabled(_ enabled: Bool) {
+        var next = preferences
+        next.hapticsEnabled = enabled
+        updatePreferences(next)
+    }
+
+    func setAppearance(_ appearance: AppearancePreference) {
+        var next = preferences
+        next.appearance = appearance
+        updatePreferences(next)
+    }
+
+    func toggleAppleSignIn() {
+        var next = preferences
+        next.signedInWithApple.toggle()
+        updatePreferences(next)
+        track("account_sign_in", properties: ["provider": "apple", "signed_in": next.signedInWithApple ? "true" : "false"])
+    }
+
+    func toggleGoogleSignIn() {
+        var next = preferences
+        next.signedInWithGoogle.toggle()
+        updatePreferences(next)
+        track("account_sign_in", properties: ["provider": "google", "signed_in": next.signedInWithGoogle ? "true" : "false"])
     }
 
     func setTesterFeedProgress(_ count: Int) {

@@ -57,25 +57,36 @@ struct EntitlementState: Codable, Hashable {
 
     enum Plan: String, Codable, Hashable, CaseIterable {
         case free
+        case standardMonthly
         case standardAnnual
         case premiumAnnual
 
         var displayName: String {
             switch self {
             case .free: return "Free"
-            case .standardAnnual: return "Standard"
+            case .standardMonthly: return "Monthly"
+            case .standardAnnual: return "Annual"
             case .premiumAnnual: return "Premium"
             }
         }
 
+        var profilePlanLabel: String {
+            switch self {
+            case .free: return "Free plan"
+            case .standardMonthly: return "Monthly plan"
+            case .standardAnnual: return "Annual plan"
+            case .premiumAnnual: return "Premium plan"
+            }
+        }
+
         var annualPriceCents: Int {
-            PricingCatalog.pricing(for: self)?.list.annualCents ?? 0
+            PricingCatalog.pricing(for: self)?.list.billedCents ?? 0
         }
 
         var watchLimit: Int? {
             switch self {
             case .free: return 3
-            case .standardAnnual: return 10
+            case .standardMonthly, .standardAnnual: return 10
             case .premiumAnnual: return nil
             }
         }
@@ -159,14 +170,17 @@ struct EntitlementState: Codable, Hashable {
     var membershipCopy: String {
         switch plan {
         case .free:
-            return "Free · up to 3 watches"
-        case .standardAnnual, .premiumAnnual:
+            return "Free plan · up to 3 watches"
+        case .standardMonthly, .standardAnnual, .premiumAnnual:
             guard let pricing = PricingCatalog.pricing(for: plan) else {
-                return plan.displayName
+                return plan.profilePlanLabel
             }
             let priced = pricing.offerPricing(offer)
-            let name = offer == .rescue ? "\(pricing.displayName) rescue" : pricing.displayName
+            let name = offer == .rescue ? "\(plan.profilePlanLabel) rescue" : plan.profilePlanLabel
             let limit = plan == .premiumAnnual ? "unlimited" : pricing.watchLimitCopy.lowercased()
+            if pricing.period == .monthly {
+                return "\(name) · \(priced.monthlyDisplay) · billed monthly · \(limit)"
+            }
             return "\(name) · \(priced.monthlyDisplay) · billed \(priced.annualDisplay) · \(limit)"
         }
     }
@@ -183,7 +197,7 @@ struct EntitlementState: Codable, Hashable {
         let tier: Entitlement.Tier
         switch plan {
         case .free: tier = .free
-        case .standardAnnual: tier = .standard
+        case .standardMonthly, .standardAnnual: tier = .standard
         case .premiumAnnual: tier = .premium
         }
         let mappedStatus: Entitlement.Status

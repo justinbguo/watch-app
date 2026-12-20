@@ -6,9 +6,9 @@ Owner: Justin Guo · Dec 19, 2026 · Enhanced with the AI App Playbook (blakeand
 
 A useful and fun social experience for watch collecting. Monetize through:
 
-- Initial subscriptions (freemium model → $120 / year, shown as $10/mo)
-- Premium for 10+ watches ($360 / year, shown as $30/mo)
-- 35%-off first-year rescue: Standard $78/year ($6.50/mo), Premium $234/year ($19.50/mo)
+- Initial subscriptions: Annual $119.88/year, shown as $9.99/mo with Save 50% against Monthly
+- Monthly: $19.99/mo, billed monthly
+- 35%-off first-year rescue on Annual: $77.88/year ($6.49/mo)
 
 One-liner to sharpen (Playbook format): "For watch collectors, [app] turns a photo of a watch into its model, value over time and a collection portfolio in seconds." The bracket is the working title.
 
@@ -20,8 +20,8 @@ Questions:
 
 - How many watches do you own?
 - What frustrates you about watch collecting?
-- Where do you normally buy your watches
-- How often do you buy a watch
+- Where do you normally buy your watches?
+- How often do you buy a watch?
 - What is your typical price range?
 - What makers are your favorite?
 - How many watches do you want to collect this year?
@@ -31,7 +31,8 @@ How to sequence it (Playbook onboarding pattern):
 - Hook: one promise ("See what your collection is worth"), a showcase of the bundled collectible watch PNGs, and one button.
 - Personal questions with a progress bar, driven by the declarative `OnboardingFlow` / `OnboardingStep` sequence so questions, validation slides, and later inserts stay data-driven.
 - After the frustration, buying-habit, and yearly-target answers, show a short validation slide whose copy and cards reflect those selections.
-- Before the first-watch step, play a fast "Personalizing your experience" slide with staged checkmarks tailored to the answers. `-UITestMode` keeps that animation deterministic and short.
+- Before the first-watch step, play a "Personalizing your experience" slide with staged checkmarks tailored to the answers. Normal launches hold it for about 3.8 seconds. `-UITestMode` keeps that animation deterministic and visible for about 900 ms.
+- Question rows show accent SF Symbols. Buy-location rows show marketplace marks for Chrono24, Bezel, Grailzee, eBay, The 1916 Company, Authorized Dealer, Whatnot, and Reddit r/watchexchange.
 - Add the first watch by photo before asking for an account. Playbook rule: value before signup; anonymous use first, account at the paywall or for sync.
 - "Building your collection…" with animated steps while AI identifies the watch.
 - Personalized result, the aha moment: the watch identified, its value over time, and the collection total.
@@ -67,7 +68,7 @@ How to sequence it (Playbook onboarding pattern):
 - Fields: photos, brand, model, reference, cost, month bought, box, papers, condition, personal notes.
 - Portfolio chart: Robinhood-style full-bleed header. Hero balance in JetBrains Mono with tight tracking, a single delta line (`+$X,XXX (+X.X%)` plus range label such as `Past year`), an edge-to-edge line with no grid or axis labels, a subtle gradient under the stroke (`#006039` in Light mode, emerald `#3DDC97` in Dark mode, red when the range is down), a dotted baseline, drag-to-scrub with `Haptics.selection()` ticks, and range pills `1M` `3M` `6M` `1Y` `ALL`. Integer-cent math throughout. Values stay labeled `Sample data` until a licensed source is chosen.
 - Collection and Wishlist use uncluttered rows with borderless `WatchArtworkView` collectible PNGs, estimated value or target price, and gain/loss. Collection rows show brand above the model and drop a repeated brand prefix. Sort by Value, Gain/Loss, Recently Added, or Brand. Search appears when the collection has more than one watch.
-- Tier caps: Free holds 3 watches, Standard ($120/year, shown as $10/mo) holds 10, Premium ($360/year, shown as $30/mo) is unlimited. Adding past the cap opens the paywall with that limit in context.
+- Tier caps: Free holds 3 watches; Monthly and Annual hold 10. Adding past the cap opens the paywall with that limit in context. Premium remains a tester-only unlimited plan.
 - Watch profile: hero artwork or photo, value over time, cost basis, gain/loss, box/papers badges, purchase date, notes, Edit Watch, Delete Watch with confirmation, and a local wear log (`Log wear today`, count, recent history).
 - Price over time needs a data source. Earlier research found licensed data (WatchCharts, auction data) has terms and costs; until chosen, show "Sample data" labels. Watch profiles note that data needs to be sourced.
 - States: empty collection with an add prompt; identification failure falls back to search; loading skeletons; error keeps entered data.
@@ -133,18 +134,19 @@ How to sequence it (Playbook onboarding pattern):
 - Header with name, photo, bio, badges, follower counts; collection grid below.
 - Collection value and P&L visible to others only if the owner allows it. Earlier research found collectors worry about exposing valuable collections.
 - Settings: edit profile, subscription, Restore Purchases, notification controls, Delete Account.
-- Local-first Phase 3 Profile: editable display name and handle, tier pill, collection stats (watches, portfolio value, wears, friends invited `X/3`), subscription copy, Paywall, Restore Purchases, daily wear reminder toggle, Blocked Users with Unblock, and a two-step Delete Account that wipes `LocalStore` and returns to the onboarding hook. Tester controls switch feed lock (`0/3`, `2/3`, `3/3`), list-price and 35%-off rescue tiers, demo collection, and onboarding reset.
+- Local-first Phase 3 Profile: editable display name and handle, collection stats (watches, portfolio value, wears, friends invited `X/3`), Restore Purchases, daily wear reminder, Blocked Users with Unblock, and a two-step Delete Account that wipes `LocalStore` and returns to the onboarding hook. Tester controls switch feed lock (`0/3`, `2/3`, `3/3`), Monthly / Annual / rescue tiers, demo collection, and onboarding reset.
+- Pass 2B Profile: two-tone `Your Profile` header, circular avatar, plan label (`Free plan`, `Annual plan`, `Monthly plan`), Upgrade pill, mock Continue with Apple / Google rows, icon-led Collection / Preferences / Account cards, and a single Portfolio value row.
 - Phase 4 QA: empty Collection and Wishlist stay centered with an add action; Free 3-watch cap opens the paywall from Add Watch and from Wishlist Move to Collection without dropping the wishlist item; a corrupt `store.json` recovers to a clean default; Paywall Terms and Privacy open in-app legal sheets.
-- Segment 3 Profile copy reads from `PricingCatalog`: Free, Standard `$10/mo` billed `$120/year`, Premium `$30/mo` billed `$360/year`, and the matching rescue rates when `EntitlementState.offer` is `.rescue`.
-- Segment 4 Profile uses grouped native rows with hairline dividers for collection stats, membership and rescue status, the onboarding collecting-goal summary, tester controls, and account actions.
+- Pass 2B Profile plan labels read from entitlement state: `Free plan`, `Monthly plan`, `Annual plan`, and `Annual plan rescue` when `EntitlementState.offer` is `.rescue`.
+- Profile uses grouped rounded cards with hairline dividers. Tester button identifiers stay on each control.
 
 ## 4. Paywall and monetization
 
-- Tiers: freemium with initial subscriptions at $120 / year; Premium for 10+ watches at $360 / year.
-- `PricingCatalog` is the integer-cent source of truth for list prices, `$/mo` equivalents, and the 35%-off first-year rescue math: Standard `$10/mo` billed `$120/year`, Premium `$30/mo` billed `$360/year`, Standard rescue `$6.50/mo` billed `$78/year` (save `$42/year`), Premium rescue `$19.50/mo` billed `$234/year` (save `$126/year`).
+- Tiers: freemium with Annual at `$119.88/year` shown as `$9.99/mo`, and Monthly at `$19.99/mo`.
+- `PricingCatalog` is the integer-cent source of truth for list prices, `$/mo` equivalents, Save 50% annual anchoring, and the 35%-off first-year rescue math: Annual `$9.99/mo` billed `$119.88/year`, Monthly `$19.99/mo` billed monthly, Annual rescue `$6.49/mo` billed `$77.88/year`.
 - Placement (Playbook): hard paywall after the aha moment, onboarding, personalized result, then paywall. Placements: `onboarding_end`, `feature_gate`, `settings_upgrade`.
-- Primary paywall: collectible watch hero, `$/mo` anchoring, annual billing disclosure, tactile Standard / Premium cards, 7-day trial CTA, Restore Purchases, Terms, and Privacy.
-- Dismiss or Not now on the primary paywall shows the 35%-off rescue paywall once per paywall session. Rescue shows a sentence-case "Save 35%" badge, crossed-out regular `$/mo`, discounted `$/mo`, annual total, claim CTA, and Continue free to the 3-watch Free tier.
+- Primary paywall: collectible watch hero, Annual pre-selected with a Save 50% pill, Monthly as the second card, compact 23 pt JetBrains Mono prices, 7-day trial CTA, Restore Purchases, Terms, and Privacy.
+- Dismiss or Not now on the primary paywall shows the 35%-off Annual rescue paywall once per paywall session. Rescue shows a sentence-case "Save 35%" badge, `$6.49/mo`, `Billed $77.88/year`, claim CTA, and Continue free to the 3-watch Free tier.
 - Show yearly price per week or month equivalent; at most one shorter option; free trial (3 or 7 days) with a reminder before it ends; one discounted yearly offer shown once on abandon.
 - Free tier capped (Playbook: any free tier is capped daily). Define what freemium includes.
 - Paywall must show price, period, trial length, auto-renews until cancelled, Terms and Privacy links, Restore Purchases, and a visible close button.
@@ -195,7 +197,7 @@ Add (Playbook):
 - Design tokens first: color (light and dark), type scale, spacing, radius, motion. Kit: Button, Card, Sheet, ListRow, Input, Paywall, EmptyState, Toast.
 - Seed-watch artwork uses bundled transparent `watch-<slug>` PNGs in `Assets.xcassets`, resolved by `WatchArtworkView` on Light and Dark surfaces.
 - Earlier Mobbin searches for this project failed because the Mobbin connector requires a paid plan.
-- Current iOS kit lives in `AppTheme` (`apps/ios/WatchApp/DesignSystem/AppTheme.swift`). Surfaces and text follow the system Light / Dark appearance. Primary buttons fill with `#006039` and white labels. Light-mode accents use `#006039`; Dark mode uses a high-contrast emerald for icons, links, highlights, and positive deltas. Headlines and body copy stay Helvetica. JetBrains Mono covers money, references, and hero balances, with `AppTheme.Tracking` keeping large type tight. Headers stay in sentence case and drop small eyebrow labels. The tab shell is a state-driven container under an icon-only floating pill (`FloatingIconTabBar`), so no native `UITabBar` is created. `Haptics` covers tab switches, button presses, option selection, and chart scrubbing. `WatchArtworkView` loads `watch-<slug>` images from `Assets.xcassets` onto a clear background and falls back to a minimal placeholder. Pass 2A is the systemic design foundation: mono type, borderless artwork, compact same-row headers, and the two-step Wishlist flow.
+- Current iOS kit lives in `AppTheme` (`apps/ios/WatchApp/DesignSystem/AppTheme.swift`). Surfaces and text follow the system Light / Dark appearance. Primary buttons fill with `#006039` and white labels. Light-mode accents use `#006039`; Dark mode uses a high-contrast emerald for icons, links, highlights, and positive deltas. Headlines and body copy stay Helvetica. JetBrains Mono covers money, references, and hero balances, with `AppTheme.Tracking` keeping large type tight. Headers stay in sentence case and drop small eyebrow labels. The tab shell is a state-driven container under an icon-only floating pill (`FloatingIconTabBar`), so no native `UITabBar` is created. `Haptics` covers tab switches, button presses, option selection, and chart scrubbing. `WatchArtworkView` loads `watch-<slug>` images from `Assets.xcassets` onto a clear background and falls back to a minimal placeholder. Pass 2A is the systemic design foundation: mono type, borderless artwork, compact same-row headers, and the two-step Wishlist flow. Pass 2B adds onboarding icons and marketplace marks, Monthly vs Annual paywall anchoring, and an icon-led Profile. Permanent design rules live in `.cursor/rules/watchapp-design-and-engineering.mdc`.
 
 ## 9. Tech stack
 

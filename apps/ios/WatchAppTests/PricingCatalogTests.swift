@@ -2,79 +2,80 @@ import XCTest
 @testable import WatchApp
 
 final class PricingCatalogTests: XCTestCase {
-    func testStandardListPriceUsesExactIntegerCents() {
-        let standard = PricingCatalog.standard
-        XCTAssertEqual(standard.list.annualCents, 12_000)
-        XCTAssertEqual(standard.list.monthlyCents, 1_000)
-        XCTAssertEqual(PricingCatalog.monthlyEquivalentCents(annualCents: 12_000), 1_000)
-        XCTAssertEqual(standard.list.monthlyDisplay, "$10/mo")
-        XCTAssertEqual(standard.list.billedAnnuallyDisplay, "Billed $120/year")
-        XCTAssertEqual(standard.list.annualDisplay, "$120/year")
+    func testAnnualListPriceUsesExactIntegerCents() {
+        let annual = PricingCatalog.annual
+        XCTAssertEqual(annual.list.billedCents, 11_988)
+        XCTAssertEqual(annual.list.monthlyCents, 999)
+        XCTAssertEqual(PricingCatalog.monthlyEquivalentCents(annualCents: 11_988), 999)
+        XCTAssertEqual(annual.list.monthlyDisplay, "$9.99/mo")
+        XCTAssertEqual(annual.list.billedDisplay, "Billed $119.88/year")
+        XCTAssertEqual(annual.list.annualDisplay, "$119.88/year")
+        XCTAssertEqual(annual.savePercent, 50)
+        XCTAssertEqual(annual.saveBadgeCopy, "Save 50%")
     }
 
-    func testPremiumListPriceUsesExactIntegerCents() {
-        let premium = PricingCatalog.premium
-        XCTAssertEqual(premium.list.annualCents, 36_000)
-        XCTAssertEqual(premium.list.monthlyCents, 3_000)
-        XCTAssertEqual(PricingCatalog.monthlyEquivalentCents(annualCents: 36_000), 3_000)
-        XCTAssertEqual(premium.list.monthlyDisplay, "$30/mo")
-        XCTAssertEqual(premium.list.billedAnnuallyDisplay, "Billed $360/year")
-        XCTAssertEqual(premium.list.annualDisplay, "$360/year")
+    func testMonthlyListPriceUsesExactIntegerCents() {
+        let monthly = PricingCatalog.monthly
+        XCTAssertEqual(monthly.list.billedCents, 1_999)
+        XCTAssertEqual(monthly.list.monthlyCents, 1_999)
+        XCTAssertEqual(monthly.list.monthlyDisplay, "$19.99/mo")
+        XCTAssertEqual(monthly.list.billedDisplay, "Billed monthly")
+        XCTAssertEqual(monthly.period, .monthly)
+        XCTAssertNil(monthly.savePercent)
     }
 
-    func testStandardRescueIsThirtyFivePercentOffWithoutFloatingPoint() {
-        let standard = PricingCatalog.standard
+    func testAnnualSaveBadgeAnchorsAgainstTheMonthlyRunRate() {
+        let monthlyYearCents = PricingCatalog.monthly.list.monthlyCents * PricingCatalog.monthsPerYear
+        XCTAssertEqual(monthlyYearCents, 23_988)
+        XCTAssertEqual(PricingCatalog.annual.list.billedCents, 11_988)
+        XCTAssertEqual(PricingCatalog.annualSavePercent, 50)
+        XCTAssertEqual(PricingCatalog.annual.saveBadgeCopy, "Save 50%")
+        // $9.99 × 12 = $119.88, which is $0.06 under half of $19.99 × 12.
+        XCTAssertEqual((monthlyYearCents / 2) - PricingCatalog.annual.list.billedCents, 6)
+        XCTAssertLessThan(PricingCatalog.annual.list.billedCents, monthlyYearCents)
+    }
+
+    func testAnnualRescueIsThirtyFivePercentOffMonthlyEquivalentWithoutFloatingPoint() {
+        let annual = PricingCatalog.annual
         XCTAssertEqual(PricingCatalog.rescueDiscountPercent, 35)
-        XCTAssertEqual(PricingCatalog.rescueAnnualCents(listAnnualCents: 12_000), 7_800)
-        XCTAssertEqual(standard.rescue.annualCents, 7_800)
-        XCTAssertEqual(standard.rescue.monthlyCents, 650)
-        XCTAssertEqual(standard.rescue.monthlyDisplay, "$6.50/mo")
-        XCTAssertEqual(standard.rescue.annualDisplay, "$78/year")
-        XCTAssertEqual(standard.rescue.billedAnnuallyDisplay, "Billed $78/year")
-        XCTAssertEqual(standard.rescueSavingsCents, 4_200)
-        XCTAssertEqual(standard.rescueSavingsDisplay, "$42")
-        XCTAssertEqual(standard.list.annualCents - standard.rescue.annualCents, 4_200)
-    }
-
-    func testPremiumRescueIsThirtyFivePercentOffWithoutFloatingPoint() {
-        let premium = PricingCatalog.premium
-        XCTAssertEqual(PricingCatalog.rescueAnnualCents(listAnnualCents: 36_000), 23_400)
-        XCTAssertEqual(premium.rescue.annualCents, 23_400)
-        XCTAssertEqual(premium.rescue.monthlyCents, 1_950)
-        XCTAssertEqual(premium.rescue.monthlyDisplay, "$19.50/mo")
-        XCTAssertEqual(premium.rescue.annualDisplay, "$234/year")
-        XCTAssertEqual(premium.rescue.billedAnnuallyDisplay, "Billed $234/year")
-        XCTAssertEqual(premium.rescueSavingsCents, 12_600)
-        XCTAssertEqual(premium.rescueSavingsDisplay, "$126")
-        XCTAssertEqual(premium.list.annualCents - premium.rescue.annualCents, 12_600)
+        XCTAssertEqual(PricingCatalog.rescueMonthlyCents(listMonthlyCents: 999), 649)
+        XCTAssertEqual(annual.rescue.monthlyCents, 649)
+        XCTAssertEqual(annual.rescue.billedCents, 7_788)
+        XCTAssertEqual(annual.rescue.monthlyDisplay, "$6.49/mo")
+        XCTAssertEqual(annual.rescue.annualDisplay, "$77.88/year")
+        XCTAssertEqual(annual.rescue.billedDisplay, "Billed $77.88/year")
+        XCTAssertEqual(annual.rescueSavingsCents, 4_200)
+        XCTAssertEqual(annual.list.billedCents - annual.rescue.billedCents, 4_200)
     }
 
     func testMonthlyFormattingKeepsCentsOnlyWhenNeeded() {
+        XCTAssertEqual(PricingCatalog.formatMonthly(cents: 999), "$9.99/mo")
+        XCTAssertEqual(PricingCatalog.formatMonthly(cents: 1_999), "$19.99/mo")
+        XCTAssertEqual(PricingCatalog.formatMonthly(cents: 649), "$6.49/mo")
+        XCTAssertEqual(PricingCatalog.formatAnnual(cents: 11_988), "$119.88")
+        XCTAssertEqual(PricingCatalog.formatAnnual(cents: 7_788), "$77.88")
         XCTAssertEqual(PricingCatalog.formatMonthly(cents: 1_000), "$10/mo")
-        XCTAssertEqual(PricingCatalog.formatMonthly(cents: 3_000), "$30/mo")
-        XCTAssertEqual(PricingCatalog.formatMonthly(cents: 650), "$6.50/mo")
-        XCTAssertEqual(PricingCatalog.formatMonthly(cents: 1_950), "$19.50/mo")
-        XCTAssertEqual(PricingCatalog.formatAnnual(cents: 7_800), "$78")
-        XCTAssertEqual(PricingCatalog.formatAnnual(cents: 23_400), "$234")
     }
 
-    func testPaidPlansAndProductIDsCoverListAndRescueOffers() {
-        XCTAssertEqual(PricingCatalog.paidPlans.map(\.plan), [.standardAnnual, .premiumAnnual])
+    func testPaidPlansAndProductIDsCoverMonthlyAnnualAndRescue() {
+        XCTAssertEqual(PricingCatalog.paidPlans.map(\.plan), [.standardAnnual, .standardMonthly])
         XCTAssertEqual(
             PricingCatalog.productID(for: .standardAnnual, offer: .listPrice),
             "watchapp.standard.annual"
         )
         XCTAssertEqual(
+            PricingCatalog.productID(for: .standardMonthly, offer: .listPrice),
+            "watchapp.standard.monthly"
+        )
+        XCTAssertEqual(
             PricingCatalog.productID(for: .standardAnnual, offer: .rescue),
             "watchapp.standard.annual.rescue"
         )
-        XCTAssertEqual(
-            PricingCatalog.productID(for: .premiumAnnual, offer: .rescue),
-            "watchapp.premium.annual.rescue"
-        )
         XCTAssertNil(PricingCatalog.productID(for: .free, offer: .listPrice))
-        XCTAssertEqual(EntitlementState.Plan.standardAnnual.annualPriceCents, 12_000)
-        XCTAssertEqual(EntitlementState.Plan.premiumAnnual.annualPriceCents, 36_000)
+        XCTAssertEqual(EntitlementState.Plan.standardAnnual.annualPriceCents, 11_988)
+        XCTAssertEqual(EntitlementState.Plan.standardMonthly.annualPriceCents, 1_999)
+        XCTAssertEqual(EntitlementState.Plan.standardMonthly.watchLimit, 10)
+        XCTAssertEqual(EntitlementState.Plan.standardAnnual.watchLimit, 10)
     }
 
     func testLegacyEntitlementStateDecodesWithoutRescueFields() throws {
@@ -87,6 +88,15 @@ final class PricingCatalogTests: XCTestCase {
         XCTAssertEqual(state.plan, .standardAnnual)
         XCTAssertEqual(state.offer, .listPrice)
         XCTAssertNil(state.lastPurchasedOffer)
-        XCTAssertEqual(state.membershipCopy, "Standard · $10/mo · billed $120/year · up to 10 watches")
+        XCTAssertEqual(state.membershipCopy, "Annual plan · $9.99/mo · billed $119.88/year · up to 10 watches")
+        XCTAssertEqual(state.plan.profilePlanLabel, "Annual plan")
+    }
+
+    func testMonthlyMembershipCopyAndFreePlanLabel() {
+        var monthly = EntitlementState.free()
+        monthly.startTrial(plan: .standardMonthly, offer: .listPrice)
+        XCTAssertEqual(monthly.membershipCopy, "Monthly plan · $19.99/mo · billed monthly · up to 10 watches")
+        XCTAssertEqual(EntitlementState.free().plan.profilePlanLabel, "Free plan")
+        XCTAssertEqual(EntitlementState.free().membershipCopy, "Free plan · up to 3 watches")
     }
 }

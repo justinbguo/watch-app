@@ -27,6 +27,8 @@ struct QuestionView: View {
                             OptionCard(
                                 title: option,
                                 isSelected: selected.contains(option),
+                                symbolName: OnboardingOptionCatalog.symbolName(for: question.id, option: option),
+                                marketplace: OnboardingOptionCatalog.marketplace(for: option),
                                 accessibilityID: "\(question.optionAccessibilityPrefix)-\(option)"
                             ) {
                                 onSelect(option)
@@ -50,6 +52,8 @@ struct QuestionView: View {
 struct OptionCard: View {
     let title: String
     let isSelected: Bool
+    var symbolName: String? = nil
+    var marketplace: MarketplaceBrand? = nil
     var accessibilityID: String
     var action: () -> Void
 
@@ -59,6 +63,7 @@ struct OptionCard: View {
             action()
         } label: {
             HStack(spacing: AppTheme.Space.sm) {
+                optionIcon
                 Text(title)
                     .font(AppTheme.Typography.body)
                     .foregroundStyle(AppTheme.Color.textPrimary)
@@ -84,6 +89,19 @@ struct OptionCard: View {
         .accessibilityIdentifier(accessibilityID)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .animation(AppTheme.Motion.standard, value: isSelected)
+    }
+
+    @ViewBuilder
+    private var optionIcon: some View {
+        if let marketplace {
+            MarketplaceBrandMark(brand: marketplace, size: 29)
+        } else if let symbolName {
+            Image(systemName: symbolName)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(AppTheme.Color.accent)
+                .frame(width: 29, height: 29)
+                .accessibilityHidden(true)
+        }
     }
 
     private var checkmarkBadge: some View {

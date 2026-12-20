@@ -40,6 +40,7 @@ enum AppTheme {
         static let mono = mono(size: 16, weight: .medium)
         static let money = mono(size: 28, weight: .bold)
         static let moneyLarge = mono(size: 44, weight: .bold)
+        static let moneyPaywall = mono(size: 23, weight: .bold)
         static let moneyCaption = mono(size: 16, weight: .medium)
 
         static let jetBrainsMonoMediumName = "JetBrainsMono-Medium"

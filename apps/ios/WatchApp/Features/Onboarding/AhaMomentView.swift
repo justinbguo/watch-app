@@ -66,7 +66,7 @@ struct AhaMomentView: View {
                             .frame(width: 112, height: 44)
                     }
 
-                    Text("Estimate only. Sample values until a licensed source is chosen.")
+                    Text("This estimate is a starting point. You can edit it before you save.")
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(AppTheme.Color.textSecondary)
                 }

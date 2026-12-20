@@ -164,18 +164,12 @@ struct OnboardingAnswers: Codable, Hashable {
         "Finding the next watch",
         "Keeping box and papers organized"
     ]
-    static let buyLocations = [
-        "Authorized dealer",
-        "Grey market",
-        "Auction",
-        "Private sale",
-        "A mix of these"
-    ]
+    static let buyLocations = MarketplaceBrand.allCases.map(\.optionLabel)
     static let buyFrequencies = [
-        "Rarely",
+        "Every few years",
         "About once a year",
-        "A few times a year",
-        "Almost every month"
+        "2–3 times a year",
+        "Quarterly or more"
     ]
     static let priceRanges: [(label: String, minCents: Int?, maxCents: Int?)] = [
         ("Under $1,000", nil, 100_000),
@@ -184,7 +178,7 @@ struct OnboardingAnswers: Codable, Hashable {
         ("$15,000+", 1_500_000, nil)
     ]
     static let makers = ["Rolex", "Omega", "Tudor", "Cartier", "Grand Seiko", "Seiko", "Other"]
-    static let yearlyTargets = ["1 watch", "2–3 watches", "4–6 watches", "7 or more"]
+    static let yearlyTargets = ["1 watch", "2–3 watches", "4–6 watches", "7+ watches"]
 
     var primaryFrustration: String? {
         frustrations.first

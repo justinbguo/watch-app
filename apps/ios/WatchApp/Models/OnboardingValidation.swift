@@ -8,7 +8,6 @@ struct OnboardingValidationCard: Hashable, Identifiable {
 }
 
 struct OnboardingValidationContent: Hashable {
-    var eyebrow: String
     var title: String
     var body: String
     var cards: [OnboardingValidationCard]
@@ -41,10 +40,10 @@ enum OnboardingValidation {
         let buying = answers.buyLocation ?? "how you buy"
         let frustration = answers.primaryFrustration ?? "what slows collecting down"
         return [
-            OnboardingPersonalizingStage(title: "Setting your yearly goal: \(goal)"),
-            OnboardingPersonalizingStage(title: "Calibrating your vault for \(owned)"),
-            OnboardingPersonalizingStage(title: "Matching \(buying.lowercased())"),
-            OnboardingPersonalizingStage(title: "Noting \(frustration.lowercased())")
+            OnboardingPersonalizingStage(title: "Setting your yearly goal to \(goal)."),
+            OnboardingPersonalizingStage(title: "Sizing the collection for \(owned)."),
+            OnboardingPersonalizingStage(title: "Matching how you buy: \(buying)."),
+            OnboardingPersonalizingStage(title: "Noting this frustration: \(frustration).")
         ]
     }
 
@@ -61,7 +60,6 @@ enum OnboardingValidation {
             ]
         }
         return OnboardingValidationContent(
-            eyebrow: "Built around your collecting",
             title: mapped.title,
             body: mapped.body,
             cards: Array(cards),
@@ -70,15 +68,14 @@ enum OnboardingValidation {
     }
 
     private static func buyingContent(_ answers: OnboardingAnswers) -> OnboardingValidationContent {
-        let location = answers.buyLocation ?? "your usual channel"
+        let location = answers.buyLocation ?? "your usual marketplace"
         let frequency = answers.buyFrequency ?? "when a watch earns a spot"
         return OnboardingValidationContent(
-            eyebrow: "Buying habits",
-            title: buyingTitle(location: location, frequency: frequency),
-            body: "You buy from \(location.lowercased()), \(frequency.lowercased()). Each add keeps cost, papers, and a sample value on the same card.",
+            title: buyingTitle(location: location),
+            body: "You usually buy from \(location), \(frequency.lowercased()). Each add keeps cost, papers, and value on the same watch.",
             cards: [
                 OnboardingValidationCard(title: location, detail: "Where the next watch usually comes from."),
-                OnboardingValidationCard(title: frequency, detail: "How often a new piece enters the vault.")
+                OnboardingValidationCard(title: frequency, detail: "How often a new piece enters the collection.")
             ],
             sampleID: SampleWatchCatalog.omegaSpeedmaster.id
         )
@@ -96,8 +93,7 @@ enum OnboardingValidation {
             makerLine = "We'll keep \(makers.prefix(2).joined(separator: " and ")) in view as you add pieces this year."
         }
         return OnboardingValidationContent(
-            eyebrow: "This year's vault",
-            title: "A plan for \(target.lowercased())",
+            title: "A plan for \(target)",
             body: makerLine,
             cards: [
                 OnboardingValidationCard(title: target, detail: "Your collecting target for the year."),
@@ -110,16 +106,18 @@ enum OnboardingValidation {
         )
     }
 
-    private static func buyingTitle(location: String, frequency: String) -> String {
-        switch (location, frequency) {
-        case ("Authorized dealer", _):
+    private static func buyingTitle(location: String) -> String {
+        switch location {
+        case "Authorized Dealer":
             return "Keep dealer buys easy to verify"
-        case ("Grey market", _):
-            return "Grey-market prices need a second look"
-        case ("Auction", _):
-            return "Auction lots move fast. The vault should too"
-        case ("Private sale", _):
+        case "Chrono24", "Bezel", "Grailzee":
+            return "Marketplace prices need a second look"
+        case "eBay", "Whatnot":
+            return "Fast listings deserve a clean paper trail"
+        case "Reddit r/watchexchange":
             return "Private sales deserve a clean paper trail"
+        case "The 1916 Company":
+            return "Keep pre-owned buys easy to verify"
         default:
             return "One place for every way you buy"
         }
@@ -132,18 +130,18 @@ enum OnboardingValidation {
                 "Value should stay attached to the watch",
                 "You said tracking worth is the hard part. Each piece you log keeps a private estimate and a simple history.",
                 "Private value history",
-                "Sample values stay labeled until a licensed source is chosen."
+                "Each watch keeps its own estimate, so the collection total stays honest."
             )
         case "Knowing if a price is fair":
             return (
-                "See the ask next to a sample value",
+                "See the ask next to a current value",
                 "You want a fair-price check before you buy. Watch App puts the reference, cost, and estimate on one card.",
                 "Price in context",
-                "Compare what you paid with the current sample estimate."
+                "Compare what you paid with the current estimate."
             )
         case "Losing track of what I own":
             return (
-                "One vault for every piece",
+                "One collection for every piece",
                 "You lose track across photos and notes. Collection keeps brand, reference, cost, and wear in one list.",
                 "The full list",
                 "Every watch stays searchable, sortable, and private."
@@ -165,7 +163,7 @@ enum OnboardingValidation {
         default:
             return (
                 "A quieter way to collect",
-                "We'll keep the vault focused on the watches you own, what they cost, and what they are worth.",
+                "We'll keep the collection focused on the watches you own, what they cost, and what they are worth.",
                 "Private collection",
                 "Values stay on this device until you choose to share."
             )

@@ -4,7 +4,7 @@ Date: 2026-12-20
 
 ## Status
 
-Accepted
+Accepted. Pass 2B (`docs/decisions/0008-pass-2b-onboarding-paywall-profile.md`) replaces the Standard / Premium list prices with Monthly `$19.99` and Annual `$9.99/mo` billed `$119.88/year`.
 
 ## Context
 

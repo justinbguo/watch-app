@@ -1,0 +1,30 @@
+---
+description: Permanent Watch App design and engineering rules
+alwaysApply: true
+---
+
+# Watch App design and engineering
+
+These rules apply to every Watch App change. Follow them in UI, copy, tests, and docs.
+
+## Design
+
+- Headers, section labels, buttons, and empty states use sentence case or title case. Never render all-caps headers.
+- Do not add small eyebrow headers above titles. The headline carries the screen.
+- Do not nest containers. A bordered box never sits inside another bordered card. Grouped rows share one rounded surface with hairline dividers.
+- Watch artwork uses the bundled transparent `watch-<slug>` PNGs on a clear background. No boxed tiles, inner borders, or filled plates behind the watch.
+- Grids keep uniform equal-height cells. Sample-watch tiles, option rows, and plan cards in the same group share height.
+- Tab and sheet headers sit tight to the safe area. Primary actions such as `Add` or `Post` stay on the same row as the title.
+- Interactive rows and options show an icon or a real brand mark. Marketplace rows use recognizable marks, not generic placeholders.
+- Headlines and body copy stay Helvetica. Numbers, prices, deltas, and references use JetBrains Mono with tight negative tracking (`AppTheme.Tracking`).
+- Copy is clean, collector-specific, and properly punctuated. Questions end with `?`. Remove stiff placeholder disclaimers from onboarding and paywall surfaces.
+- Keep product copy, comments, tests, and docs free of unrelated personal names.
+
+## Engineering
+
+- Prefer foundational systemic changes that build the lever: tokens, catalogs, shared components, and data-driven flows. Patch a screen only after the shared source is right.
+- Subtract dead workarounds when a systemic fix lands. Do not leave unused identifiers, duplicate rows, or leftover layout hacks.
+- Keep prices, type, color, spacing, and onboarding options in a single source of truth (`PricingCatalog`, `AppTheme`, `OnboardingFlow`).
+- Living Documentation updates in the same change: `AGENTS.md`, `CLAUDE.md`, `docs/brief.md`, `docs/decisions/`, and `.cursor/skills/` when architecture, data models, folder layout, verification, or product behavior changes.
+- Visual work needs screenshot verification. Capture the changed screens and read the images before calling the work done.
+- After adding or moving Swift files, or changing `apps/ios/project.yml`, regenerate with `./apps/ios/scripts/generate-project.sh`. Do not hand-edit `project.pbxproj`.

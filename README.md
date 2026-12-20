@@ -20,7 +20,7 @@ apps/ios/                 SwiftUI iOS app (project.yml generates WatchApp.xcodep
 - **iOS:** SwiftUI
 - **Backend:** Supabase (Postgres, Auth, Storage, Edge Functions)
 - **AI identification:** OpenRouter (DeepSeek default) or OpenAI, called only from the server
-- **Paywalls:** Superwall. `PricingCatalog` lists Standard at $120/year ($10/mo) and Premium at $360/year ($30/mo), plus a 35%-off first-year rescue offer. `entitlements` is the server source of truth.
+- **Paywalls:** Superwall. `PricingCatalog` lists Annual at $119.88/year ($9.99/mo) and Monthly at $19.99/mo, plus a 35%-off first-year Annual rescue offer at $77.88/year ($6.49/mo). `entitlements` is the server source of truth.
 
 Android (React Native) is out of scope for this scaffold. See `docs/later.md`.
 
@@ -58,7 +58,7 @@ open apps/ios/WatchApp.xcodeproj
 
 Then select the **WatchApp** scheme and an iPhone simulator, and Run.
 
-The Xcode project is generated from `apps/ios/project.yml`. Do not hand-edit `project.pbxproj`. `WatchAppTests` (72 tests, including `SchemaContractTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `PricingCatalogTests`, typography/tracking coverage, brand-prefix display, two-step wishlist flow, and chart formatting coverage) run in GitHub Actions on every pull request. `WatchAppUITests` has 16 simulator journeys.
+The Xcode project is generated from `apps/ios/project.yml`. Do not hand-edit `project.pbxproj`. `WatchAppTests` (79 tests, including `SchemaContractTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `PricingCatalogTests`, `ProfilePreferencesTests`, typography/tracking coverage, brand-prefix display, two-step wishlist flow, and chart formatting coverage) run in GitHub Actions on every pull request. `WatchAppUITests` has 16 simulator journeys.
 
 The iOS app uses `LocalWatchAppService`, so onboarding and the four-tab shell run without a live backend. Social Feed starts locked and shows invite progress (`0 of 3 friends joined`). After three friends join, collectors can post wrist shots, like, report, and block. If every author is blocked, Feed shows a quiet empty state with Manage Blocked Users. Profile holds subscription, moderation, and Delete Account. Free holds 3 watches; adding or moving a fourth watch opens the `$/mo` paywall and keeps the wishlist item. Dismissing that paywall shows a once-per-session 35%-off rescue offer.
 
