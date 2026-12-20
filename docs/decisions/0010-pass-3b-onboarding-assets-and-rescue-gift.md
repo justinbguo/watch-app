@@ -12,7 +12,7 @@ Pass 3A landed borderless tactile surfaces, icon-first chrome, and Wishlist prof
 
 ## Decision
 
-- Bundle 12 Style A icons, `rescue-gift-3d`, eight new `watch-<slug>` PNGs, 19 watchmaker logos, and 8 marketplace logos. Logo imagesets carry a Dark luminosity variant. Dark-navy and dark-green marks that failed contrast on `#131A16` are lightened in the catalog copies.
+- Bundle 12 Style A icons, `rescue-gift-3d`, eight new `watch-<slug>` PNGs, 19 watchmaker logos, and 8 marketplace logos. Logo imagesets carry a Dark luminosity variant. The catalog copies are the refreshed 512×512 square marks, including contrast-tuned Dark variants. `BrandLogoView` keeps those marks square on brand tiles and buy-location rows.
 - Expand `SampleWatchCatalog` to 14 iconic watches. `WatchmakerBrand` maps the 18 favorite-brand choices onto those demo watches, with Rolex Submariner 124060 as the fallback.
 - Replace the old question / validation / first-watch path with welcome, collector goal, favorite brand, collecting years, price-check frequency, multi-select buy locations, a three-screen mock scan, social proof, personalizing, and the existing primary paywall.
 - Show a progress bar with an inline `chevron.left` back button after welcome. Option cards and brand tiles stay borderless until selected.

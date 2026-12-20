@@ -53,8 +53,7 @@ struct BrandPickerView: View {
             onSelect(brand.displayName)
         } label: {
             VStack(spacing: AppTheme.Space.sm) {
-                BrandLogoView(assetName: brand.logoAssetName, height: 36)
-                    .padding(.horizontal, AppTheme.Space.xs)
+                BrandLogoView(assetName: brand.logoAssetName, size: 52)
                 Text(brand.displayName)
                     .font(AppTheme.Typography.captionEmphasis)
                     .tracking(AppTheme.Tracking.tight)
@@ -65,7 +64,7 @@ struct BrandPickerView: View {
                     .frame(maxWidth: .infinity, minHeight: 32)
             }
             .padding(AppTheme.Space.sm)
-            .frame(maxWidth: .infinity, minHeight: 108, maxHeight: 108)
+            .frame(maxWidth: .infinity, minHeight: 124, maxHeight: 124)
             .background(isSelected ? AppTheme.Color.accentMuted : Color.clear)
             .tactileOption(isSelected: isSelected)
         }

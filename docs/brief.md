@@ -28,7 +28,7 @@ How to sequence it (Playbook onboarding pattern):
 
 - Hook: one promise ("See what your collection is worth"), a showcase of the bundled collectible watch PNGs, Style A value icons, and one button.
 - Personal questions with a progress bar and inline back button, driven by the declarative `OnboardingFlow` / `OnboardingStep` sequence.
-- Favorite brand is an 18-maker grid with real watchmaker logos. Buy-location rows are multi-select and show marketplace logos for Chrono24, eBay, Bezel, Grailzee, The 1916 Company, Whatnot, Reddit, and Authorized Dealer.
+- Favorite brand is an 18-maker grid with square watchmaker marks. Buy-location rows are multi-select and show square marketplace marks for Chrono24, eBay, Bezel, Grailzee, The 1916 Company, Whatnot, Reddit, and Authorized Dealer.
 - A three-screen mock scanner uses the favorite brand's bundled iconic watch: Try this watch, Identifying with a scan sweep, then a result with value, 30-day change, sparkline, and spec tiles.
 - Social proof shows a 4.7 rating, collector avatars, and three review cards.
 - Before the paywall, play a "Personalizing your experience" slide with Style A `icon-spark-ai` and staged checkmarks tailored to the answers. Normal launches hold it for about 3.8 seconds. `-UITestMode` keeps that animation deterministic and visible for about 900 ms.

@@ -7,8 +7,7 @@ struct MarketplaceBrandMark: View {
     var size: CGFloat = 29
 
     var body: some View {
-        BrandLogoView(assetName: brand.logoAssetName, height: size)
-            .frame(width: size * 2.2, height: size)
+        BrandLogoView(assetName: brand.logoAssetName, size: size)
             .accessibilityHidden(true)
     }
 }

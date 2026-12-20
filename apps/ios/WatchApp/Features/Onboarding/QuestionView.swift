@@ -92,8 +92,7 @@ struct OptionCard: View {
     @ViewBuilder
     private var optionIcon: some View {
         if let marketplace {
-            BrandLogoView(assetName: marketplace.logoAssetName, height: 28)
-                .frame(width: 72, alignment: .leading)
+            BrandLogoView(assetName: marketplace.logoAssetName, size: 32)
         } else if let styleIconName {
             StyleAIcon(name: styleIconName, size: 36)
         } else if let symbolName {
