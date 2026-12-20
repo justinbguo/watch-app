@@ -19,7 +19,7 @@ struct AddFirstWatchView: View {
                 VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                     Text("Add your first watch")
                         .font(AppTheme.Typography.title)
-                        .tracking(AppTheme.Tracking.headline)
+                        .tracking(AppTheme.Tracking.title)
                         .foregroundStyle(AppTheme.Color.textPrimary)
                         .accessibilityIdentifier("add-watch-title")
                     Text("Use a photo, tap a sample, or enter the reference yourself.")
@@ -37,14 +37,13 @@ struct AddFirstWatchView: View {
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .padding(.horizontal, AppTheme.Space.md)
                     .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button)
-                    .background(AppTheme.Color.surface)
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous))
+                    .tactileCard(cornerRadius: AppTheme.Radius.sm)
                 }
                 .accessibilityIdentifier("choose-photo")
 
                 Text("Sample watches")
                     .font(AppTheme.Typography.title3)
-                    .tracking(AppTheme.Tracking.headline)
+                    .tracking(AppTheme.Tracking.title)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .accessibilityIdentifier("sample-watches-title")
 
@@ -83,7 +82,7 @@ struct AddFirstWatchView: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: AppTheme.Layout.sampleWatchImageSlot)
 
-            Text(sample.brand)
+            Text(WatchNameFormatting.displayBrand(brand: sample.brand, model: sample.model))
                 .font(AppTheme.Typography.headline)
                 .tracking(AppTheme.Tracking.headline)
                 .foregroundStyle(AppTheme.Color.textPrimary)
@@ -105,7 +104,6 @@ struct AddFirstWatchView: View {
         }
         .padding(AppTheme.Space.sm)
         .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.sampleWatchCardHeight, maxHeight: AppTheme.Layout.sampleWatchCardHeight, alignment: .topLeading)
-        .background(AppTheme.Color.surface)
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+        .tactileCard()
     }
 }

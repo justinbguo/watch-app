@@ -9,13 +9,12 @@ struct RescuePaywallView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                 HStack {
                     Spacer()
-                    Button("Close") { onContinueFree() }
-                        .font(AppTheme.Typography.callout)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                        .accessibilityIdentifier("rescue-close")
+                    CloseIconButton(accessibilityID: "rescue-close") {
+                        onContinueFree()
+                    }
                 }
 
                 PaywallWatchHero()
@@ -23,7 +22,9 @@ struct RescuePaywallView: View {
                 Text("Save \(PricingCatalog.rescueDiscountPercent)%")
                     .font(AppTheme.Typography.captionEmphasis)
                     .foregroundStyle(AppTheme.Color.buttonLabel)
-                    .padding(.horizontal, AppTheme.Space.sm)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, AppTheme.Space.md)
                     .padding(.vertical, AppTheme.Space.xs)
                     .background(AppTheme.Color.buttonFill)
                     .clipShape(Capsule())
@@ -31,7 +32,7 @@ struct RescuePaywallView: View {
 
                 Text("Keep the first year for less")
                     .font(AppTheme.Typography.title)
-                    .tracking(AppTheme.Tracking.headline)
+                    .tracking(AppTheme.Tracking.title)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("rescue-title")

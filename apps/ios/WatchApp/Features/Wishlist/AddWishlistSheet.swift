@@ -35,15 +35,19 @@ struct AddWishlistSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(step == .custom && existing == nil ? "Back" : "Close") {
-                        if step == .custom && existing == nil {
+                    if step == .custom && existing == nil {
+                        Button {
                             step = .catalog
                             errorMessage = nil
-                        } else {
-                            dismiss()
+                        } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 16, weight: .semibold))
                         }
+                        .accessibilityLabel("Back")
+                        .accessibilityIdentifier("wishlist-close")
+                    } else {
+                        CloseIconButton(accessibilityID: "wishlist-close") { dismiss() }
                     }
-                    .accessibilityIdentifier("wishlist-close")
                 }
             }
             .sheet(isPresented: $showDetails) {
@@ -158,7 +162,7 @@ struct AddWishlistSheet: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Close") { showDetails = false }
+                        CloseIconButton(accessibilityID: "wishlist-details-close") { showDetails = false }
                     }
                 }
         }

@@ -3,7 +3,8 @@
 ## Sub-features
 
 - Empty state: "Collect the watches you want", with the action "Add a wishlist item".
-- Ranked rows: rank, large collectible artwork, name, reference, target price, notes, Move to Collection, Edit, and Delete.
+- Ranked rows: rank, large collectible artwork, single-line Brand + Model, reference, target price, and a short notes preview. Move to Collection, Edit, and Delete live on the detail screen.
+- Detail: tapping `wishlist-row-<brand>` opens `WishlistDetailView` (`wishlist-detail-name`). Actions are `move-to-collection-<brand>`, `wishlist-edit-<brand>`, and `wishlist-delete-<brand>`.
 - Add flow: catalog picker with search (`wishlist-catalog-search`) and borderless rows (`wishlist-catalog-<id>`). Tapping a watch opens target price, notes, and `wishlist-save`. `wishlist-add-custom` is the fallback for watches outside the catalog.
 - Reorder: when more than one item is present, Reorder persist `rank`.
 - Move to Collection: confirmation sheet prefilled with the target price, box/papers, and purchase date. The move checks the entitlement cap. On success the item leaves Wishlist and appears in Collection.
@@ -21,6 +22,7 @@ XCTAssertTrue(app.staticTexts["Collect the watches you want"].exists)
 app.buttons["wishlist-add"].tap()
 app.buttons["wishlist-catalog-grand-seiko-snowflake"].tap()
 app.buttons["wishlist-save"].tap()
+app.descendants(matching: .any)["wishlist-row-Grand Seiko"].tap()
 app.buttons["move-to-collection-Grand Seiko"].tap()
 app.buttons["move-confirm"].tap()
 ```
@@ -30,5 +32,5 @@ Covered by `testWishlistAddAndMoveToCollection`, `testEmptyCollectionAndWishlist
 ## Gotchas
 
 - Adding a wishlist item emits `wishlist_added`. A successful move emits `wishlist_moved_to_collection` and `watch_added`. UI tests do not assert events.
-- If Collection is already at the plan cap, Move to Collection opens the paywall and the wishlist item stays. Dismiss with `paywall-not-now`, then `rescue-continue-free`.
+- If Collection is already at the plan cap, Move to Collection opens the paywall and the wishlist item stays. Dismiss with `paywall-close`, then `rescue-close`.
 - Rank is a client-only field. `wishlist_items` in `0001_initial_schema.sql` has no rank column.

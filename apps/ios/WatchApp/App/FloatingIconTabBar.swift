@@ -43,11 +43,7 @@ struct FloatingIconTabBar: View {
         .background(
             Capsule(style: .continuous)
                 .fill(AppTheme.Color.surface)
-                .shadow(color: AppTheme.Color.textPrimary.opacity(0.10), radius: 18, y: 8)
-        )
-        .overlay(
-            Capsule(style: .continuous)
-                .stroke(AppTheme.Color.hairline, lineWidth: AppTheme.Stroke.hairline)
+                .shadow(color: Color.black.opacity(0.12), radius: 18, y: 8)
         )
         .padding(.horizontal, AppTheme.Space.xl)
         .padding(.bottom, AppTheme.Space.xs)

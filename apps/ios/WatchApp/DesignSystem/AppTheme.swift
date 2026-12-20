@@ -106,6 +106,8 @@ enum AppTheme {
     enum Tracking {
         /// Large hero balances, about -1.1 pt.
         static let hero: CGFloat = -1.1
+        /// Screen titles and section headers. Tighter than body headlines.
+        static let title: CGFloat = -0.6
         /// Prices, deltas, and watch references.
         static let numeric: CGFloat = -0.4
         /// Helvetica headlines and titles.
@@ -150,7 +152,7 @@ enum AppTheme {
 
     enum Layout {
         /// Extra scroll clearance so the last control sits above the floating tab bar.
-        static let tabBarClearance: CGFloat = 120
+        static let tabBarClearance: CGFloat = 168
         static let tabBarHeight: CGFloat = 58
         static let buttonHorizontalPadding: CGFloat = 22
         static let portfolioChartHeight: CGFloat = 228
@@ -169,12 +171,12 @@ enum AppTheme {
         navigation.titleTextAttributes = [
             .font: titleFont,
             .foregroundColor: UIColor(named: "TextPrimary") ?? .label,
-            .kern: Tracking.headline
+            .kern: Tracking.title
         ]
         navigation.largeTitleTextAttributes = [
             .font: largeTitleFont,
             .foregroundColor: UIColor(named: "TextPrimary") ?? .label,
-            .kern: Tracking.headline
+            .kern: Tracking.title
         ]
         UINavigationBar.appearance().standardAppearance = navigation
         UINavigationBar.appearance().scrollEdgeAppearance = navigation

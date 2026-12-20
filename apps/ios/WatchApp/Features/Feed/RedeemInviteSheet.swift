@@ -11,7 +11,7 @@ struct RedeemInviteSheet: View {
             VStack(alignment: .leading, spacing: Tokens.Space.md) {
                 Text("Redeem a friend's code")
                     .font(Tokens.Typography.title)
-                    .tracking(Tokens.Tracking.headline)
+                    .tracking(Tokens.Tracking.title)
                     .foregroundStyle(Tokens.Color.textPrimary)
                 Text("Enter the code a collector shared with you. Each unique code counts as one friend joined.")
                     .font(Tokens.Typography.body)
@@ -43,8 +43,7 @@ struct RedeemInviteSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
-                        .accessibilityIdentifier("feed-redeem-close")
+                    CloseIconButton(accessibilityID: "feed-redeem-close") { dismiss() }
                 }
             }
         }

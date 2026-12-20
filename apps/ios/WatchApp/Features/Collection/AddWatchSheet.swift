@@ -65,7 +65,7 @@ struct AddWatchSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    CloseIconButton(accessibilityID: "add-watch-close") { dismiss() }
                 }
             }
         }

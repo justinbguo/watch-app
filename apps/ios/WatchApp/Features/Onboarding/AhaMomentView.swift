@@ -17,7 +17,7 @@ struct AhaMomentView: View {
             VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                 Text("Your first watch")
                     .font(AppTheme.Typography.title)
-                    .tracking(AppTheme.Tracking.headline)
+                    .tracking(AppTheme.Tracking.title)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .accessibilityIdentifier("aha-title")
 

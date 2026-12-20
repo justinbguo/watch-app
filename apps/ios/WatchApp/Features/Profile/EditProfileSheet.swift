@@ -20,10 +20,8 @@ struct EditProfileSheet: View {
                         .font(Tokens.Typography.body)
                         .frame(minHeight: 96)
                         .padding(Tokens.Space.xs)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous)
-                                .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
-                        )
+                        .background(Tokens.Color.surfaceSecondary)
+                        .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous))
                         .accessibilityIdentifier("profile-edit-bio")
                 }
                 PrimaryButton(title: "Save profile", accessibilityID: "profile-save") {
@@ -38,7 +36,7 @@ struct EditProfileSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    CloseIconButton(accessibilityID: "profile-edit-close") { dismiss() }
                 }
             }
             .onAppear {

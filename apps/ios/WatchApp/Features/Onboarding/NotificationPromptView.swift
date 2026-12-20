@@ -8,7 +8,7 @@ struct NotificationPromptView: View {
         VStack(alignment: .leading, spacing: Tokens.Space.lg) {
             Text("A quiet note when values move")
                 .font(Tokens.Typography.title)
-                .tracking(Tokens.Tracking.headline)
+                .tracking(Tokens.Tracking.title)
                 .foregroundStyle(Tokens.Color.textPrimary)
                 .accessibilityIdentifier("notification-title")
             Text("We ask only after your first watch is saved. You can change this later in Settings.")

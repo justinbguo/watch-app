@@ -5,12 +5,21 @@ import XCTest
 final class TypographyTrackingTests: XCTestCase {
     func testTrackingTokensStayTightAndEditorial() {
         XCTAssertEqual(AppTheme.Tracking.hero, -1.1, accuracy: 0.001)
+        XCTAssertEqual(AppTheme.Tracking.title, -0.6, accuracy: 0.001)
         XCTAssertEqual(AppTheme.Tracking.numeric, -0.4, accuracy: 0.001)
         XCTAssertEqual(AppTheme.Tracking.headline, -0.3, accuracy: 0.001)
         XCTAssertEqual(AppTheme.Tracking.tight, -0.2, accuracy: 0.001)
-        XCTAssertLessThan(AppTheme.Tracking.hero, AppTheme.Tracking.numeric)
+        XCTAssertLessThan(AppTheme.Tracking.hero, AppTheme.Tracking.title)
+        XCTAssertLessThan(AppTheme.Tracking.title, AppTheme.Tracking.numeric)
         XCTAssertLessThan(AppTheme.Tracking.numeric, AppTheme.Tracking.headline)
         XCTAssertLessThan(AppTheme.Tracking.headline, 0)
+        XCTAssertGreaterThanOrEqual(AppTheme.Tracking.title, -0.8)
+        XCTAssertLessThanOrEqual(AppTheme.Tracking.title, -0.5)
+    }
+
+    func testTabBarClearanceLeavesRoomAboveTheFloatingBar() {
+        XCTAssertGreaterThanOrEqual(AppTheme.Layout.tabBarClearance, 160)
+        XCTAssertGreaterThan(AppTheme.Layout.tabBarClearance, AppTheme.Layout.tabBarHeight)
     }
 
     func testMonoFontNamesMatchBundledJetBrainsCuts() {

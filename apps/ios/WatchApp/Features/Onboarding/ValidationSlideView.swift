@@ -13,7 +13,7 @@ struct ValidationSlideView: View {
                     VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                         Text(content.title)
                             .font(AppTheme.Typography.title)
-                            .tracking(AppTheme.Tracking.headline)
+                            .tracking(AppTheme.Tracking.title)
                             .foregroundStyle(AppTheme.Color.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("validation-title")

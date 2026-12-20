@@ -16,6 +16,7 @@ struct FeedView: View {
                     title: "Feed",
                     accessibilityID: "tab-header-feed",
                     actionTitle: appState.isFeedUnlocked ? "Post" : nil,
+                    actionSystemImage: appState.isFeedUnlocked ? "square.and.pencil" : nil,
                     actionAccessibilityID: "feed-compose",
                     actionAccessibilityLabel: "Compose a wrist-shot post",
                     action: appState.isFeedUnlocked ? { showCompose = true } : nil
@@ -39,8 +40,7 @@ struct FeedView: View {
                     BlockedUsersView()
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {
-                                Button("Close") { showBlockedUsers = false }
-                                    .accessibilityIdentifier("feed-blocked-close")
+                                CloseIconButton(accessibilityID: "feed-blocked-close") { showBlockedUsers = false }
                             }
                         }
                 }
@@ -109,7 +109,7 @@ struct FeedView: View {
                     VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                         Text("Wrist shots from people you follow")
                             .font(AppTheme.Typography.title)
-                            .tracking(AppTheme.Tracking.headline)
+                            .tracking(AppTheme.Tracking.title)
                             .foregroundStyle(AppTheme.Color.textPrimary)
                         ForEach(appState.feedPosts) { post in
                             FeedPostCard(

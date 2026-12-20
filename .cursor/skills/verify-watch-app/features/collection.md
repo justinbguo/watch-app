@@ -9,8 +9,8 @@
 - Add a watch: the header "Add" button (`collection-add`, accessibility label "Add a watch") sits on the same row as the Collection title and opens the photo / sample / manual sheet. If the current plan is at its watch cap (Free 3, Monthly or Annual 10), the paywall opens with that limit.
 - Portfolio header: hero balance (`portfolio-value`), a single delta line (`portfolio-gain-loss`) such as `+$1,050 (+10.7%) Past year`, a full-bleed chart with no axes, and a quiet `Sample data` caption. Range pills: `1M`, `3M`, `6M`, `1Y`, `ALL`. Drag the chart to scrub; the hero shows that date and value, then returns to the live total on release.
 - Sort: Value, Gain/Loss, Recently Added, Brand. Search appears when the collection has more than one watch.
-- Watch rows: borderless collectible artwork, bold brand, model without a repeated brand prefix, mono reference, estimated value, and gain/loss. Rows use `watch-row-<brand>`. Tapping a row opens the watch detail screen, titled "Watch".
-- Watch detail: hero artwork, value over time, cost basis, gain/loss, box/papers badges, purchase date, notes, Edit Watch, Delete Watch confirmation, and Wear log (`Log wear today`, count, recent history).
+- Watch rows: borderless collectible artwork, bold brand on every row (including Omega on Speedmaster), model without a repeated brand prefix, mono reference, estimated value, and gain/loss. Rows use `watch-row-<brand>`. Tapping a row opens the watch detail screen, titled "Watch".
+- Watch detail: hero artwork, single-line Brand + Model (`watch-detail-name`, for example `Rolex Submariner`), value over time, cost basis, gain/loss, box/papers badges, purchase date, notes, Edit Watch, Delete Watch confirmation, and Wear log (`Log wear today`, count, recent history).
 
 ## How to get to it (user POV)
 
@@ -30,13 +30,13 @@ app.buttons["log-wear-today"].tap()
 app.buttons["watch-edit"].tap()
 ```
 
-Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection`, `testExploreDemoCollectionLandsOnCollection`, `testCollectionChartRangeSwitching`, `testWatchDetailWearLogAndEdit`, `testEmptyCollectionAndWishlistShowPrompts`, `testFreeCapOpensPaywallOnAddWatch`, `testPrimaryPaywallDismissShowsRescueThenContinueFree`, and `testRescuePaywallClaimRecordsDiscountedStandard`. The onboarding journey taps `question-continue` and `validation-continue` through frustrations, buying habits, yearly target, and `Personalizing your experience`. After the primary paywall, tests tap `paywall-not-now` and then `rescue-continue-free`.
+Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection`, `testExploreDemoCollectionLandsOnCollection`, `testCollectionChartRangeSwitching`, `testWatchDetailWearLogAndEdit`, `testEmptyCollectionAndWishlistShowPrompts`, `testFreeCapOpensPaywallOnAddWatch`, `testPrimaryPaywallDismissShowsRescueThenContinueFree`, and `testRescuePaywallClaimRecordsDiscountedStandard`. The onboarding journey taps `question-continue` and `validation-continue` through frustrations, buying habits, yearly target, and `Personalizing your experience`. After the primary paywall, tests tap `paywall-close` and then `rescue-close`.
 
 ## Gotchas
 
 - Adding a watch emits `watch_added` through `EventLogger`. UI tests do not assert events.
 - The "Add a watch" label appears on the toolbar button and on the empty-state action. Use the toolbar button when both are on screen.
 - After the first onboarding win, a notification sheet may appear. Dismiss it with `notification-not-now`.
-- The primary paywall no longer has `paywall-continue-free`. Abandon with `paywall-not-now`, then leave the rescue offer with `rescue-continue-free`.
+- The primary paywall no longer has `paywall-continue-free` or `paywall-not-now`. Abandon with `paywall-close`, then leave the rescue offer with `rescue-close` or `rescue-continue-free`.
 - Demo Collection seeds three watches. Default sort is Recently Added, so Rolex may sit below the fold. Scroll before tapping `watch-row-Rolex`.
 - Wear log entries persist in the local JSON store. They are client-only; there is no `wear_logs` table yet.

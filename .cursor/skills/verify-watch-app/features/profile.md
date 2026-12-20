@@ -3,7 +3,7 @@
 ## Sub-features
 
 - Header: two-tone `Your Profile` title, circular avatar, display name, handle, plan label (`Free plan`, `Monthly plan`, `Annual plan`, or `Annual plan rescue`), and an `Upgrade` pill (`profile-upgrade`) that opens the paywall.
-- Your account: mock `Continue with Apple` and `Continue with Google` rows, plus the Terms and Privacy caption.
+- Your account: mock `Continue with Apple` and `Continue with Google` rows with leading marks, plus the Terms and Privacy caption. Scroll clearance keeps Notifications and tester controls above the floating tab bar.
 - Collection: icon-led rows for watches, a single `Portfolio value` row, total wears, and friends invited `X/3`.
 - Preferences: Haptics toggle, Currency (`USD`), Appearance (`System`), Notifications, and Restore Purchases.
 - Account: Edit Profile, Blocked Users, and Delete Account with a two-step confirmation that wipes local state and returns to the onboarding hook.

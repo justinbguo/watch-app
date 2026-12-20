@@ -12,7 +12,7 @@ struct PersonalizingView: View {
             WatchHeroCard(sampleID: SampleWatchCatalog.cartierSantos.id, size: 120)
             Text("Personalizing your experience")
                 .font(AppTheme.Typography.display)
-                .tracking(AppTheme.Tracking.headline)
+                .tracking(AppTheme.Tracking.title)
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("personalizing-title")
@@ -22,7 +22,7 @@ struct PersonalizingView: View {
                     HStack(spacing: AppTheme.Space.sm) {
                         ZStack {
                             Circle()
-                                .stroke(AppTheme.Color.stroke, lineWidth: AppTheme.Stroke.hairline)
+                                .stroke(AppTheme.Color.textSecondary, lineWidth: 2)
                                 .frame(width: 22, height: 22)
                             if index < completedCount {
                                 Circle()
