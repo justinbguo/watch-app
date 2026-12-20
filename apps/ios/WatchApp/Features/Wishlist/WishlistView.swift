@@ -10,39 +10,38 @@ struct WishlistView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if appState.wishlist.isEmpty {
-                    EmptyState(
-                        title: "Collect the watches you want",
-                        message: "Rank targets, set a price, and move a watch into your collection when you buy it.",
-                        actionTitle: "Add a wishlist item",
-                        actionAccessibilityID: "wishlist-empty-add",
-                        action: { showAdd = true }
-                    )
-                    .watchTabBarClearance()
-                } else if isReordering {
-                    reorderList
-                } else {
-                    rankedList
-                }
-            }
-            .watchScreenBackground()
-            .navigationTitle("Wishlist")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Add") { showAdd = true }
-                        .accessibilityLabel("Add a wishlist item")
-                        .accessibilityIdentifier("wishlist-add")
-                }
-                if appState.wishlist.count > 1 {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button(isReordering ? "Done" : "Reorder") {
-                            isReordering.toggle()
-                        }
-                        .accessibilityIdentifier("wishlist-reorder")
+            VStack(spacing: 0) {
+                TabScreenHeader(
+                    title: "Wishlist",
+                    accessibilityID: "tab-header-wishlist",
+                    actionTitle: "Add",
+                    actionAccessibilityID: "wishlist-add",
+                    actionAccessibilityLabel: "Add a wishlist item",
+                    action: { showAdd = true },
+                    leadingTitle: appState.wishlist.count > 1 ? (isReordering ? "Done" : "Reorder") : nil,
+                    leadingAccessibilityID: "wishlist-reorder",
+                    leadingAction: appState.wishlist.count > 1 ? { isReordering.toggle() } : nil
+                )
+
+                Group {
+                    if appState.wishlist.isEmpty {
+                        EmptyState(
+                            title: "Collect the watches you want",
+                            message: "Rank targets, set a price, and move a watch into your collection when you buy it.",
+                            actionTitle: "Add a wishlist item",
+                            actionAccessibilityID: "wishlist-empty-add",
+                            action: { showAdd = true }
+                        )
+                        .watchTabBarClearance()
+                    } else if isReordering {
+                        reorderList
+                    } else {
+                        rankedList
                     }
                 }
             }
+            .watchScreenBackground()
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showAdd) {
                 AddWishlistSheet()
             }
@@ -94,12 +93,15 @@ struct WishlistView: View {
             ForEach(appState.wishlist) { item in
                 HStack(spacing: AppTheme.Space.sm) {
                     Text("\(item.rank + 1)")
-                        .font(AppTheme.Typography.headline.monospacedDigit())
+                        .font(AppTheme.Typography.mono(size: 17, weight: .medium))
+                        .monospacedDigit()
+                        .tracking(AppTheme.Tracking.numeric)
                         .foregroundStyle(AppTheme.Color.textSecondary)
                         .frame(width: 24)
                     WatchArtworkView(item: item, size: 44, presentation: .plain)
                     Text(item.displayName)
                         .font(AppTheme.Typography.headline)
+                        .tracking(AppTheme.Tracking.headline)
                         .foregroundStyle(AppTheme.Color.textPrimary)
                 }
                 .listRowBackground(AppTheme.Color.canvas)
@@ -114,21 +116,33 @@ struct WishlistView: View {
     }
 
     private func wishlistRow(_ item: WishlistItem, rank: Int, showsDivider: Bool) -> some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+        let modelLine = WatchNameFormatting.displayModel(brand: item.brand, model: item.model)
+
+        return VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
             HStack(alignment: .center, spacing: AppTheme.Space.md) {
                 Text("\(rank)")
-                    .font(AppTheme.Typography.title3.monospacedDigit())
+                    .font(AppTheme.Typography.mono(size: 20, weight: .medium))
+                    .monospacedDigit()
+                    .tracking(AppTheme.Tracking.numeric)
                     .foregroundStyle(AppTheme.Color.textTertiary)
                     .frame(width: 22, alignment: .leading)
                 WatchArtworkView(item: item, size: 88, presentation: .plain)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(item.displayName)
-                        .font(AppTheme.Typography.headline)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
+                    if let brand = item.brand, !brand.isEmpty {
+                        Text(brand)
+                            .font(AppTheme.Typography.headline)
+                            .tracking(AppTheme.Tracking.headline)
+                            .foregroundStyle(AppTheme.Color.textPrimary)
+                    }
+                    Text(modelLine)
+                        .font(AppTheme.Typography.callout)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
                         .lineLimit(2)
                     if let reference = item.reference, !reference.isEmpty {
                         Text(reference)
-                            .font(AppTheme.Typography.caption.monospacedDigit())
+                            .font(AppTheme.Typography.mono(size: 12, weight: .medium))
+                            .monospacedDigit()
+                            .tracking(AppTheme.Tracking.numeric)
                             .foregroundStyle(AppTheme.Color.textSecondary)
                     }
                     if let price = item.estimatedPriceCents {
@@ -187,6 +201,8 @@ struct WishlistView: View {
         .padding(.horizontal, AppTheme.Space.md)
         .padding(.vertical, AppTheme.Space.md)
         .accessibilityElement(children: .contain)
+        .accessibilityLabel(item.displayName)
+        .accessibilityIdentifier("wishlist-row-\(item.brand ?? "watch")")
     }
 
     private func move(from source: IndexSet, to destination: Int) {

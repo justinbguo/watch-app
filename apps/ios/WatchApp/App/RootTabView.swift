@@ -15,35 +15,34 @@ final class TabBarVisibility: ObservableObject {
     }
 }
 
+/// State-driven tab shell. Each tab keeps its `NavigationStack` mounted so
+/// SwiftUI never creates a native `UITabBar` underneath `FloatingIconTabBar`.
 struct RootTabView: View {
     @State private var selection: AppTab = .collection
     @StateObject private var tabBarVisibility = TabBarVisibility()
 
     var body: some View {
-        TabView(selection: $selection) {
-            CollectionView()
-                .tag(AppTab.collection)
-                .toolbar(.hidden, for: .tabBar)
-
-            WishlistView()
-                .tag(AppTab.wishlist)
-                .toolbar(.hidden, for: .tabBar)
-
-            FeedView()
-                .tag(AppTab.feed)
-                .toolbar(.hidden, for: .tabBar)
-
-            ProfileView()
-                .tag(AppTab.profile)
-                .toolbar(.hidden, for: .tabBar)
+        ZStack {
+            tabLayer(.collection) { CollectionView() }
+            tabLayer(.wishlist) { WishlistView() }
+            tabLayer(.feed) { FeedView() }
+            tabLayer(.profile) { ProfileView() }
         }
         .environmentObject(tabBarVisibility)
-        .toolbar(.hidden, for: .tabBar)
         .tint(AppTheme.Color.accent)
         .overlay(alignment: .bottom) {
             if !tabBarVisibility.isHidden {
                 FloatingIconTabBar(selection: $selection)
             }
         }
+    }
+
+    @ViewBuilder
+    private func tabLayer<Content: View>(_ tab: AppTab, @ViewBuilder content: () -> Content) -> some View {
+        content()
+            .opacity(selection == tab ? 1 : 0)
+            .allowsHitTesting(selection == tab)
+            .accessibilityHidden(selection != tab)
+            .zIndex(selection == tab ? 1 : 0)
     }
 }

@@ -9,9 +9,9 @@ struct RedeemInviteSheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: Tokens.Space.md) {
-                OverlineLabel(text: "Invite")
                 Text("Redeem a friend's code")
                     .font(Tokens.Typography.title)
+                    .tracking(Tokens.Tracking.headline)
                     .foregroundStyle(Tokens.Color.textPrimary)
                 Text("Enter the code a collector shared with you. Each unique code counts as one friend joined.")
                     .font(Tokens.Typography.body)

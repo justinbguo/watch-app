@@ -17,19 +17,23 @@ struct MoveToCollectionSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Space.md) {
-                    Card {
-                        HStack(spacing: Tokens.Space.md) {
-                            WatchArtworkView(item: item, size: 64)
-                            VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-                                Text(item.displayName)
-                                    .font(Tokens.Typography.headline)
-                                if let reference = item.reference, !reference.isEmpty {
-                                    Text(reference)
-                                        .font(Tokens.Typography.caption.monospacedDigit())
-                                        .foregroundStyle(Tokens.Color.textSecondary)
-                                }
-                                SampleDataBadge()
+                    HStack(spacing: Tokens.Space.md) {
+                        WatchArtworkView(item: item, size: 64, presentation: .plain)
+                        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+                            Text(item.brand ?? item.displayName)
+                                .font(Tokens.Typography.headline)
+                                .tracking(Tokens.Tracking.headline)
+                            Text(WatchNameFormatting.displayModel(brand: item.brand, model: item.model))
+                                .font(Tokens.Typography.callout)
+                                .foregroundStyle(Tokens.Color.textSecondary)
+                            if let reference = item.reference, !reference.isEmpty {
+                                Text(reference)
+                                    .font(Tokens.Typography.mono(size: 12, weight: .medium))
+                                    .monospacedDigit()
+                                    .tracking(Tokens.Tracking.numeric)
+                                    .foregroundStyle(Tokens.Color.textSecondary)
                             }
+                            SampleDataBadge()
                         }
                     }
 
