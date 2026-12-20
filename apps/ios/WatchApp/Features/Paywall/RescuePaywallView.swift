@@ -9,7 +9,7 @@ struct RescuePaywallView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+            VStack(alignment: .center, spacing: AppTheme.Space.md) {
                 HStack {
                     Spacer()
                     CloseIconButton(accessibilityID: "rescue-close") {
@@ -17,10 +17,34 @@ struct RescuePaywallView: View {
                     }
                 }
 
-                PaywallWatchHero()
+                ZStack {
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color(red: 0.86, green: 0.74, blue: 0.42).opacity(0.42),
+                                    AppTheme.Color.accent.opacity(0.22),
+                                    Color.clear
+                                ],
+                                center: .center,
+                                startRadius: 12,
+                                endRadius: 150
+                            )
+                        )
+                        .frame(width: 260, height: 260)
+                    Image("rescue-gift-3d")
+                        .renderingMode(.original)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 188, height: 188)
+                        .accessibilityIdentifier("rescue-gift")
+                        .accessibilityHidden(true)
+                }
+                .padding(.top, AppTheme.Space.xs)
 
-                Text("Save \(PricingCatalog.rescueDiscountPercent)%")
+                Text("\(PricingCatalog.rescueDiscountPercent)% OFF")
                     .font(AppTheme.Typography.captionEmphasis)
+                    .tracking(AppTheme.Tracking.tight)
                     .foregroundStyle(AppTheme.Color.buttonLabel)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
@@ -30,38 +54,55 @@ struct RescuePaywallView: View {
                     .clipShape(Capsule())
                     .accessibilityIdentifier("rescue-save-badge")
 
-                Text("Keep the first year for less")
-                    .font(AppTheme.Typography.title)
+                Text("A welcome gift for your collection")
+                    .font(AppTheme.Typography.display)
                     .tracking(AppTheme.Tracking.title)
                     .foregroundStyle(AppTheme.Color.textPrimary)
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("rescue-title")
 
-                Text("A one-time \(PricingCatalog.rescueDiscountPercent)% offer on Annual if you want the full collection without paying the regular yearly rate.")
-                    .font(AppTheme.Typography.callout)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: AppTheme.Space.xxs) {
+                    Text(PricingCatalog.annual.rescue.monthlyDisplay)
+                        .font(AppTheme.Typography.moneyLarge)
+                        .tracking(AppTheme.Tracking.hero)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                        .accessibilityIdentifier("rescue-annual-monthly")
+                    Text("Billed annually at \(PricingCatalog.annual.rescue.annualDisplay)")
+                        .font(AppTheme.Typography.mono(size: 14, weight: .medium))
+                        .tracking(AppTheme.Tracking.numeric)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
+                        .accessibilityIdentifier("rescue-annual")
+                    Text(PricingCatalog.annual.list.annualDisplay)
+                        .font(AppTheme.Typography.mono(size: 14, weight: .medium))
+                        .tracking(AppTheme.Tracking.numeric)
+                        .foregroundStyle(AppTheme.Color.textTertiary)
+                        .strikethrough()
+                }
 
                 if placement == .featureGate {
                     Text("You can also continue on Free, which holds 3 watches.")
                         .font(AppTheme.Typography.callout)
                         .foregroundStyle(AppTheme.Color.textSecondary)
+                        .multilineTextAlignment(.center)
                 }
 
-                PaywallPlanCard(
-                    pricing: PricingCatalog.annual,
-                    offer: .rescue,
-                    isSelected: true,
-                    accessibilityID: "rescue-annual"
-                ) {}
+                VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+                    rescueValueRow(icon: StyleAIconName.collectionWatch, title: "Hold 10 watches on Annual")
+                    rescueValueRow(icon: StyleAIconName.priceChart, title: "Keep private value history")
+                    rescueValueRow(icon: StyleAIconName.scannerCamera, title: "Scan and confirm references")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, AppTheme.Space.xs)
 
-                PrimaryButton(title: "Claim Annual offer", accessibilityID: "rescue-claim") {
+                PrimaryButton(title: "Claim 35% off", accessibilityID: "rescue-claim") {
                     onClaim()
                 }
 
                 Text(billingDisclosure)
                     .font(AppTheme.Typography.caption)
                     .foregroundStyle(AppTheme.Color.textSecondary)
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("rescue-billing-disclosure")
 
@@ -72,11 +113,11 @@ struct RescuePaywallView: View {
                 TextLinkButton(title: "Restore Purchases", accessibilityID: "rescue-restore") {
                     onRestore()
                 }
-                .frame(maxWidth: .infinity)
 
                 Text("Payment is charged to your Apple ID. The first year uses the rescue rate, then Annual renews at the regular yearly price until cancelled.")
                     .font(AppTheme.Typography.caption)
                     .foregroundStyle(AppTheme.Color.textSecondary)
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
 
                 PaywallLegalLinks(legalDocument: $legalDocument)
@@ -91,5 +132,18 @@ struct RescuePaywallView: View {
     private var billingDisclosure: String {
         let pricing = PricingCatalog.annual
         return "First year \(pricing.rescue.annualDisplay) (\(pricing.rescue.monthlyDisplay)), then \(pricing.list.annualDisplay). Auto-renews until cancelled."
+    }
+
+    private func rescueValueRow(icon: String, title: String) -> some View {
+        HStack(spacing: AppTheme.Space.sm) {
+            StyleAIcon(name: icon, size: 36)
+            Text(title)
+                .font(AppTheme.Typography.callout)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.vertical, AppTheme.Space.sm)
+        .tactileCard()
     }
 }

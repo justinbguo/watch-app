@@ -35,15 +35,15 @@ enum OnboardingValidation {
     }
 
     static func personalizingStages(for answers: OnboardingAnswers) -> [OnboardingPersonalizingStage] {
-        let goal = answers.yearlyCollectTarget ?? "your yearly goal"
-        let owned = answers.watchCount ?? "your current collection"
-        let buying = answers.buyLocation ?? "how you buy"
-        let frustration = answers.primaryFrustration ?? "what slows collecting down"
+        let brand = answers.resolvedFavoriteBrand ?? "your favorite maker"
+        let years = answers.collectionYears ?? "your collecting years"
+        let frequency = answers.priceCheckFrequency ?? "how often you check prices"
+        let buying = answers.resolvedBuyLocations.first ?? "how you buy"
         return [
-            OnboardingPersonalizingStage(title: "Setting your yearly goal to \(goal)."),
-            OnboardingPersonalizingStage(title: "Sizing the collection for \(owned)."),
-            OnboardingPersonalizingStage(title: "Matching how you buy: \(buying)."),
-            OnboardingPersonalizingStage(title: "Noting this frustration: \(frustration).")
+            OnboardingPersonalizingStage(title: "Matching scans to \(brand)."),
+            OnboardingPersonalizingStage(title: "Tuning the collection for \(years.lowercased())."),
+            OnboardingPersonalizingStage(title: "Setting price checks to \(frequency.lowercased())."),
+            OnboardingPersonalizingStage(title: "Noting where you buy: \(buying).")
         ]
     }
 
@@ -68,7 +68,7 @@ enum OnboardingValidation {
     }
 
     private static func buyingContent(_ answers: OnboardingAnswers) -> OnboardingValidationContent {
-        let location = answers.buyLocation ?? "your usual marketplace"
+        let location = answers.resolvedBuyLocations.first ?? "your usual marketplace"
         let frequency = answers.buyFrequency ?? "when a watch earns a spot"
         return OnboardingValidationContent(
             title: buyingTitle(location: location),
@@ -114,7 +114,7 @@ enum OnboardingValidation {
             return "Marketplace prices need a second look"
         case "eBay", "Whatnot":
             return "Fast listings deserve a clean paper trail"
-        case "Reddit r/watchexchange":
+        case "Reddit", "Reddit r/watchexchange":
             return "Private sales deserve a clean paper trail"
         case "The 1916 Company":
             return "Keep pre-owned buys easy to verify"

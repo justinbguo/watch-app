@@ -263,5 +263,13 @@ enum WatchArtworkStyle: String, Codable, Hashable {
     case blackBay
     case santos
     case skx
+    case royalOak
+    case navitimer
+    case gshock
+    case portugieser
+    case reverso
+    case luminor
+    case nautilus
+    case monaco
     case generic
 }

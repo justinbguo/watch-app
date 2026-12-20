@@ -150,6 +150,12 @@ struct PaywallView: View {
     }
 
     private var goalCopy: String? {
+        if let brand = appState.onboarding.answers.resolvedFavoriteBrand, !brand.isEmpty {
+            return "Built around \(brand). Keep value, cost, and wear history together as the collection grows."
+        }
+        if let goal = appState.onboarding.answers.collectorGoal, !goal.isEmpty {
+            return "Built around what you told us: \(goal.lowercased())."
+        }
         if let target = appState.onboarding.answers.yearlyCollectTarget, !target.isEmpty {
             return "You set a goal of \(target) this year. Keep value, cost, and wear history together as the collection grows."
         }
@@ -168,7 +174,7 @@ struct PaywallView: View {
     }
 
     private func presentRescueOrFinish() {
-        if rescueOfferedThisSession {
+        if PaywallFlow.destinationAfterPrimaryClose(rescueOfferedThisSession: rescueOfferedThisSession) == .free {
             finishFree()
             return
         }

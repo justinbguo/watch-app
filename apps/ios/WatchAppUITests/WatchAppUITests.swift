@@ -39,21 +39,23 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "onboarding-hook")
 
         app.buttons["hook-get-started"].tap()
-        XCTAssertTrue(app.staticTexts["How many watches do you own?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["What brings you to Watch App?"].waitForExistence(timeout: 5))
         attachScreenshot(named: "onboarding-questions")
         completeOnboardingQuestions(attachValidationShots: true)
 
-        XCTAssertTrue(app.staticTexts["Add your first watch"].waitForExistence(timeout: 8))
-        attachScreenshot(named: "onboarding-add-watch")
-        app.buttons["sample-rolex-submariner-124060"].tap()
-
-        XCTAssertTrue(app.staticTexts["Your first watch"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 8))
         attachScreenshot(named: "onboarding-aha")
-        if !app.buttons["aha-save"].isHittable {
+        if !app.buttons["scan-result-continue"].isHittable {
             app.swipeUp()
         }
-        app.buttons["aha-save"].tap()
+        app.buttons["scan-result-continue"].tap()
+        XCTAssertTrue(app.buttons["social-proof-continue"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "onboarding-social-proof")
+        app.buttons["social-proof-continue"].tap()
+        XCTAssertTrue(app.staticTexts["Personalizing your experience"].waitForExistence(timeout: 5))
+        if attachPersonalizingWait() {
+            attachScreenshot(named: "onboarding-personalizing")
+        }
 
         XCTAssertTrue(app.staticTexts["Keep the full collection in view"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["$9.99/mo"].exists)
@@ -353,10 +355,10 @@ final class WatchAppUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons["paywall-close"].waitForExistence(timeout: 5))
         app.buttons["paywall-close"].tap()
-        XCTAssertTrue(app.staticTexts["Save 35%"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Keep the first year for less"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["35% off"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["A welcome gift for your collection"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["$6.49/mo"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Billed $77.88/year"].exists)
+        XCTAssertTrue(app.staticTexts["Billed annually at $77.88/year"].exists)
         attachScreenshot(named: "paywall-rescue-annual")
 
         scrollUntilHittable(app.buttons["rescue-continue-free"])
@@ -392,14 +394,15 @@ final class WatchAppUITests: XCTestCase {
 
         app.buttons["hook-get-started"].tap()
         completeOnboardingQuestions(attachValidationShots: false)
-        XCTAssertTrue(app.staticTexts["Add your first watch"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["scan-result-continue"].waitForExistence(timeout: 8))
         attachScreenshot(named: "02-onboarding-identification")
-        app.buttons["sample-rolex-submariner-124060"].tap()
-        XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 8))
-        if !app.buttons["aha-save"].isHittable {
+        if !app.buttons["scan-result-continue"].isHittable {
             app.swipeUp()
         }
-        app.buttons["aha-save"].tap()
+        app.buttons["scan-result-continue"].tap()
+        XCTAssertTrue(app.buttons["social-proof-continue"].waitForExistence(timeout: 5))
+        app.buttons["social-proof-continue"].tap()
+        XCTAssertTrue(app.staticTexts["Personalizing your experience"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Keep the full collection in view"].waitForExistence(timeout: 5))
         attachScreenshot(named: "03-paywall")
         continueFreeThroughRescuePaywall()
@@ -459,71 +462,67 @@ final class WatchAppUITests: XCTestCase {
         let close = app.buttons["paywall-close"]
         XCTAssertTrue(close.waitForExistence(timeout: 5), "Primary paywall close button missing")
         close.tap()
-        XCTAssertTrue(app.staticTexts["Save 35%"].waitForExistence(timeout: 5), "Rescue paywall did not appear")
+        XCTAssertTrue(app.staticTexts["A welcome gift for your collection"].waitForExistence(timeout: 5), "Rescue paywall did not appear")
         let rescueClose = app.buttons["rescue-close"]
         XCTAssertTrue(rescueClose.waitForExistence(timeout: 5), "Rescue paywall close button missing")
         rescueClose.tap()
     }
 
     private func completeOnboardingQuestions(attachValidationShots: Bool) {
-        XCTAssertTrue(app.staticTexts["How many watches do you own?"].waitForExistence(timeout: 5))
-        tapOption("option-2–5")
-        app.buttons["question-continue"].tap()
-
-        XCTAssertTrue(app.staticTexts["What frustrates you about watch collecting?"].waitForExistence(timeout: 5))
-        tapOption("option-Tracking what my watches are worth")
-        tapOption("option-Knowing if a price is fair")
+        XCTAssertTrue(app.staticTexts["What brings you to Watch App?"].waitForExistence(timeout: 5))
+        tapOption("option-Track what my collection is worth")
         if attachValidationShots {
-            attachScreenshot(named: "onboarding-frustrations")
+            attachScreenshot(named: "onboarding-goal")
         }
         app.buttons["question-continue"].tap()
 
-        XCTAssertTrue(app.buttons["validation-continue"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Value should stay attached to the watch"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Choose your favorite brand"].waitForExistence(timeout: 5))
+        tapOption("brand-Rolex")
         if attachValidationShots {
-            attachScreenshot(named: "onboarding-validation-frustration")
+            attachScreenshot(named: "onboarding-brand")
         }
-        app.buttons["validation-continue"].tap()
+        app.buttons["question-continue"].tap()
+
+        XCTAssertTrue(app.staticTexts["How long have you collected?"].waitForExistence(timeout: 5))
+        tapOption("option-3–10 years")
+        app.buttons["question-continue"].tap()
+
+        XCTAssertTrue(app.staticTexts["How often do you check prices?"].waitForExistence(timeout: 5))
+        tapOption("option-Daily")
+        app.buttons["question-continue"].tap()
 
         XCTAssertTrue(app.staticTexts["Where do you normally buy your watches?"].waitForExistence(timeout: 5))
         tapOption("option-Authorized Dealer")
-        app.buttons["question-continue"].tap()
-
-        XCTAssertTrue(app.staticTexts["How often do you buy a watch?"].waitForExistence(timeout: 5))
-        tapOption("option-2–3 times a year")
-        app.buttons["question-continue"].tap()
-
-        XCTAssertTrue(app.buttons["validation-continue"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Keep dealer buys easy to verify"].waitForExistence(timeout: 5))
+        tapOption("option-Chrono24")
         if attachValidationShots {
-            attachScreenshot(named: "onboarding-validation-buying")
+            attachScreenshot(named: "onboarding-buy-location")
         }
-        app.buttons["validation-continue"].tap()
-
-        XCTAssertTrue(app.staticTexts["What is your typical price range?"].waitForExistence(timeout: 5))
-        tapOption("option-$5,000 – $15,000")
         app.buttons["question-continue"].tap()
 
-        XCTAssertTrue(app.staticTexts["What makers are your favorite?"].waitForExistence(timeout: 5))
-        tapOption("maker-Rolex")
-        app.buttons["question-continue"].tap()
-
-        XCTAssertTrue(app.staticTexts["How many watches do you want to collect this year?"].waitForExistence(timeout: 5))
-        tapOption("option-2–3 watches")
-        app.buttons["question-continue"].tap()
-
-        XCTAssertTrue(app.buttons["validation-continue"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["A plan for 2–3 watches"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Try this watch"].waitForExistence(timeout: 5))
         if attachValidationShots {
-            attachScreenshot(named: "onboarding-validation-yearly")
+            attachScreenshot(named: "onboarding-scan-try")
         }
-        app.buttons["validation-continue"].tap()
+        app.buttons["scan-watch"].tap()
 
-        XCTAssertTrue(app.staticTexts["Personalizing your experience"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Personalizing your experience"].exists)
-        if attachValidationShots {
-            attachScreenshot(named: "onboarding-personalizing")
+        if !app.buttons["scan-result-continue"].waitForExistence(timeout: 3) {
+            let identifyingContinue = app.buttons["scan-identifying-continue"]
+            if identifyingContinue.waitForExistence(timeout: 2) {
+                identifyingContinue.tap()
+            }
         }
+        XCTAssertTrue(
+            app.descendants(matching: .any)["scan-result-name"].waitForExistence(timeout: 8)
+                || app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 2)
+        )
+        if attachValidationShots {
+            attachScreenshot(named: "onboarding-scan-result")
+        }
+    }
+
+    @discardableResult
+    private func attachPersonalizingWait() -> Bool {
+        app.staticTexts["Personalizing your experience"].waitForExistence(timeout: 5)
     }
 
     private func tapOption(_ identifier: String) {

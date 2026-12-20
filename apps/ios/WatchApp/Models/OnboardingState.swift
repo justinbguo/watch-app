@@ -24,22 +24,31 @@ struct OnboardingState: Codable, Hashable {
 
     enum Step: String, Codable, Hashable, CaseIterable {
         case hook
+        case collectorGoal
+        case favoriteBrand
+        case collectionYears
+        case priceCheckFrequency
+        case buyLocation
+        case scanTry
+        case scanIdentifying
+        case scanResult
+        case socialProof
+        case personalizing
+        case paywall
+        case done
+        // Legacy steps kept so older local stores still decode.
         case watchCount
         case frustrations
         case validationFrustration
-        case buyLocation
         case buyFrequency
         case validationBuying
         case priceRange
         case makers
         case yearlyTarget
         case validationYearly
-        case personalizing
         case addWatch
         case building
         case aha
-        case paywall
-        case done
     }
 
     enum CodingKeys: String, CodingKey {
@@ -110,37 +119,60 @@ struct OnboardingAnswers: Codable, Hashable {
     var watchCount: String?
     var frustrations: [String]
     var buyLocation: String?
+    var buyLocations: [String]
     var buyFrequency: String?
     var priceRange: String?
     var favoriteMakers: [String]
     var yearlyCollectTarget: String?
+    var collectorGoal: String?
+    var favoriteBrand: String?
+    var collectionYears: String?
+    var priceCheckFrequency: String?
 
     init(
         watchCount: String? = nil,
         frustrations: [String] = [],
         buyLocation: String? = nil,
+        buyLocations: [String] = [],
         buyFrequency: String? = nil,
         priceRange: String? = nil,
         favoriteMakers: [String] = [],
-        yearlyCollectTarget: String? = nil
+        yearlyCollectTarget: String? = nil,
+        collectorGoal: String? = nil,
+        favoriteBrand: String? = nil,
+        collectionYears: String? = nil,
+        priceCheckFrequency: String? = nil
     ) {
         self.watchCount = watchCount
         self.frustrations = frustrations
         self.buyLocation = buyLocation
+        self.buyLocations = buyLocations
         self.buyFrequency = buyFrequency
         self.priceRange = priceRange
         self.favoriteMakers = favoriteMakers
         self.yearlyCollectTarget = yearlyCollectTarget
+        self.collectorGoal = collectorGoal
+        self.favoriteBrand = favoriteBrand ?? favoriteMakers.first
+        self.collectionYears = collectionYears
+        self.priceCheckFrequency = priceCheckFrequency
+        if self.favoriteMakers.isEmpty, let favoriteBrand = self.favoriteBrand {
+            self.favoriteMakers = [favoriteBrand]
+        }
     }
 
     enum CodingKeys: String, CodingKey {
         case watchCount
         case frustrations
         case buyLocation
+        case buyLocations
         case buyFrequency
         case priceRange
         case favoriteMakers
         case yearlyCollectTarget
+        case collectorGoal
+        case favoriteBrand
+        case collectionYears
+        case priceCheckFrequency
     }
 
     init(from decoder: Decoder) throws {
@@ -148,10 +180,24 @@ struct OnboardingAnswers: Codable, Hashable {
         watchCount = try container.decodeIfPresent(String.self, forKey: .watchCount)
         frustrations = try container.decodeIfPresent([String].self, forKey: .frustrations) ?? []
         buyLocation = try container.decodeIfPresent(String.self, forKey: .buyLocation)
+        buyLocations = try container.decodeIfPresent([String].self, forKey: .buyLocations) ?? []
+        if buyLocations.isEmpty, let buyLocation {
+            buyLocations = [buyLocation]
+        }
         buyFrequency = try container.decodeIfPresent(String.self, forKey: .buyFrequency)
         priceRange = try container.decodeIfPresent(String.self, forKey: .priceRange)
         favoriteMakers = try container.decodeIfPresent([String].self, forKey: .favoriteMakers) ?? []
         yearlyCollectTarget = try container.decodeIfPresent(String.self, forKey: .yearlyCollectTarget)
+        collectorGoal = try container.decodeIfPresent(String.self, forKey: .collectorGoal)
+        favoriteBrand = try container.decodeIfPresent(String.self, forKey: .favoriteBrand)
+        collectionYears = try container.decodeIfPresent(String.self, forKey: .collectionYears)
+        priceCheckFrequency = try container.decodeIfPresent(String.self, forKey: .priceCheckFrequency)
+        if favoriteBrand == nil {
+            favoriteBrand = favoriteMakers.first
+        }
+        if favoriteMakers.isEmpty, let favoriteBrand {
+            favoriteMakers = [favoriteBrand]
+        }
     }
 
     static let empty = OnboardingAnswers()
@@ -164,7 +210,26 @@ struct OnboardingAnswers: Codable, Hashable {
         "Finding the next watch",
         "Keeping box and papers organized"
     ]
-    static let buyLocations = MarketplaceBrand.allCases.map(\.optionLabel)
+    static let collectorGoals = [
+        "Track what my collection is worth",
+        "Know if a price is fair",
+        "Find the next grail",
+        "Keep box and papers organized"
+    ]
+    static let collectionYearOptions = [
+        "Just getting started",
+        "1–3 years",
+        "3–10 years",
+        "10+ years"
+    ]
+    static let priceCheckFrequencies = [
+        "Daily",
+        "A few times a week",
+        "Monthly",
+        "Only when buying or selling"
+    ]
+    static let buyLocationsCatalog = MarketplaceBrand.allCases.map(\.optionLabel)
+    static let buyLocations = buyLocationsCatalog
     static let buyFrequencies = [
         "Every few years",
         "About once a year",
@@ -177,11 +242,21 @@ struct OnboardingAnswers: Codable, Hashable {
         ("$5,000 – $15,000", 500_000, 1_500_000),
         ("$15,000+", 1_500_000, nil)
     ]
-    static let makers = ["Rolex", "Omega", "Tudor", "Cartier", "Grand Seiko", "Seiko", "Other"]
+    static let makers = WatchmakerBrand.allCases.map(\.displayName)
     static let yearlyTargets = ["1 watch", "2–3 watches", "4–6 watches", "7+ watches"]
 
     var primaryFrustration: String? {
         frustrations.first
+    }
+
+    var resolvedFavoriteBrand: String? {
+        favoriteBrand ?? favoriteMakers.first
+    }
+
+    var resolvedBuyLocations: [String] {
+        if !buyLocations.isEmpty { return buyLocations }
+        if let buyLocation { return [buyLocation] }
+        return []
     }
 
     mutating func toggleFrustration(_ value: String) {
@@ -198,5 +273,19 @@ struct OnboardingAnswers: Codable, Hashable {
         } else {
             favoriteMakers.append(value)
         }
+    }
+
+    mutating func toggleBuyLocation(_ value: String) {
+        if let index = buyLocations.firstIndex(of: value) {
+            buyLocations.remove(at: index)
+        } else {
+            buyLocations.append(value)
+        }
+        buyLocation = buyLocations.first
+    }
+
+    mutating func selectFavoriteBrand(_ value: String) {
+        favoriteBrand = value
+        favoriteMakers = [value]
     }
 }

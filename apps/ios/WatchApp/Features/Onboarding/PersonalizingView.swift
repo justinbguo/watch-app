@@ -9,7 +9,8 @@ struct PersonalizingView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
             Spacer()
-            WatchHeroCard(sampleID: SampleWatchCatalog.cartierSantos.id, size: 120)
+            StyleAIcon(name: StyleAIconName.sparkAI, size: 88)
+                .frame(maxWidth: .infinity)
             Text("Personalizing your experience")
                 .font(AppTheme.Typography.display)
                 .tracking(AppTheme.Tracking.title)

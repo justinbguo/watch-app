@@ -30,6 +30,7 @@ struct QuestionView: View {
                                 isSelected: selected.contains(option),
                                 selectionMode: question.mode,
                                 symbolName: OnboardingOptionCatalog.symbolName(for: question.id, option: option),
+                                styleIconName: OnboardingOptionCatalog.styleIconName(for: question.id, option: option),
                                 marketplace: OnboardingOptionCatalog.marketplace(for: option),
                                 accessibilityID: "\(question.optionAccessibilityPrefix)-\(option)"
                             ) {
@@ -56,6 +57,7 @@ struct OptionCard: View {
     let isSelected: Bool
     var selectionMode: OnboardingSelectionMode = .single
     var symbolName: String? = nil
+    var styleIconName: String? = nil
     var marketplace: MarketplaceBrand? = nil
     var accessibilityID: String
     var action: () -> Void
@@ -90,7 +92,9 @@ struct OptionCard: View {
     @ViewBuilder
     private var optionIcon: some View {
         if let marketplace {
-            MarketplaceBrandMark(brand: marketplace, size: 29)
+            BrandLogoView(assetName: marketplace.logoAssetName, size: 32)
+        } else if let styleIconName {
+            StyleAIcon(name: styleIconName, size: 36)
         } else if let symbolName {
             Image(systemName: symbolName)
                 .font(.system(size: 18, weight: .semibold))

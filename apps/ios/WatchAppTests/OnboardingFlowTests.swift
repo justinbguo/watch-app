@@ -2,150 +2,154 @@ import XCTest
 @testable import WatchApp
 
 final class OnboardingFlowTests: XCTestCase {
-    func testStepOrderingIncludesRequiredQuestionsValidationAndPersonalizing() {
+    func testStepOrderingIncludesGoalBrandScanSocialProofAndPersonalizing() {
         let persisted = OnboardingFlow.steps.map(\.persistedStep)
         XCTAssertEqual(
             persisted,
             [
                 .hook,
-                .watchCount,
-                .frustrations,
-                .validationFrustration,
+                .collectorGoal,
+                .favoriteBrand,
+                .collectionYears,
+                .priceCheckFrequency,
                 .buyLocation,
-                .buyFrequency,
-                .validationBuying,
-                .priceRange,
-                .makers,
-                .yearlyTarget,
-                .validationYearly,
+                .scanTry,
+                .scanIdentifying,
+                .scanResult,
+                .socialProof,
                 .personalizing,
-                .addWatch,
-                .building,
-                .aha,
                 .paywall,
                 .done
             ]
         )
 
         let titles = OnboardingFlow.steps.compactMap(\.question?.title)
-        XCTAssertTrue(titles.contains("What frustrates you about watch collecting?"))
+        XCTAssertTrue(titles.contains("What brings you to Watch App?"))
+        XCTAssertTrue(titles.contains("Choose your favorite brand"))
+        XCTAssertTrue(titles.contains("How long have you collected?"))
+        XCTAssertTrue(titles.contains("How often do you check prices?"))
         XCTAssertTrue(titles.contains("Where do you normally buy your watches?"))
-        XCTAssertTrue(titles.contains("How often do you buy a watch?"))
-        XCTAssertTrue(titles.contains("How many watches do you want to collect this year?"))
 
-        XCTAssertEqual(OnboardingFlow.next(after: .hook), .watchCount)
-        XCTAssertEqual(OnboardingFlow.next(after: .frustrations), .validationFrustration)
-        XCTAssertEqual(OnboardingFlow.next(after: .validationYearly), .personalizing)
-        XCTAssertEqual(OnboardingFlow.next(after: .personalizing), .addWatch)
-        XCTAssertGreaterThan(OnboardingFlow.progress(for: .addWatch), OnboardingFlow.progress(for: .watchCount))
-        XCTAssertEqual(OnboardingFlow.progress(for: .addWatch), 1)
+        XCTAssertEqual(OnboardingFlow.next(after: .hook), .collectorGoal)
+        XCTAssertEqual(OnboardingFlow.next(after: .buyLocation), .scanTry)
+        XCTAssertEqual(OnboardingFlow.next(after: .scanResult), .socialProof)
+        XCTAssertEqual(OnboardingFlow.next(after: .socialProof), .personalizing)
+        XCTAssertEqual(OnboardingFlow.next(after: .personalizing), .paywall)
+        XCTAssertGreaterThan(OnboardingFlow.progress(for: .personalizing), OnboardingFlow.progress(for: .collectorGoal))
+        XCTAssertEqual(OnboardingFlow.progress(for: .personalizing), 1)
+    }
+
+    func testBackNavigationWalksToThePreviousStep() {
+        XCTAssertNil(OnboardingFlow.previous(before: .hook))
+        XCTAssertEqual(OnboardingFlow.previous(before: .collectorGoal), .hook)
+        XCTAssertEqual(OnboardingFlow.previous(before: .favoriteBrand), .collectorGoal)
+        XCTAssertEqual(OnboardingFlow.previous(before: .scanTry), .buyLocation)
+        XCTAssertEqual(OnboardingFlow.previous(before: .scanIdentifying), .scanTry)
+        XCTAssertEqual(OnboardingFlow.previous(before: .scanResult), .scanIdentifying)
+        XCTAssertEqual(OnboardingFlow.previous(before: .personalizing), .socialProof)
+        XCTAssertEqual(OnboardingFlow.previous(before: .paywall), .personalizing)
+        XCTAssertEqual(OnboardingFlow.resolvedStep(.watchCount), .hook)
+        XCTAssertEqual(OnboardingFlow.resolvedStep(.makers), .hook)
     }
 
     func testQuestionSelectionAndContinueRules() {
-        guard let frustrations = OnboardingFlow.step(for: .frustrations).question,
-              let makers = OnboardingFlow.step(for: .makers).question,
-              let yearly = OnboardingFlow.step(for: .yearlyTarget).question
+        guard let goal = OnboardingFlow.step(for: .collectorGoal).question,
+              let brand = OnboardingFlow.step(for: .favoriteBrand).question,
+              let years = OnboardingFlow.step(for: .collectionYears).question,
+              let frequency = OnboardingFlow.step(for: .priceCheckFrequency).question,
+              let location = OnboardingFlow.step(for: .buyLocation).question
         else {
             return XCTFail("Expected data-driven questions")
         }
 
         var answers = OnboardingAnswers.empty
-        XCTAssertFalse(OnboardingFlow.canContinue(question: frustrations, answers: answers))
+        XCTAssertFalse(OnboardingFlow.canContinue(question: goal, answers: answers))
         answers = OnboardingFlow.applyingSelection(
-            "Tracking what my watches are worth",
-            question: frustrations,
+            "Track what my collection is worth",
+            question: goal,
             to: answers
         )
-        answers = OnboardingFlow.applyingSelection(
-            "Knowing if a price is fair",
-            question: frustrations,
-            to: answers
-        )
-        XCTAssertEqual(answers.frustrations.count, 2)
-        XCTAssertTrue(OnboardingFlow.canContinue(question: frustrations, answers: answers))
+        XCTAssertEqual(answers.collectorGoal, "Track what my collection is worth")
+        XCTAssertTrue(OnboardingFlow.canContinue(question: goal, answers: answers))
 
-        answers = OnboardingFlow.applyingSelection("Rolex", question: makers, to: answers)
-        answers = OnboardingFlow.applyingSelection("Omega", question: makers, to: answers)
-        XCTAssertEqual(Set(answers.favoriteMakers), ["Rolex", "Omega"])
+        answers = OnboardingFlow.applyingSelection("Omega", question: brand, to: answers)
+        XCTAssertEqual(answers.favoriteBrand, "Omega")
+        XCTAssertEqual(answers.favoriteMakers, ["Omega"])
+        XCTAssertTrue(OnboardingFlow.canContinue(question: brand, answers: answers))
 
-        answers = OnboardingFlow.applyingSelection("2–3 watches", question: yearly, to: answers)
-        XCTAssertEqual(answers.yearlyCollectTarget, "2–3 watches")
-        XCTAssertTrue(OnboardingFlow.canContinue(question: yearly, answers: answers))
+        answers = OnboardingFlow.applyingSelection("3–10 years", question: years, to: answers)
+        XCTAssertEqual(answers.collectionYears, "3–10 years")
+
+        answers = OnboardingFlow.applyingSelection("Daily", question: frequency, to: answers)
+        XCTAssertEqual(answers.priceCheckFrequency, "Daily")
+
+        XCTAssertEqual(location.mode, .multiple)
+        answers = OnboardingFlow.applyingSelection("Chrono24", question: location, to: answers)
+        answers = OnboardingFlow.applyingSelection("Authorized Dealer", question: location, to: answers)
+        XCTAssertEqual(Set(answers.buyLocations), ["Chrono24", "Authorized Dealer"])
+        XCTAssertTrue(OnboardingFlow.canContinue(question: location, answers: answers))
+        answers = OnboardingFlow.applyingSelection("Chrono24", question: location, to: answers)
+        XCTAssertEqual(answers.buyLocations, ["Authorized Dealer"])
     }
 
-    func testValidationContentReflectsCollectorAnswers() {
-        var answers = OnboardingAnswers.empty
-        answers.frustrations = ["Tracking what my watches are worth"]
-        answers.buyLocation = "Authorized Dealer"
-        answers.buyFrequency = "2–3 times a year"
-        answers.yearlyCollectTarget = "2–3 watches"
-        answers.favoriteMakers = ["Rolex"]
-        answers.priceRange = "$5,000 – $15,000"
-        answers.watchCount = "2–5"
-
-        let frustration = OnboardingValidation.content(for: .frustration, answers: answers)
-        XCTAssertEqual(frustration.title, "Value should stay attached to the watch")
-        XCTAssertTrue(frustration.cards.contains(where: { $0.title == "Tracking what my watches are worth" }))
-        XCTAssertEqual(frustration.sampleID, SampleWatchCatalog.rolexSubmariner.id)
-
-        let buying = OnboardingValidation.content(for: .buying, answers: answers)
-        XCTAssertEqual(buying.title, "Keep dealer buys easy to verify")
-        XCTAssertTrue(buying.body.contains("Authorized Dealer"))
-        XCTAssertTrue(buying.body.contains("2–3 times a year"))
-
-        let yearly = OnboardingValidation.content(for: .yearly, answers: answers)
-        XCTAssertEqual(yearly.title, "A plan for 2–3 watches")
-        XCTAssertTrue(yearly.body.contains("Rolex"))
-
-        let stages = OnboardingValidation.personalizingStages(for: answers)
-        XCTAssertEqual(stages.count, 4)
-        XCTAssertTrue(stages[0].title.contains("2–3 watches"))
-        XCTAssertTrue(stages[1].title.contains("2–5"))
-        XCTAssertTrue(stages[2].title.contains("Authorized Dealer"))
-        XCTAssertTrue(stages[3].title.contains("Tracking what my watches are worth"))
-    }
-
-    func testCollectorRangesMarketplacesAndOptionIcons() {
+    func testNewOnboardingCatalogsBrandsAndMarketplaceLogos() {
+        XCTAssertEqual(WatchmakerBrand.allCases.count, 18)
+        XCTAssertEqual(OnboardingAnswers.makers.count, 18)
         XCTAssertEqual(
-            OnboardingAnswers.buyFrequencies,
-            ["Every few years", "About once a year", "2–3 times a year", "Quarterly or more"]
+            OnboardingAnswers.collectionYearOptions,
+            ["Just getting started", "1–3 years", "3–10 years", "10+ years"]
         )
         XCTAssertEqual(
-            OnboardingAnswers.yearlyTargets,
-            ["1 watch", "2–3 watches", "4–6 watches", "7+ watches"]
+            OnboardingAnswers.priceCheckFrequencies,
+            ["Daily", "A few times a week", "Monthly", "Only when buying or selling"]
         )
         XCTAssertEqual(
-            OnboardingAnswers.buyLocations,
+            OnboardingAnswers.buyLocationsCatalog,
             [
                 "Chrono24",
+                "eBay",
                 "Bezel",
                 "Grailzee",
-                "eBay",
                 "The 1916 Company",
-                "Authorized Dealer",
                 "Whatnot",
-                "Reddit r/watchexchange"
+                "Reddit",
+                "Authorized Dealer"
             ]
         )
         XCTAssertEqual(MarketplaceBrand.allCases.count, 8)
-        for location in OnboardingAnswers.buyLocations {
+        for location in OnboardingAnswers.buyLocationsCatalog {
             XCTAssertNotNil(OnboardingOptionCatalog.marketplace(for: location), location)
+            XCTAssertFalse(OnboardingOptionCatalog.marketplace(for: location)?.logoAssetName.isEmpty ?? true)
         }
-        for option in OnboardingAnswers.frustrationsOptions {
-            XCTAssertNotNil(OnboardingOptionCatalog.symbolName(for: .frustrations, option: option), option)
+        XCTAssertEqual(OnboardingOptionCatalog.marketplace(for: "Reddit r/watchexchange"), .redditWatchExchange)
+        for option in OnboardingAnswers.collectorGoals {
+            XCTAssertNotNil(OnboardingOptionCatalog.styleIconName(for: .collectorGoal, option: option), option)
         }
-        for option in OnboardingAnswers.buyFrequencies {
-            XCTAssertNotNil(OnboardingOptionCatalog.symbolName(for: .buyFrequency, option: option), option)
+        for option in OnboardingAnswers.collectionYearOptions {
+            XCTAssertNotNil(OnboardingOptionCatalog.styleIconName(for: .collectionYears, option: option), option)
         }
-        for option in OnboardingAnswers.yearlyTargets {
-            XCTAssertNotNil(OnboardingOptionCatalog.symbolName(for: .yearlyTarget, option: option), option)
+        for option in OnboardingAnswers.priceCheckFrequencies {
+            XCTAssertNotNil(OnboardingOptionCatalog.styleIconName(for: .priceCheckFrequency, option: option), option)
         }
-        XCTAssertFalse(
-            OnboardingValidation.content(
-                for: .frustration,
-                answers: OnboardingAnswers(frustrations: ["Tracking what my watches are worth"])
-            ).cards.contains(where: { $0.detail.contains("licensed source") })
-        )
+        for brand in WatchmakerBrand.allCases {
+            XCTAssertFalse(brand.logoAssetName.isEmpty, brand.displayName)
+        }
+    }
+
+    func testPersonalizingStagesReflectPass3BAnswers() {
+        var answers = OnboardingAnswers.empty
+        answers.collectorGoal = "Find the next grail"
+        answers.selectFavoriteBrand("Tudor")
+        answers.collectionYears = "1–3 years"
+        answers.priceCheckFrequency = "A few times a week"
+        answers.toggleBuyLocation("Reddit")
+
+        let stages = OnboardingValidation.personalizingStages(for: answers)
+        XCTAssertEqual(stages.count, 4)
+        XCTAssertTrue(stages[0].title.contains("Tudor"))
+        XCTAssertTrue(stages[1].title.contains("1–3 years"))
+        XCTAssertTrue(stages[2].title.contains("a few times a week"))
+        XCTAssertTrue(stages[3].title.contains("Reddit"))
     }
 
     func testPersonalizingDurationStaysObservableInUITestMode() {
@@ -167,30 +171,27 @@ final class OnboardingFlowTests: XCTestCase {
 
         let first = LocalWatchAppService(directory: directory)
         var snapshot = first.loadSnapshot()
-        snapshot.onboarding.currentStep = .yearlyTarget
-        snapshot.onboarding.answers = OnboardingAnswers(
-            watchCount: "2–5",
-            frustrations: ["Tracking what my watches are worth", "Finding the next watch"],
-            buyLocation: "Chrono24",
-            buyFrequency: "About once a year",
-            priceRange: "$1,000 – $5,000",
-            favoriteMakers: ["Tudor", "Seiko"],
-            yearlyCollectTarget: "4–6 watches"
-        )
+        snapshot.onboarding.currentStep = .priceCheckFrequency
+        var answers = OnboardingAnswers.empty
+        answers.collectorGoal = "Know if a price is fair"
+        answers.selectFavoriteBrand("Grand Seiko")
+        answers.collectionYears = "10+ years"
+        answers.priceCheckFrequency = "Monthly"
+        answers.toggleBuyLocation("Chrono24")
+        answers.toggleBuyLocation("Bezel")
+        snapshot.onboarding.answers = answers
         first.persistOnboarding(snapshot.onboarding, profile: snapshot.profile)
 
         let second = LocalWatchAppService(directory: directory)
         let restored = second.loadSnapshot().onboarding
-        XCTAssertEqual(restored.currentStep, .yearlyTarget)
-        XCTAssertEqual(restored.answers.watchCount, "2–5")
-        XCTAssertEqual(restored.answers.frustrations, ["Tracking what my watches are worth", "Finding the next watch"])
-        XCTAssertEqual(restored.answers.buyLocation, "Chrono24")
-        XCTAssertEqual(restored.answers.buyFrequency, "About once a year")
-        XCTAssertEqual(restored.answers.priceRange, "$1,000 – $5,000")
-        XCTAssertEqual(restored.answers.favoriteMakers, ["Tudor", "Seiko"])
-        XCTAssertEqual(restored.answers.yearlyCollectTarget, "4–6 watches")
-        XCTAssertEqual(restored.watchCountAnswer, "2–5")
-        XCTAssertEqual(restored.favoriteMakers, ["Tudor", "Seiko"])
+        XCTAssertEqual(restored.currentStep, .priceCheckFrequency)
+        XCTAssertEqual(restored.answers.collectorGoal, "Know if a price is fair")
+        XCTAssertEqual(restored.answers.favoriteBrand, "Grand Seiko")
+        XCTAssertEqual(restored.answers.favoriteMakers, ["Grand Seiko"])
+        XCTAssertEqual(restored.answers.collectionYears, "10+ years")
+        XCTAssertEqual(restored.answers.priceCheckFrequency, "Monthly")
+        XCTAssertEqual(restored.answers.buyLocations, ["Chrono24", "Bezel"])
+        XCTAssertEqual(restored.favoriteMakers, ["Grand Seiko"])
     }
 
     func testLegacyOnboardingStateDecodesWithoutNewAnswerFields() throws {
@@ -208,10 +209,13 @@ final class OnboardingFlowTests: XCTestCase {
 
         let decoded = try JSONDecoder().decode(OnboardingState.self, from: json)
         XCTAssertEqual(decoded.currentStep, .makers)
+        XCTAssertEqual(OnboardingFlow.resolvedStep(decoded.currentStep), .hook)
         XCTAssertEqual(decoded.answers.watchCount, "1")
         XCTAssertEqual(decoded.answers.priceRange, "Under $1,000")
         XCTAssertEqual(decoded.answers.favoriteMakers, ["Omega"])
+        XCTAssertEqual(decoded.answers.favoriteBrand, "Omega")
         XCTAssertTrue(decoded.answers.frustrations.isEmpty)
         XCTAssertNil(decoded.answers.yearlyCollectTarget)
+        XCTAssertNil(decoded.answers.collectorGoal)
     }
 }
