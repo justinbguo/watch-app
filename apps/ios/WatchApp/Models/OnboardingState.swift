@@ -152,9 +152,12 @@ struct OnboardingAnswers: Codable, Hashable {
         self.favoriteMakers = favoriteMakers
         self.yearlyCollectTarget = yearlyCollectTarget
         self.collectorGoal = collectorGoal
-        self.favoriteBrand = favoriteBrand
+        self.favoriteBrand = favoriteBrand ?? favoriteMakers.first
         self.collectionYears = collectionYears
         self.priceCheckFrequency = priceCheckFrequency
+        if self.favoriteMakers.isEmpty, let favoriteBrand = self.favoriteBrand {
+            self.favoriteMakers = [favoriteBrand]
+        }
     }
 
     enum CodingKeys: String, CodingKey {
