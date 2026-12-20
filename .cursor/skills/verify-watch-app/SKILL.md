@@ -1,0 +1,67 @@
+---
+name: verify-watch-app
+description: Drive the WatchApp iOS app (SwiftUI, apps/ios) in the iPhone simulator through its XCUITest target, capture screenshots as proof, and clean up. Use when you change any screen under apps/ios/WatchApp/Features or the tab shell, or when asked to prove the app still works end to end.
+---
+
+# Verify WatchApp (iOS)
+
+The app runs on `StubSupabaseService`, so no backend or API keys are needed. The UI test target `WatchAppUITests` launches the real app, taps the real tabs, and attaches screenshots. Feature maps live in `features/`.
+
+## Launch
+
+The test run is the launch. `xcodebuild test` builds the app, boots a simulator if needed, installs the app, and starts the test bundle.
+
+Run the helper (see Helpers). It needs full permissions. The sandbox blocks CoreSimulator.
+
+## Doctor
+
+Run this first when a run fails or looks wrong:
+
+1. `xcodebuild -version` prints a version.
+2. `xcrun simctl list devices available` lists the device named by `WATCH_SIM` (default `iPhone 17`).
+3. `apps/ios/WatchApp.xcodeproj` lists the `WatchAppUITests` target: `xcodebuild -list -project apps/ios/WatchApp.xcodeproj`.
+
+AGENTS.md shows `iPhone 16`. That device is not installed on this Mac, so set `WATCH_SIM` to an installed name.
+
+## Drive
+
+The harness is XCUITest (`apps/ios/WatchAppUITests/WatchAppUITests.swift`). Selectors:
+
+- Tabs: `app.tabBars.buttons["Collection" | "Wishlist" | "Feed" | "Profile"]`
+- Nav titles: `app.navigationBars["<tab name>"]`
+- Feed gate: `app.staticTexts["0 of 3 friends joined"]`
+
+To cover a new feature, add a test method. Use `waitForExistence(timeout:)` for anything that appears after a tap. Attach a screenshot with `XCTAttachment` and `lifetime = .keepAlways`.
+
+Feature recipes with more selectors: `features/README.md`.
+
+## Evidence
+
+Screenshots are attachments in the result bundle. The helper exports them to `$WATCH_VERIFY_OUT/<run-id>/screens/` (default `/tmp/watch-app-verify/<run-id>/screens/`). Each run also keeps `run.xcresult`, `xcodebuild.log`, and `summary.txt`.
+
+Proof standards for this app:
+
+- A UI test proves what the user sees. It does not prove side effects. Events (`AnalyticsEvent`) and Supabase writes are not checked here.
+- Capture the action and the resulting screen. A tab title alone is weak proof when the change is in the content.
+- Read at least one exported PNG before you claim a visual change works.
+
+## Cleanup
+
+The helper shuts down the simulator only if this run booted it. It never kills processes by name. Evidence stays in `$WATCH_VERIFY_OUT`. Cleanup does not delete it.
+
+## Helpers
+
+Run from the repo root:
+
+```bash
+.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh
+```
+
+Set `WATCH_SIM` to pick a device and `WATCH_VERIFY_OUT` to change the evidence folder. The script exits non-zero when the tests fail.
+
+## Gotchas
+
+- Run with full permissions. The sandbox blocks CoreSimulator, and `simctl` and `xcodebuild` fail with `CoreSimulatorService connection became invalid`.
+- The tab bar labels come from `RootTabView.swift`. Renaming a tab breaks the selectors.
+- `FeedView` shows the gate until `isFeedUnlocked` is true. The stub has zero accepted invites, so the gate shows. Unlock tests need a stub or launch argument first.
+- A new `.swift` test file must be listed in `WatchAppUITests` in `project.pbxproj`. Adding a file in Finder does not add it to the target.

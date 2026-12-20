@@ -28,7 +28,18 @@
 		90449DF17231037FC9E65565 /* WatchAppApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7968BF81A8F7911CB6E1EAB4 /* WatchAppApp.swift */; };
 		AA400DFD4219F700A8EA7668 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3685E330EC5277A9DD5661C6 /* Assets.xcassets */; };
 		F40422B3A9AB56E780694ACC /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 281A2AEB1C86F5E285C5B99A /* Preview Assets.xcassets */; };
+		5A1C0E0F3B2D4A6C8E1F0A05 /* WatchAppUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0E0F3B2D4A6C8E1F0A02 /* WatchAppUITests.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		5A1C0E0F3B2D4A6C8E1F0A0B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0E8A3AD980EC179856012B7E;
+			remoteInfo = WatchApp;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		85673086EF6CFD3A1F8591AF /* WatchApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WatchApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -54,10 +65,19 @@
 		3685E330EC5277A9DD5661C6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		281A2AEB1C86F5E285C5B99A /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		E4E6D7EFB44C842A7A9609C6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		5A1C0E0F3B2D4A6C8E1F0A02 /* WatchAppUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchAppUITests.swift; sourceTree = "<group>"; };
+		5A1C0E0F3B2D4A6C8E1F0A03 /* WatchAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WatchAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		7561BFB015D8F536760CB671 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A1C0E0F3B2D4A6C8E1F0A07 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -71,6 +91,7 @@
 			isa = PBXGroup;
 			children = (
 				69F8D45498D7E20DA99BB780 /* WatchApp */,
+				5A1C0E0F3B2D4A6C8E1F0A04 /* WatchAppUITests */,
 				328EC33DF3954DC9B83FA285 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -79,6 +100,7 @@
 			isa = PBXGroup;
 			children = (
 				85673086EF6CFD3A1F8591AF /* WatchApp.app */,
+				5A1C0E0F3B2D4A6C8E1F0A03 /* WatchAppUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -200,6 +222,14 @@
 			path = "Preview Content";
 			sourceTree = "<group>";
 		};
+		5A1C0E0F3B2D4A6C8E1F0A04 /* WatchAppUITests */ = {
+			isa = PBXGroup;
+			children = (
+				5A1C0E0F3B2D4A6C8E1F0A02 /* WatchAppUITests.swift */,
+			);
+			path = WatchAppUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -219,6 +249,23 @@
 			productName = WatchApp;
 			productReference = 85673086EF6CFD3A1F8591AF /* WatchApp.app */;
 			productType = "com.apple.product-type.application";
+		};
+		5A1C0E0F3B2D4A6C8E1F0A01 /* WatchAppUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5A1C0E0F3B2D4A6C8E1F0A0A /* Build configuration list for PBXNativeTarget "WatchAppUITests" */;
+			buildPhases = (
+				5A1C0E0F3B2D4A6C8E1F0A06 /* Sources */,
+				5A1C0E0F3B2D4A6C8E1F0A07 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5A1C0E0F3B2D4A6C8E1F0A0C /* PBXTargetDependency */,
+			);
+			name = WatchAppUITests;
+			productName = WatchAppUITests;
+			productReference = 5A1C0E0F3B2D4A6C8E1F0A03 /* WatchAppUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
 
@@ -249,6 +296,7 @@
 			projectRoot = "";
 			targets = (
 				0E8A3AD980EC179856012B7E /* WatchApp */,
+				5A1C0E0F3B2D4A6C8E1F0A01 /* WatchAppUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -292,7 +340,23 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A1C0E0F3B2D4A6C8E1F0A06 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A1C0E0F3B2D4A6C8E1F0A05 /* WatchAppUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5A1C0E0F3B2D4A6C8E1F0A0C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0E8A3AD980EC179856012B7E /* WatchApp */;
+			targetProxy = 5A1C0E0F3B2D4A6C8E1F0A0B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		89E1FD6268CC0F221A2BE178 /* Debug */ = {
@@ -389,6 +453,36 @@
 			};
 			name = Release;
 		};
+		5A1C0E0F3B2D4A6C8E1F0A08 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.watchcollection.WatchAppUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = WatchApp;
+			};
+			name = Debug;
+		};
+		5A1C0E0F3B2D4A6C8E1F0A09 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.watchcollection.WatchAppUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = WatchApp;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -406,6 +500,15 @@
 			buildConfigurations = (
 				7082CC0B6FC1282FCEABD07A /* Debug */,
 				639A7CA24D39909E713B47F7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5A1C0E0F3B2D4A6C8E1F0A0A /* Build configuration list for PBXNativeTarget "WatchAppUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5A1C0E0F3B2D4A6C8E1F0A08 /* Debug */,
+				5A1C0E0F3B2D4A6C8E1F0A09 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
