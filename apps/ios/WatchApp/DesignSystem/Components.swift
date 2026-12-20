@@ -89,23 +89,46 @@ struct EmptyState: View {
     let title: String
     let message: String
     var actionTitle: String?
+    var actionAccessibilityID: String?
     var action: (() -> Void)?
+    var secondaryTitle: String?
+    var secondaryAccessibilityID: String?
+    var secondaryAction: (() -> Void)?
 
     var body: some View {
         VStack(spacing: Tokens.Space.md) {
+            Spacer(minLength: Tokens.Space.lg)
             Text(title)
                 .font(Tokens.Typography.title)
                 .foregroundStyle(Tokens.Color.textPrimary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             Text(message)
                 .font(Tokens.Typography.body)
                 .foregroundStyle(Tokens.Color.textSecondary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             if let actionTitle, let action {
-                PrimaryButton(title: actionTitle, action: action)
+                PrimaryButton(
+                    title: actionTitle,
+                    accessibilityID: actionAccessibilityID ?? actionTitle,
+                    action: action
+                )
             }
+            if let secondaryTitle, let secondaryAction {
+                SecondaryButton(
+                    title: secondaryTitle,
+                    accessibilityID: secondaryAccessibilityID ?? secondaryTitle,
+                    action: secondaryAction
+                )
+            }
+            Spacer(minLength: Tokens.Space.lg)
         }
-        .padding(Tokens.Space.lg)
+        .padding(.horizontal, Tokens.Space.lg)
+        .padding(.vertical, Tokens.Space.md)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Tokens.Color.background)
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -245,9 +268,22 @@ struct ScreenBackground: ViewModifier {
     }
 }
 
+struct TabBarClearance: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear.frame(height: Tokens.Layout.tabBarClearance)
+            }
+    }
+}
+
 extension View {
     func watchScreenBackground() -> some View {
         modifier(ScreenBackground())
+    }
+
+    func watchTabBarClearance() -> some View {
+        modifier(TabBarClearance())
     }
 }
 

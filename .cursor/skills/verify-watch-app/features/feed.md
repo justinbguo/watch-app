@@ -24,7 +24,7 @@ app.tabBars.buttons["Feed"].tap()
 app.buttons["feed-compose"].tap()
 ```
 
-Covered by `testFeedShowsInviteGateWithNoFriendsJoined` and `testFeedUnlockComposeReportAndBlock`.
+Covered by `testFeedShowsInviteGateWithNoFriendsJoined`, `testFeedUnlockComposeReportAndBlock`, and `testFeedEmptyWhenAllAuthorsBlockedOffersBlockedUsers`.
 
 ## Gotchas
 
@@ -32,3 +32,4 @@ Covered by `testFeedShowsInviteGateWithNoFriendsJoined` and `testFeedUnlockCompo
 - The same unlock rule lives in SQL as `public.feed_is_unlocked`. Changes to one side need a matching change to the other.
 - Ratings display as tenths (`8.4`). Postgres still stores `feed_posts.rating` as a 1...10 smallint; `rating_tenths` is client-only.
 - After Block User, that author's posts leave the feed immediately. Unblock lives on Profile → Blocked Users.
+- If every author is blocked, Feed shows "Your feed is quiet" and `feed-manage-blocked`. Do not treat that as a blank screen.

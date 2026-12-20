@@ -4,19 +4,20 @@ SwiftUI app for onboarding, Collection, Wishlist, Social Feed, and Profile.
 
 ## Open in Xcode
 
-1. On a Mac with Xcode 15+, open `WatchApp.xcodeproj`.
-2. Choose the **WatchApp** scheme and an iPhone simulator.
-3. Run.
-
-The committed Xcode project is generated from `project.yml`. If you add Swift files or change targets, install [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`) and run:
+On a Mac with Xcode 15+, from the repo root:
 
 ```bash
-apps/ios/scripts/generate-project.sh
+./apps/ios/scripts/generate-project.sh
+open apps/ios/WatchApp.xcodeproj
 ```
+
+Then choose the **WatchApp** scheme and an iPhone simulator, and Run.
+
+The committed Xcode project is generated from `project.yml`. If you add Swift files or change targets, install [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`) and regenerate.
 
 Do not hand-edit `WatchApp.xcodeproj/project.pbxproj`. `project.yml` auto-discovers sources in `WatchApp/`, `WatchAppTests/`, and `WatchAppUITests/`.
 
-The app currently talks to `LocalWatchAppService`, a JSON-backed local store behind the `SupabaseService` protocol, so it builds without API keys. Wear log entries, wishlist rank, invite codes, feed posts, reports, and blocks persist in that local store. Social Feed shows the invite gate until three friends have joined. Profile includes Edit Profile, Blocked Users, Delete Account, and tester controls for feed lock and subscription tier.
+The app currently talks to `LocalWatchAppService`, a JSON-backed local store behind the `SupabaseService` protocol, so it builds without API keys. Wear log entries, wishlist rank, invite codes, feed posts, reports, and blocks persist in that local store. A corrupt or unreadable `store.json` recovers to a clean default state. Social Feed shows the invite gate until three friends have joined. If every author is blocked, Feed shows "Your feed is quiet" with Manage Blocked Users. Profile includes Edit Profile, Blocked Users, Delete Account, and tester controls for feed lock and subscription tier. Free holds 3 watches.
 
 ## Tests
 
@@ -44,8 +45,8 @@ GitHub Actions runs `WatchAppTests` on pull requests and on pushes to `main` (`.
 - `WatchApp/Models` — types that match `supabase/migrations/0001_initial_schema.sql`. Money is integer cents in Swift; Postgres uses `numeric(12, 2)` dollars. CodingKeys use the SQL column names.
 - `WatchApp/Services` — `SupabaseService` protocol and local-first implementation
 - `WatchApp/Features` — onboarding, paywall, Collection (portfolio chart, detail, wear log), Wishlist (ranked list, Move to Collection), Feed (invite gate, compose, report, block), and Profile (stats, settings, Delete Account)
-- `WatchAppTests` — unit tests, `FeedProfileServiceTests`, and `SchemaContractTests`
-- `WatchAppUITests` — XCUITest coverage of onboarding, Collection chart and detail, Wishlist add and Move to Collection, Feed unlock / compose / moderation, Profile edit and Delete Account, and the tab shell
+- `WatchAppTests` — 34 unit tests: currency math, portfolio aggregation, local persistence, Feed/Profile services, `LocalStoreResilienceTests`, and `SchemaContractTests`
+- `WatchAppUITests` — 14 XCUITest journeys covering onboarding, empty states, Collection chart and detail, Wishlist add and Move to Collection, Free-tier caps, Feed unlock / compose / moderation / blocked empty state, Profile edit and Delete Account, the tab shell, and a 10-screen capture pass
 
 ## Next
 

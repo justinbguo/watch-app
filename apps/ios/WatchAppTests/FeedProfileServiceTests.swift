@@ -133,6 +133,30 @@ final class FeedProfileServiceTests: XCTestCase {
         XCTAssertTrue(service.loadSnapshot().blockedUsers.isEmpty)
     }
 
+    func testBlockingEveryAuthorHidesTheEntireFeed() throws {
+        let service = LocalWatchAppService(directory: directory)
+        service.setTesterFeedProgress(3)
+        let authors = Dictionary(
+            grouping: service.loadSnapshot().feedPosts,
+            by: \.authorID
+        )
+        XCTAssertGreaterThanOrEqual(authors.count, 2)
+
+        for (authorID, posts) in authors {
+            let sample = try XCTUnwrap(posts.first)
+            _ = try service.blockUser(
+                blockedID: authorID,
+                displayName: sample.resolvedAuthorName,
+                handle: sample.resolvedHandle
+            )
+        }
+
+        let snapshot = service.loadSnapshot()
+        XCTAssertTrue(snapshot.feedPosts.isEmpty)
+        XCTAssertEqual(snapshot.blockedUsers.count, authors.count)
+        XCTAssertTrue(snapshot.inviteGate.isUnlocked)
+    }
+
     func testProfileUpdateTesterControlsAndAccountDeletion() throws {
         let service = LocalWatchAppService(directory: directory)
         service.updateProfile(displayName: "Justin Guo", handle: "Justin.G", bio: "Daily wearer")

@@ -54,7 +54,7 @@ struct QuestionView: View {
 
             Spacer()
             PrimaryButton(title: "Continue", accessibilityID: "question-continue", action: onContinue)
-                .opacity(selection == nil ? 0.4 : 1)
+                .opacity(selection == nil ? 0.55 : 1)
                 .disabled(selection == nil)
         }
         .padding(Tokens.Space.lg)
@@ -82,7 +82,7 @@ struct MakersQuestionView: View {
 
             Spacer()
             PrimaryButton(title: "Continue", accessibilityID: "question-continue", action: onContinue)
-                .opacity(selection.isEmpty ? 0.4 : 1)
+                .opacity(selection.isEmpty ? 0.55 : 1)
                 .disabled(selection.isEmpty)
         }
         .padding(Tokens.Space.lg)

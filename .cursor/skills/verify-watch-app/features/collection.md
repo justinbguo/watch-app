@@ -29,7 +29,7 @@ app.buttons["log-wear-today"].tap()
 app.buttons["watch-edit"].tap()
 ```
 
-Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection`, `testExploreDemoCollectionLandsOnCollection`, `testCollectionChartRangeSwitching`, and `testWatchDetailWearLogAndEdit`.
+Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection`, `testExploreDemoCollectionLandsOnCollection`, `testCollectionChartRangeSwitching`, `testWatchDetailWearLogAndEdit`, `testEmptyCollectionAndWishlistShowPrompts`, and `testFreeCapOpensPaywallOnAddWatch`.
 
 ## Gotchas
 

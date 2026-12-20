@@ -33,6 +33,11 @@ final class LocalWatchAppService: SupabaseService {
            let decoded = try? decoder.decode(LocalStore.self, from: data) {
             self.store = decoded
         } else {
+            if FileManager.default.fileExists(atPath: fileURL.path) {
+                let backup = resolved.appendingPathComponent("store.corrupt.json")
+                try? FileManager.default.removeItem(at: backup)
+                try? FileManager.default.moveItem(at: fileURL, to: backup)
+            }
             self.store = .fresh()
         }
 

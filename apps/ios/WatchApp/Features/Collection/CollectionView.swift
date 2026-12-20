@@ -15,11 +15,12 @@ struct CollectionView: View {
                         title: "See what your collection is worth",
                         message: "Add a watch by photo to identify the model and start your portfolio.",
                         actionTitle: "Add a watch",
+                        actionAccessibilityID: "collection-empty-add",
                         action: addWatch
                     )
                 } else {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: Tokens.Space.md) {
+                        VStack(alignment: .leading, spacing: Tokens.Space.sm) {
                             portfolioHeader
                             controls
                             ForEach(visibleWatches) { watch in
@@ -36,8 +37,9 @@ struct CollectionView: View {
                             }
                         }
                         .padding(Tokens.Space.md)
-                        .padding(.bottom, Tokens.Space.xl)
+                        .padding(.bottom, Tokens.Space.md)
                     }
+                    .watchTabBarClearance()
                     .navigationDestination(for: Watch.self) { watch in
                         WatchProfileView(watch: watch)
                     }
@@ -49,6 +51,7 @@ struct CollectionView: View {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Add", action: addWatch)
                         .accessibilityLabel("Add a watch")
+                        .accessibilityIdentifier("collection-add")
                 }
             }
             .sheet(isPresented: $showAddWatch) {
@@ -101,7 +104,7 @@ struct CollectionView: View {
                     }
                 }
                 RangeSelector(selection: $range)
-                PortfolioChartView(points: chartPoints)
+                PortfolioChartView(points: chartPoints, height: 118)
                 Text("Sample values. Chart uses placeholder market history.")
                     .font(Tokens.Typography.caption)
                     .foregroundStyle(Tokens.Color.textSecondary)

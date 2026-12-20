@@ -10,7 +10,7 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Tokens.Space.md) {
+                VStack(alignment: .leading, spacing: Tokens.Space.xs) {
                     headerCard
                     statsCard
                     collectionValueCard
@@ -18,12 +18,11 @@ struct ProfileView: View {
                     settingsCard
                     testerCard
                 }
-                .padding(Tokens.Space.md)
-                .padding(.bottom, Tokens.Space.xxxl)
+                .padding(.horizontal, Tokens.Space.md)
+                .padding(.vertical, Tokens.Space.sm)
+                .padding(.bottom, Tokens.Space.md)
             }
-            .safeAreaInset(edge: .bottom) {
-                Color.clear.frame(height: Tokens.Space.lg)
-            }
+            .watchTabBarClearance()
             .watchScreenBackground()
             .navigationTitle("Profile")
             .sheet(isPresented: $showEditProfile) {
@@ -56,7 +55,7 @@ struct ProfileView: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
                         Text(appState.profile.resolvedDisplayName)
-                            .font(Tokens.Typography.title)
+                            .font(Tokens.Typography.title3)
                             .foregroundStyle(Tokens.Color.textPrimary)
                             .accessibilityIdentifier("profile-display-name")
                         Text(appState.profile.resolvedHandle)
@@ -120,7 +119,7 @@ struct ProfileView: View {
                     Spacer()
                     SampleDataBadge()
                 }
-                MoneyText(cents: appState.collectionValueCents, font: Tokens.Typography.moneyLarge)
+                MoneyText(cents: appState.collectionValueCents, font: Tokens.Typography.money)
                 MoneyText(cents: appState.profitAndLossCents, font: Tokens.Typography.moneyCaption, signed: true)
                 Text(
                     appState.profile.showCollectionValue

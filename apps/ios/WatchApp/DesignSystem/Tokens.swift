@@ -60,4 +60,9 @@ enum Tokens {
     enum TapTarget {
         static let minimum: CGFloat = 44
     }
+
+    enum Layout {
+        /// Extra scroll clearance so the last control sits above the floating tab bar.
+        static let tabBarClearance: CGFloat = 96
+    }
 }

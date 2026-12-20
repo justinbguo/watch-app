@@ -2,7 +2,7 @@
 
 For watch collectors, Watch App turns a photo of a watch into its model, value over time, and a collection portfolio in seconds.
 
-This repo is the initial scaffold: product docs, a Supabase schema with Row Level Security, and a SwiftUI iOS shell with Collection, Wishlist, Social Feed, and Profile.
+This repo is the local-first MVP: product docs, a Supabase schema with Row Level Security, and a SwiftUI iOS app with onboarding, Collection, Wishlist, Social Feed, and Profile.
 
 ## Layout
 
@@ -49,15 +49,18 @@ Studio is at [http://127.0.0.1:54423](http://127.0.0.1:54423).
 
 ### 3. iOS
 
-Requires a Mac with Xcode 15 or later.
+Requires a Mac with Xcode 15 or later. From the repo root:
 
-1. Open `apps/ios/WatchApp.xcodeproj`.
-2. Select the **WatchApp** scheme and an iPhone simulator.
-3. Run.
+```bash
+./apps/ios/scripts/generate-project.sh
+open apps/ios/WatchApp.xcodeproj
+```
 
-The Xcode project is generated from `apps/ios/project.yml`. After adding sources, run `apps/ios/scripts/generate-project.sh`. Do not hand-edit `project.pbxproj`. Unit tests, including `SchemaContractTests`, run in GitHub Actions on every pull request.
+Then select the **WatchApp** scheme and an iPhone simulator, and Run.
 
-The iOS app uses `LocalWatchAppService`, so onboarding and the four-tab shell run without a live backend. Social Feed starts locked and shows invite progress (`0 of 3 friends joined`). After three friends join, collectors can post wrist shots, like, report, and block. Profile holds subscription, moderation, and Delete Account.
+The Xcode project is generated from `apps/ios/project.yml`. Do not hand-edit `project.pbxproj`. `WatchAppTests` (34 tests, including `SchemaContractTests` and `LocalStoreResilienceTests`) run in GitHub Actions on every pull request. `WatchAppUITests` has 14 simulator journeys.
+
+The iOS app uses `LocalWatchAppService`, so onboarding and the four-tab shell run without a live backend. Social Feed starts locked and shows invite progress (`0 of 3 friends joined`). After three friends join, collectors can post wrist shots, like, report, and block. If every author is blocked, Feed shows a quiet empty state with Manage Blocked Users. Profile holds subscription, moderation, and Delete Account. Free holds 3 watches; adding or moving a fourth watch opens the paywall and keeps the wishlist item.
 
 Next iOS steps: add the Supabase Swift package, point a live `SupabaseService` at your project URL and anon key, and replace stub identification with an Edge Function call.
 

@@ -25,7 +25,7 @@ app.buttons["move-to-collection-Grand Seiko"].tap()
 app.buttons["move-confirm"].tap()
 ```
 
-Covered by `testWishlistAddAndMoveToCollection`.
+Covered by `testWishlistAddAndMoveToCollection`, `testEmptyCollectionAndWishlistShowPrompts`, and `testFreeCapOnWishlistMoveKeepsItem`.
 
 ## Gotchas
 

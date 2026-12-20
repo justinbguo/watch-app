@@ -151,7 +151,7 @@ struct WatchProfileView: View {
                         .accessibilityLabel("\(logs.count)")
                 }
                 PrimaryButton(title: "Log wear today", accessibilityID: "log-wear-today") {
-                    try? appState.logWearToday(watchID: current.id)
+                    _ = try? appState.logWearToday(watchID: current.id)
                 }
                 if logs.isEmpty {
                     Text("No wears logged yet.")
