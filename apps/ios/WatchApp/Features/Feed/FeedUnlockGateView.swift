@@ -53,13 +53,15 @@ struct FeedUnlockGateView: View {
                         ShareLink(item: appState.inviteShareText) {
                             Text("Share invite")
                                 .font(Tokens.Typography.headline)
-                                .foregroundStyle(Tokens.Color.background)
-                                .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.minimum)
-                                .background(Tokens.Color.textPrimary)
-                                .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous))
+                                .foregroundStyle(Tokens.Color.buttonLabel)
+                                .padding(.horizontal, Tokens.Layout.buttonHorizontalPadding)
+                                .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.button)
+                                .background(Tokens.Color.buttonFill)
+                                .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous))
                         }
                         .accessibilityIdentifier("feed-share-invite")
                         .simultaneousGesture(TapGesture().onEnded {
+                            Haptics.mediumImpact()
                             appState.trackShareInvite()
                         })
 
@@ -103,7 +105,7 @@ struct FeedUnlockGateView: View {
             ForEach(0..<requiredCount, id: \.self) { index in
                 VStack(spacing: Tokens.Space.xs) {
                     Circle()
-                        .fill(index < joinedCount ? Tokens.Color.textPrimary : Tokens.Color.surface)
+                        .fill(index < joinedCount ? Tokens.Color.buttonFill : Tokens.Color.surface)
                         .overlay(
                             Circle()
                                 .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
@@ -111,7 +113,7 @@ struct FeedUnlockGateView: View {
                         .overlay(
                             Text("\(index + 1)")
                                 .font(Tokens.Typography.caption.monospacedDigit())
-                                .foregroundStyle(index < joinedCount ? Tokens.Color.background : Tokens.Color.textSecondary)
+                                .foregroundStyle(index < joinedCount ? Tokens.Color.buttonLabel : Tokens.Color.textSecondary)
                         )
                         .frame(width: 32, height: 32)
                     Text(index < joinedCount ? "Joined" : "Open")

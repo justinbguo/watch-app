@@ -131,14 +131,15 @@ struct CollectionView: View {
                 HStack(spacing: Tokens.Space.xs) {
                     ForEach(CollectionSort.allCases) { option in
                         Button {
+                            Haptics.selection()
                             sort = option
                         } label: {
                             Text(option.rawValue)
-                                .font(Tokens.Typography.caption.weight(.semibold))
-                                .foregroundStyle(sort == option ? Tokens.Color.background : Tokens.Color.textPrimary)
+                                .font(Tokens.Typography.captionEmphasis)
+                                .foregroundStyle(sort == option ? Tokens.Color.buttonLabel : Tokens.Color.textPrimary)
                                 .padding(.horizontal, Tokens.Space.sm)
                                 .frame(minHeight: Tokens.TapTarget.minimum)
-                                .background(sort == option ? Tokens.Color.textPrimary : Tokens.Color.surface)
+                                .background(sort == option ? Tokens.Color.buttonFill : Tokens.Color.surface)
                                 .clipShape(Capsule())
                                 .overlay(
                                     Capsule()
@@ -161,12 +162,11 @@ struct CollectionView: View {
 
         return Card {
             HStack(alignment: .top, spacing: Tokens.Space.md) {
-                WatchArtworkView(style: watch.artworkStyle, size: 64)
+                WatchArtworkView(watch: watch, size: 64)
                 VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
                     if let brand = watch.brand, !brand.isEmpty {
-                        Text(brand.uppercased())
+                        Text(brand)
                             .font(Tokens.Typography.overline)
-                            .tracking(1.2)
                             .foregroundStyle(Tokens.Color.textSecondary)
                     }
                     Text(watch.displayName)

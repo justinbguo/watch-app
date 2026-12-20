@@ -9,7 +9,7 @@ The app runs on `LocalWatchAppService`, so no backend or API keys are needed. Th
 
 The Xcode project is generated from `apps/ios/project.yml`. If a new Swift file is missing from the build, run `apps/ios/scripts/generate-project.sh` and retry. Do not hand-edit `project.pbxproj`.
 
-Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, and `LocalStoreResilienceTests`, live in `WatchAppTests` (34 tests). `WatchAppUITests` has 14 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
+Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, and `WatchArtworkAssetTests`, live in `WatchAppTests` (38 tests). `WatchAppUITests` has 14 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
 
 ## Launch
 
@@ -37,7 +37,7 @@ Run this first when a run fails or looks wrong:
 
 The harness is XCUITest (`apps/ios/WatchAppUITests/WatchAppUITests.swift`). Selectors:
 
-- Tabs: `app.tabBars.buttons["Collection" | "Wishlist" | "Feed" | "Profile"]`
+- Tabs: `app.buttons["tab-collection" | "tab-wishlist" | "tab-feed" | "tab-profile"]` (VoiceOver labels remain Collection, Wishlist, Feed, Profile)
 - Nav titles: `app.navigationBars["<tab name>"]`
 - Feed gate: `app.staticTexts["0 of 3 friends joined"]`, `feed-copy-invite`, `feed-redeem`
 - Feed unlocked: `feed-compose`, `feed-compose-caption`, `feed-compose-publish`, `feed-post-menu-@maya.wrist`, `feed-report-submit`, `feed-block-confirm`
@@ -87,7 +87,7 @@ xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp -destinati
 ## Gotchas
 
 - Run with full permissions. The sandbox blocks CoreSimulator, and `simctl` and `xcodebuild` fail with `CoreSimulatorService connection became invalid`.
-- The tab bar labels come from `RootTabView.swift`. Renaming a tab breaks the selectors.
+- The floating tab bar lives in `FloatingIconTabBar.swift`. Tests tap `tab-collection`, `tab-wishlist`, `tab-feed`, and `tab-profile`. Renaming a tab identifier breaks the selectors.
 - `FeedView` shows the gate until `isFeedUnlocked` is true. A fresh local store has zero accepted invites, so the gate shows. Unlock from Profile tester controls (`tester-feed-3`) or by redeeming three friend codes.
 - New `.swift` files under `WatchApp`, `WatchAppTests`, or `WatchAppUITests` are picked up when the project is regenerated from `project.yml`. Do not add them by editing `project.pbxproj`.
 - First launch shows onboarding. Tab tests must pass `-UITestSkipOnboarding`.

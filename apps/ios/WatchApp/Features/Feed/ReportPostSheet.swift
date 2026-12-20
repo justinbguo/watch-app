@@ -33,6 +33,7 @@ struct ReportPostSheet: View {
 
                     ForEach(ContentReport.postReasons, id: \.self) { option in
                         Button {
+                            Haptics.selection()
                             reason = option
                         } label: {
                             HStack {

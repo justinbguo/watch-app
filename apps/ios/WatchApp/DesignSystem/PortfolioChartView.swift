@@ -112,13 +112,14 @@ struct RangeSelector: View {
         HStack(spacing: Tokens.Space.xs) {
             ForEach(PortfolioRange.allCases) { range in
                 Button {
+                    Haptics.selection()
                     selection = range
                 } label: {
                     Text(range.rawValue)
-                        .font(Tokens.Typography.caption.weight(.semibold))
-                        .foregroundStyle(selection == range ? Tokens.Color.background : Tokens.Color.textPrimary)
+                        .font(Tokens.Typography.captionEmphasis)
+                        .foregroundStyle(selection == range ? Tokens.Color.buttonLabel : Tokens.Color.textPrimary)
                         .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.minimum)
-                        .background(selection == range ? Tokens.Color.textPrimary : Tokens.Color.background)
+                        .background(selection == range ? Tokens.Color.buttonFill : Tokens.Color.background)
                         .clipShape(Capsule())
                         .overlay(
                             Capsule()

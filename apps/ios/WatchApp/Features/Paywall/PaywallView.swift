@@ -121,6 +121,7 @@ struct PaywallView: View {
         footnote: String
     ) -> some View {
         Button {
+            Haptics.selection()
             selectedPlan = plan
         } label: {
             Card {
@@ -145,7 +146,7 @@ struct PaywallView: View {
             .overlay(
                 RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous)
                     .stroke(
-                        selectedPlan == plan ? Tokens.Color.textPrimary : Color.clear,
+                        selectedPlan == plan ? Tokens.Color.accent : Color.clear,
                         lineWidth: selectedPlan == plan ? 1.5 : 0
                     )
             )

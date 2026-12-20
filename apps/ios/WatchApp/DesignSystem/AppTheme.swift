@@ -1,0 +1,134 @@
+import SwiftUI
+import UIKit
+
+/// Adaptive design-system source of truth. Color tokens follow the system
+/// Light / Dark appearance. `Tokens` re-exports these values so existing
+/// screens keep compiling while new work can depend on `AppTheme` directly.
+enum AppTheme {
+    enum Color {
+        static let canvas = SwiftUI.Color("Background")
+        static let background = canvas
+        static let surface = SwiftUI.Color("Surface")
+        static let surfaceSecondary = SwiftUI.Color("SurfaceSecondary")
+        static let hairline = SwiftUI.Color("Stroke")
+        static let stroke = hairline
+        static let textPrimary = SwiftUI.Color("TextPrimary")
+        static let textSecondary = SwiftUI.Color("TextSecondary")
+        static let textTertiary = SwiftUI.Color("TextTertiary")
+        /// Light: `#006039`. Dark: high-contrast emerald for icons, links, and highlights.
+        static let accent = SwiftUI.Color("Accent")
+        static let accentMuted = SwiftUI.Color("AccentMuted")
+        static let emerald = SwiftUI.Color("Emerald")
+        /// Filled primary buttons stay `#006039` in both appearances.
+        static let buttonFill = SwiftUI.Color("ButtonFill")
+        static let buttonLabel = SwiftUI.Color("ButtonLabel")
+        static let positive = SwiftUI.Color("Positive")
+        static let negative = SwiftUI.Color("Negative")
+    }
+
+    enum Typography {
+        static let display = helvetica(size: 34, weight: .bold, relativeTo: .largeTitle)
+        static let largeTitle = helvetica(size: 34, weight: .bold, relativeTo: .largeTitle)
+        static let title = helvetica(size: 22, weight: .bold, relativeTo: .title2)
+        static let title3 = helvetica(size: 20, weight: .semibold, relativeTo: .title3)
+        static let headline = helvetica(size: 17, weight: .semibold, relativeTo: .headline)
+        static let body = helvetica(size: 17, weight: .regular, relativeTo: .body)
+        static let callout = helvetica(size: 16, weight: .regular, relativeTo: .callout)
+        static let caption = helvetica(size: 12, weight: .regular, relativeTo: .caption)
+        static let captionEmphasis = helvetica(size: 12, weight: .semibold, relativeTo: .caption)
+        static let overline = helvetica(size: 13, weight: .semibold, relativeTo: .caption)
+        static let mono = Font.system(.body, design: .monospaced)
+        static let money = helvetica(size: 28, weight: .bold, relativeTo: .title).monospacedDigit()
+        static let moneyLarge = helvetica(size: 40, weight: .bold, relativeTo: .largeTitle).monospacedDigit()
+        static let moneyCaption = helvetica(size: 16, weight: .semibold, relativeTo: .callout).monospacedDigit()
+
+        enum Weight {
+            case regular
+            case medium
+            case semibold
+            case bold
+        }
+
+        /// Helvetica has Regular and Bold cuts. Medium and semibold tokens use
+        /// Helvetica-Bold so hierarchy stays on the Helvetica family.
+        static func helvetica(size: CGFloat, weight: Weight, relativeTo textStyle: Font.TextStyle) -> Font {
+            let name: String
+            switch weight {
+            case .regular:
+                name = "Helvetica"
+            case .medium, .semibold, .bold:
+                name = "Helvetica-Bold"
+            }
+            return .custom(name, size: size, relativeTo: textStyle)
+        }
+    }
+
+    enum Space {
+        static let xxs: CGFloat = 4
+        static let xs: CGFloat = 8
+        static let sm: CGFloat = 12
+        static let md: CGFloat = 16
+        static let lg: CGFloat = 24
+        static let xl: CGFloat = 32
+        static let xxl: CGFloat = 48
+        static let xxxl: CGFloat = 64
+    }
+
+    enum Radius {
+        static let sm: CGFloat = 10
+        static let md: CGFloat = 16
+        static let lg: CGFloat = 22
+        static let pill: CGFloat = 999
+    }
+
+    enum Stroke {
+        static let hairline: CGFloat = 1
+    }
+
+    enum Motion {
+        static let quick = Animation.easeOut(duration: 0.12)
+        static let standard = Animation.easeInOut(duration: 0.22)
+        static let editorial = Animation.easeInOut(duration: 0.38)
+        static let press = Animation.spring(response: 0.28, dampingFraction: 0.72)
+    }
+
+    enum TapTarget {
+        static let minimum: CGFloat = 44
+        static let button: CGFloat = 54
+    }
+
+    enum Layout {
+        /// Extra scroll clearance so the last control sits above the floating tab bar.
+        static let tabBarClearance: CGFloat = 108
+        static let tabBarHeight: CGFloat = 58
+        static let buttonHorizontalPadding: CGFloat = 22
+    }
+
+    static func applyChrome() {
+        let titleFont = UIFont(name: "Helvetica-Bold", size: 17) ?? .boldSystemFont(ofSize: 17)
+        let largeTitleFont = UIFont(name: "Helvetica-Bold", size: 34) ?? .boldSystemFont(ofSize: 34)
+        let bodyFont = UIFont(name: "Helvetica", size: 17) ?? .systemFont(ofSize: 17)
+
+        let navigation = UINavigationBarAppearance()
+        navigation.configureWithDefaultBackground()
+        navigation.backgroundColor = UIColor(named: "Background")
+        navigation.titleTextAttributes = [
+            .font: titleFont,
+            .foregroundColor: UIColor(named: "TextPrimary") ?? .label
+        ]
+        navigation.largeTitleTextAttributes = [
+            .font: largeTitleFont,
+            .foregroundColor: UIColor(named: "TextPrimary") ?? .label
+        ]
+        UINavigationBar.appearance().standardAppearance = navigation
+        UINavigationBar.appearance().scrollEdgeAppearance = navigation
+        UINavigationBar.appearance().compactAppearance = navigation
+        UINavigationBar.appearance().tintColor = UIColor(named: "Accent")
+
+        UIBarButtonItem.appearance().setTitleTextAttributes([.font: bodyFont], for: .normal)
+        UIBarButtonItem.appearance().setTitleTextAttributes([.font: bodyFont], for: .highlighted)
+
+        UITextField.appearance().font = bodyFont
+        UITextView.appearance().font = bodyFont
+    }
+}

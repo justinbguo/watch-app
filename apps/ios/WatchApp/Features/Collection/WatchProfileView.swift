@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 struct WatchProfileView: View {
     @EnvironmentObject private var appState: AppState
@@ -27,6 +26,7 @@ struct WatchProfileView: View {
             .padding(.bottom, Tokens.Space.xl)
         }
         .watchScreenBackground()
+        .watchHidesTabBar()
         .navigationTitle("Watch")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
@@ -79,18 +79,13 @@ struct WatchProfileView: View {
         }
     }
 
-    @ViewBuilder
     private var heroArtwork: some View {
-        if let path = current.photoPaths.first, let data = appState.photoData(for: path), let image = UIImage(data: data) {
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFill()
-                .frame(height: 196)
-                .clipped()
-                .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.md, style: .continuous))
-        } else {
-            WatchArtworkView(style: current.artworkStyle, size: 148)
-        }
+        WatchArtworkView(
+            watch: current,
+            size: 196,
+            presentation: .hero,
+            photoData: current.photoPaths.first.flatMap { appState.photoData(for: $0) }
+        )
     }
 
     private var valuationCard: some View {

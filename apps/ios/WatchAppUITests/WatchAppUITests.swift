@@ -11,7 +11,7 @@ final class WatchAppUITests: XCTestCase {
     func testEachTabShowsItsNavigationTitle() throws {
         launchSkippingOnboarding()
         for tab in ["Collection", "Wishlist", "Feed", "Profile"] {
-            app.tabBars.buttons[tab].tap()
+            tapTab(tab)
             XCTAssertTrue(
                 app.navigationBars[tab].waitForExistence(timeout: 5),
                 "\(tab) navigation bar did not appear"
@@ -22,7 +22,7 @@ final class WatchAppUITests: XCTestCase {
 
     func testFeedShowsInviteGateWithNoFriendsJoined() throws {
         launchSkippingOnboarding()
-        app.tabBars.buttons["Feed"].tap()
+        tapTab("Feed")
         XCTAssertTrue(
             app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5),
             "Invite gate progress label missing"
@@ -80,7 +80,7 @@ final class WatchAppUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 5))
         attachScreenshot(named: "collection-first-win")
-        XCTAssertTrue(app.tabBars.buttons["Collection"].waitForExistence(timeout: 5))
+        XCTAssertTrue(tabButton("Collection").waitForExistence(timeout: 5))
     }
 
     func testExploreDemoCollectionLandsOnCollection() throws {
@@ -139,7 +139,7 @@ final class WatchAppUITests: XCTestCase {
 
     func testWishlistAddAndMoveToCollection() throws {
         launchSkippingOnboarding()
-        app.tabBars.buttons["Wishlist"].tap()
+        tapTab("Wishlist")
         XCTAssertTrue(app.navigationBars["Wishlist"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Collect the watches you want"].waitForExistence(timeout: 5))
         attachScreenshot(named: "wishlist-empty")
@@ -157,26 +157,26 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["move-confirm"].tap()
 
         XCTAssertTrue(app.staticTexts["Collect the watches you want"].waitForExistence(timeout: 5))
-        app.tabBars.buttons["Collection"].tap()
+        tapTab("Collection")
         XCTAssertTrue(app.staticTexts["Grand Seiko Snowflake"].waitForExistence(timeout: 5))
         attachScreenshot(named: "collection-after-move")
     }
 
     func testFeedUnlockComposeReportAndBlock() throws {
         launchSkippingOnboarding()
-        app.tabBars.buttons["Feed"].tap()
+        tapTab("Feed")
         XCTAssertTrue(app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["feed-copy-invite"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["feed-redeem"].exists)
         attachScreenshot(named: "feed-locked")
 
-        app.tabBars.buttons["Profile"].tap()
+        tapTab("Profile")
         XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 5))
         scrollToTesterControls()
         app.buttons["tester-load-demo"].tap()
         app.buttons["tester-feed-3"].tap()
 
-        app.tabBars.buttons["Feed"].tap()
+        tapTab("Feed")
         XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Wrist shots from people you follow"].exists)
         attachScreenshot(named: "feed-unlocked")
@@ -230,7 +230,7 @@ final class WatchAppUITests: XCTestCase {
 
     func testProfileStatsEditAndDeleteAccount() throws {
         launchSkippingOnboarding()
-        app.tabBars.buttons["Profile"].tap()
+        tapTab("Profile")
         XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Collector"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["profile-stat-watches"].waitForExistence(timeout: 3))
@@ -270,7 +270,7 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 3))
         attachScreenshot(named: "collection-empty")
 
-        app.tabBars.buttons["Wishlist"].tap()
+        tapTab("Wishlist")
         XCTAssertTrue(app.staticTexts["Collect the watches you want"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["wishlist-empty-add"].waitForExistence(timeout: 3))
         attachScreenshot(named: "wishlist-empty-centered")
@@ -279,7 +279,7 @@ final class WatchAppUITests: XCTestCase {
     func testFreeCapOpensPaywallOnAddWatch() throws {
         launchSkippingOnboarding()
         loadDemoCollectionFromProfile()
-        app.tabBars.buttons["Collection"].tap()
+        tapTab("Collection")
         XCTAssertTrue(app.buttons["collection-add"].waitForExistence(timeout: 5))
         app.buttons["collection-add"].tap()
         XCTAssertTrue(app.staticTexts["Keep the full collection in view"].waitForExistence(timeout: 5))
@@ -293,7 +293,7 @@ final class WatchAppUITests: XCTestCase {
     func testFreeCapOnWishlistMoveKeepsItem() throws {
         launchSkippingOnboarding()
         loadDemoCollectionFromProfile()
-        app.tabBars.buttons["Wishlist"].tap()
+        tapTab("Wishlist")
         XCTAssertTrue(app.buttons["wishlist-add"].waitForExistence(timeout: 5))
         app.buttons["wishlist-add"].tap()
         XCTAssertTrue(app.buttons["wishlist-catalog-grand-seiko-snowflake"].waitForExistence(timeout: 5))
@@ -309,7 +309,7 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["paywall-continue-free"].tap()
 
         XCTAssertTrue(app.staticTexts["Grand Seiko Snowflake"].waitForExistence(timeout: 5))
-        app.tabBars.buttons["Collection"].tap()
+        tapTab("Collection")
         XCTAssertFalse(app.staticTexts["Grand Seiko Snowflake"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 5))
     }
@@ -317,7 +317,7 @@ final class WatchAppUITests: XCTestCase {
     func testFeedEmptyWhenAllAuthorsBlockedOffersBlockedUsers() throws {
         launchSkippingOnboarding()
         unlockFeedFromProfile()
-        app.tabBars.buttons["Feed"].tap()
+        tapTab("Feed")
         XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
 
         for handle in ["@maya.wrist", "@julian.collects", "@elena.daily", "@noah.keeps"] {
@@ -385,7 +385,7 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "05-watch-detail")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        app.tabBars.buttons["Wishlist"].tap()
+        tapTab("Wishlist")
         XCTAssertTrue(app.buttons["wishlist-add"].waitForExistence(timeout: 5))
         app.buttons["wishlist-add"].tap()
         XCTAssertTrue(app.buttons["wishlist-catalog-grand-seiko-snowflake"].waitForExistence(timeout: 5))
@@ -394,14 +394,14 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Grand Seiko Snowflake"].waitForExistence(timeout: 5))
         attachScreenshot(named: "06-wishlist")
 
-        app.tabBars.buttons["Feed"].tap()
+        tapTab("Feed")
         XCTAssertTrue(app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["feed-redeem"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["feed-redeem"].isHittable)
         attachScreenshot(named: "07-feed-locked")
 
         unlockFeedFromProfile()
-        app.tabBars.buttons["Feed"].tap()
+        tapTab("Feed")
         XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
         attachScreenshot(named: "08-feed-unlocked")
         app.buttons["feed-compose"].tap()
@@ -409,7 +409,7 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "09-feed-compose")
         app.buttons["feed-compose-close"].tap()
 
-        app.tabBars.buttons["Profile"].tap()
+        tapTab("Profile")
         XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 5))
         for _ in 0..<4 {
             app.swipeDown()
@@ -423,15 +423,25 @@ final class WatchAppUITests: XCTestCase {
         app.launch()
     }
 
+    private func tabButton(_ name: String) -> XCUIElement {
+        app.buttons["tab-\(name.lowercased())"]
+    }
+
+    private func tapTab(_ name: String) {
+        let button = tabButton(name)
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "Missing \(name) tab")
+        button.tap()
+    }
+
     private func loadDemoCollectionFromProfile() {
-        app.tabBars.buttons["Profile"].tap()
+        tapTab("Profile")
         XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 5))
         scrollUntilHittable(app.buttons["tester-load-demo"])
         app.buttons["tester-load-demo"].tap()
     }
 
     private func unlockFeedFromProfile() {
-        app.tabBars.buttons["Profile"].tap()
+        tapTab("Profile")
         XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 5))
         scrollToTesterControls()
         app.buttons["tester-feed-3"].tap()

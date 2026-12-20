@@ -171,7 +171,7 @@ struct ProfileView: View {
                             .foregroundStyle(Tokens.Color.textSecondary)
                     }
                 }
-                .tint(Tokens.Color.textPrimary)
+                .tint(Tokens.Color.accent)
                 .accessibilityIdentifier("profile-notifications")
 
                 NavigationLink {
@@ -285,7 +285,10 @@ struct ProfileView: View {
     }
 
     private func testerChip(_ title: String, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
             Text(title)
                 .font(Tokens.Typography.caption)
                 .foregroundStyle(Tokens.Color.textPrimary)

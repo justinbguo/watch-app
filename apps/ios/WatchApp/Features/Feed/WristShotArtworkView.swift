@@ -19,7 +19,6 @@ struct WristShotArtworkView: View {
                     WatchArtworkView(style: style, size: min(height * 0.62, 148))
                     Text("Wrist shot")
                         .font(Tokens.Typography.overline)
-                        .tracking(1.4)
                         .foregroundStyle(Tokens.Color.textSecondary)
                 }
             }

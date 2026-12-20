@@ -16,7 +16,7 @@ Tap the "Profile" tab (person icon).
 ## Driving it with XCUITest
 
 ```swift
-app.tabBars.buttons["Profile"].tap()
+app.buttons["tab-profile"].tap()
 XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 5))
 app.buttons["profile-edit"].tap()
 app.buttons["profile-save"].tap()

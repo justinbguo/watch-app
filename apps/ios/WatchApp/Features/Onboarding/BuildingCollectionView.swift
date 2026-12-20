@@ -22,7 +22,7 @@ struct BuildingCollectionView: View {
                 ForEach(Array(steps.enumerated()), id: \.offset) { index, title in
                     HStack(spacing: Tokens.Space.sm) {
                         Circle()
-                            .fill(index <= stepIndex ? Tokens.Color.textPrimary : Tokens.Color.stroke)
+                            .fill(index <= stepIndex ? Tokens.Color.accent : Tokens.Color.stroke)
                             .frame(width: 8, height: 8)
                         Text(title)
                             .font(Tokens.Typography.body)

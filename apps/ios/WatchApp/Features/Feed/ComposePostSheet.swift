@@ -32,7 +32,7 @@ struct ComposePostSheet: View {
                         Text(photoData == nil ? "Attach a photo" : "Change photo")
                             .font(Tokens.Typography.headline)
                             .foregroundStyle(Tokens.Color.textPrimary)
-                            .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.minimum)
+                            .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.button)
                             .background(Tokens.Color.surface)
                             .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous))
                             .overlay(
@@ -87,10 +87,11 @@ struct ComposePostSheet: View {
                             .foregroundStyle(Tokens.Color.textSecondary)
                         ForEach(appState.watches) { watch in
                             Button {
+                                Haptics.selection()
                                 selectedWatchID = watch.id
                             } label: {
                                 HStack(spacing: Tokens.Space.sm) {
-                                    WatchArtworkView(style: watch.artworkStyle, size: 44)
+                                    WatchArtworkView(watch: watch, size: 44)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(watch.displayName)
                                             .font(Tokens.Typography.headline)

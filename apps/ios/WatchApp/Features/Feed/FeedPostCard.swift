@@ -50,6 +50,7 @@ struct FeedPostCard: View {
 
                 HStack {
                     Button {
+                        Haptics.lightImpact()
                         try? appState.toggleLike(postID: post.id)
                     } label: {
                         HStack(spacing: Tokens.Space.xs) {

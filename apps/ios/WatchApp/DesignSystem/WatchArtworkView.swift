@@ -1,89 +1,191 @@
 import SwiftUI
+import UIKit
 
+/// Single artwork surface for watch thumbnails and heroes.
+/// Resolves a bundled image from `Assets.xcassets` by normalized reference or
+/// slug (`watch-<slug>`). Segment 2 can drop transparent collectible PNGs into
+/// the catalog with no view changes. Missing assets fall back to a minimal
+/// placeholder that follows `AppTheme`.
 struct WatchArtworkView: View {
-    let style: WatchArtworkStyle
+    var style: WatchArtworkStyle = .generic
+    var reference: String? = nil
+    var slug: String? = nil
+    var brand: String? = nil
+    var model: String? = nil
+    var photoData: Data? = nil
     var size: CGFloat = 88
+    var presentation: Presentation = .thumbnail
+
+    enum Presentation {
+        case thumbnail
+        case hero
+    }
 
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(Tokens.Color.background)
-            watchFace
+        Group {
+            if let photo = resolvedPhoto {
+                photo
+                    .resizable()
+                    .scaledToFill()
+            } else if let assetName = WatchArtworkAsset.bundledImageName(
+                slug: slug,
+                brand: brand,
+                model: model,
+                reference: reference,
+                style: style
+            ) {
+                Image(assetName)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(presentation == .hero ? size * 0.06 : size * 0.08)
+            } else {
+                placeholder
+            }
         }
-        .frame(width: size, height: size)
+        .frame(width: frameWidth, height: frameHeight)
+        .frame(maxWidth: presentation == .hero ? .infinity : nil)
+        .background(AppTheme.Color.surfaceSecondary)
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .overlay(
-            Circle()
-                .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .stroke(AppTheme.Color.hairline, lineWidth: AppTheme.Stroke.hairline)
         )
         .accessibilityHidden(true)
     }
 
-    @ViewBuilder
-    private var watchFace: some View {
-        switch style {
-        case .submariner:
-            diveWatch(bezel: Color(red: 0.08, green: 0.08, blue: 0.09), dial: Color(red: 0.07, green: 0.07, blue: 0.08), accent: Color(red: 0.82, green: 0.78, blue: 0.68))
-        case .speedmaster:
-            chronoWatch()
-        case .blackBay:
-            diveWatch(bezel: Color(red: 0.42, green: 0.10, blue: 0.12), dial: Color(red: 0.10, green: 0.10, blue: 0.11), accent: Color(red: 0.86, green: 0.82, blue: 0.74))
-        case .santos:
-            santosWatch()
-        case .skx:
-            diveWatch(bezel: Color(red: 0.12, green: 0.18, blue: 0.28), dial: Color(red: 0.08, green: 0.10, blue: 0.14), accent: Color.white)
-        case .generic:
-            diveWatch(bezel: Tokens.Color.stroke, dial: Tokens.Color.surface, accent: Tokens.Color.textPrimary)
+    private var resolvedPhoto: Image? {
+        guard let photoData, let image = UIImage(data: photoData) else { return nil }
+        return Image(uiImage: image)
+    }
+
+    private var frameWidth: CGFloat? {
+        presentation == .hero ? nil : size
+    }
+
+    private var frameHeight: CGFloat {
+        presentation == .hero ? max(size, 196) : size
+    }
+
+    private var cornerRadius: CGFloat {
+        presentation == .hero ? AppTheme.Radius.md : AppTheme.Radius.sm
+    }
+
+    private var placeholder: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(AppTheme.Color.surfaceSecondary)
+            Image(systemName: "watch.analog")
+                .font(.system(size: placeholderGlyphSize, weight: .regular))
+                .foregroundStyle(AppTheme.Color.accent)
         }
     }
 
-    private func diveWatch(bezel: Color, dial: Color, accent: Color) -> some View {
-        ZStack {
-            Circle().fill(bezel).padding(size * 0.06)
-            Circle().fill(dial).padding(size * 0.16)
-            Circle()
-                .stroke(accent.opacity(0.7), lineWidth: 1)
-                .padding(size * 0.22)
-            Capsule()
-                .fill(accent)
-                .frame(width: size * 0.04, height: size * 0.22)
-                .offset(y: -size * 0.08)
-            Capsule()
-                .fill(accent.opacity(0.85))
-                .frame(width: size * 0.03, height: size * 0.16)
-                .rotationEffect(.degrees(58))
-                .offset(x: size * 0.05, y: size * 0.02)
-        }
+    private var placeholderGlyphSize: CGFloat {
+        presentation == .hero ? min(size * 0.42, 64) : size * 0.42
+    }
+}
+
+extension WatchArtworkView {
+    init(watch: Watch, size: CGFloat = 88, presentation: Presentation = .thumbnail, photoData: Data? = nil) {
+        self.init(
+            style: watch.artworkStyle,
+            reference: watch.reference,
+            slug: WatchArtworkAsset.slug(brand: watch.brand, model: watch.model, reference: watch.reference),
+            brand: watch.brand,
+            model: watch.model,
+            photoData: photoData,
+            size: size,
+            presentation: presentation
+        )
     }
 
-    private func chronoWatch() -> some View {
-        ZStack {
-            Circle().fill(Color(red: 0.12, green: 0.12, blue: 0.13)).padding(size * 0.06)
-            Circle().fill(Color(red: 0.08, green: 0.08, blue: 0.09)).padding(size * 0.16)
-            HStack(spacing: size * 0.08) {
-                Circle().stroke(Color.white.opacity(0.55), lineWidth: 1).frame(width: size * 0.16)
-                Circle().stroke(Color.white.opacity(0.55), lineWidth: 1).frame(width: size * 0.16)
+    init(item: WishlistItem, size: CGFloat = 56, presentation: Presentation = .thumbnail) {
+        self.init(
+            style: item.artworkStyle,
+            reference: item.reference,
+            slug: WatchArtworkAsset.slug(brand: item.brand, model: item.model, reference: item.reference),
+            brand: item.brand,
+            model: item.model,
+            size: size,
+            presentation: presentation
+        )
+    }
+
+    init(sample: SampleWatchReference, size: CGFloat = 72, presentation: Presentation = .thumbnail) {
+        self.init(
+            style: sample.artworkStyle,
+            reference: sample.referenceNumber,
+            slug: sample.id,
+            brand: sample.brand,
+            model: sample.model,
+            size: size,
+            presentation: presentation
+        )
+    }
+}
+
+enum WatchArtworkAsset {
+    static let catalogPrefix = "watch-"
+
+    static func normalizedSlug(_ raw: String) -> String {
+        let scalars = raw.lowercased().unicodeScalars.map { scalar -> Character in
+            if CharacterSet.alphanumerics.contains(scalar) {
+                return Character(scalar)
             }
-            .offset(y: size * 0.08)
-            Capsule()
-                .fill(Color.white.opacity(0.9))
-                .frame(width: size * 0.035, height: size * 0.2)
-                .offset(y: -size * 0.06)
+            return "-"
         }
+        return String(scalars)
+            .split(separator: "-", omittingEmptySubsequences: true)
+            .joined(separator: "-")
     }
 
-    private func santosWatch() -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: size * 0.12, style: .continuous)
-                .fill(Color(red: 0.78, green: 0.74, blue: 0.66))
-                .padding(size * 0.12)
-            RoundedRectangle(cornerRadius: size * 0.08, style: .continuous)
-                .fill(Color(red: 0.96, green: 0.94, blue: 0.90))
-                .padding(size * 0.22)
-            Capsule()
-                .fill(Color(red: 0.18, green: 0.16, blue: 0.14))
-                .frame(width: size * 0.03, height: size * 0.18)
-                .offset(y: -size * 0.04)
+    static func slug(brand: String?, model: String?, reference: String?) -> String? {
+        let parts = [brand, model, reference]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        guard !parts.isEmpty else { return nil }
+        return normalizedSlug(parts.joined(separator: "-"))
+    }
+
+    static func candidateAssetNames(
+        slug: String?,
+        brand: String?,
+        model: String?,
+        reference: String?,
+        style: WatchArtworkStyle
+    ) -> [String] {
+        var names: [String] = []
+        func append(_ raw: String?) {
+            guard let raw else { return }
+            let normalized = normalizedSlug(raw)
+            guard !normalized.isEmpty else { return }
+            names.append(catalogPrefix + normalized)
+            names.append(normalized)
         }
+
+        append(slug)
+        append(Self.slug(brand: brand, model: model, reference: reference))
+        append(reference)
+        append(style.rawValue)
+
+        var seen = Set<String>()
+        return names.filter { seen.insert($0).inserted }
+    }
+
+    static func bundledImageName(
+        slug: String?,
+        brand: String?,
+        model: String?,
+        reference: String?,
+        style: WatchArtworkStyle
+    ) -> String? {
+        candidateAssetNames(
+            slug: slug,
+            brand: brand,
+            model: model,
+            reference: reference,
+            style: style
+        ).first { UIImage(named: $0) != nil }
     }
 }
 

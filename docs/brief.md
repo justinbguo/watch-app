@@ -181,6 +181,7 @@ Add (Playbook):
 - Principles (Playbook): one primary action per screen; tap response under 100 ms; skeletons while loading; haptics on important taps; Dynamic Type, VoiceOver labels, 44 pt tap targets; honest trials and easy cancel.
 - Design tokens first: color (light and dark), type scale, spacing, radius, motion. Kit: Button, Card, Sheet, ListRow, Input, Paywall, EmptyState, Toast.
 - Earlier Mobbin searches for this project failed because the Mobbin connector requires a paid plan.
+- Current iOS kit lives in `AppTheme` (`apps/ios/WatchApp/DesignSystem/AppTheme.swift`). Surfaces and text follow the system Light / Dark appearance. Primary buttons fill with `#006039` and white labels. Light-mode accents use `#006039`; Dark mode uses a high-contrast emerald for icons, links, highlights, and positive deltas. Type is Helvetica with tabular numerals for money, counts, and percentages. Headers stay in sentence case. The tab shell is an icon-only floating pill (`FloatingIconTabBar`). `Haptics` covers tab switches, button presses, and option selection. `WatchArtworkView` loads `watch-<slug>` images from `Assets.xcassets` and falls back to a minimal placeholder until collectible PNGs land.
 
 ## 9. Tech stack
 

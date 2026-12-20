@@ -30,7 +30,7 @@ struct AddFirstWatchView: View {
                     }
                     .foregroundStyle(Tokens.Color.textPrimary)
                     .padding(.horizontal, Tokens.Space.md)
-                    .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.minimum)
+                    .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.button)
                     .background(Tokens.Color.surface)
                     .overlay(
                         RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous)
@@ -44,10 +44,11 @@ struct AddFirstWatchView: View {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Tokens.Space.sm) {
                     ForEach(SampleWatchCatalog.onboardingSamples) { sample in
                         Button {
+                            Haptics.selection()
                             onSample(sample)
                         } label: {
                             VStack(alignment: .leading, spacing: Tokens.Space.sm) {
-                                WatchArtworkView(style: sample.artworkStyle, size: 72)
+                                WatchArtworkView(sample: sample, size: 72)
                                     .frame(maxWidth: .infinity)
                                 Text(sample.brand)
                                     .font(Tokens.Typography.caption)

@@ -23,10 +23,11 @@ struct AddWishlistSheet: View {
                         OverlineLabel(text: "Sample catalog")
                         ForEach(SampleWatchCatalog.all) { sample in
                             Button {
+                                Haptics.selection()
                                 apply(sample)
                             } label: {
                                 HStack(spacing: Tokens.Space.sm) {
-                                    WatchArtworkView(style: sample.artworkStyle, size: 44)
+                                    WatchArtworkView(sample: sample, size: 44)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(sample.displayName)
                                             .font(Tokens.Typography.headline)
@@ -43,7 +44,7 @@ struct AddWishlistSheet: View {
                                 .overlay(
                                     RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous)
                                         .stroke(
-                                            catalogID == sample.id ? Tokens.Color.textPrimary : Tokens.Color.stroke,
+                                            catalogID == sample.id ? Tokens.Color.accent : Tokens.Color.stroke,
                                             lineWidth: Tokens.Stroke.hairline
                                         )
                                 )

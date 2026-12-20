@@ -24,7 +24,14 @@ struct AhaMomentView: View {
                 Card {
                     VStack(alignment: .leading, spacing: Tokens.Space.sm) {
                         HStack(alignment: .top, spacing: Tokens.Space.md) {
-                            WatchArtworkView(style: artwork, size: 56)
+                            WatchArtworkView(
+                                style: artwork,
+                                reference: reference,
+                                slug: WatchArtworkAsset.slug(brand: brand, model: model, reference: reference),
+                                brand: brand,
+                                model: model,
+                                size: 56
+                            )
                             VStack(alignment: .leading, spacing: Tokens.Space.xs) {
                                 Text(displayName)
                                     .font(Tokens.Typography.title3)
