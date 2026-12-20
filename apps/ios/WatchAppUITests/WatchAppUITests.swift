@@ -69,13 +69,14 @@ final class WatchAppUITests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["Collection"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 5))
-        attachScreenshot(named: "collection-first-win")
 
         if app.buttons["notification-not-now"].waitForExistence(timeout: 3) {
             attachScreenshot(named: "notification-prompt")
             app.buttons["notification-not-now"].tap()
         }
 
+        XCTAssertTrue(app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "collection-first-win")
         XCTAssertTrue(app.tabBars.buttons["Collection"].waitForExistence(timeout: 5))
     }
 

@@ -14,17 +14,17 @@ struct AhaMomentView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Tokens.Space.lg) {
+            VStack(alignment: .leading, spacing: Tokens.Space.md) {
                 OverlineLabel(text: "Identified")
                 Text("Your first watch")
-                    .font(Tokens.Typography.display)
+                    .font(Tokens.Typography.largeTitle)
                     .foregroundStyle(Tokens.Color.textPrimary)
                     .accessibilityIdentifier("aha-title")
 
                 Card {
-                    VStack(alignment: .leading, spacing: Tokens.Space.md) {
+                    VStack(alignment: .leading, spacing: Tokens.Space.sm) {
                         HStack(alignment: .top, spacing: Tokens.Space.md) {
-                            WatchArtworkView(style: artwork, size: 76)
+                            WatchArtworkView(style: artwork, size: 64)
                             VStack(alignment: .leading, spacing: Tokens.Space.xs) {
                                 Text(displayName)
                                     .font(Tokens.Typography.title3)
@@ -58,9 +58,16 @@ struct AhaMomentView: View {
                 .accessibilityIdentifier("aha-result")
 
                 Card {
-                    VStack(alignment: .leading, spacing: Tokens.Space.sm) {
-                        Text("Confirm or edit")
-                            .font(Tokens.Typography.headline)
+                    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+                        HStack {
+                            Text("Confirm or edit")
+                                .font(Tokens.Typography.headline)
+                            Spacer()
+                            Text("Collection")
+                                .font(Tokens.Typography.caption)
+                                .foregroundStyle(Tokens.Color.textSecondary)
+                            MoneyText(cents: collectionTotalCents, font: Tokens.Typography.moneyCaption)
+                        }
                         LabeledField(title: "Brand", text: $brand, accessibilityID: "field-brand")
                         LabeledField(title: "Model", text: $model, accessibilityID: "field-model")
                         LabeledField(title: "Reference", text: $reference, accessibilityID: "field-reference")
@@ -69,24 +76,20 @@ struct AhaMomentView: View {
                     }
                 }
 
-                Card {
-                    HStack {
-                        Text("Collection total")
-                            .font(Tokens.Typography.headline)
-                        Spacer()
-                        MoneyText(cents: collectionTotalCents, font: Tokens.Typography.moneyCaption)
-                    }
-                }
-
                 if let errorMessage {
                     Text(errorMessage)
                         .font(Tokens.Typography.caption)
                         .foregroundStyle(Tokens.Color.negative)
                 }
-
-                PrimaryButton(title: "Save to collection", accessibilityID: "aha-save", action: onConfirm)
             }
             .padding(Tokens.Space.lg)
+            .padding(.bottom, 96)
+        }
+        .safeAreaInset(edge: .bottom) {
+            PrimaryButton(title: "Save to collection", accessibilityID: "aha-save", action: onConfirm)
+                .padding(.horizontal, Tokens.Space.lg)
+                .padding(.vertical, Tokens.Space.sm)
+                .background(Tokens.Color.background)
         }
     }
 
