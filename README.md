@@ -45,7 +45,7 @@ supabase db reset
 
 `supabase start` prints the local API URL and anon key. Put those in `.env` as `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Keep `SUPABASE_SERVICE_ROLE_KEY` on the server only.
 
-Studio is at [http://127.0.0.1:54323](http://127.0.0.1:54323).
+Studio is at [http://127.0.0.1:54423](http://127.0.0.1:54423).
 
 ### 3. iOS
 
