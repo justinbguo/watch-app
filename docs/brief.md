@@ -107,7 +107,7 @@ How to sequence it (Playbook onboarding pattern):
 - Feed item: avatar, name, watch photo, rating, description, likes, comments, time.
 - Post a take: image, watch (from collection, wishlist or search), rating, description.
 - Unlock by inviting 3 friends: show progress ("1 of 3 friends joined"), share link, and count only friends who install and sign up. Playbook referral pattern: give a week, get a week, via Superwall offer codes.
-- Local-first Phase 3: locked Feed shows a 3-slot invite card, the collector's persisted invite code, ShareLink, Copy Invite Code, and Redeem a Friend's Code. After unlock, a seeded wrist-shot feed supports compose (collection watch or PhotosPicker), a 0.0–10.0 rating in 0.1 steps stored as integer tenths, likes, Report Post, and Block User. Blocked authors disappear immediately. Comments, follows, and messaging stay later.
+- Local-first Phase 3: locked Feed shows a 3-slot invite card, the collector's persisted invite code, ShareLink, Copy Invite Code, and Redeem a Friend's Code. After unlock, a seeded wrist-shot feed supports compose (collection watch or PhotosPicker), a 0.0–10.0 rating in 0.1 steps stored as integer tenths, likes, Report Post, and Block User. Blocked authors disappear immediately. If every author is blocked, Feed shows "Your feed is quiet" with Manage Blocked Users. Comments, follows, and messaging stay later.
 - Decide whether the invite unlock conflicts with the paid subscription; see decisions.
 - Messaging: inbox at top, 1:1 threads, follow from profile. Report and block on posts, comments and messages (App Store requires a report option for user content).
 
@@ -126,6 +126,7 @@ How to sequence it (Playbook onboarding pattern):
 - Collection value and P&L visible to others only if the owner allows it. Earlier research found collectors worry about exposing valuable collections.
 - Settings: edit profile, subscription, Restore Purchases, notification controls, Delete Account.
 - Local-first Phase 3 Profile: editable display name and handle, tier pill, collection stats (watches, portfolio value, wears, friends invited `X/3`), subscription copy, Paywall, Restore Purchases, daily wear reminder toggle, Blocked Users with Unblock, and a two-step Delete Account that wipes `LocalStore` and returns to the onboarding hook. Tester controls switch feed lock (`0/3`, `2/3`, `3/3`), tier, demo collection, and onboarding reset.
+- Phase 4 QA: empty Collection and Wishlist stay centered with an add action; Free 3-watch cap opens the paywall from Add Watch and from Wishlist Move to Collection without dropping the wishlist item; a corrupt `store.json` recovers to a clean default; Paywall Terms and Privacy open in-app legal sheets.
 
 ## 4. Paywall and monetization
 

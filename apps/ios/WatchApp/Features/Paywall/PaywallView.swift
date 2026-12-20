@@ -6,6 +6,7 @@ struct PaywallView: View {
     var onFinished: () -> Void
 
     @State private var selectedPlan: EntitlementState.Plan = .standardAnnual
+    @State private var legalDocument: LegalDocument?
 
     var body: some View {
         ScrollView {
@@ -67,20 +68,27 @@ struct PaywallView: View {
                 }
                 .frame(maxWidth: .infinity)
 
-                Text("Payment is charged to your Apple ID. Subscriptions auto-renew until cancelled. Trial length is a placeholder until the product decision is locked.")
+                Text("Payment is charged to your Apple ID. Subscriptions auto-renew until cancelled.")
                     .font(Tokens.Typography.caption)
                     .foregroundStyle(Tokens.Color.textSecondary)
 
                 HStack(spacing: Tokens.Space.md) {
-                    Text("Terms")
-                    Text("Privacy")
+                    Button("Terms") { legalDocument = .terms }
+                        .accessibilityIdentifier("paywall-terms")
+                    Button("Privacy") { legalDocument = .privacy }
+                        .accessibilityIdentifier("paywall-privacy")
                 }
                 .font(Tokens.Typography.caption)
                 .foregroundStyle(Tokens.Color.textSecondary)
+                .frame(minHeight: Tokens.TapTarget.minimum)
             }
             .padding(Tokens.Space.lg)
+            .padding(.bottom, Tokens.Space.lg)
         }
         .watchScreenBackground()
+        .sheet(item: $legalDocument) { document in
+            LegalDocumentSheet(document: document)
+        }
         .onAppear {
             if placement != .onboardingEnd {
                 appState.track("paywall_viewed", properties: ["placement": placement.rawValue])
@@ -144,5 +152,54 @@ struct PaywallView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(plan == .standardAnnual ? "paywall-standard" : "paywall-premium")
+    }
+}
+
+private enum LegalDocument: String, Identifiable {
+    case terms
+    case privacy
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .terms: return "Terms"
+        case .privacy: return "Privacy"
+        }
+    }
+
+    var body: String {
+        switch self {
+        case .terms:
+            return "Watch App is a local-first collection tool. Sample values are estimates, not offers to buy or sell. Subscriptions renew until cancelled in Apple ID settings."
+        case .privacy:
+            return "Collection value stays private by default. Photos and notes remain on this device until a live account is connected. You can delete local data from Profile."
+        }
+    }
+}
+
+private struct LegalDocumentSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let document: LegalDocument
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                Text(document.body)
+                    .font(Tokens.Typography.body)
+                    .foregroundStyle(Tokens.Color.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(Tokens.Space.lg)
+            }
+            .watchScreenBackground()
+            .navigationTitle(document.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                        .accessibilityIdentifier("paywall-legal-close")
+                }
+            }
+        }
     }
 }

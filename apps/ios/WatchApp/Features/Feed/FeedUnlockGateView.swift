@@ -11,9 +11,9 @@ struct FeedUnlockGateView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Tokens.Space.lg) {
+            VStack(alignment: .leading, spacing: Tokens.Space.sm) {
                 Card {
-                    VStack(alignment: .leading, spacing: Tokens.Space.md) {
+                    VStack(alignment: .leading, spacing: Tokens.Space.sm) {
                         OverlineLabel(text: "Social")
                         Text("Invite 3 friends to unlock the feed")
                             .font(Tokens.Typography.title)
@@ -42,10 +42,10 @@ struct FeedUnlockGateView: View {
                 }
 
                 Card {
-                    VStack(alignment: .leading, spacing: Tokens.Space.sm) {
+                    VStack(alignment: .leading, spacing: Tokens.Space.xs) {
                         OverlineLabel(text: "Your invite code")
                         Text(appState.profile.inviteCode.uppercased())
-                            .font(Tokens.Typography.largeTitle.monospaced())
+                            .font(Tokens.Typography.title.monospaced())
                             .foregroundStyle(Tokens.Color.textPrimary)
                             .accessibilityIdentifier("feed-invite-code")
                             .textSelection(.enabled)
@@ -89,12 +89,10 @@ struct FeedUnlockGateView: View {
                     }
                 }
             }
-            .padding(Tokens.Space.md)
-            .padding(.bottom, Tokens.Space.xxxl)
+            .padding(.horizontal, Tokens.Space.md)
+            .padding(.vertical, Tokens.Space.sm)
         }
-        .safeAreaInset(edge: .bottom) {
-            Color.clear.frame(height: Tokens.Space.lg)
-        }
+        .watchTabBarClearance()
         .sheet(isPresented: $showRedeem) {
             RedeemInviteSheet()
         }
@@ -115,7 +113,7 @@ struct FeedUnlockGateView: View {
                                 .font(Tokens.Typography.caption.monospacedDigit())
                                 .foregroundStyle(index < joinedCount ? Tokens.Color.background : Tokens.Color.textSecondary)
                         )
-                        .frame(width: 36, height: 36)
+                        .frame(width: 32, height: 32)
                     Text(index < joinedCount ? "Joined" : "Open")
                         .font(Tokens.Typography.caption)
                         .foregroundStyle(Tokens.Color.textSecondary)

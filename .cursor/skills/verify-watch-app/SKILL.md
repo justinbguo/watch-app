@@ -9,7 +9,7 @@ The app runs on `LocalWatchAppService`, so no backend or API keys are needed. Th
 
 The Xcode project is generated from `apps/ios/project.yml`. If a new Swift file is missing from the build, run `apps/ios/scripts/generate-project.sh` and retry. Do not hand-edit `project.pbxproj`.
 
-Unit tests, including `SchemaContractTests` and `FeedProfileServiceTests`, live in `WatchAppTests`. GitHub Actions runs those on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
+Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, and `LocalStoreResilienceTests`, live in `WatchAppTests` (34 tests). `WatchAppUITests` has 14 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
 
 ## Launch
 
@@ -41,6 +41,9 @@ The harness is XCUITest (`apps/ios/WatchAppUITests/WatchAppUITests.swift`). Sele
 - Nav titles: `app.navigationBars["<tab name>"]`
 - Feed gate: `app.staticTexts["0 of 3 friends joined"]`, `feed-copy-invite`, `feed-redeem`
 - Feed unlocked: `feed-compose`, `feed-compose-caption`, `feed-compose-publish`, `feed-post-menu-@maya.wrist`, `feed-report-submit`, `feed-block-confirm`
+- Feed blocked empty: `feed-manage-blocked`, `feed-empty-compose`
+- Collection: `collection-add`, `collection-empty-add`
+- Paywall: `paywall-limit-context`, `paywall-terms`, `paywall-privacy`
 - Onboarding: `hook-get-started`, `question-continue`, `sample-rolex-submariner-124060`, `aha-save`, `paywall-continue-free`
 - Collection chart ranges: `portfolio-range-1M`, `portfolio-range-3M`, `portfolio-range-6M`, `portfolio-range-1Y`, `portfolio-range-ALL`
 - Watch detail: `watch-edit`, `watch-delete`, `log-wear-today`, `wear-count`

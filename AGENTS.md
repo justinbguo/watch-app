@@ -31,7 +31,7 @@ Standard: $120/year. Premium (10+ watches): $360/year. Free trial length is stil
 | Push migrations (staging) | `supabase db push` |
 | Serve Edge Functions | `supabase functions serve` |
 | Regenerate Xcode project | `apps/ios/scripts/generate-project.sh` |
-| Open iOS app | `open apps/ios/WatchApp.xcodeproj` |
+| Open iOS app | `./apps/ios/scripts/generate-project.sh` then `open apps/ios/WatchApp.xcodeproj` |
 | Unit + schema contract tests | `xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp -destination 'platform=iOS Simulator,id=<UDID>' -only-testing:WatchAppTests` |
 | UI verification | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh` |
 
@@ -88,4 +88,6 @@ Works in the running iOS app (or local Supabase for schema-only work), migration
 
 ## Local-first iOS (current)
 
-The shipping iOS client uses `LocalWatchAppService` and a JSON `LocalStore` behind the `SupabaseService` protocol. Collection, Wishlist, Feed, and Profile persist on device. Social Feed stays locked until three friends join (`inviteGate` / `feed_unlocked_at`). Report and block hide user content immediately. Delete Account wipes the local store and returns to onboarding.
+The shipping iOS client uses `LocalWatchAppService` and a JSON `LocalStore` behind the `SupabaseService` protocol. Collection, Wishlist, Feed, and Profile persist on device. Social Feed stays locked until three friends join (`inviteGate` / `feed_unlocked_at`). Report and block hide user content immediately. If every author is blocked, Feed shows a quiet empty state with Manage Blocked Users. A corrupt or unreadable `store.json` recovers to a clean default. Free holds 3 watches; Add Watch and Wishlist Move to Collection open the paywall at the cap and keep the wishlist item. Delete Account wipes the local store and returns to onboarding.
+
+Current verification: `WatchAppTests` 34 tests, `WatchAppUITests` 14 tests.

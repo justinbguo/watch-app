@@ -14,17 +14,17 @@ struct AhaMomentView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Tokens.Space.md) {
+            VStack(alignment: .leading, spacing: Tokens.Space.sm) {
                 OverlineLabel(text: "Identified")
                 Text("Your first watch")
-                    .font(Tokens.Typography.largeTitle)
+                    .font(Tokens.Typography.title)
                     .foregroundStyle(Tokens.Color.textPrimary)
                     .accessibilityIdentifier("aha-title")
 
                 Card {
                     VStack(alignment: .leading, spacing: Tokens.Space.sm) {
                         HStack(alignment: .top, spacing: Tokens.Space.md) {
-                            WatchArtworkView(style: artwork, size: 64)
+                            WatchArtworkView(style: artwork, size: 56)
                             VStack(alignment: .leading, spacing: Tokens.Space.xs) {
                                 Text(displayName)
                                     .font(Tokens.Typography.title3)
@@ -81,15 +81,13 @@ struct AhaMomentView: View {
                         .font(Tokens.Typography.caption)
                         .foregroundStyle(Tokens.Color.negative)
                 }
+
+                PrimaryButton(title: "Save to collection", accessibilityID: "aha-save", action: onConfirm)
+                    .padding(.top, Tokens.Space.sm)
             }
-            .padding(Tokens.Space.lg)
-            .padding(.bottom, 96)
-        }
-        .safeAreaInset(edge: .bottom) {
-            PrimaryButton(title: "Save to collection", accessibilityID: "aha-save", action: onConfirm)
-                .padding(.horizontal, Tokens.Space.lg)
-                .padding(.vertical, Tokens.Space.sm)
-                .background(Tokens.Color.background)
+            .padding(.horizontal, Tokens.Space.lg)
+            .padding(.top, Tokens.Space.md)
+            .padding(.bottom, Tokens.Space.xl)
         }
     }
 

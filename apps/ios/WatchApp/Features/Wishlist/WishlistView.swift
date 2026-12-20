@@ -16,6 +16,7 @@ struct WishlistView: View {
                         title: "Collect the watches you want",
                         message: "Rank targets, set a price, and move a watch into your collection when you buy it.",
                         actionTitle: "Add a wishlist item",
+                        actionAccessibilityID: "wishlist-empty-add",
                         action: { showAdd = true }
                     )
                 } else if isReordering {
@@ -83,8 +84,9 @@ struct WishlistView: View {
                 }
             }
             .padding(Tokens.Space.md)
-            .padding(.bottom, Tokens.Space.xl)
+            .padding(.bottom, Tokens.Space.md)
         }
+        .watchTabBarClearance()
     }
 
     private var reorderList: some View {
@@ -105,6 +107,7 @@ struct WishlistView: View {
         .listStyle(.plain)
         .environment(\.editMode, .constant(.active))
         .accessibilityIdentifier("wishlist-reorder-list")
+        .watchTabBarClearance()
     }
 
     private func wishlistCard(_ item: WishlistItem, rank: Int) -> some View {

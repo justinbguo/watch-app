@@ -59,6 +59,9 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your first watch"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 5))
         attachScreenshot(named: "onboarding-aha")
+        if !app.buttons["aha-save"].isHittable {
+            app.swipeUp()
+        }
         app.buttons["aha-save"].tap()
 
         XCTAssertTrue(app.staticTexts["Keep the full collection in view"].waitForExistence(timeout: 5))
@@ -260,9 +263,208 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "onboarding-after-delete")
     }
 
+    func testEmptyCollectionAndWishlistShowPrompts() throws {
+        launchSkippingOnboarding()
+        XCTAssertTrue(app.navigationBars["Collection"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["See what your collection is worth"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "collection-empty")
+
+        app.tabBars.buttons["Wishlist"].tap()
+        XCTAssertTrue(app.staticTexts["Collect the watches you want"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["wishlist-empty-add"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "wishlist-empty-centered")
+    }
+
+    func testFreeCapOpensPaywallOnAddWatch() throws {
+        launchSkippingOnboarding()
+        loadDemoCollectionFromProfile()
+        app.tabBars.buttons["Collection"].tap()
+        XCTAssertTrue(app.buttons["collection-add"].waitForExistence(timeout: 5))
+        app.buttons["collection-add"].tap()
+        XCTAssertTrue(app.staticTexts["Keep the full collection in view"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Free holds 3 watches. Upgrade to add another watch to your collection."].waitForExistence(timeout: 3))
+        attachScreenshot(named: "paywall-free-cap-add")
+        app.buttons["paywall-continue-free"].tap()
+        XCTAssertTrue(app.navigationBars["Collection"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 5))
+    }
+
+    func testFreeCapOnWishlistMoveKeepsItem() throws {
+        launchSkippingOnboarding()
+        loadDemoCollectionFromProfile()
+        app.tabBars.buttons["Wishlist"].tap()
+        XCTAssertTrue(app.buttons["wishlist-add"].waitForExistence(timeout: 5))
+        app.buttons["wishlist-add"].tap()
+        XCTAssertTrue(app.buttons["wishlist-catalog-grand-seiko-snowflake"].waitForExistence(timeout: 5))
+        app.buttons["wishlist-catalog-grand-seiko-snowflake"].tap()
+        app.buttons["wishlist-save"].tap()
+        XCTAssertTrue(app.staticTexts["Grand Seiko Snowflake"].waitForExistence(timeout: 5))
+
+        app.buttons["move-to-collection-Grand Seiko"].tap()
+        XCTAssertTrue(app.buttons["move-confirm"].waitForExistence(timeout: 5))
+        app.buttons["move-confirm"].tap()
+        XCTAssertTrue(app.staticTexts["Free holds 3 watches. Upgrade to add another watch to your collection."].waitForExistence(timeout: 5))
+        attachScreenshot(named: "paywall-free-cap-wishlist")
+        app.buttons["paywall-continue-free"].tap()
+
+        XCTAssertTrue(app.staticTexts["Grand Seiko Snowflake"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Collection"].tap()
+        XCTAssertFalse(app.staticTexts["Grand Seiko Snowflake"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 5))
+    }
+
+    func testFeedEmptyWhenAllAuthorsBlockedOffersBlockedUsers() throws {
+        launchSkippingOnboarding()
+        unlockFeedFromProfile()
+        app.tabBars.buttons["Feed"].tap()
+        XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
+
+        for handle in ["@maya.wrist", "@julian.collects", "@elena.daily", "@noah.keeps"] {
+            blockAuthor(handle: handle)
+        }
+
+        XCTAssertTrue(app.staticTexts["Your feed is quiet"].waitForExistence(timeout: 5))
+        let manageBlocked = app.buttons["feed-manage-blocked"].exists
+            ? app.buttons["feed-manage-blocked"]
+            : app.buttons["Manage Blocked Users"]
+        XCTAssertTrue(manageBlocked.waitForExistence(timeout: 3))
+        attachScreenshot(named: "feed-empty-blocked")
+        manageBlocked.tap()
+        XCTAssertTrue(app.navigationBars["Blocked Users"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "feed-blocked-users-sheet")
+    }
+
+    func testCaptureTenCoreScreens() throws {
+        app.launchArguments = ["-UITestMode"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["See what your collection is worth"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "01-onboarding-hook")
+
+        app.buttons["hook-get-started"].tap()
+        XCTAssertTrue(app.buttons["option-2–5"].waitForExistence(timeout: 5))
+        app.buttons["option-2–5"].tap()
+        app.buttons["question-continue"].tap()
+        XCTAssertTrue(app.buttons["option-$5,000 – $15,000"].waitForExistence(timeout: 5))
+        app.buttons["option-$5,000 – $15,000"].tap()
+        app.buttons["question-continue"].tap()
+        XCTAssertTrue(app.buttons["maker-Rolex"].waitForExistence(timeout: 5))
+        app.buttons["maker-Rolex"].tap()
+        app.buttons["question-continue"].tap()
+        XCTAssertTrue(app.staticTexts["Add your first watch"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "02-onboarding-identification")
+        app.buttons["sample-rolex-submariner-124060"].tap()
+        XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 8))
+        if !app.buttons["aha-save"].isHittable {
+            app.swipeUp()
+        }
+        app.buttons["aha-save"].tap()
+        XCTAssertTrue(app.staticTexts["Keep the full collection in view"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "03-paywall")
+        app.buttons["paywall-continue-free"].tap()
+        if app.buttons["notification-not-now"].waitForExistence(timeout: 3) {
+            app.buttons["notification-not-now"].tap()
+        }
+
+        app.terminate()
+        app.launchArguments = ["-UITestMode"]
+        app.launch()
+        XCTAssertTrue(app.buttons["hook-explore-demo"].waitForExistence(timeout: 5))
+        app.buttons["hook-explore-demo"].tap()
+        XCTAssertTrue(app.navigationBars["Collection"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "04-collection-portfolio")
+
+        let rolex = app.staticTexts["Rolex Submariner"].firstMatch
+        if !rolex.isHittable {
+            app.swipeUp()
+        }
+        rolex.tap()
+        XCTAssertTrue(app.navigationBars["Watch"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "05-watch-detail")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        app.tabBars.buttons["Wishlist"].tap()
+        XCTAssertTrue(app.buttons["wishlist-add"].waitForExistence(timeout: 5))
+        app.buttons["wishlist-add"].tap()
+        XCTAssertTrue(app.buttons["wishlist-catalog-grand-seiko-snowflake"].waitForExistence(timeout: 5))
+        app.buttons["wishlist-catalog-grand-seiko-snowflake"].tap()
+        app.buttons["wishlist-save"].tap()
+        XCTAssertTrue(app.staticTexts["Grand Seiko Snowflake"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "06-wishlist")
+
+        app.tabBars.buttons["Feed"].tap()
+        XCTAssertTrue(app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["feed-redeem"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["feed-redeem"].isHittable)
+        attachScreenshot(named: "07-feed-locked")
+
+        unlockFeedFromProfile()
+        app.tabBars.buttons["Feed"].tap()
+        XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "08-feed-unlocked")
+        app.buttons["feed-compose"].tap()
+        XCTAssertTrue(app.navigationBars["Compose"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "09-feed-compose")
+        app.buttons["feed-compose-close"].tap()
+
+        app.tabBars.buttons["Profile"].tap()
+        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 5))
+        for _ in 0..<4 {
+            app.swipeDown()
+        }
+        XCTAssertTrue(app.staticTexts["Collector"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "10-profile")
+    }
+
     private func launchSkippingOnboarding() {
         app.launchArguments = ["-UITestMode", "-UITestSkipOnboarding"]
         app.launch()
+    }
+
+    private func loadDemoCollectionFromProfile() {
+        app.tabBars.buttons["Profile"].tap()
+        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 5))
+        scrollUntilHittable(app.buttons["tester-load-demo"])
+        app.buttons["tester-load-demo"].tap()
+    }
+
+    private func unlockFeedFromProfile() {
+        app.tabBars.buttons["Profile"].tap()
+        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 5))
+        scrollToTesterControls()
+        app.buttons["tester-feed-3"].tap()
+    }
+
+    private func blockAuthor(handle: String) {
+        let menu = app.buttons["feed-post-menu-\(handle)"]
+        scrollUntilHittable(menu)
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "Missing menu for \(handle)")
+        menu.tap()
+        XCTAssertTrue(app.buttons["Block User"].firstMatch.waitForExistence(timeout: 3))
+        app.buttons["Block User"].firstMatch.tap()
+        XCTAssertTrue(
+            app.alerts.buttons["Block User"].firstMatch.waitForExistence(timeout: 3)
+                || app.buttons["feed-block-confirm"].firstMatch.waitForExistence(timeout: 2)
+        )
+        if app.alerts.buttons["Block User"].firstMatch.exists {
+            app.alerts.buttons["Block User"].firstMatch.tap()
+        } else {
+            app.buttons["feed-block-confirm"].firstMatch.tap()
+        }
+    }
+
+    private func scrollUntilHittable(_ element: XCUIElement) {
+        if element.waitForExistence(timeout: 2), element.isHittable {
+            return
+        }
+        for _ in 0..<8 {
+            app.swipeUp()
+            if element.waitForExistence(timeout: 1), element.isHittable {
+                return
+            }
+        }
     }
 
     private func launchDemoCollection() {

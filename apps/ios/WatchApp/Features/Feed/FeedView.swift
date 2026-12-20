@@ -3,6 +3,7 @@ import SwiftUI
 struct FeedView: View {
     @EnvironmentObject private var appState: AppState
     @State private var showCompose = false
+    @State private var showBlockedUsers = false
     @State private var reportingPost: FeedPost?
     @State private var blockingPost: FeedPost?
     @State private var menuPost: FeedPost?
@@ -30,6 +31,17 @@ struct FeedView: View {
             }
             .sheet(isPresented: $showCompose) {
                 ComposePostSheet()
+            }
+            .sheet(isPresented: $showBlockedUsers) {
+                NavigationStack {
+                    BlockedUsersView()
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Close") { showBlockedUsers = false }
+                                    .accessibilityIdentifier("feed-blocked-close")
+                            }
+                        }
+                }
             }
             .sheet(item: $reportingPost) { post in
                 ReportPostSheet(post: post)
@@ -67,12 +79,27 @@ struct FeedView: View {
     private var unlockedFeed: some View {
         Group {
             if appState.feedPosts.isEmpty {
-                EmptyState(
-                    title: "No takes yet",
-                    message: "Post a wrist shot, a rating, and a short note.",
-                    actionTitle: "Compose a post",
-                    action: { showCompose = true }
-                )
+                if appState.blockedUsers.isEmpty {
+                    EmptyState(
+                        title: "No takes yet",
+                        message: "Post a wrist shot, a rating, and a short note.",
+                        actionTitle: "Compose a post",
+                        actionAccessibilityID: "feed-empty-compose",
+                        action: { showCompose = true }
+                    )
+                } else {
+                    EmptyState(
+                        title: "Your feed is quiet",
+                        message: "Every visible take is from a collector you blocked. Manage blocked users to bring those posts back, or compose a new take.",
+                        actionTitle: "Manage Blocked Users",
+                        actionAccessibilityID: "feed-manage-blocked",
+                        action: { showBlockedUsers = true },
+                        secondaryTitle: "Compose a post",
+                        secondaryAccessibilityID: "feed-empty-compose",
+                        secondaryAction: { showCompose = true }
+                    )
+                    .accessibilityIdentifier("feed-empty-blocked")
+                }
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Tokens.Space.md) {
@@ -91,8 +118,9 @@ struct FeedView: View {
                         }
                     }
                     .padding(Tokens.Space.md)
-                    .padding(.bottom, Tokens.Space.xxxl)
+                    .padding(.bottom, Tokens.Space.md)
                 }
+                .watchTabBarClearance()
             }
         }
     }

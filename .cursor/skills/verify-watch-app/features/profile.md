@@ -26,7 +26,7 @@ app.alerts.buttons["Delete Account"].tap()
 XCTAssertTrue(app.staticTexts["See what your collection is worth"].waitForExistence(timeout: 5))
 ```
 
-Covered by `testProfileStatsEditAndDeleteAccount`. The privacy line remains: value stays private unless the user opts in.
+Covered by `testProfileStatsEditAndDeleteAccount`. The privacy line remains: value stays private unless the user opts in. `testCaptureTenCoreScreens` walks the 10 MVP screens for visual proof.
 
 ## Gotchas
 

@@ -318,7 +318,7 @@ final class AppState: ObservableObject {
     }
 
     func blockUser(from post: FeedPost) throws {
-        try service.blockUser(
+        _ = try service.blockUser(
             blockedID: post.authorID,
             displayName: post.resolvedAuthorName,
             handle: post.resolvedHandle
