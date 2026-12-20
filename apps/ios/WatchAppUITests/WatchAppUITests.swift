@@ -90,9 +90,87 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "demo-collection")
     }
 
+    func testCollectionChartRangeSwitching() throws {
+        launchDemoCollection()
+        XCTAssertTrue(app.otherElements["portfolio-chart"].waitForExistence(timeout: 5)
+            || app.descendants(matching: .any)["portfolio-chart"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "collection-chart")
+
+        for range in ["1M", "3M", "6M", "1Y", "ALL"] {
+            let button = app.buttons["portfolio-range-\(range)"]
+            XCTAssertTrue(button.waitForExistence(timeout: 3), "Missing range \(range)")
+            button.tap()
+        }
+        XCTAssertTrue(app.buttons["portfolio-range-ALL"].waitForExistence(timeout: 2))
+        attachScreenshot(named: "collection-range-all")
+    }
+
+    func testWatchDetailWearLogAndEdit() throws {
+        launchDemoCollection()
+        let rolex = app.staticTexts["Rolex Submariner"].firstMatch
+        if !rolex.waitForExistence(timeout: 3) || !rolex.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(rolex.waitForExistence(timeout: 5))
+        rolex.tap()
+        XCTAssertTrue(app.navigationBars["Watch"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Wear log"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "watch-detail")
+
+        app.buttons["log-wear-today"].tap()
+        let wearCount = app.descendants(matching: .any)["wear-count"]
+        XCTAssertTrue(wearCount.waitForExistence(timeout: 3))
+        XCTAssertEqual(wearCount.label, "1")
+        attachScreenshot(named: "watch-wear-logged")
+
+        app.buttons["watch-edit"].tap()
+        XCTAssertTrue(app.navigationBars["Edit Watch"].waitForExistence(timeout: 5))
+        let notes = app.textViews["edit-notes"]
+        XCTAssertTrue(notes.waitForExistence(timeout: 3))
+        notes.tap()
+        notes.typeText("Weekend watch")
+        app.buttons["edit-watch-save"].tap()
+        XCTAssertTrue(app.staticTexts["Weekend watch"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "watch-detail-edited")
+    }
+
+    func testWishlistAddAndMoveToCollection() throws {
+        launchSkippingOnboarding()
+        app.tabBars.buttons["Wishlist"].tap()
+        XCTAssertTrue(app.navigationBars["Wishlist"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Collect the watches you want"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "wishlist-empty")
+
+        app.buttons["wishlist-add"].tap()
+        XCTAssertTrue(app.navigationBars["Add Wishlist Item"].waitForExistence(timeout: 5))
+        app.buttons["wishlist-catalog-grand-seiko-snowflake"].tap()
+        app.buttons["wishlist-save"].tap()
+        XCTAssertTrue(app.staticTexts["Grand Seiko Snowflake"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "wishlist-ranked")
+
+        app.buttons["move-to-collection-Grand Seiko"].tap()
+        XCTAssertTrue(app.navigationBars["Move to Collection"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "wishlist-move-sheet")
+        app.buttons["move-confirm"].tap()
+
+        XCTAssertTrue(app.staticTexts["Collect the watches you want"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Collection"].tap()
+        XCTAssertTrue(app.staticTexts["Grand Seiko Snowflake"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "collection-after-move")
+    }
+
     private func launchSkippingOnboarding() {
         app.launchArguments = ["-UITestMode", "-UITestSkipOnboarding"]
         app.launch()
+    }
+
+    private func launchDemoCollection() {
+        app.launchArguments = ["-UITestMode"]
+        app.launch()
+        XCTAssertTrue(app.buttons["hook-explore-demo"].waitForExistence(timeout: 5))
+        app.buttons["hook-explore-demo"].tap()
+        XCTAssertTrue(app.navigationBars["Collection"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 5))
     }
 
     private func attachScreenshot(named name: String) {

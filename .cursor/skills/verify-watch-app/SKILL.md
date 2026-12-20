@@ -41,6 +41,9 @@ The harness is XCUITest (`apps/ios/WatchAppUITests/WatchAppUITests.swift`). Sele
 - Nav titles: `app.navigationBars["<tab name>"]`
 - Feed gate: `app.staticTexts["0 of 3 friends joined"]`
 - Onboarding: `hook-get-started`, `question-continue`, `sample-rolex-submariner-124060`, `aha-save`, `paywall-continue-free`
+- Collection chart ranges: `portfolio-range-1M`, `portfolio-range-3M`, `portfolio-range-6M`, `portfolio-range-1Y`, `portfolio-range-ALL`
+- Watch detail: `watch-edit`, `watch-delete`, `log-wear-today`, `wear-count`
+- Wishlist: `wishlist-add`, `wishlist-catalog-grand-seiko-snowflake`, `wishlist-save`, `move-to-collection-Grand Seiko`, `move-confirm`
 
 To cover a new feature, add a test method. Use `waitForExistence(timeout:)` for anything that appears after a tap. Attach a screenshot with `XCTAttachment` and `lifetime = .keepAlways`.
 

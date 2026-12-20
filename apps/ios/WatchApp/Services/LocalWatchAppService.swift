@@ -112,19 +112,7 @@ final class LocalWatchAppService: SupabaseService {
     }
 
     func addWatch(_ draft: WatchDraft) throws -> Watch {
-        guard store.entitlementState.canAddWatch(currentCount: store.watches.count) else {
-            throw LocalStoreError.watchLimitReached
-        }
-        var resolved = draft
-        let watchID = UUID()
-        if let path = draft.photoPath, path.hasPrefix("pending:") {
-            // Photo already saved under a caller-chosen name.
-            resolved.photoPath = String(path.dropFirst("pending:".count))
-        }
-        var watch = makeWatch(from: resolved, ownerID: store.profile.id)
-        watch.id = watchID
-        store.watches.insert(watch, at: 0)
-        store.valuations.append(contentsOf: valuations(for: watch, draft: resolved))
+        let watch = try LocalStoreMutations.insertWatch(from: draft, into: &store)
         persist()
         track(
             AnalyticsEvent(
@@ -147,12 +135,102 @@ final class LocalWatchAppService: SupabaseService {
         updated.updatedAt = Date()
         store.watches[index] = updated
         persist()
+        track(
+            AnalyticsEvent(
+                name: "watch_updated",
+                properties: ["brand": updated.brand ?? ""]
+            )
+        )
     }
 
     func deleteWatch(id: UUID) throws {
-        store.watches.removeAll { $0.id == id }
-        store.valuations.removeAll { $0.watchID == id }
+        LocalStoreMutations.deleteWatch(id: id, from: &store)
         persist()
+        track(AnalyticsEvent(name: "watch_deleted", properties: ["watch_id": id.uuidString]))
+    }
+
+    func logWear(watchID: UUID, on date: Date) throws -> WearLogEntry {
+        let before = store.wearLogs.count
+        let entry = try LocalStoreMutations.logWear(watchID: watchID, on: date, in: &store)
+        persist()
+        if store.wearLogs.count > before {
+            track(
+                AnalyticsEvent(
+                    name: "wear_logged",
+                    properties: ["watch_id": watchID.uuidString]
+                )
+            )
+            track(AnalyticsEvent(name: "core_action", properties: ["action": "wear_logged"]))
+        }
+        return entry
+    }
+
+    func addWishlistItem(_ draft: WishlistDraft) throws -> WishlistItem {
+        let item = LocalStoreMutations.addWishlistItem(draft, to: &store)
+        persist()
+        track(
+            AnalyticsEvent(
+                name: "wishlist_added",
+                properties: [
+                    "brand": item.brand ?? "",
+                    "source": draft.catalogID == nil ? "custom" : "catalog"
+                ]
+            )
+        )
+        return item
+    }
+
+    func updateWishlistItem(_ item: WishlistItem) throws {
+        try LocalStoreMutations.updateWishlistItem(item, in: &store)
+        persist()
+        track(AnalyticsEvent(name: "wishlist_updated", properties: ["brand": item.brand ?? ""]))
+    }
+
+    func deleteWishlistItem(id: UUID) throws {
+        try LocalStoreMutations.deleteWishlistItem(id: id, from: &store)
+        persist()
+        track(AnalyticsEvent(name: "wishlist_deleted", properties: ["item_id": id.uuidString]))
+    }
+
+    func reorderWishlist(ids: [UUID]) throws {
+        try LocalStoreMutations.reorderWishlist(ids: ids, in: &store)
+        persist()
+        track(AnalyticsEvent(name: "wishlist_reordered", properties: ["count": "\(ids.count)"]))
+    }
+
+    func moveWishlistItemToCollection(id: UUID, confirmation: MoveToCollectionDraft) throws -> Watch {
+        let watch = try LocalStoreMutations.moveWishlistItemToCollection(
+            id: id,
+            confirmation: confirmation,
+            in: &store
+        )
+        persist()
+        track(
+            AnalyticsEvent(
+                name: "wishlist_moved_to_collection",
+                properties: [
+                    "brand": watch.brand ?? "",
+                    "watch_id": watch.id.uuidString
+                ]
+            )
+        )
+        track(
+            AnalyticsEvent(
+                name: "watch_added",
+                properties: [
+                    "brand": watch.brand ?? "",
+                    "status": watch.identificationStatus.rawValue,
+                    "source": "wishlist"
+                ]
+            )
+        )
+        track(AnalyticsEvent(name: "core_action", properties: ["action": "wishlist_moved_to_collection"]))
+        return watch
+    }
+
+    func photoData(path: String) -> Data? {
+        let url = photosDirectory.appendingPathComponent(path)
+        return try? Data(contentsOf: url)
     }
 
     func startTrial(plan: EntitlementState.Plan) {
@@ -205,6 +283,7 @@ final class LocalWatchAppService: SupabaseService {
     func seedDemoCollection() {
         store.watches = []
         store.valuations = []
+        store.wearLogs = []
         store.onboarding.completed = true
         store.onboarding.currentStep = .done
         store.onboarding.usedDemoCollection = true

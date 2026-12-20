@@ -5,9 +5,11 @@
 - Onboarding hook: "See what your collection is worth", "Get Started", and "Explore Demo Collection".
 - First-watch flow: sample cards, PhotosPicker, manual entry, identification result, paywall, then Collection.
 - Empty state: "See what your collection is worth", with an "Add a watch" action.
-- Add a watch: the toolbar "Add" button (accessibility label "Add a watch") opens the photo / sample / manual sheet.
-- Portfolio header: "Portfolio value", a "Sample data" badge, cost, and P&L in integer cents.
-- Watch list: rows with artwork, the watch name, and latest value. Tapping a row opens the watch detail screen, titled "Watch".
+- Add a watch: the toolbar "Add" button (accessibility label "Add a watch") opens the photo / sample / manual sheet. If the current plan is at its watch cap (Free 3, Standard 10, Premium unlimited), the paywall opens with that limit.
+- Portfolio header: "Portfolio value", a "Sample data" badge, gain/loss in dollars and percent, cost, and an interactive chart. Range pills: `1M`, `3M`, `6M`, `1Y`, `ALL`. Scrub the chart to see the value on a date.
+- Sort: Value, Gain/Loss, Recently Added, Brand. Search appears when the collection has more than one watch.
+- Watch cards: artwork, brand, model, reference, estimated value, and a gain/loss pill. Tapping a card opens the watch detail screen, titled "Watch".
+- Watch detail: hero artwork, value over time, cost basis, gain/loss, box/papers badges, purchase date, notes, Edit Watch, Delete Watch confirmation, and Wear log (`Log wear today`, count, recent history).
 
 ## How to get to it (user POV)
 
@@ -18,15 +20,21 @@ Launch the app. Complete onboarding, tap Explore Demo Collection, or launch with
 ```swift
 app.launchArguments = ["-UITestMode"]
 app.launch()
-app.buttons["hook-get-started"].tap()
-// answer the three questions, tap a sample watch, save, continue free
+app.buttons["hook-explore-demo"].tap()
 XCTAssertTrue(app.navigationBars["Collection"].waitForExistence(timeout: 5))
+app.buttons["portfolio-range-ALL"].tap()
+app.staticTexts["Rolex Submariner"].firstMatch.tap()
+XCTAssertTrue(app.navigationBars["Watch"].waitForExistence(timeout: 5))
+app.buttons["log-wear-today"].tap()
+app.buttons["watch-edit"].tap()
 ```
 
-Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection` and `testExploreDemoCollectionLandsOnCollection`.
+Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection`, `testExploreDemoCollectionLandsOnCollection`, `testCollectionChartRangeSwitching`, and `testWatchDetailWearLogAndEdit`.
 
 ## Gotchas
 
 - Adding a watch emits `watch_added` through `EventLogger`. UI tests do not assert events.
 - The "Add a watch" label appears on the toolbar button and on the empty-state action. Use the toolbar button when both are on screen.
 - After the first onboarding win, a notification sheet may appear. Dismiss it with `notification-not-now`.
+- Demo Collection seeds three watches. Default sort is Recently Added, so Rolex may sit below the fold. Scroll or use `firstMatch` before tapping the row.
+- Wear log entries persist in the local JSON store. They are client-only; there is no `wear_logs` table yet.

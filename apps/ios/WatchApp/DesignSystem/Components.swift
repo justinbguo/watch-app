@@ -148,7 +148,63 @@ struct MoneyText: View {
         Text(signed ? CurrencyMath.formatSignedUSD(cents: cents) : CurrencyMath.formatUSD(cents: cents))
             .font(font)
             .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
             .foregroundStyle(signed ? (cents >= 0 ? Tokens.Color.positive : Tokens.Color.negative) : Tokens.Color.textPrimary)
+    }
+}
+
+struct GainLossPill: View {
+    let cents: Int
+    var tenthsOfPercent: Int?
+
+    var body: some View {
+        HStack(spacing: Tokens.Space.xxs) {
+            Text(CurrencyMath.formatSignedUSD(cents: cents))
+            if let tenthsOfPercent {
+                Text(CurrencyMath.formatPercent(tenthsOfPercent: tenthsOfPercent))
+            }
+        }
+        .font(Tokens.Typography.caption.monospacedDigit())
+        .foregroundStyle(cents >= 0 ? Tokens.Color.positive : Tokens.Color.negative)
+        .padding(.horizontal, Tokens.Space.xs)
+        .padding(.vertical, Tokens.Space.xxs)
+        .background((cents >= 0 ? Tokens.Color.positive : Tokens.Color.negative).opacity(0.12))
+        .clipShape(Capsule())
+        .accessibilityLabel(accessibilityCopy)
+    }
+
+    private var accessibilityCopy: String {
+        var parts = [CurrencyMath.formatSignedUSD(cents: cents)]
+        if let tenthsOfPercent {
+            parts.append(CurrencyMath.formatPercent(tenthsOfPercent: tenthsOfPercent))
+        }
+        return parts.joined(separator: ", ")
+    }
+}
+
+struct SpecBadge: View {
+    let title: String
+    let isOn: Bool?
+
+    var body: some View {
+        Text(label)
+            .font(Tokens.Typography.caption)
+            .foregroundStyle(isOn == true ? Tokens.Color.textPrimary : Tokens.Color.textSecondary)
+            .padding(.horizontal, Tokens.Space.xs)
+            .padding(.vertical, Tokens.Space.xxs)
+            .overlay(
+                Capsule()
+                    .stroke(Tokens.Color.stroke, lineWidth: Tokens.Stroke.hairline)
+            )
+    }
+
+    private var label: String {
+        switch isOn {
+        case .some(true): return title
+        case .some(false): return "No \(title.lowercased())"
+        case .none: return "\(title) unknown"
+        }
     }
 }
 

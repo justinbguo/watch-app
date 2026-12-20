@@ -22,9 +22,11 @@ final class SchemaContractTests: XCTestCase {
     /// - `artwork_style`: local sample-identification artwork, not a Postgres column.
     /// - `currency_code` on Watch / WishlistItem: Swift money helper; those tables have no currency column.
     ///   `watch_valuations.currency` is a real column and is mapped by `WatchValuation`.
+    /// - `rank` on WishlistItem: persisted locally for ranked wishlist order. `wishlist_items` has no rank column.
+    /// - `artwork_style` on WishlistItem: local catalog artwork for wishlist cards.
     private let clientOnlyColumns: [String: Set<String>] = [
         "Watch": ["artwork_style", "currency_code"],
-        "WishlistItem": ["currency_code"]
+        "WishlistItem": ["currency_code", "rank", "artwork_style"]
     ]
 
     /// Swift stores money as integer cents. Postgres stores the same amounts as `numeric(12, 2)` dollars.
@@ -149,8 +151,18 @@ final class SchemaContractTests: XCTestCase {
         let schema = try PostgresSchema.parse(try loadMigrationSQL())
         XCTAssertNil(schema.tables["onboarding_states"])
         XCTAssertNil(schema.tables["entitlement_states"])
+        XCTAssertNil(schema.tables["wear_logs"])
         XCTAssertNotNil(schema.tables["profiles"])
         XCTAssertNotNil(schema.tables["watches"])
+        XCTAssertNotNil(schema.tables["wishlist_items"])
+    }
+
+    func testWearLogEntriesStayClientOnly() throws {
+        let source = try loadModelSource("WearLogEntry.swift")
+        XCTAssertTrue(source.contains("struct WearLogEntry"))
+        XCTAssertTrue(source.contains("watch_id"))
+        let sql = try loadMigrationSQL()
+        XCTAssertFalse(sql.contains("create table public.wear_logs"))
     }
 
     // MARK: - Paths

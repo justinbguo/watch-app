@@ -87,12 +87,24 @@ enum SampleWatchCatalog {
         photoConfidence: 0.76
     )
 
+    static let grandSeikoSnowflake = SampleWatchReference(
+        id: "grand-seiko-snowflake",
+        brand: "Grand Seiko",
+        model: "Snowflake",
+        referenceNumber: "SBGA211",
+        estimatedMarketValueCents: 580_000,
+        artworkStyle: .generic,
+        sampleConfidence: 0.91,
+        photoConfidence: 0.78
+    )
+
     static let all: [SampleWatchReference] = [
         rolexSubmariner,
         omegaSpeedmaster,
         tudorBlackBay58,
         cartierSantos,
-        seikoSKX
+        seikoSKX,
+        grandSeikoSnowflake
     ]
 
     /// Four tappable cards shown during onboarding and add-watch.

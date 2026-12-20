@@ -73,7 +73,8 @@ If a change makes any of those files wrong, the PR is not done.
 Intentional client-only fields, documented in that test:
 
 - `Watch.artwork_style` and `Watch.currency_code`
-- `WishlistItem.currency_code`
+- `WishlistItem.currency_code`, `WishlistItem.rank`, and `WishlistItem.artwork_style`
+- `WearLogEntry` (`wear_logs` is not a table in `0001_initial_schema.sql`; entries persist in the local JSON store)
 
 Money stays integer cents in Swift (`costCents`, `estimatedValueCents`, and so on). Postgres stores those amounts as `numeric(12, 2)` dollars on `cost`, `estimated_value`, `estimated_price`, `preferred_price_min`, and `preferred_price_max`. CodingKeys use the SQL column names. Convert at the service boundary when a live Supabase client lands.
 

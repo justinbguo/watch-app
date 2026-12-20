@@ -2,8 +2,11 @@
 
 ## Sub-features
 
-- Empty state: "Find your next watch", with the action "Show a recommendation".
-- Recommendation: the action adds a sample item (`addWishlistSample`) and emits `wishlist_added`. The list then replaces the empty state.
+- Empty state: "Collect the watches you want", with the action "Add a wishlist item".
+- Ranked list: rank, artwork, name, reference, target price, notes, Move to Collection, Edit, and Delete.
+- Add sheet: sample catalog picks (`wishlist-catalog-<id>`) or custom brand / model / reference, target price, and notes.
+- Reorder: when more than one item is present, Reorder persist `rank`.
+- Move to Collection: confirmation sheet prefilled with the target price, box/papers, and purchase date. The move checks the entitlement cap. On success the item leaves Wishlist and appears in Collection.
 
 ## How to get to it (user POV)
 
@@ -14,14 +17,18 @@ Tap the "Wishlist" tab (heart icon).
 ```swift
 app.tabBars.buttons["Wishlist"].tap()
 XCTAssertTrue(app.navigationBars["Wishlist"].waitForExistence(timeout: 5))
-XCTAssertTrue(app.staticTexts["Find your next watch"].exists)
-// Add a sample recommendation:
-app.buttons["Show a recommendation"].tap()
-XCTAssertTrue(app.staticTexts["Find your next watch"].waitForNonExistence(timeout: 2))
+XCTAssertTrue(app.staticTexts["Collect the watches you want"].exists)
+app.buttons["wishlist-add"].tap()
+app.buttons["wishlist-catalog-grand-seiko-snowflake"].tap()
+app.buttons["wishlist-save"].tap()
+app.buttons["move-to-collection-Grand Seiko"].tap()
+app.buttons["move-confirm"].tap()
 ```
 
-Not yet in the test target.
+Covered by `testWishlistAddAndMoveToCollection`.
 
 ## Gotchas
 
-- The empty-state button is a `PrimaryButton`. If its label does not show up as a button, query `app.buttons` for the title text.
+- Adding a wishlist item emits `wishlist_added`. A successful move emits `wishlist_moved_to_collection` and `watch_added`. UI tests do not assert events.
+- If Collection is already at the plan cap, Move to Collection opens the paywall and the wishlist item stays.
+- Rank is a client-only field. `wishlist_items` in `0001_initial_schema.sql` has no rank column.

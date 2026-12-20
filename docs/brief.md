@@ -57,8 +57,10 @@ How to sequence it (Playbook onboarding pattern):
 - Core loop on day 1 (Playbook): photo, AI identification, confirm model, enter cost and month bought, see value. Fake the AI response until the screens are right.
 - Identification returns the top candidates with confidence; the user confirms or searches manually. Manual entry never blocks saving.
 - Fields: photos, brand, model, reference, cost, month bought, box, papers, condition, personal notes.
-- Portfolio chart: total value, cost basis, P&L; timeframe pills; tap a point to see the value on that date; segment by watch.
-- Watch profile: photos, specs, value over time, cost and P&L, notes, edit and delete.
+- Portfolio chart: total value, cost basis, P&L in dollars and percent; timeframe pills `1M` `3M` `6M` `1Y` `ALL`; scrub a point to see the value on that date. Integer-cent math throughout. Values stay labeled `Sample data` until a licensed source is chosen.
+- Collection cards show brand, model, reference, artwork, estimated value, and a gain/loss pill. Sort by Value, Gain/Loss, Recently Added, or Brand. Search appears when the collection has more than one watch.
+- Tier caps: Free holds 3 watches, Standard ($120/year) holds 10, Premium ($360/year) is unlimited. Adding past the cap opens the paywall with that limit in context.
+- Watch profile: hero artwork or photo, value over time, cost basis, gain/loss, box/papers badges, purchase date, notes, Edit Watch, Delete Watch with confirmation, and a local wear log (`Log wear today`, count, recent history).
 - Price over time needs a data source. Earlier research found licensed data (WatchCharts, auction data) has terms and costs; until chosen, show "Sample data" labels. Watch profiles note that data needs to be sourced.
 - States: empty collection with an add prompt; identification failure falls back to search; loading skeletons; error keeps entered data.
 - Activation target: logged 2+ watches. After the first watch, prompt "Add another watch".
@@ -67,22 +69,23 @@ How to sequence it (Playbook onboarding pattern):
 
 **UI**
 
-- See a list of recommended watches that can be added to a wishlist
+- Ranked list of target watches with target price, notes, and a one-tap Move to Collection action
+- Add from the sample catalog or by entering a custom brand, model, and reference
 
 **Functionality**
 
-- Algorithm that takes into account watch preferences (price, maker, width, color, etc) and stack ranks watches in a never-ending feed
-- Each watch should have a profile with basic information (needs a permitted data source)
-- Store these preferences for data on watch buyers for future reference
-- Rate different watches and share them to the social feed
+- Persist rank order locally. `wishlist_items` has no rank column yet; the client stores `rank` until a migration lands.
+- Edit or delete a wishlist item.
+- Move to Collection opens a confirmation sheet prefilled with the target price, box/papers, and purchase date. The move checks the entitlement cap and removes the wishlist item in the same local write.
+- Later: recommendation feed, ratings, share to Feed, and price-drop alerts (parked until a permitted data source exists).
 
 **How to build it**
 
-- Seed preferences from onboarding answers, then update them from wishlist adds, skips and ratings.
-- V1 ranking can be a simple weighted score on price, maker, width and color; tune from behavior. No need for a complex model at launch.
-- Feed card: photo, brand, model, price, Add to wishlist, Skip. Swipeable cards are the playbook's pattern for marketplace-style browsing.
-- Watch profile: basic specs, price history, Add to wishlist, Rate, Share to Feed.
-- Scan to identify a watch you want, same identification flow as Collection, then add to wishlist.
+- Empty state: "Collect the watches you want" with Add a wishlist item.
+- Ranked cards: rank, artwork, name, reference, target price, notes, Move to Collection, Edit, Delete. Reorder when the list has more than one item.
+- Add sheet: sample catalog picks or custom fields, target price, notes.
+- Move to Collection is atomic in `LocalWatchAppService`. If the current plan is at its watch cap, the paywall opens and the wishlist item stays put.
+- Seed preferences from onboarding answers for a future recommendation feed. V1 ranking of recommendations can wait.
 - Price tracking: alert when a wishlisted watch's tracked price drops (needs the price data source).
 - Data: watch profile data needs a licensed or permitted source. Earlier research found Chrono24, auction houses and others bar scraping in their terms.
 

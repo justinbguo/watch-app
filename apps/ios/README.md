@@ -16,7 +16,7 @@ apps/ios/scripts/generate-project.sh
 
 Do not hand-edit `WatchApp.xcodeproj/project.pbxproj`. `project.yml` auto-discovers sources in `WatchApp/`, `WatchAppTests/`, and `WatchAppUITests/`.
 
-The app currently talks to `LocalWatchAppService`, a JSON-backed local store behind the `SupabaseService` protocol, so it builds without API keys. Social Feed shows the invite gate until three friends have joined.
+The app currently talks to `LocalWatchAppService`, a JSON-backed local store behind the `SupabaseService` protocol, so it builds without API keys. Wear log entries and wishlist rank persist in that local store. Social Feed shows the invite gate until three friends have joined.
 
 ## Tests
 
@@ -43,9 +43,9 @@ GitHub Actions runs `WatchAppTests` on pull requests and on pushes to `main` (`.
 - `WatchApp/DesignSystem` — color, type, spacing, radius, and shared components
 - `WatchApp/Models` — types that match `supabase/migrations/0001_initial_schema.sql`. Money is integer cents in Swift; Postgres uses `numeric(12, 2)` dollars. CodingKeys use the SQL column names.
 - `WatchApp/Services` — `SupabaseService` protocol and local-first implementation
-- `WatchApp/Features` — onboarding, paywall, and the four tabs
+- `WatchApp/Features` — onboarding, paywall, Collection (portfolio chart, detail, wear log), Wishlist (ranked list, Move to Collection), Feed, and Profile
 - `WatchAppTests` — unit tests and `SchemaContractTests`
-- `WatchAppUITests` — XCUITest coverage of onboarding and the tab shell
+- `WatchAppUITests` — XCUITest coverage of onboarding, Collection chart and detail, Wishlist add and Move to Collection, and the tab shell
 
 ## Next
 
