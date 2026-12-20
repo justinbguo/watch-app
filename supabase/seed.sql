@@ -1,0 +1,2 @@
+-- Local seed data. Keep empty until sample collectors and watches are needed.
+-- Never insert production user data here.

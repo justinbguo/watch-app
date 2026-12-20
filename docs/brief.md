@@ -1,0 +1,203 @@
+# Watch Collection App
+
+Owner: Justin Guo · Dec 19, 2026 · Enhanced with the AI App Playbook (blakeandersonw/ai-app-playbook) · Original outline kept; additions marked (Playbook)
+
+## 1. Idea
+
+A useful and fun social experience for watch collecting. Monetize through:
+
+- Initial subscriptions (freemium model → $120 / year)
+- Premium for 10+ watches ($360 / year)
+
+One-liner to sharpen (Playbook format): "For watch collectors, [app] turns a photo of a watch into its model, value over time and a collection portfolio in seconds." The bracket is the working title.
+
+Playbook fit check. The playbook scores a niche on 7 criteria and says build only at 25 of 35 or more with no 1s.
+
+## 2. Onboarding
+
+Questions:
+
+- How many watches do you own?
+- Range
+- What makers are your favorite?
+
+How to sequence it (Playbook onboarding pattern):
+
+- Hook: one promise ("See what your collection is worth") and one button.
+- Personal questions with a progress bar: the three questions above, plus price range and case width or color if used for recommendations.
+- Social proof partway through, using real numbers only.
+- Add the first watch by photo before asking for an account. Playbook rule: value before signup; anonymous use first, account at the paywall or for sync.
+- "Building your collection…" with animated steps while AI identifies the watch.
+- Personalized result, the aha moment: the watch identified, its value over time, and the collection total.
+- Paywall with free trial and highlighted yearly plan, after the aha moment.
+- First win within 60 seconds: first watch logged and valued.
+- Ask for notification permission after the first win, never on launch.
+- Track every step with an `onboarding_step` event so drop-off is visible.
+
+## 3. Features
+
+### Feature 1: Collection
+
+**UI**
+
+- See a cumulative chart of portfolio value over time
+- Ability to segment by watch and timeframe
+- Click into any watch to see the specific watch profile
+
+**Functionality**
+
+- Watch identification
+- Take a picture of a watch and add it to the personal collection
+- Fill in fields regarding cost, month bought, box/papers, and other personal notes
+- Use AI to identify the model of the watch and the price over time
+- Manage collection: add, delete, edit watch listings
+
+**How to build it**
+
+- Core loop on day 1 (Playbook): photo, AI identification, confirm model, enter cost and month bought, see value. Fake the AI response until the screens are right.
+- Identification returns the top candidates with confidence; the user confirms or searches manually. Manual entry never blocks saving.
+- Fields: photos, brand, model, reference, cost, month bought, box, papers, condition, personal notes.
+- Portfolio chart: total value, cost basis, P&L; timeframe pills; tap a point to see the value on that date; segment by watch.
+- Watch profile: photos, specs, value over time, cost and P&L, notes, edit and delete.
+- Price over time needs a data source. Earlier research found licensed data (WatchCharts, auction data) has terms and costs; until chosen, show "Sample data" labels. Watch profiles note that data needs to be sourced.
+- States: empty collection with an add prompt; identification failure falls back to search; loading skeletons; error keeps entered data.
+- Activation target: logged 2+ watches. After the first watch, prompt "Add another watch".
+
+### Feature 2: Wishlist
+
+**UI**
+
+- See a list of recommended watches that can be added to a wishlist
+
+**Functionality**
+
+- Algorithm that takes into account watch preferences (price, maker, width, color, etc) and stack ranks watches in a never-ending feed
+- Each watch should have a profile with basic information (needs a permitted data source)
+- Store these preferences for data on watch buyers for future reference
+- Rate different watches and share them to the social feed
+
+**How to build it**
+
+- Seed preferences from onboarding answers, then update them from wishlist adds, skips and ratings.
+- V1 ranking can be a simple weighted score on price, maker, width and color; tune from behavior. No need for a complex model at launch.
+- Feed card: photo, brand, model, price, Add to wishlist, Skip. Swipeable cards are the playbook's pattern for marketplace-style browsing.
+- Watch profile: basic specs, price history, Add to wishlist, Rate, Share to Feed.
+- Scan to identify a watch you want, same identification flow as Collection, then add to wishlist.
+- Price tracking: alert when a wishlisted watch's tracked price drops (needs the price data source).
+- Data: watch profile data needs a licensed or permitted source. Earlier research found Chrono24, auction houses and others bar scraping in their terms.
+
+### Feature 3: Social Feed
+
+**UI**
+
+- Similar to Beli: see people's ratings of different watches with a description
+- Messaging / inbox at the top
+
+**Functionality**
+
+- Post takes (image + description + rating) and interact with others (liking + commenting)
+- Refer 3 friends to unlock
+- Follow + message people within the messaging tab
+
+**How to build it**
+
+- Feed item: avatar, name, watch photo, rating, description, likes, comments, time.
+- Post a take: image, watch (from collection, wishlist or search), rating, description.
+- Unlock by inviting 3 friends: show progress ("1 of 3 friends joined"), share link, and count only friends who install and sign up. Playbook referral pattern: give a week, get a week, via Superwall offer codes.
+- Decide whether the invite unlock conflicts with the paid subscription; see decisions.
+- Messaging: inbox at top, 1:1 threads, follow from profile. Report and block on posts, comments and messages (App Store requires a report option for user content).
+
+### Profile
+
+**UI**
+
+- Name, profile picture, bio
+- Badges based on collection value / subscription tier
+- Collection value (+ P&L)
+- Collection (watches displayed)
+
+**How to build it**
+
+- Header with name, photo, bio, badges, follower counts; collection grid below.
+- Collection value and P&L visible to others only if the owner allows it. Earlier research found collectors worry about exposing valuable collections.
+- Settings: edit profile, subscription, Restore Purchases, notification controls, Delete Account.
+
+## 4. Paywall and monetization
+
+- Tiers: freemium with initial subscriptions at $120 / year; Premium for 10+ watches at $360 / year.
+- Placement (Playbook): hard paywall after the aha moment, onboarding, personalized result, then paywall. Placements: `onboarding_end`, `feature_gate`, `settings_upgrade`.
+- Show yearly price per week or month equivalent; at most one shorter option; free trial (3 or 7 days) with a reminder before it ends; one discounted yearly offer shown once on abandon.
+- Free tier capped (Playbook: any free tier is capped daily). Define what freemium includes.
+- Paywall must show price, period, trial length, auto-renews until cancelled, Terms and Privacy links, Restore Purchases, and a visible close button.
+- Superwall for remote paywalls and A/B tests of price, trial length and design. Entitlements written only by verified webhooks; the app checks `GET /me/entitlements`.
+- Enroll in Apple's Small Business Program (15% commission under $1M a year).
+
+## 5. Retention
+
+Playbook habit loop: trigger, one small action, reward, investment. Yearly subscribers renew only if the app is a habit.
+
+- Triggers: wishlist price-drop alerts, new takes from people you follow, weekly collection value change. Push at the user's usual hour, respecting time zones and quiet hours.
+- Small action: check collection value, add a watch to the wishlist, post or rate.
+- Reward: portfolio change, new recommendations, likes and comments.
+- Investment: collection history, wishlist, ratings, follows.
+- Weekly recap ("This week your collection…"), also exported as a share card.
+- Lifecycle email: welcome, day-3 tip, trial ending (always), win-back.
+- Review prompt after a win, such as the second watch logged or the first portfolio view.
+- Every push must be useful; users control frequency; measure opt-in and push to open.
+
+## 6. Distribution
+
+- Invite loop: Feed unlock after inviting 3 friends, with a share link and progress.
+- Share cards (Playbook): collection value chart, a watch profile or a take exported as a 9:16 image with logo and link. Every share is a landing page.
+- Universal links open the app or fall back to a web page.
+- Short-form video: show photo to identified model and value in 2 seconds; 3 to 5 formats; post daily; remix winners.
+- Creators: hire on SideShift and Trybe; DM watch influencers with a flat price per post, a link and a free subscription; one tracking link each.
+- Validate before or during build (Playbook Phase 0): 10 to 15 short videos with a mockup demo and a waitlist for one week. Signal: saves, shares, "what app is this?", waitlist at least 10% of visitors.
+- App Store listing: top keywords in title and subtitle, icon readable at 60 px, first 3 screenshots with real UI and big captions, 15 to 30 second preview video.
+- Playbook benchmark (est.): 30% of downloads start a trial and 30% of trials pay, at its $30 a year price. Measure your own rates.
+
+## 7. Metrics
+
+- Install-to-trial
+- Trial-to-paid
+- Activation rate (logged 2+ watches)
+
+Add (Playbook):
+
+- Event names (Playbook, `snake_case`): `app_opened`, `onboarding_step`, `onboarding_completed`, `paywall_viewed`, `trial_started`, `subscription_started`, `core_action`, `ai_call`, `share_tapped`, `referral_sent`, `review_prompted`, `error`. Add `watch_added`, `wishlist_added`, `take_posted`, `feed_unlocked`.
+- Every user-visible feature ships with its event.
+
+## 8. Design
+
+- Pick 2 or 3 reference apps for this product type. Playbook reference table: money apps (Copilot Money) for clear charts; marketplace apps (Depop, Airbnb) for swipeable cards and trust signals; scan apps (Cal AI, PictureThis) for instant camera and fast results.
+- Collect screenshots from the App Store and full flows from Mobbin and Screens Design; write a short teardown per reference (flow, layout, type, spacing, palette, motion, copy).
+- Pick one reference per screen, not per app. Copy patterns, not assets.
+- Principles (Playbook): one primary action per screen; tap response under 100 ms; skeletons while loading; haptics on important taps; Dynamic Type, VoiceOver labels, 44 pt tap targets; honest trials and easy cancel.
+- Design tokens first: color (light and dark), type scale, spacing, radius, motion. Kit: Button, Card, Sheet, ListRow, Input, Paywall, EmptyState, Toast.
+- Earlier Mobbin searches for this project failed because the Mobbin connector requires a paid plan.
+
+## 9. Tech stack
+
+- Playbook build rules: core loop end to end on day 1; ship to TestFlight daily; park non-launch ideas in a later list; staging first; keys never in the app.
+- AI rules: calls only from the server; timeout and fallback model; log cost per call; per-user quotas; validate model output.
+- This repo starts on Supabase (Postgres, Auth, Storage, Edge Functions) and SwiftUI for iOS. See `docs/decisions/0001-supabase-backend.md`.
+
+## 10. Security, privacy and store review
+
+- In-app account deletion that also deletes server data; Sign in with Apple wherever Google sign-in is offered.
+- Report and block for posts, comments and messages; moderate user content.
+- Rate-limit auth, AI scans and uploads; validate uploads by size and type.
+- Privacy Policy and Terms published; accurate privacy labels including analytics events.
+- Value estimates shown as estimates with sources, no guaranteed outcomes.
+
+## 11. Decisions to lock
+
+- Backend: Supabase (chosen for the initial build) or Cloudflare (playbook default).
+- Free trial length, and what the freemium tier includes.
+- Whether inviting 3 friends unlocks the Feed for free users, subscribers, or both.
+- Price data source for collection value, wishlist tracking and watch profiles.
+- Whether collection value and P&L are private by default on profiles.
+
+## Sources
+
+- AI App Playbook: README, AGENTS.md and chapters 00 to 13.

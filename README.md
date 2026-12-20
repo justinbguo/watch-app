@@ -1,1 +1,66 @@
-# watch-app
+# Watch App
+
+For watch collectors, Watch App turns a photo of a watch into its model, value over time, and a collection portfolio in seconds.
+
+This repo is the initial scaffold: product docs, a Supabase schema with Row Level Security, and a SwiftUI iOS shell with Collection, Wishlist, Social Feed, and Profile.
+
+## Layout
+
+```
+AGENTS.md                 Agent guide (also imported by CLAUDE.md)
+docs/brief.md             Product brief
+docs/decisions/           Architecture decision records
+docs/later.md             Post-MVP parking lot
+supabase/                 Local config and SQL migrations
+apps/ios/                 SwiftUI iOS app (open WatchApp.xcodeproj)
+```
+
+## Stack
+
+- **iOS:** SwiftUI
+- **Backend:** Supabase (Postgres, Auth, Storage, Edge Functions)
+- **AI identification:** OpenRouter (DeepSeek default) or OpenAI, called only from the server
+- **Paywalls:** Superwall. Standard $120/year; Premium $360/year for 10+ watches. `entitlements` is the server source of truth.
+
+Android (React Native) is out of scope for this scaffold. See `docs/later.md`.
+
+## Local setup
+
+### 1. Environment
+
+```bash
+cp .env.example .env
+```
+
+Fill in values locally. Do not commit `.env` or any real keys.
+
+### 2. Supabase
+
+Install the [Supabase CLI](https://supabase.com/docs/guides/cli), then from the repo root:
+
+```bash
+supabase start
+supabase db reset
+```
+
+`supabase start` prints the local API URL and anon key. Put those in `.env` as `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Keep `SUPABASE_SERVICE_ROLE_KEY` on the server only.
+
+Studio is at [http://127.0.0.1:54323](http://127.0.0.1:54323).
+
+### 3. iOS
+
+Requires a Mac with Xcode 15 or later.
+
+1. Open `apps/ios/WatchApp.xcodeproj`.
+2. Select the **WatchApp** scheme and an iPhone simulator.
+3. Run.
+
+The starter uses `StubSupabaseService`, so the four-tab shell runs without a live backend. Social Feed starts locked and shows invite progress (`0 of 3 friends joined`).
+
+Next iOS steps: add the Supabase Swift package, point a live `SupabaseService` at your project URL and anon key, and replace stub identification with an Edge Function call.
+
+## Docs
+
+- Product brief: `docs/brief.md`
+- Backend decision: `docs/decisions/0001-supabase-backend.md`
+- Agent rules: `AGENTS.md`
