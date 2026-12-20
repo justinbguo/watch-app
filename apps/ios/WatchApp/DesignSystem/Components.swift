@@ -148,6 +148,9 @@ struct GroupedSection<Content: View>: View {
             VStack(spacing: 0) {
                 content
             }
+            .background(AppTheme.Color.surface)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+            .padding(.horizontal, AppTheme.Space.md)
         }
     }
 }
@@ -155,6 +158,7 @@ struct GroupedSection<Content: View>: View {
 struct GroupedRow<Trailing: View>: View {
     let title: String
     var subtitle: String?
+    var systemImage: String? = nil
     var titleColor: Color = AppTheme.Color.textPrimary
     var showsDivider: Bool = true
     var accessibilityID: String?
@@ -163,6 +167,13 @@ struct GroupedRow<Trailing: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .center, spacing: AppTheme.Space.sm) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(AppTheme.Color.accent)
+                        .frame(width: 28, height: 28)
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(AppTheme.Typography.body)
@@ -185,7 +196,7 @@ struct GroupedRow<Trailing: View>: View {
 
             if showsDivider {
                 HairlineDivider()
-                    .padding(.leading, AppTheme.Space.md)
+                    .padding(.leading, systemImage == nil ? AppTheme.Space.md : 52)
             }
         }
     }
@@ -195,12 +206,14 @@ extension GroupedRow where Trailing == EmptyView {
     init(
         title: String,
         subtitle: String? = nil,
+        systemImage: String? = nil,
         titleColor: Color = AppTheme.Color.textPrimary,
         showsDivider: Bool = true,
         accessibilityID: String? = nil
     ) {
         self.title = title
         self.subtitle = subtitle
+        self.systemImage = systemImage
         self.titleColor = titleColor
         self.showsDivider = showsDivider
         self.accessibilityID = accessibilityID
@@ -402,6 +415,7 @@ struct TabScreenHeader: View {
     var leadingTitle: String? = nil
     var leadingAccessibilityID: String? = nil
     var leadingAction: (() -> Void)? = nil
+    var secondaryTitle: String? = nil
 
     var body: some View {
         HStack(alignment: .center, spacing: AppTheme.Space.sm) {
@@ -413,12 +427,25 @@ struct TabScreenHeader: View {
                     .accessibilityIdentifier(leadingAccessibilityID ?? leadingTitle)
             }
 
-            Text(title)
-                .font(AppTheme.Typography.title)
-                .tracking(AppTheme.Tracking.headline)
-                .foregroundStyle(AppTheme.Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier(accessibilityID)
+            Group {
+                if let secondaryTitle {
+                    HStack(spacing: 6) {
+                        Text(title)
+                            .foregroundStyle(AppTheme.Color.textPrimary)
+                        Text(secondaryTitle)
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(title) \(secondaryTitle)")
+                } else {
+                    Text(title)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                }
+            }
+            .font(AppTheme.Typography.title)
+            .tracking(AppTheme.Tracking.headline)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier(accessibilityID)
 
             Spacer(minLength: AppTheme.Space.sm)
 

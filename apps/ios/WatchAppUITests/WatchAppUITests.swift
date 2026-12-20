@@ -56,10 +56,11 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["aha-save"].tap()
 
         XCTAssertTrue(app.staticTexts["Keep the full collection in view"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["$10/mo"].exists)
-        XCTAssertTrue(app.staticTexts["Billed $120/year"].exists)
-        XCTAssertTrue(app.staticTexts["$30/mo"].exists)
-        XCTAssertTrue(app.staticTexts["Billed $360/year"].exists)
+        XCTAssertTrue(app.staticTexts["$9.99/mo"].exists)
+        XCTAssertTrue(app.staticTexts["Billed $119.88/year"].exists)
+        XCTAssertTrue(app.staticTexts["$19.99/mo"].exists)
+        XCTAssertTrue(app.staticTexts["Billed monthly"].exists)
+        XCTAssertTrue(app.staticTexts["Save 50%"].exists)
         attachScreenshot(named: "onboarding-paywall")
         continueFreeThroughRescuePaywall()
 
@@ -226,7 +227,7 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(tabHeader("Profile").waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Collector"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["profile-stat-watches"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Free · up to 3 watches"].exists)
+        XCTAssertTrue(app.staticTexts["Free plan"].exists)
         attachScreenshot(named: "profile-home")
 
         app.buttons["profile-edit"].tap()
@@ -334,27 +335,24 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["profile-upgrade"].tap()
 
         XCTAssertTrue(app.staticTexts["Keep the full collection in view"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["$10/mo"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Billed $120/year"].exists)
-        attachScreenshot(named: "paywall-primary-monthly")
+        XCTAssertTrue(app.staticTexts["$9.99/mo"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Billed $119.88/year"].exists)
+        XCTAssertTrue(app.buttons["paywall-annual"].exists)
+        XCTAssertTrue(app.buttons["paywall-monthly"].exists)
+        attachScreenshot(named: "paywall-primary-annual")
 
         scrollUntilHittable(app.buttons["paywall-not-now"])
         app.buttons["paywall-not-now"].tap()
         XCTAssertTrue(app.staticTexts["Save 35%"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Keep the first year for less"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["$6.50/mo"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Billed $78/year"].exists)
-        attachScreenshot(named: "paywall-rescue-standard")
-
-        app.buttons["rescue-premium"].tap()
-        XCTAssertTrue(app.staticTexts["$19.50/mo"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Billed $234/year"].exists)
-        attachScreenshot(named: "paywall-rescue-premium")
+        XCTAssertTrue(app.staticTexts["$6.49/mo"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Billed $77.88/year"].exists)
+        attachScreenshot(named: "paywall-rescue-annual")
 
         scrollUntilHittable(app.buttons["rescue-continue-free"])
         app.buttons["rescue-continue-free"].tap()
         XCTAssertTrue(tabHeader("Profile").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Free · up to 3 watches"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Free plan"].waitForExistence(timeout: 5))
         attachScreenshot(named: "profile-after-rescue-continue-free")
     }
 
@@ -373,11 +371,8 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["rescue-claim"].tap()
 
         XCTAssertTrue(tabHeader("Profile").waitForExistence(timeout: 5))
-        XCTAssertTrue(
-            app.staticTexts["Standard rescue · $6.50/mo · billed $78/year · up to 10 watches"]
-                .waitForExistence(timeout: 5)
-        )
-        attachScreenshot(named: "profile-standard-rescue")
+        XCTAssertTrue(app.staticTexts["Annual plan rescue"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "profile-annual-rescue")
     }
 
     func testCaptureTenCoreScreens() throws {
@@ -487,12 +482,12 @@ final class WatchAppUITests: XCTestCase {
         }
         app.buttons["validation-continue"].tap()
 
-        XCTAssertTrue(app.staticTexts["Where do you normally buy your watches"].waitForExistence(timeout: 5))
-        tapOption("option-Authorized dealer")
+        XCTAssertTrue(app.staticTexts["Where do you normally buy your watches?"].waitForExistence(timeout: 5))
+        tapOption("option-Authorized Dealer")
         app.buttons["question-continue"].tap()
 
-        XCTAssertTrue(app.staticTexts["How often do you buy a watch"].waitForExistence(timeout: 5))
-        tapOption("option-A few times a year")
+        XCTAssertTrue(app.staticTexts["How often do you buy a watch?"].waitForExistence(timeout: 5))
+        tapOption("option-2–3 times a year")
         app.buttons["question-continue"].tap()
 
         XCTAssertTrue(app.buttons["validation-continue"].waitForExistence(timeout: 5))
@@ -522,6 +517,7 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["validation-continue"].tap()
 
         XCTAssertTrue(app.staticTexts["Personalizing your experience"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Personalizing your experience"].exists)
         if attachValidationShots {
             attachScreenshot(named: "onboarding-personalizing")
         }

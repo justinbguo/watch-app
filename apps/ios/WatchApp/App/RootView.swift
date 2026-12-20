@@ -12,6 +12,7 @@ struct RootView: View {
             }
         }
         .watchScreenBackground()
+        .preferredColorScheme(appState.preferences.appearance.colorScheme)
         .sheet(isPresented: notificationBinding) {
             NotificationPromptView()
                 .presentationDetents([.medium])

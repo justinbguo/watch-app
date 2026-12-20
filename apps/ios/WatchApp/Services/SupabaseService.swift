@@ -17,6 +17,7 @@ struct AppSnapshot {
     var reports: [ContentReport]
     var blockedUsers: [BlockedUser]
     var dailyWearReminderEnabled: Bool
+    var preferences: CollectorPreferences
 }
 
 /// Thin boundary around database, auth, and storage.
@@ -49,6 +50,7 @@ protocol SupabaseService: AnyObject {
     func unblockUser(blockedID: UUID) throws
     func updateProfile(displayName: String, handle: String, bio: String?)
     func setDailyWearReminder(_ enabled: Bool)
+    func updatePreferences(_ preferences: CollectorPreferences)
     func setTesterFeedProgress(_ count: Int)
     func setTesterPlan(_ plan: EntitlementState.Plan, offer: EntitlementState.Offer)
     func deleteAccount()
@@ -180,6 +182,10 @@ final class StubSupabaseService: SupabaseService {
         store.dailyWearReminderEnabled = enabled
     }
 
+    func updatePreferences(_ preferences: CollectorPreferences) {
+        store.preferences = preferences
+    }
+
     func setTesterFeedProgress(_ count: Int) {
         LocalStoreMutations.setFeedProgress(count, in: &store)
     }
@@ -242,7 +248,8 @@ func snapshot(from store: LocalStore) -> AppSnapshot {
         referrals: store.referrals,
         reports: store.reports,
         blockedUsers: store.blockedUsers.sorted { $0.createdAt > $1.createdAt },
-        dailyWearReminderEnabled: store.dailyWearReminderEnabled
+        dailyWearReminderEnabled: store.dailyWearReminderEnabled,
+        preferences: store.preferences
     )
 }
 

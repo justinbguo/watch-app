@@ -78,6 +78,8 @@ final class LocalWatchAppServiceTests: XCTestCase {
         XCTAssertFalse(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 3))
         XCTAssertThrowsError(try addSampleWatches(count: 1, to: service))
 
+        service.startTrial(plan: .standardMonthly, offer: .listPrice)
+        XCTAssertTrue(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 3))
         service.startTrial(plan: .standardAnnual, offer: .listPrice)
         XCTAssertTrue(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 3))
         try addSampleWatches(count: 7, to: service)
@@ -123,7 +125,7 @@ final class LocalWatchAppServiceTests: XCTestCase {
         XCTAssertEqual(snapshot.entitlementState.offer, .rescue)
         XCTAssertTrue(snapshot.entitlementState.isRescueOffer)
         XCTAssertEqual(snapshot.entitlement.productID, "watchapp.standard.annual.rescue")
-        XCTAssertTrue(snapshot.entitlementState.membershipCopy.contains("$6.50/mo"))
+        XCTAssertTrue(snapshot.entitlementState.membershipCopy.contains("$6.49/mo"))
         XCTAssertTrue(snapshot.events.contains(where: { $0.name == "rescue_offer_claimed" }))
 
         service.continueFree()

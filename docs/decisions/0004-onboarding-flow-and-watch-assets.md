@@ -17,7 +17,7 @@ Segment 1 made `WatchArtworkView` asset-ready and left onboarding as a hardcoded
 - `OnboardingFlow` is the source of truth for step order. Each `OnboardingStep` declares its kind: hook, question, validation, personalizing, add watch, building, aha, paywall, or done.
 - Required collector questions include frustrations, buy location, buy frequency, and yearly collect target, alongside the existing count, price range, and makers questions.
 - Validation slides and the `Personalizing your experience` stages read `OnboardingAnswers`. Answers persist on `OnboardingState` in the local JSON store. Older stores that only have the Segment 1 answer fields still decode.
-- `-UITestMode` shortens personalizing and identification timing so UI tests stay deterministic.
+- `-UITestMode` shortens personalizing and identification timing so UI tests stay deterministic. Pass 2B holds personalizing for about 900 ms in UI tests and about 3.8 seconds in normal runs.
 
 ## Consequences
 

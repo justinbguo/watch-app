@@ -15,7 +15,6 @@ struct PaywallView: View {
             if showingRescue {
                 RescuePaywallView(
                     placement: placement,
-                    selectedPlan: $selectedPlan,
                     legalDocument: $legalDocument,
                     onClaim: claimRescue,
                     onContinueFree: finishFree,
@@ -39,7 +38,7 @@ struct PaywallView: View {
 
     private var primaryPaywall: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                 HStack {
                     Spacer()
                     Button("Close") { presentRescueOrFinish() }
@@ -51,7 +50,7 @@ struct PaywallView: View {
                 PaywallWatchHero()
 
                 Text("Keep the full collection in view")
-                    .font(AppTheme.Typography.display)
+                    .font(AppTheme.Typography.title)
                     .tracking(AppTheme.Tracking.headline)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -66,13 +65,13 @@ struct PaywallView: View {
 
                 if let goalCopy {
                     Text(goalCopy)
-                        .font(AppTheme.Typography.body)
+                        .font(AppTheme.Typography.callout)
                         .foregroundStyle(AppTheme.Color.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("paywall-goal-copy")
                 }
 
-                VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+                VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                     ForEach(valueBullets, id: \.self) { bullet in
                         HStack(alignment: .top, spacing: AppTheme.Space.sm) {
                             Image(systemName: "checkmark")
@@ -89,7 +88,7 @@ struct PaywallView: View {
                 .accessibilityIdentifier("paywall-value-bullets")
 
                 Text("Start with a \(EntitlementState.trialLengthDays)-day free trial. We will remind you before it ends. Cancel anytime.")
-                    .font(AppTheme.Typography.body)
+                    .font(AppTheme.Typography.callout)
                     .foregroundStyle(AppTheme.Color.textSecondary)
 
                 ForEach(PricingCatalog.paidPlans, id: \.plan) { pricing in
@@ -97,13 +96,13 @@ struct PaywallView: View {
                         pricing: pricing,
                         offer: .listPrice,
                         isSelected: selectedPlan == pricing.plan,
-                        accessibilityID: pricing.plan == .standardAnnual ? "paywall-standard" : "paywall-premium"
+                        accessibilityID: pricing.plan == .standardAnnual ? "paywall-annual" : "paywall-monthly"
                     ) {
                         selectedPlan = pricing.plan
                     }
                 }
 
-                PrimaryButton(title: trialCTA, accessibilityID: "paywall-start-trial") {
+                PrimaryButton(title: "Start \(EntitlementState.trialLengthDays)-day free trial", accessibilityID: "paywall-start-trial") {
                     appState.startTrial(plan: selectedPlan, offer: .listPrice)
                     onFinished()
                 }
@@ -129,21 +128,21 @@ struct PaywallView: View {
 
                 PaywallLegalLinks(legalDocument: $legalDocument)
             }
-            .padding(AppTheme.Space.lg)
+            .padding(.horizontal, AppTheme.Space.lg)
+            .padding(.top, AppTheme.Space.sm)
             .padding(.bottom, AppTheme.Space.lg)
         }
     }
 
-    private var trialCTA: String {
-        selectedPlan == .premiumAnnual ? "Start Premium trial" : "Start Standard trial"
-    }
-
     private var selectedPricing: PricingCatalog.PlanPricing {
-        PricingCatalog.pricing(for: selectedPlan) ?? PricingCatalog.standard
+        PricingCatalog.pricing(for: selectedPlan) ?? PricingCatalog.annual
     }
 
     private var billingDisclosure: String {
         let priced = selectedPricing.list
+        if selectedPricing.period == .monthly {
+            return "\(EntitlementState.trialLengthDays)-day free trial, then \(priced.monthlyDisplay). Auto-renews until cancelled."
+        }
         return "\(EntitlementState.trialLengthDays)-day free trial, then \(priced.annualDisplay) (\(priced.monthlyDisplay)). Auto-renews until cancelled."
     }
 
@@ -167,9 +166,9 @@ struct PaywallView: View {
 
     private var valueBullets: [String] {
         [
-            "Portfolio value over time, with sample data labeled until a licensed source lands",
-            "Standard holds 10 watches. Premium is unlimited",
-            "Collection value stays private by default"
+            "Private portfolio value over time.",
+            "Monthly and Annual both hold 10 watches.",
+            "Collection value stays private by default."
         ]
     }
 
@@ -180,17 +179,18 @@ struct PaywallView: View {
         }
         rescueOfferedThisSession = true
         showingRescue = true
+        selectedPlan = .standardAnnual
         appState.track(
             "rescue_paywall_viewed",
             properties: [
                 "placement": placement.rawValue,
-                "plan": selectedPlan.rawValue
+                "plan": EntitlementState.Plan.standardAnnual.rawValue
             ]
         )
     }
 
     private func claimRescue() {
-        appState.startTrial(plan: selectedPlan, offer: .rescue)
+        appState.startTrial(plan: .standardAnnual, offer: .rescue)
         onFinished()
     }
 

@@ -50,7 +50,7 @@ struct PersonalizingView: View {
 
     private func animateStages() async {
         completedCount = 0
-        let delay: UInt64 = LaunchConfiguration.isUITestMode ? 40_000_000 : 280_000_000
+        let delay = LaunchConfiguration.personalizingStageDelayNanoseconds
         for index in stages.indices {
             try? await Task.sleep(nanoseconds: delay)
             await MainActor.run {
@@ -60,7 +60,7 @@ struct PersonalizingView: View {
                 Haptics.lightImpact()
             }
         }
-        try? await Task.sleep(nanoseconds: LaunchConfiguration.isUITestMode ? 40_000_000 : 220_000_000)
+        try? await Task.sleep(nanoseconds: LaunchConfiguration.personalizingHoldNanoseconds)
         await MainActor.run {
             Haptics.success()
             onFinished()
