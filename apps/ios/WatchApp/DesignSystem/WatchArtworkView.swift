@@ -189,7 +189,7 @@ enum WatchArtworkAsset {
     ) -> SampleWatchReference? {
         if let slug {
             let normalized = normalizedSlug(slug)
-            if let match = SampleWatchCatalog.reference(id: slug) ?? SampleWatchCatalog.reference(id: normalized) {
+            if let match = WatchCatalog.reference(id: slug) ?? WatchCatalog.reference(id: normalized) {
                 return match
             }
         }
@@ -197,7 +197,7 @@ enum WatchArtworkAsset {
         let brandValue = brand?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let modelValue = model?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !brandValue.isEmpty, !modelValue.isEmpty,
-           let match = SampleWatchCatalog.all.first(where: {
+           let match = WatchCatalog.references.first(where: {
                $0.brand.compare(brandValue, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
                    && $0.model.compare(modelValue, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
            }) {
@@ -206,7 +206,7 @@ enum WatchArtworkAsset {
 
         if let reference, !reference.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let normalizedReference = normalizedSlug(reference)
-            if let match = SampleWatchCatalog.all.first(where: {
+            if let match = WatchCatalog.references.first(where: {
                 $0.referenceNumber.compare(reference, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
                     || normalizedSlug($0.referenceNumber) == normalizedReference
             }) {
@@ -217,7 +217,7 @@ enum WatchArtworkAsset {
         if let watchName {
             let trimmed = watchName.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.isEmpty,
-               let match = SampleWatchCatalog.all.first(where: {
+               let match = WatchCatalog.references.first(where: {
                    $0.displayName.compare(trimmed, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
                }) {
                 return match
@@ -242,14 +242,31 @@ enum WatchArtworkAsset {
         style: WatchArtworkStyle,
         watchName: String? = nil
     ) -> String? {
-        candidateAssetNames(
+        if let named = candidateAssetNames(
             slug: slug,
             brand: brand,
             model: model,
             reference: reference,
             style: style,
             watchName: watchName
-        ).first { UIImage(named: $0) != nil }
+        ).first(where: { UIImage(named: $0) != nil }) {
+            return named
+        }
+
+        if let match = catalogMatch(
+            slug: slug,
+            brand: brand,
+            model: model,
+            reference: reference,
+            style: style,
+            watchName: watchName
+        ), let artworkID = WatchCatalog.bundledArtworkID(for: match) {
+            let assetName = catalogPrefix + artworkID
+            if UIImage(named: assetName) != nil {
+                return assetName
+            }
+        }
+        return nil
     }
 
     static var bundledCatalogAssetNames: [String] {

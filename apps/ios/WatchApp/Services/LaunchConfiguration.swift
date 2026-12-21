@@ -13,6 +13,11 @@ enum LaunchConfiguration {
         arguments.contains("-UITestSkipOnboarding")
     }
 
+    /// Cold-start overlay hold. UI tests skip the splash so journeys stay deterministic.
+    static var splashHoldNanoseconds: UInt64 {
+        isUITestMode ? 0 : 600_000_000
+    }
+
     static var identificationDelayNanoseconds: UInt64 {
         isUITestMode ? 250_000_000 : 1_600_000_000
     }

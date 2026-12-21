@@ -11,7 +11,7 @@ enum WishlistAddFlow {
 
     static func filteredCatalog(
         query: String,
-        catalog: [SampleWatchReference] = SampleWatchCatalog.all
+        catalog: [SampleWatchReference] = WatchCatalog.references
     ) -> [SampleWatchReference] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return catalog }

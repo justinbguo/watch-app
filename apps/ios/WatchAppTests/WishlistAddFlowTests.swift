@@ -3,7 +3,7 @@ import XCTest
 
 final class WishlistAddFlowTests: XCTestCase {
     func testCatalogSearchMatchesBrandModelAndReference() {
-        XCTAssertEqual(WishlistAddFlow.filteredCatalog(query: "").count, SampleWatchCatalog.all.count)
+        XCTAssertEqual(WishlistAddFlow.filteredCatalog(query: "").count, WatchCatalog.references.count)
         XCTAssertEqual(
             WishlistAddFlow.filteredCatalog(query: "snowflake").map(\.id),
             [SampleWatchCatalog.grandSeikoSnowflake.id]

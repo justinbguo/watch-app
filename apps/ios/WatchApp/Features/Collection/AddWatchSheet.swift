@@ -8,6 +8,7 @@ struct AddWatchSheet: View {
     @State private var identification: WatchIdentificationResult?
     @State private var photoData: Data?
     @State private var sampleID: String?
+    @State private var query = ""
     @State private var brand = ""
     @State private var model = ""
     @State private var reference = ""
@@ -23,52 +24,62 @@ struct AddWatchSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                switch phase {
-                case .pick:
-                    AddFirstWatchView(
-                        onSample: { sample in
-                            sampleID = sample.id
-                            photoData = nil
-                            identify()
-                        },
-                        onPhoto: { data in
-                            sampleID = nil
-                            photoData = data
-                            identify()
-                        },
-                        onManual: {
-                            identification = PlaceholderWatchIdentifier.identify(sampleID: nil, photoData: nil)
-                            phase = .confirm
-                        }
-                    )
-                case .building:
-                    BuildingCollectionView(stepIndex: buildingIndex)
-                case .confirm:
-                    AhaMomentView(
-                        identification: identification,
-                        artwork: identification?.artworkStyle ?? .generic,
-                        brand: $brand,
-                        model: $model,
-                        reference: $reference,
-                        purchasePrice: $purchasePrice,
-                        estimatedValue: $estimatedValue,
-                        collectionTotalCents: appState.collectionValueCents + (CurrencyMath.cents(fromDollarString: estimatedValue) ?? 0),
-                        errorMessage: errorMessage,
-                        onConfirm: save
-                    )
-                }
-            }
-            .watchScreenBackground()
-            .navigationTitle("Add a watch")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+        Group {
+            switch phase {
+            case .pick:
+                WatchCatalogBrowser(
+                    query: $query,
+                    searchAccessibilityID: "add-watch-search",
+                    cameraAccessibilityID: "add-watch-camera",
+                    dismissAccessibilityID: "add-watch-close",
+                    customTitle: "Enter manually",
+                    customAccessibilityID: "enter-manually",
+                    catalogRowPrefix: "add-watch-catalog-",
+                    onSelectReference: { sample in
+                        sampleID = sample.id
+                        photoData = nil
+                        identify()
+                    },
+                    onCustom: {
+                        identification = PlaceholderWatchIdentifier.identify(sampleID: nil, photoData: nil)
+                        phase = .confirm
+                    },
+                    onPhoto: { data in
+                        sampleID = nil
+                        photoData = data
+                        identify()
+                    },
+                    onDismiss: { dismiss() }
+                )
+            case .building:
+                BuildingCollectionView(stepIndex: buildingIndex)
+                    .watchScreenBackground()
+                    .overlay(alignment: .topTrailing) {
+                        CloseIconButton(accessibilityID: "add-watch-close") { dismiss() }
+                            .padding(AppTheme.Space.md)
+                    }
+            case .confirm:
+                AhaMomentView(
+                    identification: identification,
+                    artwork: identification?.artworkStyle ?? .generic,
+                    brand: $brand,
+                    model: $model,
+                    reference: $reference,
+                    purchasePrice: $purchasePrice,
+                    estimatedValue: $estimatedValue,
+                    collectionTotalCents: appState.collectionValueCents + (CurrencyMath.cents(fromDollarString: estimatedValue) ?? 0),
+                    errorMessage: errorMessage,
+                    onConfirm: save
+                )
+                .watchScreenBackground()
+                .overlay(alignment: .topTrailing) {
                     CloseIconButton(accessibilityID: "add-watch-close") { dismiss() }
+                        .padding(AppTheme.Space.md)
                 }
             }
         }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.hidden)
     }
 
     private func identify() {

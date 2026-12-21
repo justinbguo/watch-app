@@ -1,6 +1,6 @@
 # WatchApp features
 
-Feature map for onboarding and the four tabs in `apps/ios/WatchApp/App/RootTabView.swift`. Tab roots use `tab-header-*` identifiers instead of system navigation titles. Each file covers one journey, from the user's point of view.
+Feature map for onboarding and the four tabs in `apps/ios/WatchApp/App/RootTabView.swift`. Wishlist, Feed, and Profile tab roots use `tab-header-*` identifiers. Collection has no title header and lands on `portfolio-value` or `collection-empty-add`. Each file covers one journey, from the user's point of view.
 
 | Feature | Tab | File | Covered by a test today |
 |---|---|---|---|

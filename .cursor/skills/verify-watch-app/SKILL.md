@@ -5,11 +5,11 @@ description: Drive the WatchApp iOS app (SwiftUI, apps/ios) in the iPhone simula
 
 # Verify WatchApp (iOS)
 
-The app runs on `LocalWatchAppService`, so no backend or API keys are needed. The UI test target `WatchAppUITests` launches the real app, walks onboarding or the main tabs, and attaches screenshots. Feature maps live in `features/`. The home-screen App Icon is `timebox-appicon-1024.png` in `AppIcon.appiconset`; UI journeys do not capture the SpringBoard icon.
+The app runs on `LocalWatchAppService`, so no backend or API keys are needed. The UI test target `WatchAppUITests` launches the real app, walks onboarding or the main tabs, and attaches screenshots. Feature maps live in `features/`. The home-screen App Icon is `timebox-appicon-1024.png` in `AppIcon.appiconset`; UI journeys do not capture the SpringBoard icon. Cold start uses `LaunchBackground` `#006039` and `LaunchLogo`; `-UITestMode` skips the SwiftUI splash overlay.
 
 The Xcode project is generated from `apps/ios/project.yml`. If a new Swift file is missing from the build, run `apps/ios/scripts/generate-project.sh` and retry. Do not hand-edit `project.pbxproj`.
 
-Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `CatalogBrandMappingTests`, `PricingCatalogTests`, `ProfilePreferencesTests`, `TypographyTrackingTests`, `WatchNameFormattingTests`, `WishlistAddFlowTests`, and chart formatting coverage in `PortfolioAggregatorTests`, live in `WatchAppTests` (89 tests). `WatchAppUITests` has 16 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
+Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `CatalogBrandMappingTests`, `PricingCatalogTests`, `ProfilePreferencesTests`, `TypographyTrackingTests`, `WatchNameFormattingTests`, `WishlistAddFlowTests`, `WatchCatalogTests`, and chart formatting coverage in `PortfolioAggregatorTests`, live in `WatchAppTests` (95 tests). `WatchAppUITests` has 17 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
 
 ## Launch
 
@@ -38,18 +38,19 @@ Run this first when a run fails or looks wrong:
 The harness is XCUITest (`apps/ios/WatchAppUITests/WatchAppUITests.swift`). Selectors:
 
 - Tabs: `app.buttons["tab-collection" | "tab-wishlist" | "tab-feed" | "tab-profile"]` (VoiceOver labels remain Collection, Wishlist, Feed, Profile)
-- Tab headers: `tab-header-collection`, `tab-header-wishlist`, `tab-header-feed`, `tab-header-profile`. Tab roots no longer use a system navigation title. Pushed screens still use `app.navigationBars["Watch"]`, `Compose`, and similar.
-- Collection rows: `watch-row-<brand>` (for example `watch-row-Rolex`). Model lines drop a repeated brand prefix, so the visible model may read `Submariner` under `Rolex`.
+- Tab headers: Wishlist, Feed, and Profile keep `tab-header-wishlist`, `tab-header-feed`, `tab-header-profile`. Collection has no title header; land on `portfolio-value`, `collection-add`, or `collection-empty-add`. Tab roots no longer use a system navigation title. Pushed screens still use `app.navigationBars["Watch"]`, `Compose`, and similar.
+- Collection rows: `watch-row-<brand>` (for example `watch-row-Rolex`). Rows show a single-line Brand + Model such as `Omega Speedmaster Professional`.
 - Feed gate: `app.staticTexts["0 of 3 friends joined"]`, `feed-copy-invite`, `feed-redeem`
 - Feed unlocked: `feed-compose`, `feed-compose-caption`, `feed-compose-publish`, `feed-post-menu-@maya.wrist`, `feed-report-submit`, `feed-block-confirm`
 - Feed blocked empty: `feed-manage-blocked`, `feed-empty-compose`
-- Collection: `collection-add`, `collection-empty-add`
+- Collection: `collection-add` (full-width `Add Watch` bar), `collection-empty-add`, `collection-demo-pill`, `collection-search-button`, `collection-search`
+- Add catalog: `brand-segment-tabs`, `brand-tab-All`, `brand-tab-Rolex`, `catalog-line-rolex-submariner`, `add-watch-search`, `add-watch-camera`, `add-watch-close`
 - Paywall: `paywall-title`, `paywall-annual`, `paywall-monthly`, `paywall-start-trial`, `paywall-close`, `paywall-limit-context`, `paywall-terms`, `paywall-privacy`. Primary prices read `$9.99/mo` / `Billed $119.88/year` and `$19.99/mo` / `Billed monthly`. Annual shows a `Save 50%` pill. Dismiss with the top-right `X` (`paywall-close`).
 - Rescue paywall: `rescue-title`, `rescue-save-badge`, `rescue-annual`, `rescue-claim`, `rescue-continue-free`, `rescue-close`, `rescue-gift`. Annual rescue shows `$6.49/mo` and `Billed annually at $77.88/year`. Headline is `A welcome gift for your collection`. Rescue `X` continues free.
 - Onboarding: `hook-get-started`, `onboarding-back`, `question-continue`, `brand-Rolex`, `scan-watch`, `scan-identifying-continue`, `scan-result-continue`, `social-proof-continue`, `personalizing-title`, `paywall-close`, then `rescue-close`. Required question titles include `What brings you to TimeBox?`, `Choose your favorite brand`, `How long have you collected?`, `How often do you check prices?`, and `Where do you normally buy your watches?`.
 - Collection chart: `portfolio-value`, `portfolio-gain-loss`, `portfolio-chart`, ranges `portfolio-range-1M`, `portfolio-range-3M`, `portfolio-range-6M`, `portfolio-range-1Y`, `portfolio-range-ALL`. Default range label is `Past year`. Drag the chart to scrub; the hero value and date update while the finger is down.
 - Watch detail: `watch-detail-name` reads a single-line Brand + Model such as `Rolex Submariner`. Actions: `watch-edit`, `watch-delete`, `log-wear-today`, `wear-count`
-- Wishlist: `wishlist-add`, `wishlist-catalog-search`, `wishlist-catalog-grand-seiko-snowflake`, `wishlist-save`, `wishlist-add-custom`, `wishlist-row-Grand Seiko`. The add sheet title is `Add to Wishlist`. Tapping a catalog row advances in the same sheet to target price, notes, and `wishlist-save`. Tapping a saved row opens `wishlist-detail-name`, then `move-to-collection-Grand Seiko`, `wishlist-edit-Grand Seiko`, `wishlist-delete-Grand Seiko`, and `move-confirm`.
+- Wishlist: `wishlist-add`, `wishlist-catalog-search`, `catalog-line-grand-seiko-snowflake`, `wishlist-catalog-grand-seiko-snowflake`, `wishlist-save`, `wishlist-add-custom`, `wishlist-row-Grand Seiko`. The add sheet is headerless. Tap the Grand Seiko brand tab, the Snowflake line, then the reference. That advances in the same sheet to target price, notes, and `wishlist-save`. Tapping a saved row opens `wishlist-detail-name`, then `move-to-collection-Grand Seiko`, `wishlist-edit-Grand Seiko`, `wishlist-delete-Grand Seiko`, and `move-confirm`.
 - Profile: `tab-header-profile`, `profile-upgrade`, `profile-membership-copy`, `profile-edit`, `profile-save`, `profile-delete-account`, `tester-feed-0`, `tester-feed-2`, `tester-feed-3`, `tester-load-demo`. Plan labels read `Free plan`, `Annual plan`, `Monthly plan`, or `Annual plan rescue`. `profile-upgrade` stays on the Upgrade button; `profile-membership-copy` stays on the plan label.
 
 To cover a new feature, add a test method. Use `waitForExistence(timeout:)` for anything that appears after a tap. Attach a screenshot with `XCTAttachment` and `lifetime = .keepAlways`.

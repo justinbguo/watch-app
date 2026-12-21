@@ -10,9 +10,11 @@ struct WatchAppApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environmentObject(appState)
-                .tint(AppTheme.Color.accent)
+            SplashOverlay {
+                RootView()
+                    .environmentObject(appState)
+                    .tint(AppTheme.Color.accent)
+            }
         }
     }
 }

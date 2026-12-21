@@ -3,7 +3,7 @@ import Foundation
 
 enum PlaceholderWatchIdentifier {
     static func identify(sampleID: String?, photoData: Data?, now: Date = Date()) -> WatchIdentificationResult {
-        if let sampleID, let reference = SampleWatchCatalog.reference(id: sampleID) {
+        if let sampleID, let reference = WatchCatalog.reference(id: sampleID) {
             return reference.identification(confidence: reference.sampleConfidence, now: now)
         }
 

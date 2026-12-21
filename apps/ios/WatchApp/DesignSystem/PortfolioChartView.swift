@@ -81,6 +81,9 @@ struct PortfolioChartView: View {
             )
         }
         .frame(height: height)
+        .onAppear {
+            Haptics.prepareSelection()
+        }
         .accessibilityIdentifier(accessibilityID)
         .accessibilityLabel("Portfolio value chart")
         .accessibilityHint("Drag across the chart to inspect a date")
@@ -154,38 +157,6 @@ struct PortfolioChartView: View {
             lastHapticIndex = index
         }
         selectedPoint = point
-    }
-}
-
-struct RangeSelector: View {
-    @Binding var selection: PortfolioRange
-
-    var body: some View {
-        HStack(spacing: AppTheme.Space.xs) {
-            ForEach(PortfolioRange.allCases) { range in
-                Button {
-                    Haptics.selection()
-                    selection = range
-                } label: {
-                    Text(range.rawValue)
-                        .font(AppTheme.Typography.captionEmphasis)
-                        .foregroundStyle(selection == range ? AppTheme.Color.textPrimary : AppTheme.Color.textSecondary)
-                        .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
-                        .background(selection == range ? AppTheme.Color.surface : Color.clear)
-                        .clipShape(Capsule())
-                        .overlay {
-                            if selection == range {
-                                Capsule()
-                                    .stroke(AppTheme.Color.accent, lineWidth: 2)
-                            }
-                        }
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier(range.accessibilityIdentifier)
-                .accessibilityAddTraits(selection == range ? [.isSelected] : [])
-            }
-        }
-        .accessibilityElement(children: .contain)
     }
 }
 
