@@ -74,7 +74,7 @@ struct CurrencySettingsView: View {
     var body: some View {
         ScrollView {
             GroupedSection(title: "Currency") {
-                GroupedRow(title: "USD", subtitle: "Watch App currently prices collections in US dollars.", showsDivider: false) {
+                GroupedRow(title: "USD", subtitle: "TimeBox currently prices collections in US dollars.", showsDivider: false) {
                     Image(systemName: "checkmark")
                         .font(AppTheme.Typography.captionEmphasis)
                         .foregroundStyle(AppTheme.Color.accent)

@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Watch App</string>
+	<string>TimeBox</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -34,9 +34,9 @@
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Watch App uses the camera to photograph a watch for identification.</string>
+	<string>TimeBox uses the camera to photograph a watch for identification.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Watch App uses your photo library so you can add pictures of watches you already own.</string>
+	<string>TimeBox uses your photo library so you can add pictures of watches you already own.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>JetBrainsMono-Medium.ttf</string>

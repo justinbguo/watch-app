@@ -49,7 +49,7 @@ struct ProfileView: View {
                 .accessibilityIdentifier("profile-delete-confirm")
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("This cannot be undone. Watch App returns to the opening screen.")
+                Text("This cannot be undone. TimeBox returns to the opening screen.")
             }
         }
     }

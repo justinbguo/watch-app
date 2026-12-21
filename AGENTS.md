@@ -1,8 +1,8 @@
-# Watch App: agent guide
+# TimeBox: agent guide
 
 ## App
 
-For watch collectors, Watch App turns a photo of a watch into its model, value over time, and a collection portfolio in seconds.
+For watch collectors, TimeBox turns a photo of a watch into its model, value over time, and a collection portfolio in seconds. The official product name is TimeBox. The App Store listing name is TimeBox: Collection Tracker. The home-screen display name is TimeBox. Internal Swift module, Xcode targets, schemes, and bundle IDs stay `WatchApp` / `WatchAppTests` / `WatchAppUITests`.
 
 UX references: Copilot Money (portfolio charts), Depop / Airbnb (swipeable cards), Cal AI / PictureThis (camera to fast result). Domain watch-outs: licensed price data (label sample values until a source is chosen), collection-value privacy, App Store report/block for user content, Sign in with Apple if Google sign-in is offered.
 

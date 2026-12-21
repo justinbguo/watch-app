@@ -1,6 +1,6 @@
-# Watch App for iOS
+# TimeBox for iOS
 
-SwiftUI app for onboarding, Collection, Wishlist, Social Feed, and Profile.
+SwiftUI app for onboarding, Collection, Wishlist, Social Feed, and Profile. The home-screen display name is TimeBox. The Xcode scheme and targets stay `WatchApp`.
 
 ## Open in Xcode
 

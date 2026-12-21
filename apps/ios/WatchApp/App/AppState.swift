@@ -67,7 +67,7 @@ final class AppState: ObservableObject {
     }
 
     var inviteShareText: String {
-        "Join me on Watch App. Use invite code \(profile.inviteCode) to unlock the collector feed."
+        "Join me on TimeBox. Use invite code \(profile.inviteCode) to unlock the collector feed."
     }
 
     var portfolioTotals: PortfolioTotals {

@@ -1,6 +1,6 @@
-# Watch App
+# TimeBox: Collection Tracker
 
-For watch collectors, Watch App turns a photo of a watch into its model, value over time, and a collection portfolio in seconds.
+For watch collectors, TimeBox turns a photo of a watch into its model, value over time, and a collection portfolio in seconds. The App Store listing name is TimeBox: Collection Tracker. The home-screen display name is TimeBox.
 
 This repo is the local-first MVP: product docs, a Supabase schema with Row Level Security, and a SwiftUI iOS app with onboarding, Collection, Wishlist, Social Feed, and Profile.
 
@@ -72,4 +72,5 @@ Next iOS steps: add the Supabase Swift package, point a live `SupabaseService` a
 - Backend decision: `docs/decisions/0001-supabase-backend.md`
 - Xcode project decision: `docs/decisions/0002-xcode-project-structure.md`
 - Design-system decision: `docs/decisions/0011-design-md-source-of-truth.md`
+- Brand name decision: `docs/decisions/0012-brand-name-timebox.md`
 - Agent rules: `AGENTS.md`
