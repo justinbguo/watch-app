@@ -245,11 +245,11 @@ Key characteristics:
 - Transparent collectible watch PNGs and Style A enamel / brushed-metal icons.
 - Helvetica for language, JetBrains Mono for money and references.
 - Press, spring, and haptic feedback that confirm touch without decorating the session.
-- Home-screen icon: white isometric `TB` cube on `#006039`.
+- Home-screen icon: white isometric `TB` cube on `#006039`, Soft Tuck top and `B` faces, three straight-line cuts on the `B` right edge.
 
 ## App icon
 
-The TimeBox home-screen mark is a full-bleed `#006039` square with a solid white 30° isometric cube. The left face reads `T`, the right face reads `B`, and the top face carries a cupped watch whose strap runs parallel to the cube edges at +45°. Keep the mark readable at 60 px.
+The TimeBox home-screen mark is a full-bleed `#006039` square with a solid white 30° isometric cube. The left face reads `T`, the right face reads `B`, and the top face carries a cupped watch whose strap runs parallel to the cube edges at +45°. Soft Tuck shortens the top plane to 91% depth, tucks the `B` face to 95% depth, and recenters the watch. The shortened top plane sits dead-flush with the `B` face's top-right bevel. Three subtle straight-line cuts mark the right edge of the `B`: a top-right chamfer, a middle waist V-notch, and a bottom-right chamfer. Keep the mark readable at 60 px.
 
 Ship the opaque `1024×1024` RGB PNG with no alpha in `apps/ios/WatchApp/Resources/Assets.xcassets/AppIcon.appiconset/timebox-appicon-1024.png`. `Contents.json` uses the universal iOS 1024 slot. The vector master lives at `docs/brand/timebox-appicon.svg`. In-app screens do not place this icon as a logo; onboarding, paywall, and Profile keep their current heroes. Dark and tinted App Icon appearances wait for dedicated artwork.
 

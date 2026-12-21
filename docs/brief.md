@@ -171,7 +171,7 @@ Playbook habit loop: trigger, one small action, reward, investment. Yearly subsc
 - Short-form video: show photo to identified model and value in 2 seconds; 3 to 5 formats; post daily; remix winners.
 - Creators: hire on SideShift and Trybe; DM watch influencers with a flat price per post, a link and a free subscription; one tracking link each.
 - Validate before or during build (Playbook Phase 0): 10 to 15 short videos with a mockup demo and a waitlist for one week. Signal: saves, shares, "what app is this?", waitlist at least 10% of visitors.
-- App Store listing: title `TimeBox: Collection Tracker`, home-screen name `TimeBox`, top keywords in title and subtitle, icon readable at 60 px, first 3 screenshots with real UI and big captions, 15 to 30 second preview video. The shipped icon is the white isometric `TB` cube on `#006039` (`AppIcon.appiconset/timebox-appicon-1024.png`); the vector master is `docs/brand/timebox-appicon.svg`.
+- App Store listing: title `TimeBox: Collection Tracker`, home-screen name `TimeBox`, top keywords in title and subtitle, icon readable at 60 px, first 3 screenshots with real UI and big captions, 15 to 30 second preview video. The shipped icon is the white isometric `TB` cube on `#006039` with Soft Tuck alignment and three straight-line cuts on the `B` right edge (`AppIcon.appiconset/timebox-appicon-1024.png`); the vector master is `docs/brand/timebox-appicon.svg`.
 - Playbook benchmark (est.): 30% of downloads start a trial and 30% of trials pay, at its $30 a year price. Measure your own rates.
 
 ## 7. Metrics
