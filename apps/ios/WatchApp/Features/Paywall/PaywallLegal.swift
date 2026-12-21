@@ -83,7 +83,8 @@ struct PaywallPlanCard: View {
                             .font(AppTheme.Typography.headline)
                             .foregroundStyle(AppTheme.Color.textPrimary)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.85)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .layoutPriority(2)
                         if offer == .listPrice, let badge = pricing.saveBadgeCopy {
                             savePill(badge)
                                 .layoutPriority(1)
@@ -111,6 +112,8 @@ struct PaywallPlanCard: View {
                         .foregroundStyle(AppTheme.Color.textPrimary)
                         .monospacedDigit()
                         .tracking(AppTheme.Tracking.numeric)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                         .accessibilityIdentifier("\(accessibilityID)-monthly")
                 }
                 if isSelected {

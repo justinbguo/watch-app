@@ -154,3 +154,11 @@ struct UserProfile: Codable, Hashable {
         "\(referralsCount)/\(requiredReferralCount)"
     }
 }
+
+/// One Profile sheet at a time. A single `.sheet(item:)` presenter avoids
+/// dropped presentations from stacked modifiers on the tab shell.
+enum ProfilePresentedSheet: String, Identifiable, Equatable {
+    case editProfile
+
+    var id: String { rawValue }
+}

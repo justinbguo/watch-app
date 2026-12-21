@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ProfileView: View {
     @EnvironmentObject private var appState: AppState
-    @State private var showEditProfile = false
+    @State private var presentedSheet: ProfilePresentedSheet?
     @State private var showDeleteStepOne = false
     @State private var showDeleteStepTwo = false
     @State private var restoreMessage: String?
@@ -24,14 +24,18 @@ struct ProfileView: View {
                         accountSection
                         testerSection
                     }
-                    .padding(.bottom, AppTheme.Space.xl)
+                    .padding(.bottom, AppTheme.Layout.tabBarClearance)
                 }
-                .watchTabBarClearance()
+                .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
             }
             .watchScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $showEditProfile) {
-                EditProfileSheet()
+            .sheet(item: $presentedSheet) { sheet in
+                switch sheet {
+                case .editProfile:
+                    EditProfileSheet()
+                        .environmentObject(appState)
+                }
             }
             .alert("Delete account?", isPresented: $showDeleteStepOne) {
                 Button("Continue", role: .destructive) {
@@ -66,7 +70,7 @@ struct ProfileView: View {
                 Text(planLabel)
                     .font(AppTheme.Typography.callout)
                     .foregroundStyle(AppTheme.Color.textSecondary)
-                    .accessibilityIdentifier("profile-tier")
+                    .accessibilityIdentifier("profile-membership-copy")
                 Text(appState.profile.resolvedHandle)
                     .font(AppTheme.Typography.caption)
                     .foregroundStyle(AppTheme.Color.textTertiary)
@@ -94,7 +98,7 @@ struct ProfileView: View {
             .accessibilityLabel("Upgrade")
         }
         .padding(.horizontal, AppTheme.Space.md)
-        .accessibilityIdentifier("profile-membership-copy")
+        .accessibilityElement(children: .contain)
     }
 
     private var avatar: some View {
@@ -278,7 +282,7 @@ struct ProfileView: View {
         GroupedSection(title: "Account") {
             Button {
                 Haptics.lightImpact()
-                showEditProfile = true
+                presentedSheet = .editProfile
             } label: {
                 GroupedRow(title: "Edit Profile", systemImage: "pencil") {
                     Image(systemName: "chevron.right")
@@ -287,6 +291,7 @@ struct ProfileView: View {
                 }
             }
             .buttonStyle(.plain)
+            .contentShape(Rectangle())
             .accessibilityIdentifier("profile-edit")
 
             NavigationLink {

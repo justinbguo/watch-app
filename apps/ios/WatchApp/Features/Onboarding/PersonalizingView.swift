@@ -16,7 +16,10 @@ struct PersonalizingView: View {
                 .tracking(AppTheme.Tracking.title)
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Personalizing your experience")
                 .accessibilityIdentifier("personalizing-title")
+                .accessibilityAddTraits(.isHeader)
 
             VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                 ForEach(Array(stages.enumerated()), id: \.offset) { index, stage in

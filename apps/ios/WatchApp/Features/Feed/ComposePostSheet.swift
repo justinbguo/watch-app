@@ -116,12 +116,18 @@ struct ComposePostSheet: View {
                             .font(Tokens.Typography.callout)
                             .foregroundStyle(Tokens.Color.negative)
                     }
-
-                    PrimaryButton(title: "Publish", accessibilityID: "feed-compose-publish") {
-                        publish()
-                    }
                 }
                 .padding(Tokens.Space.lg)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                PrimaryButton(title: "Publish", accessibilityID: "feed-compose-publish") {
+                    publish()
+                }
+                .padding(.horizontal, Tokens.Space.lg)
+                .padding(.top, Tokens.Space.sm)
+                .padding(.bottom, Tokens.Space.md)
+                .background(Tokens.Color.canvas)
             }
             .watchScreenBackground()
             .navigationTitle("Compose")

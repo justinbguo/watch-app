@@ -80,4 +80,16 @@ final class WishlistAddFlowTests: XCTestCase {
         XCTAssertEqual(service.loadSnapshot().wishlist.count, 1)
         XCTAssertTrue(service.loadSnapshot().events.contains(where: { $0.name == "wishlist_added" }))
     }
+
+    func testCatalogSelectionAdvancesToDetailsInTheSameSheet() {
+        XCTAssertTrue(WishlistAddFlow.showsCatalogPicker(for: .catalog, isEditing: false))
+        XCTAssertEqual(WishlistAddFlow.stepAfterSelectingCatalogSample(), .catalogDetails)
+        XCTAssertFalse(WishlistAddFlow.showsCatalogPicker(for: .catalogDetails, isEditing: false))
+        XCTAssertFalse(WishlistAddFlow.showsIdentityFields(for: .catalogDetails, isEditing: false))
+        XCTAssertEqual(WishlistAddFlow.stepAfterLeavingDetails(), .catalog)
+        XCTAssertEqual(WishlistAddFlow.stepAfterChoosingCustom(), .custom)
+        XCTAssertTrue(WishlistAddFlow.showsIdentityFields(for: .custom, isEditing: false))
+        XCTAssertFalse(WishlistAddFlow.showsCatalogPicker(for: .edit, isEditing: true))
+        XCTAssertTrue(WishlistAddFlow.showsIdentityFields(for: .edit, isEditing: true))
+    }
 }

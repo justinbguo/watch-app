@@ -184,6 +184,22 @@ struct HairlineDivider: View {
     }
 }
 
+/// Keep grouped-row identifiers on the row itself. Defaulting every row to its
+/// title, or wrapping a parent stack, steals identifiers from child buttons.
+private struct GroupedRowAccessibilityModifier: ViewModifier {
+    var accessibilityID: String?
+
+    func body(content: Content) -> some View {
+        if let accessibilityID {
+            content
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier(accessibilityID)
+        } else {
+            content
+        }
+    }
+}
+
 struct GroupedSection<Content: View>: View {
     var title: String?
     @ViewBuilder var content: Content
@@ -247,8 +263,8 @@ struct GroupedRow<Trailing: View>: View {
             .padding(.horizontal, AppTheme.Space.md)
             .padding(.vertical, AppTheme.Space.sm)
             .frame(minHeight: AppTheme.TapTarget.minimum)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(accessibilityID ?? title)
+            .contentShape(Rectangle())
+            .modifier(GroupedRowAccessibilityModifier(accessibilityID: accessibilityID))
 
             if showsDivider {
                 HairlineDivider()
@@ -455,7 +471,12 @@ struct TabBarClearance: ViewModifier {
     func body(content: Content) -> some View {
         content
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                Color.clear.frame(height: Tokens.Layout.tabBarClearance)
+                Rectangle()
+                    .fill(Color.clear)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: Tokens.Layout.tabBarClearance)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
     }
 }

@@ -64,4 +64,19 @@ enum WishlistAddFlow {
         let trimmed = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
     }
+
+    /// Catalog pick stays in the same sheet. Nested sheets swallow the row tap.
+    static func stepAfterSelectingCatalogSample() -> Step { .catalogDetails }
+
+    static func stepAfterChoosingCustom() -> Step { .custom }
+
+    static func stepAfterLeavingDetails() -> Step { .catalog }
+
+    static func showsCatalogPicker(for step: Step, isEditing: Bool) -> Bool {
+        !isEditing && step == .catalog
+    }
+
+    static func showsIdentityFields(for step: Step, isEditing: Bool) -> Bool {
+        isEditing || step == .custom
+    }
 }

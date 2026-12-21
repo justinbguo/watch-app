@@ -17,17 +17,19 @@ struct AddWishlistSheet: View {
     @State private var artworkStyle: WatchArtworkStyle = .generic
     @State private var catalogID: String?
     @State private var errorMessage: String?
-    @State private var showDetails = false
 
     var body: some View {
         NavigationStack {
             Group {
-                if existing != nil {
-                    detailsForm(isCustom: true, showsIdentityFields: true)
-                } else if step == .custom {
-                    detailsForm(isCustom: true, showsIdentityFields: true)
-                } else {
+                if WishlistAddFlow.showsCatalogPicker(for: step, isEditing: existing != nil) {
                     catalogPicker
+                } else {
+                    detailsForm(
+                        showsIdentityFields: WishlistAddFlow.showsIdentityFields(
+                            for: step,
+                            isEditing: existing != nil
+                        )
+                    )
                 }
             }
             .watchScreenBackground()
@@ -35,9 +37,9 @@ struct AddWishlistSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    if step == .custom && existing == nil {
+                    if showsBackToCatalog {
                         Button {
-                            step = .catalog
+                            step = WishlistAddFlow.stepAfterLeavingDetails()
                             errorMessage = nil
                         } label: {
                             Image(systemName: "chevron.left")
@@ -50,17 +52,18 @@ struct AddWishlistSheet: View {
                     }
                 }
             }
-            .sheet(isPresented: $showDetails) {
-                catalogDetailsSheet
-            }
             .onAppear(perform: populate)
         }
+    }
+
+    private var showsBackToCatalog: Bool {
+        existing == nil && (step == .custom || step == .catalogDetails)
     }
 
     private var navigationTitle: String {
         if existing != nil { return "Edit wishlist item" }
         if step == .custom { return "Add custom watch" }
-        return "Add a watch"
+        return "Add to Wishlist"
     }
 
     private var catalogPicker: some View {
@@ -79,13 +82,12 @@ struct AddWishlistSheet: View {
                 VStack(spacing: 0) {
                     ForEach(Array(filteredCatalog.enumerated()), id: \.element.id) { index, sample in
                         Button {
-                            Haptics.selection()
-                            apply(sample)
-                            showDetails = true
+                            selectCatalogSample(sample)
                         } label: {
                             catalogRow(sample, showsDivider: index < filteredCatalog.count - 1)
                         }
                         .buttonStyle(.plain)
+                        .contentShape(Rectangle())
                         .accessibilityIdentifier("wishlist-catalog-\(sample.id)")
                         .accessibilityLabel(sample.displayName)
                     }
@@ -99,7 +101,7 @@ struct AddWishlistSheet: View {
                     }
 
                     TextLinkButton(title: "Add custom watch", accessibilityID: "wishlist-add-custom") {
-                        step = .custom
+                        step = WishlistAddFlow.stepAfterChoosingCustom()
                         selectedSample = nil
                         catalogID = nil
                         brand = ""
@@ -115,6 +117,7 @@ struct AddWishlistSheet: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("wishlist-catalog-picker")
     }
 
@@ -145,7 +148,8 @@ struct AddWishlistSheet: View {
             }
             .padding(.horizontal, AppTheme.Space.md)
             .padding(.vertical, AppTheme.Space.sm)
-            .frame(minHeight: AppTheme.TapTarget.minimum)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum, alignment: .leading)
+            .contentShape(Rectangle())
 
             if showsDivider {
                 HairlineDivider()
@@ -154,22 +158,7 @@ struct AddWishlistSheet: View {
         }
     }
 
-    private var catalogDetailsSheet: some View {
-        NavigationStack {
-            detailsForm(isCustom: false, showsIdentityFields: false)
-                .watchScreenBackground()
-                .navigationTitle("Add to wishlist")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        CloseIconButton(accessibilityID: "wishlist-details-close") { showDetails = false }
-                    }
-                }
-        }
-        .presentationDetents([.medium, .large])
-    }
-
-    private func detailsForm(isCustom: Bool, showsIdentityFields: Bool) -> some View {
+    private func detailsForm(showsIdentityFields: Bool) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                 if let selectedSample, !showsIdentityFields {
@@ -227,6 +216,7 @@ struct AddWishlistSheet: View {
             }
             .padding(AppTheme.Space.md)
         }
+        .scrollDismissesKeyboard(.interactively)
     }
 
     private func populate() {
@@ -242,6 +232,12 @@ struct AddWishlistSheet: View {
         artworkStyle = existing.artworkStyle
     }
 
+    private func selectCatalogSample(_ sample: SampleWatchReference) {
+        Haptics.selection()
+        apply(sample)
+        step = WishlistAddFlow.stepAfterSelectingCatalogSample()
+    }
+
     private func apply(_ sample: SampleWatchReference) {
         selectedSample = sample
         catalogID = sample.id
@@ -252,7 +248,6 @@ struct AddWishlistSheet: View {
         artworkStyle = sample.artworkStyle
         notes = ""
         errorMessage = nil
-        step = .catalogDetails
     }
 
     private func save() {
@@ -288,7 +283,6 @@ struct AddWishlistSheet: View {
                 errorMessage = "Brand and model are required."
                 return
             }
-            showDetails = false
             dismiss()
         } catch {
             errorMessage = "Could not save this wishlist item."

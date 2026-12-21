@@ -52,17 +52,18 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["social-proof-continue"].waitForExistence(timeout: 5))
         attachScreenshot(named: "onboarding-social-proof")
         app.buttons["social-proof-continue"].tap()
-        XCTAssertTrue(app.staticTexts["Personalizing your experience"].waitForExistence(timeout: 5))
+        XCTAssertTrue(personalizingTitle.waitForExistence(timeout: 5))
         if attachPersonalizingWait() {
             attachScreenshot(named: "onboarding-personalizing")
         }
 
-        XCTAssertTrue(app.staticTexts["Keep the full collection in view"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Keep the full collection in view"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.staticTexts["$9.99/mo"].exists)
         XCTAssertTrue(app.staticTexts["Billed $119.88/year"].exists)
         XCTAssertTrue(app.staticTexts["$19.99/mo"].exists)
         XCTAssertTrue(app.staticTexts["Billed monthly"].exists)
         XCTAssertTrue(app.staticTexts["Save 50%"].exists)
+        XCTAssertTrue(app.staticTexts["Annual"].exists)
         attachScreenshot(named: "onboarding-paywall")
         continueFreeThroughRescuePaywall()
 
@@ -191,7 +192,10 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(caption.waitForExistence(timeout: 3))
         caption.tap()
         caption.typeText("Night shot after the unlock.")
-        app.buttons["feed-compose-publish"].tap()
+        let publish = app.buttons["feed-compose-publish"]
+        XCTAssertTrue(publish.waitForExistence(timeout: 3))
+        XCTAssertTrue(publish.isHittable, "Publish must stay reachable while the keyboard is open")
+        publish.tap()
         XCTAssertTrue(app.staticTexts["Night shot after the unlock."].waitForExistence(timeout: 5))
         attachScreenshot(named: "feed-composed-post")
 
@@ -237,6 +241,7 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Free plan"].exists)
         attachScreenshot(named: "profile-home")
 
+        XCTAssertTrue(app.buttons["profile-edit"].waitForExistence(timeout: 5))
         app.buttons["profile-edit"].tap()
         XCTAssertTrue(app.navigationBars["Edit Profile"].waitForExistence(timeout: 5))
         let name = app.textFields["profile-edit-name"]
@@ -344,9 +349,11 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(tabHeader("Profile").waitForExistence(timeout: 5))
         scrollUntilHittable(app.buttons["profile-upgrade"])
         XCTAssertTrue(app.buttons["profile-upgrade"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["profile-upgrade"].isHittable)
         app.buttons["profile-upgrade"].tap()
 
         XCTAssertTrue(app.staticTexts["Keep the full collection in view"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Annual"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["$9.99/mo"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["Billed $119.88/year"].exists)
         XCTAssertTrue(app.buttons["paywall-annual"].exists)
@@ -402,8 +409,8 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["scan-result-continue"].tap()
         XCTAssertTrue(app.buttons["social-proof-continue"].waitForExistence(timeout: 5))
         app.buttons["social-proof-continue"].tap()
-        XCTAssertTrue(app.staticTexts["Personalizing your experience"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Keep the full collection in view"].waitForExistence(timeout: 5))
+        XCTAssertTrue(personalizingTitle.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Keep the full collection in view"].waitForExistence(timeout: 8))
         attachScreenshot(named: "03-paywall")
         continueFreeThroughRescuePaywall()
         if app.buttons["notification-not-now"].waitForExistence(timeout: 3) {
@@ -520,9 +527,14 @@ final class WatchAppUITests: XCTestCase {
         }
     }
 
+    private var personalizingTitle: XCUIElement {
+        app.descendants(matching: .any)["personalizing-title"]
+    }
+
     @discardableResult
     private func attachPersonalizingWait() -> Bool {
-        app.staticTexts["Personalizing your experience"].waitForExistence(timeout: 5)
+        personalizingTitle.waitForExistence(timeout: 5)
+            || app.staticTexts["Personalizing your experience"].waitForExistence(timeout: 2)
     }
 
     private func tapOption(_ identifier: String) {
@@ -553,9 +565,15 @@ final class WatchAppUITests: XCTestCase {
 
     private func addGrandSeikoFromWishlistCatalog() {
         app.buttons["wishlist-add"].tap()
-        XCTAssertTrue(app.buttons["wishlist-catalog-grand-seiko-snowflake"].waitForExistence(timeout: 5))
-        app.buttons["wishlist-catalog-grand-seiko-snowflake"].tap()
+        XCTAssertTrue(app.navigationBars["Add to Wishlist"].waitForExistence(timeout: 5))
+        let snowflake = app.buttons["wishlist-catalog-grand-seiko-snowflake"]
+        XCTAssertTrue(snowflake.waitForExistence(timeout: 5))
+        if !snowflake.isHittable {
+            app.swipeUp()
+        }
+        snowflake.tap()
         XCTAssertTrue(app.buttons["wishlist-save"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["wishlist-save"].isHittable)
         app.buttons["wishlist-save"].tap()
     }
 

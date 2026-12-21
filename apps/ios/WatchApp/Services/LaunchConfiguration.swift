@@ -18,13 +18,13 @@ enum LaunchConfiguration {
     }
 
     /// Four personalizing stages plus a short hold. Normal runs land near 3.8s.
-    /// `-UITestMode` stays visible for about 900 ms so XCTest can observe the title.
+    /// `-UITestMode` stays visible for about 1.6 s so XCTest can observe the title.
     static var personalizingStageDelayNanoseconds: UInt64 {
-        isUITestMode ? 180_000_000 : 850_000_000
+        isUITestMode ? 320_000_000 : 850_000_000
     }
 
     static var personalizingHoldNanoseconds: UInt64 {
-        isUITestMode ? 180_000_000 : 400_000_000
+        isUITestMode ? 320_000_000 : 400_000_000
     }
 
     static var personalizingDurationNanoseconds: UInt64 {

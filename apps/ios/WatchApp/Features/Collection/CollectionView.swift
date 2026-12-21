@@ -59,9 +59,9 @@ struct CollectionView: View {
 
                                 watchList
                             }
-                            .padding(.bottom, AppTheme.Space.md)
+                            .padding(.bottom, AppTheme.Layout.tabBarClearance)
                         }
-                        .watchTabBarClearance()
+                        .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
                     }
                 }
             }
