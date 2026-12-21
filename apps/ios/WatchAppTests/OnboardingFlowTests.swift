@@ -156,8 +156,8 @@ final class OnboardingFlowTests: XCTestCase {
         let uiTest = LaunchConfiguration.personalizingDurationNanoseconds
         XCTAssertGreaterThanOrEqual(LaunchConfiguration.personalizingStageDelayNanoseconds, 1)
         if LaunchConfiguration.isUITestMode {
-            XCTAssertGreaterThanOrEqual(uiTest, 800_000_000)
-            XCTAssertLessThanOrEqual(uiTest, 1_000_000_000)
+            XCTAssertGreaterThanOrEqual(uiTest, 1_400_000_000)
+            XCTAssertLessThanOrEqual(uiTest, 1_800_000_000)
         } else {
             XCTAssertGreaterThanOrEqual(uiTest, 3_600_000_000)
             XCTAssertLessThanOrEqual(uiTest, 4_000_000_000)

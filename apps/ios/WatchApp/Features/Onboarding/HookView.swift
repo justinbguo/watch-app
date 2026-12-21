@@ -5,46 +5,55 @@ struct HookView: View {
     var onExploreDemo: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-                    WatchShowcaseView(samples: SampleWatchCatalog.showcaseSamples)
-                        .padding(.top, AppTheme.Space.sm)
-                    Text("See what your collection is worth")
-                        .font(AppTheme.Typography.display)
-                        .tracking(AppTheme.Tracking.title)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("hook-title")
-                    Text("Photograph a watch, confirm the reference, and start a private portfolio in under a minute.")
-                        .font(AppTheme.Typography.body)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+        ScrollView {
+            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+                WatchShowcaseView(samples: SampleWatchCatalog.showcaseSamples, heroSize: 148)
+                    .padding(.top, AppTheme.Space.xs)
+                Text("See what your collection is worth")
+                    .font(AppTheme.Typography.display)
+                    .tracking(AppTheme.Tracking.title)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("hook-title")
+                Text("Photograph a watch, confirm the reference, and start a private portfolio in under a minute.")
+                    .font(AppTheme.Typography.body)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                    VStack(spacing: AppTheme.Space.sm) {
-                        valueRow(
-                            icon: StyleAIconName.collectionWatch,
-                            title: "A private collection portfolio",
-                            detail: "Every watch keeps cost, papers, and a running value."
-                        )
-                        valueRow(
-                            icon: StyleAIconName.priceChart,
-                            title: "Market value over time",
-                            detail: "See whether a piece is holding, climbing, or cooling."
-                        )
-                        valueRow(
-                            icon: StyleAIconName.scannerCamera,
-                            title: "Scan a watch in seconds",
-                            detail: "Point the camera, confirm the reference, and save it."
-                        )
-                    }
+                VStack(spacing: AppTheme.Space.sm) {
+                    valueRow(
+                        icon: StyleAIconName.collectionWatch,
+                        title: "A private collection portfolio",
+                        detail: "Every watch keeps cost, papers, and a running value."
+                    )
+                    valueRow(
+                        icon: StyleAIconName.priceChart,
+                        title: "Market value over time",
+                        detail: "See whether a piece is holding, climbing, or cooling."
+                    )
+                    valueRow(
+                        icon: StyleAIconName.scannerCamera,
+                        title: "Scan a watch in seconds",
+                        detail: "Point the camera, confirm the reference, and save it."
+                    )
                 }
             }
-            PrimaryButton(title: "Get Started", accessibilityID: "hook-get-started", action: onGetStarted)
-            TextLinkButton(title: "Explore Demo Collection", accessibilityID: "hook-explore-demo", action: onExploreDemo)
-                .frame(maxWidth: .infinity)
+            .padding(.horizontal, AppTheme.Space.lg)
+            .padding(.top, AppTheme.Space.sm)
+            .padding(.bottom, AppTheme.Space.md)
         }
-        .padding(AppTheme.Space.lg)
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: AppTheme.Space.xs) {
+                PrimaryButton(title: "Get Started", accessibilityID: "hook-get-started", action: onGetStarted)
+                TextLinkButton(title: "Explore Demo Collection", accessibilityID: "hook-explore-demo", action: onExploreDemo)
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal, AppTheme.Space.lg)
+            .padding(.top, AppTheme.Space.sm)
+            .padding(.bottom, AppTheme.Space.md)
+            .background(AppTheme.Color.canvas)
+        }
     }
 
     private func valueRow(icon: String, title: String, detail: String) -> some View {

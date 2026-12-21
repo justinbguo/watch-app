@@ -279,7 +279,7 @@ Do not nest containers. Grouped rows share one rounded tactile surface with hair
 
 Touch targets are at least 44 pt. Primary and secondary buttons use a 54 pt minimum height. If a glyph is smaller than 44 pt, expand the hit area; do not grow the mark just to fill the target.
 
-Wishlist list cards stay scannable: borderless watch, single-line Brand + Model, reference, target price, and a short notes preview. `Move to Collection`, `Edit`, and `Delete` live on `WishlistDetailView`. Collection rows always show the brand line, including Omega on the Speedmaster row.
+Wishlist list cards stay scannable: borderless watch, single-line Brand + Model, reference, target price, and a short notes preview. `Move to Collection`, `Edit`, and `Delete` live on `WishlistDetailView`. Wishlist add uses the sheet title `Add to Wishlist` and keeps catalog pick plus target price in that same sheet. Collection rows always show the brand line, including Omega on the Speedmaster row. Scrollable Collection and Profile content keep `AppTheme.Layout.tabBarClearance` above `FloatingIconTabBar`.
 
 ## Elevation & Depth
 
@@ -306,7 +306,7 @@ Frequency gate:
 - Tab switches, scrolling, and other high-frequency actions stay immediate. Tabs are peers: do not slide between them. `RootTabView` already swaps a mounted `ZStack`.
 - Press feedback is near-imperceptible: `TactileButtonStyle` scales to `0.97` and opacity `0.92` with `AppTheme.Motion.press`.
 - Sheets, paywalls, onboarding steps, and the personalizing slide may use standard or editorial timing.
-- First-run and success moments may take the delight budget. Personalizing holds about 3.8 seconds in normal launches and about 900 ms under `-UITestMode`.
+- First-run and success moments may take the delight budget. Personalizing holds about 3.8 seconds in normal launches and about 1.6 seconds under `-UITestMode`.
 
 SwiftUI springs and timing:
 
@@ -348,7 +348,7 @@ Implement from `apps/ios/WatchApp/DesignSystem/` and `@apps/ios/WatchApp/DesignS
 - **Artwork:** `WatchArtworkView` for watches, `StyleAIcon` for the twelve enamel / metal `icon-*` assets with original rendering, `BrandLogoView` for square Light/Dark watchmaker and marketplace marks.
 - **Chrome:** `TabScreenHeader`, `FloatingIconTabBar`, `PortfolioChartView`.
 - **Selection:** single-select onboarding rows use a visible radio circle in Light and Dark mode. Multi-select rows use a visible checkbox.
-- **Paywall:** Annual pre-selected, Save 50% pill untruncated, compact JetBrains Mono prices, top-right `X` into the once-per-session rescue offer.
+- **Paywall:** Annual pre-selected, `Annual` and the Save 50% pill untruncated, compact JetBrains Mono prices, top-right `X` into the once-per-session rescue offer. Rescue pins its dismiss header so the gift title never scrolls under the status bar.
 
 Style A icons are tactile 3D enamel and brushed metal. Keep their natural colors. Do not template-tint them into a flat SF Symbol.
 

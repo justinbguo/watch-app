@@ -31,7 +31,7 @@ How to sequence it (Playbook onboarding pattern):
 - Favorite brand is an 18-maker grid with square watchmaker marks. Buy-location rows are multi-select and show square marketplace marks for Chrono24, eBay, Bezel, Grailzee, The 1916 Company, Whatnot, Reddit, and Authorized Dealer.
 - A three-screen mock scanner uses the favorite brand's bundled iconic watch: Try this watch, Identifying with a scan sweep, then a result with value, 30-day change, sparkline, and spec tiles.
 - Social proof shows a 4.7 rating, collector avatars, and three review cards.
-- Before the paywall, play a "Personalizing your experience" slide with Style A `icon-spark-ai` and staged checkmarks tailored to the answers. Normal launches hold it for about 3.8 seconds. `-UITestMode` keeps that animation deterministic and visible for about 900 ms.
+- Before the paywall, play a "Personalizing your experience" slide with Style A `icon-spark-ai` and staged checkmarks tailored to the answers. Normal launches hold it for about 3.8 seconds. `-UITestMode` keeps that animation deterministic and visible for about 1.6 seconds. The welcome hook keeps its three feature cards scrollable above a pinned Get Started button.
 - The mock scan saves the matched watch as the first collection piece before asking for an account. Playbook rule: value before signup; anonymous use first, account at the paywall or for sync.
 - Paywall with free trial, prominent `$/mo` yearly plans, and annual billing disclosure, after personalizing. Dismissing that paywall shows a once-per-session 35%-off rescue offer with the 3D gift hero before Free.
 - First win within 60 seconds: first watch logged and valued.
@@ -89,7 +89,7 @@ How to sequence it (Playbook onboarding pattern):
 
 - Empty state: "Collect the watches you want" with Add a wishlist item.
 - Ranked rows: rank, large collectible artwork, single-line Brand + Model, reference, target price, and a short notes preview. Tapping a row opens `WishlistDetailView`, where Move to Collection, Edit, and Delete live with icons. Reorder when the list has more than one item.
-- Add sheet: tapping Add opens a borderless catalog picker. Choosing a watch opens a compact sheet for target price and notes. `Add custom watch` stays available for pieces outside the catalog.
+- Add sheet: tapping Add opens a borderless catalog picker titled `Add to Wishlist`. Choosing a watch advances in the same sheet to target price and notes. `Add custom watch` stays available for pieces outside the catalog.
 - Move to Collection is atomic in `LocalWatchAppService`. If the current plan is at its watch cap, the paywall opens and the wishlist item stays put.
 - Seed preferences from onboarding answers for a future recommendation feed. V1 ranking of recommendations can wait.
 - Price tracking: alert when a wishlisted watch's tracked price drops (needs the price data source).
@@ -113,7 +113,7 @@ How to sequence it (Playbook onboarding pattern):
 - Feed item: avatar, name, watch photo, rating, description, likes, comments, time.
 - Post a take: image, watch (from collection, wishlist or search), rating, description.
 - Unlock by inviting 3 friends: show progress ("1 of 3 friends joined"), share link, and count only friends who install and sign up. Playbook referral pattern: give a week, get a week, via Superwall offer codes.
-- Local-first Phase 3: locked Feed shows a 3-slot invite card, the collector's persisted invite code, ShareLink, Copy Invite Code, and Redeem a Friend's Code. After unlock, a seeded wrist-shot feed supports compose (collection watch or PhotosPicker), a 0.0–10.0 rating in 0.1 steps stored as integer tenths, likes, Report Post, and Block User. Blocked authors disappear immediately. If every author is blocked, Feed shows "Your feed is quiet" with Manage Blocked Users. Comments, follows, and messaging stay later.
+- Local-first Phase 3: locked Feed shows a 3-slot invite card, the collector's persisted invite code, ShareLink, Copy Invite Code, and Redeem a Friend's Code. After unlock, a seeded wrist-shot feed supports compose (collection watch or PhotosPicker), a 0.0–10.0 rating in 0.1 steps stored as integer tenths, likes, Report Post, and Block User. Compose keeps Publish in a bottom inset that stays above the keyboard. Blocked authors disappear immediately. If every author is blocked, Feed shows "Your feed is quiet" with Manage Blocked Users. Comments, follows, and messaging stay later.
 - Decide whether the invite unlock conflicts with the paid subscription; see decisions.
 - Messaging: inbox at top, 1:1 threads, follow from profile. Report and block on posts, comments and messages (App Store requires a report option for user content).
 
@@ -135,7 +135,7 @@ How to sequence it (Playbook onboarding pattern):
 - Pass 2B Profile: two-tone `Your Profile` header, circular avatar, plan label (`Free plan`, `Annual plan`, `Monthly plan`), Upgrade pill, mock Continue with Apple / Google rows, icon-led Collection / Preferences / Account cards, and a single Portfolio value row.
 - Phase 4 QA: empty Collection and Wishlist stay centered with an add action; Free 3-watch cap opens the paywall from Add Watch and from Wishlist Move to Collection without dropping the wishlist item; a corrupt `store.json` recovers to a clean default; Paywall Terms and Privacy open in-app legal sheets.
 - Pass 2B Profile plan labels read from entitlement state: `Free plan`, `Monthly plan`, `Annual plan`, and `Annual plan rescue` when `EntitlementState.offer` is `.rescue`.
-- Profile uses grouped rounded cards with hairline dividers. Tester button identifiers stay on each control.
+- Profile uses grouped rounded cards with hairline dividers. Tester button identifiers stay on each control. The plan label owns `profile-membership-copy`, Upgrade owns `profile-upgrade`, and Edit Profile presents from one sheet route. Collection and Profile keep the last rows scrollable above the floating tab bar.
 
 ## 4. Paywall and monetization
 
