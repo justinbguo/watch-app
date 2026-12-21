@@ -5,7 +5,7 @@ description: Drive the WatchApp iOS app (SwiftUI, apps/ios) in the iPhone simula
 
 # Verify WatchApp (iOS)
 
-The app runs on `LocalWatchAppService`, so no backend or API keys are needed. The UI test target `WatchAppUITests` launches the real app, walks onboarding or the main tabs, and attaches screenshots. Feature maps live in `features/`. The home-screen App Icon is `timebox-appicon-1024.png` in `AppIcon.appiconset`; UI journeys do not capture the SpringBoard icon. Cold start uses `LaunchBackground` `#006039` and `LaunchLogo` (`@1x` 168 px, `@2x` 336 px, `@3x` 504 px) so the launch cube matches the 168 pt `SplashOverlay`; `-UITestMode` skips the SwiftUI splash overlay.
+The app runs on `LocalWatchAppService`, so no backend or API keys are needed. The UI test target `WatchAppUITests` launches the real app, walks onboarding or the main tabs, and attaches screenshots. Feature maps live in `features/`. The home-screen App Icon is `timebox-appicon-1024.png` in `AppIcon.appiconset`; UI journeys do not capture the SpringBoard icon. Cold start uses `LaunchBackground` `#006039` and `LaunchLogo` (`@1x` 168 px, `@2x` 336 px, `@3x` 504 px) so the launch cube matches the 168 pt `SplashOverlay`, both centered on the full screen; `-UITestMode` skips the SwiftUI splash overlay.
 
 The Xcode project is generated from `apps/ios/project.yml`. If a new Swift file is missing from the build, run `apps/ios/scripts/generate-project.sh` and retry. Do not hand-edit `project.pbxproj`.
 
@@ -98,3 +98,4 @@ xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp -destinati
 - First launch shows onboarding. Tab tests must pass `-UITestSkipOnboarding`.
 - Delete Account is a two-step alert. Confirm both `Continue` and `Delete Account` before expecting the onboarding hook.
 - Dismissing the primary paywall with `paywall-close` opens the 35%-off rescue paywall once. Continue to Free with `rescue-close` or `rescue-continue-free`. The paywall sheet does not swipe-dismiss, so the `X` stays the abandon path.
+- `brand-tab-Grand-Seiko` starts off the right edge of `brand-segment-tabs`. `tapBrandTab` compares the tab frame to the strip frame and drags the strip until the tab sits inside it. Do not query `isHittable` on an off-screen brand tab; XCTest throws `Activation point invalid` before the swipe runs.

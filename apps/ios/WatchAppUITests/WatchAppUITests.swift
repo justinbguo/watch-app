@@ -702,13 +702,38 @@ final class WatchAppUITests: XCTestCase {
     private func tapBrandTab(_ identifier: String) {
         let tab = app.buttons[identifier]
         XCTAssertTrue(tab.waitForExistence(timeout: 5), "Missing brand tab \(identifier)")
-        let tabs = app.descendants(matching: .any)["brand-segment-tabs"]
-        XCTAssertTrue(tabs.waitForExistence(timeout: 3), "Brand segment tabs missing")
-        for _ in 0..<8 {
-            if tab.isHittable { break }
-            tabs.swipeLeft()
+        let strip = app.descendants(matching: .any)["brand-segment-tabs"]
+        XCTAssertTrue(strip.waitForExistence(timeout: 3), "Brand segment tabs missing")
+
+        func tabIsInsideStrip() -> Bool {
+            let stripFrame = strip.frame
+            let tabFrame = tab.frame
+            return !tabFrame.isEmpty
+                && tabFrame.minX >= stripFrame.minX + 4
+                && tabFrame.maxX <= stripFrame.maxX - 4
         }
-        XCTAssertTrue(tab.isHittable, "Brand tab \(identifier) stayed off-screen")
+
+        // Querying isHittable on an off-screen ScrollView child throws
+        // "Activation point invalid" before any swipe can run.
+        for _ in 0..<6 {
+            if tabIsInsideStrip() { break }
+            let stripFrame = strip.frame
+            let tabFrame = tab.frame
+            if tabFrame.maxX > stripFrame.maxX - 4 {
+                let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+                let end = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+                start.press(forDuration: 0.05, thenDragTo: end)
+            } else if tabFrame.minX < stripFrame.minX + 4 {
+                let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+                let end = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+                start.press(forDuration: 0.05, thenDragTo: end)
+            } else {
+                break
+            }
+        }
+
+        XCTAssertTrue(tab.exists, "Brand tab \(identifier) disappeared")
+        XCTAssertTrue(tabIsInsideStrip(), "Brand tab \(identifier) stayed off-screen")
         tab.tap()
     }
 
