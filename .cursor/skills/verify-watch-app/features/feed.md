@@ -6,6 +6,7 @@
 - Unlocked feed: seeded collector wrist shots with author, handle, artwork, 0.0–10.0 rating, caption, like toggle, and a `...` menu.
 - Compose: pick a collection watch or attach a photo, set a rating, write a caption, Publish. `feed-compose-publish` sits in a bottom inset that stays above the keyboard.
 - Moderation: Report Post records a reason in the local store; Block User hides every post from that author.
+- Messages: `feed-messages` opens the inbox from locked or unlocked Feed. Inbox rows show collector, optional watch pill, preview, and unread dot. `feed-message-@maya.wrist` opens Maya Chen's thread with the Submariner context card. `message-composer-send` appends the outgoing bubble.
 
 The feed unlocks when `profile.feedUnlockedAt` is set or three invites are accepted (`AppState.isFeedUnlocked`). Profile tester controls can set `0/3`, `2/3`, or `3/3`.
 
@@ -24,7 +25,7 @@ app.buttons["tab-feed"].tap()
 app.buttons["feed-compose"].tap()
 ```
 
-Covered by `testFeedShowsInviteGateWithNoFriendsJoined`, `testFeedUnlockComposeReportAndBlock`, and `testFeedEmptyWhenAllAuthorsBlockedOffersBlockedUsers`.
+Covered by `testFeedShowsInviteGateWithNoFriendsJoined`, `testMessagesInboxAndSendFromFeedPost`, `testFeedUnlockComposeReportAndBlock`, and `testFeedEmptyWhenAllAuthorsBlockedOffersBlockedUsers`.
 
 ## Gotchas
 

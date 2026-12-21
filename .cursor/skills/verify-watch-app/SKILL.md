@@ -9,7 +9,7 @@ The app runs on `LocalWatchAppService`, so no backend or API keys are needed. Th
 
 The Xcode project is generated from `apps/ios/project.yml`. If a new Swift file is missing from the build, run `apps/ios/scripts/generate-project.sh` and retry. Do not hand-edit `project.pbxproj`.
 
-Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `CatalogBrandMappingTests`, `PricingCatalogTests`, `ProfilePreferencesTests`, `TypographyTrackingTests`, `WatchNameFormattingTests`, `WishlistAddFlowTests`, `WatchCatalogTests`, and chart formatting coverage in `PortfolioAggregatorTests`, live in `WatchAppTests` (95 tests). `WatchAppUITests` has 17 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
+Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `CatalogBrandMappingTests`, `PricingCatalogTests`, `ProfilePreferencesTests`, `TypographyTrackingTests`, `WatchNameFormattingTests`, `WishlistAddFlowTests`, `WatchCatalogTests`, `MessagingStoreTests`, and chart formatting coverage in `PortfolioAggregatorTests`, live in `WatchAppTests` (103 tests). `WatchAppUITests` has 18 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
 
 ## Launch
 
@@ -40,9 +40,10 @@ The harness is XCUITest (`apps/ios/WatchAppUITests/WatchAppUITests.swift`). Sele
 - Tabs: `app.buttons["tab-collection" | "tab-wishlist" | "tab-feed" | "tab-profile"]` (VoiceOver labels remain Collection, Wishlist, Feed, Profile)
 - Tab headers: Wishlist, Feed, and Profile keep `tab-header-wishlist`, `tab-header-feed`, `tab-header-profile`. Collection has no title header; land on `portfolio-value`, `collection-add`, or `collection-empty-add`. Tab roots no longer use a system navigation title. Pushed screens still use `app.navigationBars["Watch"]`, `Compose`, and similar.
 - Collection rows: `watch-row-<brand>` (for example `watch-row-Rolex`). Rows show a single-line Brand + Model such as `Omega Speedmaster Professional`.
-- Feed gate: `app.staticTexts["0 of 3 friends joined"]`, `feed-copy-invite`, `feed-redeem`
-- Feed unlocked: `feed-compose`, `feed-compose-caption`, `feed-compose-publish`, `feed-post-menu-@maya.wrist`, `feed-report-submit`, `feed-block-confirm`
+- Feed gate: `app.staticTexts["0 of 3 friends joined"]`, `feed-copy-invite`, `feed-redeem`, `feed-messages`
+- Feed unlocked: `feed-compose`, `feed-compose-caption`, `feed-compose-publish`, `feed-post-menu-@maya.wrist`, `feed-message-@maya.wrist`, `feed-report-submit`, `feed-block-confirm`
 - Feed blocked empty: `feed-manage-blocked`, `feed-empty-compose`
+- Messages: `feed-messages`, inbox title `Messages`, `messages-search`, `message-thread-@maya.wrist`, `message-thread-header`, `message-watch-context`, `message-composer-input`, `message-composer-send`
 - Collection: `collection-add` (full-width `Add Watch` bar), `collection-empty-add`, `collection-demo-pill`, `collection-search-button`, `collection-search`
 - Add catalog: `brand-segment-tabs`, `brand-tab-All`, `brand-tab-Rolex`, `catalog-line-rolex-submariner`, `add-watch-search`, `add-watch-camera`, `add-watch-close`
 - Paywall: `paywall-title`, `paywall-annual`, `paywall-monthly`, `paywall-start-trial`, `paywall-close`, `paywall-limit-context`, `paywall-terms`, `paywall-privacy`. Primary prices read `$9.99/mo` / `Billed $119.88/year` and `$19.99/mo` / `Billed monthly`. Annual shows a `Save 50%` pill. Dismiss with the top-right `X` (`paywall-close`).

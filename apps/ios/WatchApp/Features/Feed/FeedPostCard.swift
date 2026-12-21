@@ -4,11 +4,12 @@ struct FeedPostCard: View {
     @EnvironmentObject private var appState: AppState
     let post: FeedPost
     var onMenu: () -> Void
+    var onMessage: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
             HStack(alignment: .top, spacing: AppTheme.Space.sm) {
-                avatar
+                CollectorAvatar(name: post.resolvedAuthorName, size: 36)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(post.resolvedAuthorName)
                         .font(AppTheme.Typography.headline)
@@ -70,6 +71,24 @@ struct FeedPostCard: View {
                 .accessibilityIdentifier("feed-like-\(post.id.uuidString)")
                 .accessibilityLabel(post.likedByMe ? "Unlike" : "Like")
 
+                if let onMessage {
+                    Button {
+                        Haptics.lightImpact()
+                        onMessage()
+                    } label: {
+                        HStack(spacing: AppTheme.Space.xs) {
+                            Image(systemName: "bubble.left")
+                            Text("Message")
+                        }
+                        .font(AppTheme.Typography.callout)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
+                        .frame(minHeight: AppTheme.TapTarget.minimum)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("feed-message-\(post.resolvedHandle)")
+                    .accessibilityLabel("Message \(post.resolvedAuthorName)")
+                }
+
                 Spacer()
                 Text(relativeTime(post.createdAt))
                     .font(AppTheme.Typography.caption)
@@ -79,15 +98,6 @@ struct FeedPostCard: View {
             HairlineDivider()
         }
         .accessibilityElement(children: .contain)
-    }
-
-    private var avatar: some View {
-        Text(String(post.resolvedAuthorName.prefix(1)))
-            .font(AppTheme.Typography.headline)
-            .foregroundStyle(AppTheme.Color.textPrimary)
-            .frame(width: 36, height: 36)
-            .background(AppTheme.Color.accentMuted)
-            .clipShape(Circle())
     }
 
     private func relativeTime(_ date: Date) -> String {

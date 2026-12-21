@@ -22,12 +22,21 @@ final class AppState: ObservableObject {
     @Published var preferences: CollectorPreferences
     @Published var paywallPlacement: PaywallPlacement?
     @Published var showNotificationPrompt = false
+    @Published var messageThreads: [MessageThread]
+    @Published var messagesByThread: [UUID: [DirectMessage]]
 
     let service: SupabaseService
+    let messaging: MessagingServing
 
-    init(service: SupabaseService) {
+    init(service: SupabaseService, messaging: MessagingServing? = nil) {
         self.service = service
         let snapshot = service.loadSnapshot()
+        let store = messaging ?? MockMessagingStore(currentUserID: snapshot.profile.id)
+        self.messaging = store
+        self.messageThreads = store.threads()
+        self.messagesByThread = Dictionary(
+            uniqueKeysWithValues: store.threads().map { ($0.id, store.messages(in: $0.id)) }
+        )
         self.profile = snapshot.profile
         self.watches = snapshot.watches
         self.valuations = snapshot.valuations
@@ -52,6 +61,22 @@ final class AppState: ObservableObject {
 
     var isFeedUnlocked: Bool {
         profile.feedUnlockedAt != nil || inviteGate.isUnlocked
+    }
+
+    var unreadMessageCount: Int {
+        messageThreads.reduce(0) { $0 + max(0, $1.unreadCount) }
+    }
+
+    var messagingUserID: UUID {
+        messaging.currentUserID
+    }
+
+    func messages(in threadID: UUID) -> [DirectMessage] {
+        messagesByThread[threadID] ?? messaging.messages(in: threadID)
+    }
+
+    func thread(id: UUID) -> MessageThread? {
+        messageThreads.first { $0.id == id } ?? messaging.thread(id: id)
     }
 
     var userProfile: UserProfile {
@@ -145,6 +170,39 @@ final class AppState: ObservableObject {
         dailyWearReminderEnabled = snapshot.dailyWearReminderEnabled
         preferences = snapshot.preferences
         Haptics.userEnabled = snapshot.preferences.hapticsEnabled
+        refreshMessaging()
+    }
+
+    func refreshMessaging() {
+        messageThreads = messaging.threads()
+        messagesByThread = Dictionary(
+            uniqueKeysWithValues: messageThreads.map { ($0.id, messaging.messages(in: $0.id)) }
+        )
+    }
+
+    @discardableResult
+    func openOrCreateThread(for collector: MessageCollector, watchContext: MessageWatchContext?) -> MessageThread {
+        let thread = messaging.openOrCreateThread(for: collector, watchContext: watchContext)
+        refreshMessaging()
+        return thread
+    }
+
+    func markThreadRead(_ threadID: UUID) {
+        messaging.markThreadRead(threadID)
+        refreshMessaging()
+    }
+
+    @discardableResult
+    func sendMessage(threadID: UUID, body: String) throws -> DirectMessage {
+        let message = try messaging.sendMessage(threadID: threadID, body: body, now: Date())
+        refreshMessaging()
+        track("message_sent", properties: ["thread_id": threadID.uuidString])
+        return message
+    }
+
+    func resetMessaging() {
+        messaging.reset(currentUserID: profile.id, now: Date())
+        refreshMessaging()
     }
 
     func track(_ name: String, properties: [String: String] = [:]) {
@@ -393,6 +451,7 @@ final class AppState: ObservableObject {
         paywallPlacement = nil
         showNotificationPrompt = false
         refresh()
+        resetMessaging()
         track("tester_reset_onboarding")
     }
 
@@ -406,6 +465,7 @@ final class AppState: ObservableObject {
         paywallPlacement = nil
         showNotificationPrompt = false
         refresh()
+        resetMessaging()
     }
 
     func trackShareInvite() {

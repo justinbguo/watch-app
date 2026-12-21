@@ -543,6 +543,11 @@ struct TabScreenHeader: View {
     var leadingAccessibilityID: String? = nil
     var leadingAction: (() -> Void)? = nil
     var secondaryTitle: String? = nil
+    var trailingIconSystemImage: String? = nil
+    var trailingIconAccessibilityID: String? = nil
+    var trailingIconAccessibilityLabel: String? = nil
+    var trailingIconShowsBadge: Bool = false
+    var trailingIconAction: (() -> Void)? = nil
 
     var body: some View {
         HStack(alignment: .center, spacing: AppTheme.Space.sm) {
@@ -583,6 +588,27 @@ struct TabScreenHeader: View {
             .accessibilityIdentifier(accessibilityID)
 
             Spacer(minLength: AppTheme.Space.sm)
+
+            if let trailingIconAction, let trailingIconSystemImage {
+                Button {
+                    Haptics.lightImpact()
+                    trailingIconAction()
+                } label: {
+                    ZStack(alignment: .topTrailing) {
+                        Image(systemName: trailingIconSystemImage)
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(AppTheme.Color.textPrimary)
+                            .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
+                        if trailingIconShowsBadge {
+                            UnreadBadgeDot()
+                                .offset(x: -8, y: 8)
+                        }
+                    }
+                }
+                .buttonStyle(TactileButtonStyle())
+                .accessibilityLabel(trailingIconAccessibilityLabel ?? "Messages")
+                .accessibilityIdentifier(trailingIconAccessibilityID ?? "header-trailing-icon")
+            }
 
             if let action {
                 Button(action: action) {

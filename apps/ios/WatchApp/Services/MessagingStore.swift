@@ -1,0 +1,113 @@
+import Foundation
+
+/// Thin messaging boundary. The mock store keeps threads in memory for the
+/// session; a later Supabase Realtime client can adopt the same methods.
+protocol MessagingServing: AnyObject {
+    var currentUserID: UUID { get }
+    func threads() -> [MessageThread]
+    func thread(id: UUID) -> MessageThread?
+    func messages(in threadID: UUID) -> [DirectMessage]
+    func unreadCount() -> Int
+    @discardableResult
+    func openOrCreateThread(for collector: MessageCollector, watchContext: MessageWatchContext?) -> MessageThread
+    func markThreadRead(_ threadID: UUID)
+    @discardableResult
+    func sendMessage(threadID: UUID, body: String, now: Date) throws -> DirectMessage
+    func reset(currentUserID: UUID, now: Date)
+}
+
+/// Session-scoped mock inbox. Seeded collector threads stay in memory so the
+/// UI can ship before message tables and Realtime land.
+final class MockMessagingStore: MessagingServing {
+    private(set) var currentUserID: UUID
+    private var threadList: [MessageThread]
+    private var messagesByThread: [UUID: [DirectMessage]]
+
+    init(currentUserID: UUID, now: Date = Date()) {
+        self.currentUserID = currentUserID
+        let seeded = MessageSeed.inbox(currentUserID: currentUserID, now: now)
+        self.threadList = seeded.threads
+        self.messagesByThread = seeded.messagesByThread
+    }
+
+    func threads() -> [MessageThread] {
+        threadList.sorted { $0.lastMessageAt > $1.lastMessageAt }
+    }
+
+    func thread(id: UUID) -> MessageThread? {
+        threadList.first { $0.id == id }
+    }
+
+    func messages(in threadID: UUID) -> [DirectMessage] {
+        (messagesByThread[threadID] ?? []).sorted { $0.createdAt < $1.createdAt }
+    }
+
+    func unreadCount() -> Int {
+        threadList.reduce(0) { $0 + max(0, $1.unreadCount) }
+    }
+
+    @discardableResult
+    func openOrCreateThread(for collector: MessageCollector, watchContext: MessageWatchContext?) -> MessageThread {
+        if let index = threadList.firstIndex(where: { $0.collector.id == collector.id }) {
+            if let watchContext {
+                threadList[index].watchContext = watchContext
+                threadList[index].updatedAt = Date()
+            }
+            threadList[index].collector = collector
+            return threadList[index]
+        }
+
+        let now = Date()
+        let thread = MessageThread(
+            id: UUID(),
+            collector: collector,
+            watchContext: watchContext,
+            unreadCount: 0,
+            lastMessagePreview: "",
+            lastMessageAt: now,
+            createdAt: now,
+            updatedAt: now
+        )
+        threadList.insert(thread, at: 0)
+        messagesByThread[thread.id] = []
+        return thread
+    }
+
+    func markThreadRead(_ threadID: UUID) {
+        guard let index = threadList.firstIndex(where: { $0.id == threadID }) else { return }
+        threadList[index].unreadCount = 0
+    }
+
+    @discardableResult
+    func sendMessage(threadID: UUID, body: String, now: Date = Date()) throws -> DirectMessage {
+        let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw MessagingError.emptyMessage }
+        guard let index = threadList.firstIndex(where: { $0.id == threadID }) else {
+            throw MessagingError.threadNotFound
+        }
+
+        let message = DirectMessage(
+            id: UUID(),
+            threadID: threadID,
+            senderID: currentUserID,
+            body: trimmed,
+            createdAt: now
+        )
+        var messages = messagesByThread[threadID] ?? []
+        messages.append(message)
+        messagesByThread[threadID] = messages
+
+        threadList[index].lastMessagePreview = trimmed
+        threadList[index].lastMessageAt = now
+        threadList[index].updatedAt = now
+        threadList[index].unreadCount = 0
+        return message
+    }
+
+    func reset(currentUserID: UUID, now: Date = Date()) {
+        self.currentUserID = currentUserID
+        let seeded = MessageSeed.inbox(currentUserID: currentUserID, now: now)
+        threadList = seeded.threads
+        messagesByThread = seeded.messagesByThread
+    }
+}
