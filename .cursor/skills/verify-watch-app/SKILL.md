@@ -5,7 +5,7 @@ description: Drive the WatchApp iOS app (SwiftUI, apps/ios) in the iPhone simula
 
 # Verify WatchApp (iOS)
 
-The app runs on `LocalWatchAppService`, so no backend or API keys are needed. The UI test target `WatchAppUITests` launches the real app, walks onboarding or the main tabs, and attaches screenshots. Feature maps live in `features/`.
+The app runs on `LocalWatchAppService`, so no backend or API keys are needed. The UI test target `WatchAppUITests` launches the real app, walks onboarding or the main tabs, and attaches screenshots. Feature maps live in `features/`. The home-screen App Icon is `timebox-appicon-1024.png` in `AppIcon.appiconset`; UI journeys do not capture the SpringBoard icon.
 
 The Xcode project is generated from `apps/ios/project.yml`. If a new Swift file is missing from the build, run `apps/ios/scripts/generate-project.sh` and retry. Do not hand-edit `project.pbxproj`.
 

@@ -10,6 +10,7 @@ This repo is the local-first MVP: product docs, a Supabase schema with Row Level
 DESIGN.md                 Visual, motion, and UI-critique source of truth
 AGENTS.md                 Agent guide (also imported by CLAUDE.md)
 docs/brief.md             Product brief
+docs/brand/               TimeBox brand masters (`timebox-appicon.svg`)
 docs/decisions/           Architecture decision records
 docs/later.md             Post-MVP parking lot
 supabase/                 Local config and SQL migrations
@@ -73,4 +74,6 @@ Next iOS steps: add the Supabase Swift package, point a live `SupabaseService` a
 - Xcode project decision: `docs/decisions/0002-xcode-project-structure.md`
 - Design-system decision: `docs/decisions/0011-design-md-source-of-truth.md`
 - Brand name decision: `docs/decisions/0012-brand-name-timebox.md`
+- App icon decision: `docs/decisions/0014-timebox-app-icon.md`
+- App icon SVG master: `docs/brand/timebox-appicon.svg`
 - Agent rules: `AGENTS.md`

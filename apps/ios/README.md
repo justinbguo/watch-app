@@ -45,7 +45,7 @@ GitHub Actions runs `WatchAppTests` on pull requests and on pushes to `main` (`.
 - `WatchApp/Models` — types that match `supabase/migrations/0001_initial_schema.sql`. Money is integer cents in Swift; Postgres uses `numeric(12, 2)` dollars. CodingKeys use the SQL column names. `PricingCatalog` owns plan prices, `$/mo` equivalents, and 35%-off rescue math.
 - `WatchApp/Services` — `SupabaseService` protocol and local-first implementation
 - `WatchApp/Features` — data-driven onboarding (`OnboardingFlow`), primary `$/mo` paywall and 35%-off rescue paywall, Collection (Robinhood-style portfolio chart, detail, wear log), Wishlist (ranked rows, Move to Collection), Feed (invite gate, compose, report, block), and Profile (grouped stats, membership, collecting goal, settings, Delete Account)
-- `WatchApp/Resources/Assets.xcassets` — adaptive color tokens plus bundled `watch-<slug>` collectible PNGs for the six seed watches
+- `WatchApp/Resources/Assets.xcassets` — adaptive color tokens, the TimeBox App Icon (`AppIcon.appiconset/timebox-appicon-1024.png`), plus bundled `watch-<slug>` collectible PNGs
 - `WatchAppTests` — 59 unit tests: currency math, `PricingCatalogTests`, portfolio aggregation and chart formatting, local persistence, Feed/Profile services, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, and `SchemaContractTests`
 - `WatchAppUITests` — 16 XCUITest journeys covering the full onboarding question / validation / personalizing path, empty states, Collection chart and detail, Wishlist add and Move to Collection, Free-tier caps, primary paywall to 35%-off rescue, Feed unlock / compose / moderation / blocked empty state, Profile edit and Delete Account, the tab shell, and a 10-screen capture pass
 
