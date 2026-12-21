@@ -126,8 +126,7 @@ struct WatchCatalogBrowser: View {
                 selectedLine = nil
             } label: {
                 HStack(spacing: AppTheme.Space.xs) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 14, weight: .semibold))
+                    SoftEnamelGlyphView(systemImage: "chevron.left", size: .compactPill, kind: .porcelain)
                     Text("\(line.brand) \(line.name)")
                         .font(AppTheme.Typography.headline)
                         .tracking(AppTheme.Tracking.headline)
@@ -135,7 +134,7 @@ struct WatchCatalogBrowser: View {
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .frame(minHeight: AppTheme.TapTarget.minimum, alignment: .leading)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(SoftEnamelTextButtonStyle())
             .accessibilityIdentifier("catalog-line-back")
 
             ForEach(Array(line.references.enumerated()), id: \.element.id) { index, sample in

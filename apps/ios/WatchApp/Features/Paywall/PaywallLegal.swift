@@ -147,8 +147,9 @@ struct PaywallPlanCard: View {
             .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, AppTheme.Space.sm)
             .padding(.vertical, 4)
-            .background(AppTheme.Color.buttonFill)
-            .clipShape(Capsule())
+            .background {
+                SoftEnamelFill(kind: .emerald, shape: .capsule, isPressed: false)
+            }
     }
 }
 

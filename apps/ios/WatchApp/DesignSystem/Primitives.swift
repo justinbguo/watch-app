@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Compact borderless filter pill. Active state inverts to `#006039` fill and white label.
+/// Compact Soft Enamel Bevel filter pill. Selected state uses emerald enamel and a white label.
 struct CompactFilterPill: View {
     let title: String
     var isSelected: Bool
@@ -13,18 +13,22 @@ struct CompactFilterPill: View {
             Haptics.selection()
             action()
         } label: {
-            Text(title)
-                .font(AppTheme.Typography.filterPill)
-                .tracking(AppTheme.Tracking.tight)
-                .foregroundStyle(isSelected ? AppTheme.Color.buttonLabel : AppTheme.Color.textSecondary)
-                .padding(.horizontal, AppTheme.Layout.filterPillHorizontalPadding)
-                .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: AppTheme.Layout.filterPillHeight)
-                .background(isSelected ? AppTheme.Color.buttonFill : AppTheme.Color.surfaceSecondary)
-                .clipShape(Capsule())
-                .frame(minHeight: AppTheme.TapTarget.minimum)
-                .contentShape(Rectangle())
+            SoftEnamelLabel(
+                content: .text(title),
+                size: .filterPill,
+                kind: isSelected ? .emerald : .porcelain,
+                foreground: isSelected ? AppTheme.Color.buttonLabel : AppTheme.Color.textSecondary
+            )
+            .padding(.horizontal, AppTheme.Layout.filterPillHorizontalPadding)
+            .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: AppTheme.Layout.filterPillHeight)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(
+            SoftEnamelButtonStyle(
+                kind: isSelected ? .emerald : .porcelain,
+                shape: .capsule,
+                expandsHitTarget: true
+            )
+        )
         .accessibilityIdentifier(accessibilityID)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
@@ -345,20 +349,13 @@ struct BottomSearchDock: View {
         accessibilityID: String,
         action: @escaping () -> Void
     ) -> some View {
-        Button {
-            Haptics.lightImpact()
-            action()
-        } label: {
-            Image(systemName: systemImage)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(AppTheme.Color.textPrimary)
-                .frame(width: AppTheme.Layout.bottomDockButton, height: AppTheme.Layout.bottomDockButton)
-                .background(AppTheme.Color.surfaceSecondary)
-                .clipShape(Circle())
-        }
-        .buttonStyle(TactileButtonStyle())
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityIdentifier(accessibilityID)
+        CircularIconButton(
+            systemImage: systemImage,
+            diameter: AppTheme.Layout.bottomDockButton,
+            accessibilityID: accessibilityID,
+            accessibilityLabel: accessibilityLabel,
+            action: action
+        )
     }
 }
 
@@ -447,18 +444,14 @@ struct AddWatchActionBar: View {
             Haptics.mediumImpact()
             action()
         } label: {
-            HStack(spacing: AppTheme.Space.xs) {
-                Image(systemName: "plus")
-                    .font(.system(size: 15, weight: .semibold))
-                Text("Add Watch")
-                    .font(AppTheme.Typography.headline)
-            }
-            .foregroundStyle(AppTheme.Color.buttonLabel)
+            SoftEnamelLabel(
+                content: .iconAndText(icon: "plus", title: "Add Watch"),
+                size: .primary,
+                kind: .emerald
+            )
             .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button)
-            .background(AppTheme.Color.buttonFill)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
         }
-        .buttonStyle(TactileButtonStyle())
+        .buttonStyle(SoftEnamelButtonStyle(kind: .emerald, shape: .roundedRect(AppTheme.Radius.md)))
         .accessibilityLabel("Add a watch")
         .accessibilityIdentifier(accessibilityID)
     }
@@ -605,23 +598,15 @@ struct MessageComposerBar: View {
                 .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
                 .accessibilityIdentifier(inputAccessibilityID)
 
-            Button {
-                guard canSend else { return }
-                Haptics.lightImpact()
-                onSend()
-            } label: {
-                Image(systemName: "arrow.up")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(AppTheme.Color.buttonLabel)
-                    .frame(width: AppTheme.Layout.messageComposerMinHeight, height: AppTheme.Layout.messageComposerMinHeight)
-                    .background(AppTheme.Color.buttonFill)
-                    .clipShape(Circle())
-            }
-            .buttonStyle(TactileButtonStyle())
-            .disabled(!canSend)
-            .opacity(canSend ? 1 : 0.45)
-            .accessibilityLabel("Send")
-            .accessibilityIdentifier(sendAccessibilityID)
+            CircularIconButton(
+                systemImage: "arrow.up",
+                kind: .emerald,
+                diameter: AppTheme.Layout.messageComposerMinHeight,
+                accessibilityID: sendAccessibilityID,
+                accessibilityLabel: "Send",
+                isEnabled: canSend,
+                action: onSend
+            )
         }
         .padding(.horizontal, AppTheme.Space.md)
         .padding(.top, AppTheme.Space.sm)

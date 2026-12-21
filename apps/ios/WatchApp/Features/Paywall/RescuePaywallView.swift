@@ -55,8 +55,9 @@ struct RescuePaywallView: View {
                         .fixedSize(horizontal: true, vertical: false)
                         .padding(.horizontal, AppTheme.Space.md)
                         .padding(.vertical, AppTheme.Space.xs)
-                        .background(AppTheme.Color.buttonFill)
-                        .clipShape(Capsule())
+                        .background {
+                            SoftEnamelFill(kind: .emerald, shape: .capsule, isPressed: false)
+                        }
                         .accessibilityIdentifier("rescue-save-badge")
 
                     Text("A welcome gift for your collection")

@@ -120,19 +120,19 @@ motion:
     timingFunction: ease-in-out
 components:
   button-primary:
-    backgroundColor: "{colors.primary}"
+    backgroundColor: "#0D7A4E"
     textColor: "{colors.on-primary}"
     typography: "{typography.headline}"
     rounded: "{rounded.md}"
     height: 54px
     padding: 22px
   button-primary-pressed:
-    backgroundColor: "{colors.primary}"
+    backgroundColor: "#0A6842"
     textColor: "{colors.on-primary}"
     rounded: "{rounded.md}"
     height: 54px
   button-secondary:
-    backgroundColor: "{colors.light.surface}"
+    backgroundColor: "#FFFFFF"
     textColor: "{colors.light.text-primary}"
     typography: "{typography.headline}"
     rounded: "{rounded.md}"
@@ -230,7 +230,7 @@ components:
 
 Canonical visual, motion, and UI-critique source of truth for the SwiftUI client. Runtime values live in `AppTheme` (`apps/ios/WatchApp/DesignSystem/AppTheme.swift`) and `Assets.xcassets`. If this file and `AppTheme` drift, update both in the same change. Token dimensions use `px` as the DESIGN.md interchange unit; in SwiftUI those values are points.
 
-TimeBox Pass 1–4 rules win whenever a general design reference disagrees. Helvetica stays. Compact same-row tab headers stay on Wishlist, Feed, and Profile. Collection starts on the portfolio value with no `Collection` title. `FloatingIconTabBar` stays. Resting cards stay borderless. Filter pills stay compact, inverted when selected, and free of stroked outlines.
+TimeBox Pass 1–4 rules win whenever a general design reference disagrees. Helvetica stays. Compact same-row tab headers stay on Wishlist, Feed, and Profile. Collection starts on the portfolio value with no `Collection` title. `FloatingIconTabBar` stays. Resting cards stay borderless. Soft Enamel Bevel is the canonical button and interactive-control language: emerald enamel for primary actions, porcelain enamel for secondary and unselected controls, and no harsh resting container borders.
 
 ## Overview
 
@@ -241,6 +241,7 @@ The north star is Copilot Money's portfolio clarity, with marketplace trust from
 Key characteristics:
 
 - Adaptive Light and Dark surfaces with a single Rolex-green action color.
+- Soft Enamel Bevel buttons: vertical emerald or porcelain sheen, a fine top specular rim, and tactile press settle.
 - Borderless tactile cards: contrast plus a soft bottom lip, never a resting stroke.
 - Transparent collectible watch PNGs and Style A enamel / brushed-metal icons.
 - Helvetica for language, JetBrains Mono for money and references.
@@ -256,7 +257,7 @@ Ship the opaque `1024×1024` RGB PNG with no alpha in `apps/ios/WatchApp/Resourc
 
 ## Colors
 
-`#006039` is the only filled action color. Light-mode accents, links, and positive deltas use that green. Dark mode switches interactive accents, links, highlights, and positive deltas to emerald `#3DDC97` so they stay readable on `#0B100D`. Primary buttons keep `#006039` fill and white labels in both appearances.
+`#006039` remains the brand action green for links, selected card borders, and positive deltas. Light-mode accents use that green. Dark mode switches interactive accents, links, highlights, and positive deltas to emerald `#3DDC97` so they stay readable on `#0B100D`. Soft Enamel Bevel primary fills use a vertical sheen from `#0D7A4E` to `#005130` in Light mode and `#14945E` to `#006039` in Dark mode, with white labels in both appearances.
 
 Surfaces separate by contrast, not by outline:
 
@@ -291,9 +292,9 @@ Collection and Wishlist share `WatchListRow`: a `52×52` watch cutout, single-li
 
 ## Elevation & Depth
 
-Resting cards, rows, and containers have no stroked borders. Depth comes from surface contrast plus the shared `tactileCard` / `tactileOption` bottom lip and shadow. A crisp `#006039` / `#3DDC97` border appears only on the selected state of a paywall plan, onboarding option, or brand tile. Active filter pills invert fill and type; they do not draw a stroke.
+Resting cards, rows, and containers have no stroked borders. Depth comes from surface contrast plus the shared `tactileCard` / `tactileOption` bottom lip and shadow. A crisp `#006039` / `#3DDC97` border appears only on the selected state of a paywall plan, onboarding option, or brand tile.
 
-The lip is a bottom-masked stroke, not a full outline. Light shadow is black at 8% opacity; Dark shadow is black at 42%. Do not add a second resting border, a colored glow, or a hard offset shadow. Hairline dividers inside a grouped surface are the only structural strokes.
+Soft Enamel Bevel buttons separate by enamel sheen, a fine top specular rim, and a soft resting shadow. The rim is a top-edge highlight, not a full container stroke. Emerald controls add a tinted ambient glow; porcelain controls use a quiet elevation shadow. Pressed enamel darkens, the glow tightens, and the control settles 1 pt. Do not add a harsh resting border, a decorative halo, or a hard offset shadow. Hairline dividers inside a grouped surface are the only structural strokes.
 
 Watch artwork and Style A icons sit on a clear background. Do not put a boxed tile, inner border, filled plate, or photo outline behind a transparent `watch-<slug>` PNG.
 
@@ -305,6 +306,14 @@ When two rounded shapes sit close with an even inset, keep them concentric: oute
 
 Optical alignment beats mathematical centering. Center the hit area first. If an SF Symbol still looks heavy or off-axis next to its label, nudge the glyph 1–2 pt and leave the target still. A triangular or directional mark may sit toward its point. Icon weight should match adjacent Helvetica: regular labels take a lighter symbol, headlines take semibold.
 
+Button content follows three configurations from `SoftEnamelLabel`:
+
+- Icon + text: a translucent circular well behind the leading SF Symbol, then the label. Center the well-and-label pair as one unit. Do not pin the icon to the leading edge of a full-width button.
+- Text-only: no phantom icon slot. The label sits dead center.
+- Icon-only: optically center the SF Symbol in the circle or capsule. `SoftEnamelGlyph.opticalOffset(for:)` nudges asymmetric marks such as `chevron.left`, `arrow.up`, `magnifyingglass`, `camera`, `pencil`, and `trash`.
+
+Compact pills keep a 28 pt or 36 pt visual height and expand the hit target to 44 pt.
+
 ## Motion & Micro-interaction
 
 Motion exists to confirm touch, show state, keep spatial continuity, or prevent a jarring cut. If the purpose is only decoration, and the collector will see it often, skip it.
@@ -312,7 +321,7 @@ Motion exists to confirm touch, show state, keep spatial continuity, or prevent 
 Frequency gate:
 
 - Tab switches, scrolling, and other high-frequency actions stay immediate. Tabs are peers: do not slide between them. `RootTabView` already swaps a mounted `ZStack`.
-- Press feedback is near-imperceptible: `TactileButtonStyle` scales to `0.97` and opacity `0.92` with `AppTheme.Motion.press`.
+- Press feedback is near-imperceptible: `SoftEnamelButtonStyle` scales to `0.97`, settles 1 pt, darkens the enamel, and tightens the glow with `AppTheme.Motion.press`. Cards and option tiles keep `TactileButtonStyle`.
 - Sheets, paywalls, onboarding steps, and the personalizing slide may use standard or editorial timing.
 - First-run and success moments may take the delight budget. Personalizing holds about 3.8 seconds in normal launches and about 1.6 seconds under `-UITestMode`.
 
@@ -350,12 +359,12 @@ Remove stiff placeholder disclaimers from onboarding and paywall surfaces. Keep 
 
 Implement from `apps/ios/WatchApp/DesignSystem/` and `@apps/ios/WatchApp/DesignSystem/Components.swift`. Do not restyle a screen with one-off chrome when a shared component already exists.
 
-- **Buttons:** `PrimaryButton`, `SecondaryButton`, `IconActionButton`, `CloseIconButton`, `TextLinkButton`. Icon-first: a crisp SF Symbol, or an icon plus a short label when the icon alone is unclear. Close is `xmark`. Add can be `plus` or a `plus` + `Add` pill. Minimum height 54 pt, press-scale, disabled and loading states.
+- **Buttons:** Soft Enamel Bevel is the single source of truth in `Components.swift` (`SoftEnamelButtonStyle`, `SoftEnamelFill`, `SoftEnamelLabel`, `PrimaryButton`, `SecondaryButton`, `CompactHeaderPillButton`, `CircularIconButton`, `CloseIconButton`, `IconActionButton`, `TextLinkButton`) and `Primitives.swift` (`CompactFilterPill`, `AddWatchActionBar`, `BottomSearchDock`, `MessageComposerBar`). Emerald enamel marks primary CTAs, compact header pills, selected filter pills, the send circle, and the selected tab capsule. Porcelain enamel marks secondary buttons, unselected pills, and circular icon buttons. Destructive secondary actions keep porcelain geometry with a crimson well and label. Icon-first: a crisp SF Symbol, or an icon well plus a short label when the icon alone is unclear. Close is `xmark`. Add can be `plus` or a `plus` + `Add` pill. Minimum height 54 pt, press-scale, disabled and loading states with a centered `ProgressView`.
 - **Cards and options:** `Card`, `tactileCard`, `tactileOption`. Resting state has no stroke. Selected state draws the accent border.
 - **Grouped rows:** `GroupedSection` + `GroupedRow` with hairline dividers. Interactive rows show an SF Symbol, a Style A icon, or a real brand mark.
 - **Artwork:** `WatchArtworkView` for watches, `StyleAIcon` for the twelve enamel / metal `icon-*` assets with original rendering, `BrandLogoView` for square Light/Dark watchmaker and marketplace marks.
 - **Chrome:** `TabScreenHeader`, `FloatingIconTabBar`, `PortfolioChartView`, `SplashOverlay`.
-- **Pass 4 primitives:** `CompactFilterPill`, `PillSelectorRow`, `WatchListRow`, `BrandSegmentTabs`, `BottomSearchDock`, `CatalogLineCard`, `DemoPill`, `AddWatchActionBar`. Live in `apps/ios/WatchApp/DesignSystem/Primitives.swift`.
+- **Pass 4 primitives:** `CompactFilterPill`, `PillSelectorRow`, `WatchListRow`, `BrandSegmentTabs`, `BottomSearchDock`, `CatalogLineCard`, `DemoPill`, `AddWatchActionBar`. Live in `apps/ios/WatchApp/DesignSystem/Primitives.swift`. Selected filter pills use emerald enamel; unselected pills use porcelain enamel and real press feedback.
 - **Pass 4B messaging:** `UnreadBadgeDot`, `CollectorAvatar`, `WatchContextPill`, `WatchContextCard`, and `MessageComposerBar` also live in `Primitives.swift`. Feed keeps a messages icon with a compact `#006039` unread dot. Inbox rows use collector avatars, a Brand Model pill with a 12 pt mono reference, a single-line preview, and hairline separators. Threads pin `WatchContextCard` when a watch is attached. Outgoing bubbles use `#006039` fill and white type; incoming bubbles use `surface-secondary`.
 - **Selection:** single-select onboarding rows use a visible radio circle in Light and Dark mode. Multi-select rows use a visible checkbox.
 - **Paywall:** Annual pre-selected, `Annual` and the Save 50% pill untruncated, compact JetBrains Mono prices, top-right `X` into the once-per-session rescue offer. Rescue pins its dismiss header so the gift title never scrolls under the status bar.
@@ -365,13 +374,15 @@ Style A icons are tactile 3D enamel and brushed metal. Keep their natural colors
 ## Do's and Don'ts
 
 - Do read tokens from `AppTheme` and this file. Do not hard-code a second palette.
-- Do keep resting surfaces borderless. Selected cards may outline; selected filter pills invert to `#006039` fill and white type with no stroke.
+- Do keep resting surfaces borderless. Selected cards may outline; selected filter pills use emerald enamel and white type with a specular top rim, not a stroked outline.
+- Do route every button family through Soft Enamel Bevel styles and `SoftEnamelLabel`. Center icon-plus-label pairs, keep text-only labels centered, and optically center icon-only glyphs.
 - Do keep watch PNGs transparent and borderless.
 - Do keep Style A icons in original enamel and metal color.
 - Do pair press scale with the matching haptic.
 - Do capture and read screenshots of changed screens before calling visual work done.
 - Don't add hover-only affordances. This is a touch client.
-- Don't nest cards, restore boxed watch tiles, or outline resting containers.
+- Don't nest cards, restore boxed watch tiles, outline resting containers, or restyle a button with a one-off flat fill.
+- Don't leave compact pills or circular icons on `.plain` with no press feedback.
 - Don't use all-caps headers or eyebrow labels.
 - Don't replace Helvetica with SF Pro, or JetBrains Mono with a proportional face, for money.
 - Don't animate tab switches, keyboard appearance, or other high-frequency actions.
@@ -391,6 +402,6 @@ Run this pass on every UI PR before merge. It is a native design review: inspect
 7. **States.** Empty, loading, error, disabled, selected, and capped-paywall states exist and keep the layout still. Loading labels must not shove neighboring controls.
 8. **Touch feel.** Press feedback on pressables, 44 pt targets, interruptible transitions, Reduce Motion considered, haptics paired and restrained.
 9. **Platform honesty.** Safe areas, edge-swipe back, system sheets, and the custom floating tab bar behave as shipped. No web-shaped hover chrome, no reinvented back gesture.
-10. **Zero slop.** No gradient text, decorative glass, glow halos, identical icon-heading-body card grids as page structure, monospace used as costume, emoji standing in for icons, or motion added only to look busy.
+10. **Zero slop.** No gradient text, decorative glass, decorative glow halos, identical icon-heading-body card grids as page structure, monospace used as costume, emoji standing in for icons, or motion added only to look busy. Soft Enamel Bevel's tinted emerald press glow is button chrome, not decoration.
 
 Verification still requires simulator screenshots. Read the images. A passing unit test does not prove hierarchy, contrast, or feel.

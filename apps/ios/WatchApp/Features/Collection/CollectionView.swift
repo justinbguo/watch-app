@@ -17,6 +17,7 @@ struct CollectionView: View {
                         title: "See what your collection is worth",
                         message: "Add a watch by photo to identify the model and start your portfolio.",
                         actionTitle: "Add a watch",
+                        actionSystemImage: "plus",
                         actionAccessibilityID: "collection-empty-add",
                         action: addWatch
                     )
@@ -156,26 +157,24 @@ struct CollectionView: View {
                         Image(systemName: "magnifyingglass")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(AppTheme.Color.textTertiary)
+                            .offset(SoftEnamelGlyph.opticalOffset(for: "magnifyingglass"))
                         TextField("Search collection", text: $query)
                             .font(AppTheme.Typography.callout)
                             .accessibilityIdentifier("collection-search")
-                        Button {
-                            Haptics.lightImpact()
-                            query = ""
-                            searchExpanded = false
-                        } label: {
-                            Image(systemName: "xmark")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(AppTheme.Color.textSecondary)
-                                .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
-                        }
-                        .accessibilityLabel("Close search")
-                        .accessibilityIdentifier("collection-search-close")
                     }
-                    .padding(.leading, AppTheme.Space.sm)
-                    .frame(minHeight: AppTheme.TapTarget.minimum)
+                    .padding(.horizontal, AppTheme.Space.sm)
+                    .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
                     .background(AppTheme.Color.surfaceSecondary)
                     .clipShape(Capsule())
+
+                    CircularIconButton(
+                        systemImage: "xmark",
+                        accessibilityID: "collection-search-close",
+                        accessibilityLabel: "Close search"
+                    ) {
+                        query = ""
+                        searchExpanded = false
+                    }
                 } else {
                     PillSelectorRow(
                         options: Array(CollectionSort.allCases),
@@ -185,20 +184,13 @@ struct CollectionView: View {
                     )
 
                     if appState.watches.count > 1 {
-                        Button {
-                            Haptics.lightImpact()
+                        CircularIconButton(
+                            systemImage: "magnifyingglass",
+                            accessibilityID: "collection-search-button",
+                            accessibilityLabel: "Search collection"
+                        ) {
                             searchExpanded = true
-                        } label: {
-                            Image(systemName: "magnifyingglass")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(AppTheme.Color.textPrimary)
-                                .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
-                                .background(AppTheme.Color.surfaceSecondary)
-                                .clipShape(Circle())
                         }
-                        .buttonStyle(TactileButtonStyle())
-                        .accessibilityLabel("Search collection")
-                        .accessibilityIdentifier("collection-search-button")
                     }
                 }
             }

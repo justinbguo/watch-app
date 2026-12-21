@@ -22,7 +22,7 @@ struct WatchProfileView: View {
                     showEdit = true
                 }
                 .padding(.horizontal, AppTheme.Space.md)
-                SecondaryButton(title: "Delete Watch", systemImage: "trash", accessibilityID: "watch-delete") {
+                SecondaryButton(title: "Delete Watch", systemImage: "trash", accessibilityID: "watch-delete", isDestructive: true) {
                     showDeleteConfirm = true
                 }
                 .padding(.horizontal, AppTheme.Space.md)

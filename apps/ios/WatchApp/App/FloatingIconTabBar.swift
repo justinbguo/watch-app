@@ -40,11 +40,9 @@ struct FloatingIconTabBar: View {
         }
         .padding(.horizontal, AppTheme.Space.sm)
         .padding(.vertical, AppTheme.Space.xs)
-        .background(
-            Capsule(style: .continuous)
-                .fill(AppTheme.Color.surface)
-                .shadow(color: Color.black.opacity(0.12), radius: 18, y: 8)
-        )
+        .background {
+            SoftEnamelFill(kind: .porcelain, shape: .capsule, isPressed: false)
+        }
         .padding(.horizontal, AppTheme.Space.xl)
         .padding(.bottom, AppTheme.Space.xs)
         .accessibilityElement(children: .contain)
@@ -58,19 +56,37 @@ struct FloatingIconTabBar: View {
             Haptics.selection()
             selection = tab
         } label: {
-            Image(systemName: tab.systemImage)
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(isSelected ? AppTheme.Color.accent : AppTheme.Color.textTertiary)
-                .frame(width: 52, height: 44)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(isSelected ? AppTheme.Color.accentMuted : Color.clear)
-                )
+            SoftEnamelLabel(
+                content: .icon(tab.systemImage),
+                size: .tab,
+                kind: isSelected ? .emerald : .porcelain,
+                foreground: isSelected ? AppTheme.Color.buttonLabel : AppTheme.Color.textTertiary
+            )
+            .frame(width: AppTheme.Layout.tabSelectedWidth, height: AppTheme.Layout.tabSelectedHeight)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SoftEnamelTabButtonStyle(isSelected: isSelected))
         .accessibilityLabel(tab.title)
         .accessibilityIdentifier(tab.accessibilityIdentifier)
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
+    }
+}
+
+/// Press feedback for tab icons. Selected tabs keep the emerald enamel capsule.
+struct SoftEnamelTabButtonStyle: ButtonStyle {
+    var isSelected: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background {
+                if isSelected {
+                    SoftEnamelFill(kind: .emerald, shape: .capsule, isPressed: configuration.isPressed)
+                }
+            }
+            .scaleEffect(configuration.isPressed && !reduceMotion ? AppTheme.SoftEnamel.pressedScale : 1)
+            .offset(y: configuration.isPressed && !reduceMotion ? AppTheme.SoftEnamel.pressedSettle : 0)
+            .opacity(configuration.isPressed ? 0.94 : 1)
+            .animation(AppTheme.Motion.press, value: configuration.isPressed)
     }
 }
 
