@@ -1,7 +1,13 @@
 import SwiftUI
 
+private enum FeedRoute: Hashable {
+    case inbox
+    case thread(UUID)
+}
+
 struct FeedView: View {
     @EnvironmentObject private var appState: AppState
+    @State private var path: [FeedRoute] = []
     @State private var showCompose = false
     @State private var showBlockedUsers = false
     @State private var reportingPost: FeedPost?
@@ -10,7 +16,7 @@ struct FeedView: View {
     @State private var selectedPost: FeedPost?
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             VStack(spacing: 0) {
                 TabScreenHeader(
                     title: "Feed",
@@ -19,7 +25,12 @@ struct FeedView: View {
                     actionSystemImage: appState.isFeedUnlocked ? "square.and.pencil" : nil,
                     actionAccessibilityID: "feed-compose",
                     actionAccessibilityLabel: "Compose a wrist-shot post",
-                    action: appState.isFeedUnlocked ? { showCompose = true } : nil
+                    action: appState.isFeedUnlocked ? { showCompose = true } : nil,
+                    trailingIconSystemImage: "bubble.left.and.bubble.right",
+                    trailingIconAccessibilityID: "feed-messages",
+                    trailingIconAccessibilityLabel: "Messages",
+                    trailingIconShowsBadge: appState.unreadMessageCount > 0,
+                    trailingIconAction: { path.append(.inbox) }
                 )
 
                 Group {
@@ -32,6 +43,16 @@ struct FeedView: View {
             }
             .watchScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: FeedRoute.self) { route in
+                switch route {
+                case .inbox:
+                    MessagesInboxView { threadID in
+                        path.append(.thread(threadID))
+                    }
+                case .thread(let threadID):
+                    MessageThreadView(threadID: threadID)
+                }
+            }
             .sheet(isPresented: $showCompose) {
                 ComposePostSheet()
             }
@@ -117,6 +138,9 @@ struct FeedView: View {
                                 onMenu: {
                                     selectedPost = post
                                     menuPost = post
+                                },
+                                onMessage: post.authorID == appState.profile.id ? nil : {
+                                    openThread(from: post)
                                 }
                             )
                         }
@@ -127,6 +151,14 @@ struct FeedView: View {
                 .watchTabBarClearance()
             }
         }
+    }
+
+    private func openThread(from post: FeedPost) {
+        let thread = appState.openOrCreateThread(
+            for: MessageCollector(post: post),
+            watchContext: MessageWatchContext.from(post: post)
+        )
+        path.append(.thread(thread.id))
     }
 
     private var blockAlertPresented: Binding<Bool> {

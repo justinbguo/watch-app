@@ -460,3 +460,171 @@ struct AddWatchActionBar: View {
         .accessibilityIdentifier(accessibilityID)
     }
 }
+
+/// Compact `#006039` unread mark for inbox rows and the Feed messages icon.
+struct UnreadBadgeDot: View {
+    var body: some View {
+        Circle()
+            .fill(AppTheme.Color.buttonFill)
+            .frame(width: AppTheme.Layout.unreadBadge, height: AppTheme.Layout.unreadBadge)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Circular collector initial used on Feed, inbox, and thread headers.
+struct CollectorAvatar: View {
+    let name: String
+    var size: CGFloat = AppTheme.Layout.messageAvatar
+
+    var body: some View {
+        Text(String(name.prefix(1)))
+            .font(size >= 40 ? AppTheme.Typography.headline : AppTheme.Typography.captionEmphasis)
+            .foregroundStyle(AppTheme.Color.textPrimary)
+            .frame(width: size, height: size)
+            .background(AppTheme.Color.accentMuted)
+            .clipShape(Circle())
+            .accessibilityHidden(true)
+    }
+}
+
+/// Compact watch pill: Brand Model plus a 12 pt mono reference.
+struct WatchContextPill: View {
+    let context: MessageWatchContext
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(context.pillTitle)
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(AppTheme.Color.textSecondary)
+                .lineLimit(1)
+            if !context.reference.isEmpty {
+                Text("·")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(AppTheme.Color.textTertiary)
+                Text(context.reference)
+                    .font(AppTheme.Typography.watchRowReference)
+                    .monospacedDigit()
+                    .tracking(AppTheme.Tracking.numeric)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .lineLimit(1)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Watch attached to a 1:1 thread: cutout, Brand Model, mono ref, market value.
+struct WatchContextCard: View {
+    let context: MessageWatchContext
+
+    var body: some View {
+        HStack(alignment: .center, spacing: AppTheme.Space.sm) {
+            WatchArtworkView(
+                style: context.artworkStyle,
+                reference: context.reference,
+                brand: context.brand,
+                model: context.model,
+                watchName: context.displayTitle,
+                size: AppTheme.Layout.watchContextArtwork,
+                presentation: .plain
+            )
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(context.displayTitle)
+                    .font(AppTheme.Typography.watchRowTitle)
+                    .tracking(AppTheme.Tracking.headline)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .lineLimit(1)
+                if !context.reference.isEmpty {
+                    Text(context.reference)
+                        .font(AppTheme.Typography.watchRowReference)
+                        .monospacedDigit()
+                        .tracking(AppTheme.Tracking.numeric)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
+                        .lineLimit(1)
+                }
+            }
+
+            Spacer(minLength: AppTheme.Space.xs)
+
+            if context.marketValueCents > 0 {
+                Text(CurrencyMath.formatUSD(cents: context.marketValueCents))
+                    .font(AppTheme.Typography.watchRowPrice)
+                    .monospacedDigit()
+                    .tracking(AppTheme.Tracking.numeric)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.vertical, AppTheme.Layout.watchRowVerticalPadding)
+        .background(AppTheme.Color.surface)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("message-watch-context")
+        .accessibilityLabel(watchContextAccessibilityLabel)
+    }
+
+    private var watchContextAccessibilityLabel: String {
+        var parts = [context.displayTitle]
+        if !context.reference.isEmpty {
+            parts.append(context.reference)
+        }
+        if context.marketValueCents > 0 {
+            parts.append(CurrencyMath.formatUSD(cents: context.marketValueCents))
+        }
+        return parts.joined(separator: ", ")
+    }
+}
+
+/// Bottom composer: rounded field and `#006039` send. Send stays disabled while empty.
+struct MessageComposerBar: View {
+    @Binding var text: String
+    var placeholder: String = "Message"
+    var inputAccessibilityID: String = "message-composer-input"
+    var sendAccessibilityID: String = "message-composer-send"
+    var onSend: () -> Void
+
+    private var canSend: Bool {
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: AppTheme.Space.sm) {
+            TextField(placeholder, text: $text, axis: .vertical)
+                .font(AppTheme.Typography.body)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .lineLimit(1...4)
+                .padding(.horizontal, AppTheme.Space.sm)
+                .padding(.vertical, 10)
+                .frame(minHeight: AppTheme.Layout.messageComposerMinHeight)
+                .background(AppTheme.Color.surfaceSecondary)
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
+                .accessibilityIdentifier(inputAccessibilityID)
+
+            Button {
+                guard canSend else { return }
+                Haptics.lightImpact()
+                onSend()
+            } label: {
+                Image(systemName: "arrow.up")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(AppTheme.Color.buttonLabel)
+                    .frame(width: AppTheme.Layout.messageComposerMinHeight, height: AppTheme.Layout.messageComposerMinHeight)
+                    .background(AppTheme.Color.buttonFill)
+                    .clipShape(Circle())
+            }
+            .buttonStyle(TactileButtonStyle())
+            .disabled(!canSend)
+            .opacity(canSend ? 1 : 0.45)
+            .accessibilityLabel("Send")
+            .accessibilityIdentifier(sendAccessibilityID)
+        }
+        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.top, AppTheme.Space.sm)
+        .padding(.bottom, AppTheme.Space.sm)
+        .background(AppTheme.Color.canvas)
+        .accessibilityElement(children: .contain)
+    }
+}
+

@@ -71,6 +71,8 @@ If a change makes any of those files wrong, the PR is not done.
 
 `apps/ios/WatchAppTests/SchemaContractTests.swift` reads `supabase/migrations/0001_initial_schema.sql` from disk and checks Swift `CodingKeys` and enum raw values against Postgres columns and `CHECK (... IN (...))` constraints.
 
+`MessageThread`, `DirectMessage`, and `MessageWatchContext` are session-only mock messaging models. `0001_initial_schema.sql` has no message tables yet.
+
 Intentional client-only fields, documented in that test:
 
 - `Watch.artwork_style` and `Watch.currency_code`
@@ -101,6 +103,8 @@ Onboarding is a data-driven `OnboardingFlow` of `OnboardingStep` values. After t
 
 Pass 4A adds shared primitives in `DesignSystem/Primitives.swift`: `CompactFilterPill` / `PillSelectorRow` (28 pt inverted `#006039` active pills, no stroked outlines), `WatchListRow` (52×52 artwork, single-line Brand + Model, fixed 12 pt mono reference, non-truncating values), `BrandSegmentTabs`, and `BottomSearchDock`. Collection has no `Collection` title: the portfolio value and chart start below the safe area, a compact `Demo` pill sits beside the value on demo collections, a full-width `Add Watch` bar sits under the range pills, and search expands from an icon inline with the sort pills. Collection does not pin a collapsing portfolio header. Chart scrubbing updates value, delta, and date with `Haptics.selection()` and snaps back on release. Collection and Wishlist share `WatchListRow`. Add Watch and Wishlist add open a headerless brand-segmented catalog with a 2-column line grid, reference drill-in, camera / photo fallback, and `Search watches or ref...`. Wishlist still finishes on target price and notes. Cold start uses a `#006039` `UILaunchScreen` plus `SplashOverlay` with the Soft Tuck cube.
 
+Pass 4B adds Feed collector messaging on an in-memory `MessagingServing` / `MockMessagingStore`. Models are `MessageThread`, `DirectMessage`, and `MessageWatchContext`. Four seeded threads cover Maya Chen / Rolex Submariner 124060, Julian Park / Omega Speedmaster Professional, Elena Rossi / Tudor Black Bay 58, and Noah Alvarez / Cartier Santos Medium. `openOrCreateThread(for:watchContext:)` reuses a collector thread and attaches the watch card. Opening a thread clears `unreadCount`. Sending appends immediately, fires `Haptics.lightImpact()`, and stays in session memory. Feed shows `feed-messages` on the header whether the invite gate is locked or unlocked. Each collector post has `feed-message-<handle>`. Inbox is `MessagesInboxView`; the 1:1 thread is `MessageThreadView` with `WatchContextCard` and `MessageComposerBar`.
+
 Collection uses a Robinhood-style full-bleed portfolio chart: hero balance, a single delta line, no grid or axis labels, adaptive `#006039` / emerald stroke (red when the selected range is down), drag-to-scrub with `Haptics.selection()`, and compact `1M` `3M` `6M` `1Y` `ALL` pills. Collection and Profile scroll content keep `AppTheme.Layout.tabBarClearance` above `FloatingIconTabBar`. Profile uses a two-tone `Your Profile` header, plan label (`profile-membership-copy`), Upgrade pill (`profile-upgrade`), mock Apple / Google continue rows with leading marks, and icon-led Collection / Preferences / Account cards. Edit Profile presents from a single `ProfilePresentedSheet` route. Tester controls keep identifiers on each button. Watch rows use `WatchNameFormatting.displayTitle` so Brand + Model stay on one line. Feed Compose keeps `Publish` (`feed-compose-publish`) in a bottom inset that stays above the keyboard.
 
-Current verification: `WatchAppTests` 95 tests, `WatchAppUITests` 17 tests.
+Current verification: `WatchAppTests` 103 tests, `WatchAppUITests` 18 tests.

@@ -192,6 +192,60 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "collection-after-move")
     }
 
+    func testMessagesInboxAndSendFromFeedPost() throws {
+        launchSkippingOnboarding()
+        tapTab("Feed")
+        XCTAssertTrue(app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["feed-messages"].waitForExistence(timeout: 5), "Messages icon missing on locked Feed")
+        attachScreenshot(named: "feed-locked-messages")
+
+        app.buttons["feed-messages"].tap()
+        XCTAssertTrue(app.navigationBars["Messages"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Julian Park"].exists)
+        attachScreenshot(named: "messages-inbox")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        unlockFeedFromProfile()
+        tapTab("Feed")
+        XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
+        let messageMaya = app.buttons["feed-message-@maya.wrist"]
+        if !messageMaya.waitForExistence(timeout: 3) || !messageMaya.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(messageMaya.waitForExistence(timeout: 5), "Message button missing on Maya's post")
+        attachScreenshot(named: "feed-unlocked-message-action")
+        messageMaya.tap()
+
+        XCTAssertTrue(
+            app.descendants(matching: .any)["message-thread-header"].waitForExistence(timeout: 5)
+                || app.staticTexts["Maya Chen"].waitForExistence(timeout: 2)
+        )
+        XCTAssertTrue(app.descendants(matching: .any)["message-watch-context"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "message-thread-maya")
+
+        let composerField = app.textFields["message-composer-input"]
+        let composerView = app.textViews["message-composer-input"]
+        let composer: XCUIElement
+        if composerField.waitForExistence(timeout: 3) {
+            composer = composerField
+        } else {
+            XCTAssertTrue(composerView.waitForExistence(timeout: 3), "Composer input missing")
+            composer = composerView
+        }
+        composer.tap()
+        composer.typeText("Happy to compare clasps this weekend.")
+        let send = app.buttons["message-composer-send"]
+        XCTAssertTrue(send.waitForExistence(timeout: 3))
+        XCTAssertTrue(send.isEnabled, "Send should enable once the composer has text")
+        send.tap()
+        XCTAssertTrue(
+            app.staticTexts["Happy to compare clasps this weekend."].waitForExistence(timeout: 5),
+            "Sent message did not appear in the thread"
+        )
+        attachScreenshot(named: "message-thread-sent")
+    }
+
     func testFeedUnlockComposeReportAndBlock() throws {
         launchSkippingOnboarding()
         tapTab("Feed")

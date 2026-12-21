@@ -174,6 +174,10 @@ enum AppTheme {
         static let bottomDockButton: CGFloat = 44
         static let splashLogo: CGFloat = 168
         static let catalogLineCardHeight: CGFloat = 168
+        static let messageAvatar: CGFloat = 44
+        static let messageComposerMinHeight: CGFloat = 44
+        static let unreadBadge: CGFloat = 8
+        static let watchContextArtwork: CGFloat = 52
     }
 
     static func applyChrome() {

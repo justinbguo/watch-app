@@ -7,7 +7,7 @@ Feature map for onboarding and the four tabs in `apps/ios/WatchApp/App/RootTabVi
 | Onboarding (hook to first win) | — | `collection.md` | Yes: hook showcase, goal / brand / years / price-check / buy-location questions, mock scan, social proof, personalizing, Monthly vs Annual paywall, 35%-off rescue, Collection |
 | Collection (portfolio chart, sort, detail, wear log) | Collection | `collection.md` | Yes: empty state, range switching, watch detail, wear log, edit, Free cap paywall |
 | Wishlist (rank, add, detail, Move to Collection) | Wishlist | `wishlist.md` | Yes: empty state, add from catalog, detail actions, move into Collection, Free cap keeps the item |
-| Feed (invite gate, compose, report, block) | Feed | `feed.md` | Yes: locked gate, tester unlock, compose, report, block, quiet empty state when every author is blocked |
+| Feed (invite gate, compose, report, block, messages) | Feed | `feed.md` | Yes: locked gate, tester unlock, compose, report, block, quiet empty state when every author is blocked, inbox, send from a post |
 | Profile (stats, edit, delete account) | Profile | `profile.md` | Yes: stats, Edit Profile, Delete Account back to onboarding |
 
 Start every journey from a fresh launch with `-UITestMode`. Tab tests also pass `-UITestSkipOnboarding`. A fresh store starts with zero watches, zero wishlist items, and zero accepted invites.

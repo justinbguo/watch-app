@@ -112,6 +112,12 @@
 		F8B1FC953E7BA17EC8928FB3 /* WatchCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 768006E5F192410BC9B13913 /* WatchCatalog.swift */; };
 		FE8ECBC327626AFFAB9ED74D /* JetBrainsMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B4917D534E39ED89A09F91DC /* JetBrainsMono-Bold.ttf */; };
 		FF3B376A0C0D6322FF8697AD /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6D67E630D75E6477859D6CA /* PaywallView.swift */; };
+		6E4EBD6B4F9FE5B05135030E /* Messaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D39DD67A8014BC1C718FC2 /* Messaging.swift */; };
+		9F2F92BBBD1A6C9F7843D644 /* MessageSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 610FE8883780CADFCEAAD0D2 /* MessageSeed.swift */; };
+		BA609F7BDB954C65105F5F90 /* MessagingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3F436C7BBEB33B56AB7F47D /* MessagingStore.swift */; };
+		566A5738496B2168435DEEE4 /* MessagesInboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 883DFE14B16300AF003F00F7 /* MessagesInboxView.swift */; };
+		1E70A1D1CD03D1B00700BF4B /* MessageThreadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1ECBB41CE42CBF046CB86B /* MessageThreadView.swift */; };
+		6A1F93731D981259122A6037 /* MessagingStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BB036F784184FE22F0C96B2 /* MessagingStoreTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -240,6 +246,12 @@
 		F830FCC03A131A9E63733DCC /* SupabaseService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseService.swift; sourceTree = "<group>"; };
 		FDE80C8DAB75BCC6469D60A0 /* AddWishlistSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddWishlistSheet.swift; sourceTree = "<group>"; };
 		FF875F506CCE7626EB50F6DB /* ProfilePreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilePreferencesTests.swift; sourceTree = "<group>"; };
+		53D39DD67A8014BC1C718FC2 /* Messaging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Messaging.swift; sourceTree = "<group>"; };
+		610FE8883780CADFCEAAD0D2 /* MessageSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageSeed.swift; sourceTree = "<group>"; };
+		C3F436C7BBEB33B56AB7F47D /* MessagingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagingStore.swift; sourceTree = "<group>"; };
+		883DFE14B16300AF003F00F7 /* MessagesInboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesInboxView.swift; sourceTree = "<group>"; };
+		ED1ECBB41CE42CBF046CB86B /* MessageThreadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageThreadView.swift; sourceTree = "<group>"; };
+		1BB036F784184FE22F0C96B2 /* MessagingStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagingStoreTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -296,6 +308,8 @@
 				2E079495E5DA2E5B59682797 /* FeedPostCard.swift */,
 				F03D59E34AC188F6991C7A55 /* FeedUnlockGateView.swift */,
 				05A0ED07B0B5D541E0B4FD4F /* FeedView.swift */,
+				883DFE14B16300AF003F00F7 /* MessagesInboxView.swift */,
+				ED1ECBB41CE42CBF046CB86B /* MessageThreadView.swift */,
 				5FEC482FFB947C25135CF4AA /* RedeemInviteSheet.swift */,
 				2021E23A3AA72541EE0AD461 /* ReportPostSheet.swift */,
 				7B51610DCC8E4B14590CF846 /* WristShotArtworkView.swift */,
@@ -340,6 +354,7 @@
 				803AE1921ACAA543DAA91A87 /* LaunchConfiguration.swift */,
 				6EF4CEF3EFE2C8F842398B7D /* LocalStore.swift */,
 				4968FC4AFBC63793F9D30FB9 /* LocalWatchAppService.swift */,
+				C3F436C7BBEB33B56AB7F47D /* MessagingStore.swift */,
 				E0C337CF2700C71AA630E37D /* PlaceholderWatchIdentifier.swift */,
 				75FC7CFD06039EC510A88F90 /* PortfolioAggregator.swift */,
 				F830FCC03A131A9E63733DCC /* SupabaseService.swift */,
@@ -374,6 +389,7 @@
 				6B48C4342BDD91C625D1E0BA /* FeedProfileServiceTests.swift */,
 				F784857E56064F1AF437D556 /* LocalStoreResilienceTests.swift */,
 				7F95E7185DCA6E0F174CCC89 /* LocalWatchAppServiceTests.swift */,
+				1BB036F784184FE22F0C96B2 /* MessagingStoreTests.swift */,
 				68FE1D3E60B550A628F3CB6C /* OnboardingFlowTests.swift */,
 				3BEA328D48B0FCEF9991E1A6 /* PortfolioAggregatorTests.swift */,
 				973D24FE88AAEF366FA6A726 /* PricingCatalogTests.swift */,
@@ -396,6 +412,8 @@
 				8A63A2A898AAA2D3189063F6 /* Entitlement.swift */,
 				5EBC2CF24C3C0765AE9A2A5F /* FeedSeed.swift */,
 				2E980AFB341FE2834E27AFA8 /* InviteGateState.swift */,
+				610FE8883780CADFCEAAD0D2 /* MessageSeed.swift */,
+				53D39DD67A8014BC1C718FC2 /* Messaging.swift */,
 				BF4714A9D11BC4CDAE073F40 /* OnboardingFlow.swift */,
 				2AB37EB14C47A13011AFD73A /* OnboardingOptionCatalog.swift */,
 				48D151E80607291BC3A50108 /* OnboardingState.swift */,
@@ -626,6 +644,7 @@
 				BF35E1E66F4BBDDB855E34AF /* FeedProfileServiceTests.swift in Sources */,
 				311495817C199DEAE0DA99A8 /* LocalStoreResilienceTests.swift in Sources */,
 				ABD7614C4868C1D593472302 /* LocalWatchAppServiceTests.swift in Sources */,
+				6A1F93731D981259122A6037 /* MessagingStoreTests.swift in Sources */,
 				9E0ECD973B8D04900FDBF057 /* OnboardingFlowTests.swift in Sources */,
 				6143CC9BDCBEF22F6AD62EFF /* PortfolioAggregatorTests.swift in Sources */,
 				AFC9F1DDBEF9A2F3DC636E3E /* PricingCatalogTests.swift in Sources */,
@@ -674,6 +693,11 @@
 				00884730CA35B9D0971C06C0 /* LocalStore.swift in Sources */,
 				2182E5291A91F4C73547EE13 /* LocalWatchAppService.swift in Sources */,
 				1F637EAE2F0AB1AF4BB182B0 /* MarketplaceBrandMark.swift in Sources */,
+				9F2F92BBBD1A6C9F7843D644 /* MessageSeed.swift in Sources */,
+				566A5738496B2168435DEEE4 /* MessagesInboxView.swift in Sources */,
+				1E70A1D1CD03D1B00700BF4B /* MessageThreadView.swift in Sources */,
+				6E4EBD6B4F9FE5B05135030E /* Messaging.swift in Sources */,
+				BA609F7BDB954C65105F5F90 /* MessagingStore.swift in Sources */,
 				7EEDB82CBAC31B2A1A06A373 /* MoveToCollectionSheet.swift in Sources */,
 				B3EADC8CF13B784BBFEFEE38 /* NotificationPromptView.swift in Sources */,
 				6654C79A860D58D26D0CE086 /* NotificationSettingsView.swift in Sources */,

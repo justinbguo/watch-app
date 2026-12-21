@@ -281,7 +281,7 @@ Do not apply display tracking to body copy. Changing numbers use the mono face s
 
 ## Layout
 
-Spacing follows `AppTheme.Space` on a 4 pt base. Screen padding is typically `{spacing.md}`. Tab and sheet headers sit tight to the safe area. Wishlist, Feed, and Profile keep primary actions on the same row as the title (`TabScreenHeader`). Collection drops the title header and starts with the portfolio value. A full-width `Add Watch` bar sits directly below the chart range row. Pushed detail screens may use the navigation bar.
+Spacing follows `AppTheme.Space` on a 4 pt base. Screen padding is typically `{spacing.md}`. Tab and sheet headers sit tight to the safe area. Wishlist, Feed, and Profile keep primary actions on the same row as the title (`TabScreenHeader`). Feed also keeps a messages icon on that row, including while the invite gate is showing. Collection drops the title header and starts with the portfolio value. A full-width `Add Watch` bar sits directly below the chart range row. Pushed detail screens may use the navigation bar.
 
 Do not nest containers. Grouped rows share one rounded tactile surface with hairline dividers. Grids keep uniform equal-height cells: sample-watch tiles, option rows, and plan cards in the same group share height. Scrollable tabs keep `AppTheme.Layout.tabBarClearance` (168 pt) above `FloatingIconTabBar`.
 
@@ -342,7 +342,7 @@ Haptics never fire as the only feedback, never fire per scroll frame, and no-op 
 
 Copy is clean, collector-specific, and properly punctuated. Questions end with `?`. Headers, section labels, buttons, and empty states use sentence case or title case. Never render all-caps headers. Do not add small eyebrow headers above titles; the headline carries the screen.
 
-Use the product's own nouns: TimeBox, Collection, Wishlist, Feed, Profile, Move to Collection. The App Store listing name is TimeBox: Collection Tracker. The home-screen display name is TimeBox. Buttons name the outcome (`Add Watch`, `Post`, `Claim 35% off`, `Continue free`). Empty states say what belongs there and offer the add action. Errors keep entered data and suggest the next step. Prices use `PricingCatalog` copy: `$9.99/mo` billed `$119.88/year`, Monthly `$19.99/mo`, rescue `$6.49/mo` billed `$77.88/year`. Demo collections show a compact `Demo` pill beside the portfolio value. Watch profiles keep the `Sample data` label until a licensed source exists.
+Use the product's own nouns: TimeBox, Collection, Wishlist, Feed, Messages, Profile, Move to Collection. The App Store listing name is TimeBox: Collection Tracker. The home-screen display name is TimeBox. Buttons name the outcome (`Add Watch`, `Post`, `Claim 35% off`, `Continue free`). Empty states say what belongs there and offer the add action. Errors keep entered data and suggest the next step. Prices use `PricingCatalog` copy: `$9.99/mo` billed `$119.88/year`, Monthly `$19.99/mo`, rescue `$6.49/mo` billed `$77.88/year`. Demo collections show a compact `Demo` pill beside the portfolio value. Watch profiles keep the `Sample data` label until a licensed source exists.
 
 Remove stiff placeholder disclaimers from onboarding and paywall surfaces. Keep product copy, comments, tests, and docs free of unrelated personal names.
 
@@ -356,6 +356,7 @@ Implement from `apps/ios/WatchApp/DesignSystem/` and `@apps/ios/WatchApp/DesignS
 - **Artwork:** `WatchArtworkView` for watches, `StyleAIcon` for the twelve enamel / metal `icon-*` assets with original rendering, `BrandLogoView` for square Light/Dark watchmaker and marketplace marks.
 - **Chrome:** `TabScreenHeader`, `FloatingIconTabBar`, `PortfolioChartView`, `SplashOverlay`.
 - **Pass 4 primitives:** `CompactFilterPill`, `PillSelectorRow`, `WatchListRow`, `BrandSegmentTabs`, `BottomSearchDock`, `CatalogLineCard`, `DemoPill`, `AddWatchActionBar`. Live in `apps/ios/WatchApp/DesignSystem/Primitives.swift`.
+- **Pass 4B messaging:** `UnreadBadgeDot`, `CollectorAvatar`, `WatchContextPill`, `WatchContextCard`, and `MessageComposerBar` also live in `Primitives.swift`. Feed keeps a messages icon with a compact `#006039` unread dot. Inbox rows use collector avatars, a Brand Model pill with a 12 pt mono reference, a single-line preview, and hairline separators. Threads pin `WatchContextCard` when a watch is attached. Outgoing bubbles use `#006039` fill and white type; incoming bubbles use `surface-secondary`.
 - **Selection:** single-select onboarding rows use a visible radio circle in Light and Dark mode. Multi-select rows use a visible checkbox.
 - **Paywall:** Annual pre-selected, `Annual` and the Save 50% pill untruncated, compact JetBrains Mono prices, top-right `X` into the once-per-session rescue offer. Rescue pins its dismiss header so the gift title never scrolls under the status bar.
 
