@@ -59,3 +59,86 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertTrue(license.contains("JetBrains Mono"))
     }
 }
+
+final class SoftEnamelButtonTests: XCTestCase {
+    func testEmeraldEnamelTokensMatchTheSoftEnamelBevelBoard() {
+        XCTAssertEqual(AppTheme.SoftEnamel.emeraldTopHex, 0x0D7A4E)
+        XCTAssertEqual(AppTheme.SoftEnamel.emeraldBottomHex, 0x005130)
+        XCTAssertEqual(AppTheme.SoftEnamel.emeraldPressedTopHex, 0x0A6842)
+        XCTAssertEqual(AppTheme.SoftEnamel.emeraldPressedBottomHex, 0x003D24)
+        XCTAssertEqual(AppTheme.SoftEnamel.emeraldDarkTopHex, 0x14945E)
+        XCTAssertEqual(AppTheme.SoftEnamel.emeraldDarkBottomHex, 0x006039)
+    }
+
+    func testPorcelainEnamelTokensStayWarmInLightAndSlateInDark() {
+        XCTAssertEqual(AppTheme.SoftEnamel.porcelainLightTopHex, 0xFFFFFF)
+        XCTAssertEqual(AppTheme.SoftEnamel.porcelainLightBottomHex, 0xEEF3F0)
+        XCTAssertEqual(AppTheme.SoftEnamel.porcelainDarkTopHex, 0x24332C)
+        XCTAssertEqual(AppTheme.SoftEnamel.porcelainDarkBottomHex, 0x17241E)
+        XCTAssertGreaterThan(AppTheme.SoftEnamel.porcelainLightTopHex, AppTheme.SoftEnamel.porcelainLightBottomHex)
+        XCTAssertGreaterThan(AppTheme.SoftEnamel.porcelainDarkTopHex, AppTheme.SoftEnamel.porcelainDarkBottomHex)
+    }
+
+    func testPressPhysicsStayTactileAndCompact() {
+        XCTAssertEqual(AppTheme.SoftEnamel.pressedScale, 0.97, accuracy: 0.001)
+        XCTAssertEqual(AppTheme.SoftEnamel.pressedSettle, 1, accuracy: 0.001)
+        XCTAssertEqual(AppTheme.SoftEnamel.disabledOpacity, 0.45, accuracy: 0.001)
+        XCTAssertLessThan(AppTheme.SoftEnamel.emeraldGlowPressedRadius, AppTheme.SoftEnamel.emeraldGlowRadius)
+        XCTAssertLessThan(AppTheme.SoftEnamel.porcelainShadowPressedRadius, AppTheme.SoftEnamel.porcelainShadowRadius)
+    }
+
+    func testButtonHitTargetsStayAtLeastFortyFourPoints() {
+        XCTAssertEqual(AppTheme.TapTarget.minimum, 44)
+        XCTAssertEqual(AppTheme.TapTarget.button, 54)
+        XCTAssertEqual(AppTheme.Layout.filterPillHeight, 28)
+        XCTAssertEqual(AppTheme.Layout.headerPillHeight, 36)
+        XCTAssertEqual(AppTheme.Layout.bottomDockButton, 44)
+        XCTAssertEqual(AppTheme.Layout.tabSelectedHeight, 44)
+        XCTAssertGreaterThan(AppTheme.TapTarget.minimum, AppTheme.Layout.filterPillHeight)
+        XCTAssertGreaterThan(AppTheme.TapTarget.minimum, AppTheme.Layout.headerPillHeight)
+    }
+
+    func testIconWellsScaleWithButtonSize() {
+        XCTAssertEqual(SoftEnamelSize.primary.iconWellDiameter, AppTheme.Layout.iconWellPrimary)
+        XCTAssertEqual(SoftEnamelSize.compactPill.iconWellDiameter, AppTheme.Layout.iconWellCompact)
+        XCTAssertEqual(SoftEnamelSize.filterPill.iconWellDiameter, AppTheme.Layout.iconWellFilter)
+        XCTAssertGreaterThan(SoftEnamelSize.primary.iconWellDiameter, SoftEnamelSize.compactPill.iconWellDiameter)
+        XCTAssertGreaterThan(SoftEnamelSize.compactPill.iconWellDiameter, SoftEnamelSize.filterPill.iconWellDiameter)
+    }
+
+    func testContentConfigurationsCoverTextIconAndIconWellPairs() {
+        XCTAssertEqual(SoftEnamelContent.text("Add Watch").title, "Add Watch")
+        XCTAssertNil(SoftEnamelContent.text("Add Watch").systemImage)
+        XCTAssertFalse(SoftEnamelContent.text("Continue").usesIconWell)
+
+        XCTAssertEqual(SoftEnamelContent.icon("xmark").systemImage, "xmark")
+        XCTAssertNil(SoftEnamelContent.icon("xmark").title)
+        XCTAssertFalse(SoftEnamelContent.icon("plus").usesIconWell)
+
+        let pair = SoftEnamelContent.iconAndText(icon: "plus", title: "Add Watch")
+        XCTAssertEqual(pair.systemImage, "plus")
+        XCTAssertEqual(pair.title, "Add Watch")
+        XCTAssertTrue(pair.usesIconWell)
+    }
+
+    func testOpticalOffsetsNudgeAsymmetricGlyphsWithoutMovingHitTargets() {
+        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "chevron.left"), CGSize(width: -1, height: 0))
+        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "chevron.right"), CGSize(width: 1, height: 0))
+        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "arrow.up"), CGSize(width: 0, height: -0.5))
+        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "paperplane.fill"), CGSize(width: 1, height: -0.5))
+        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "magnifyingglass"), CGSize(width: -0.5, height: -0.5))
+        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "camera"), CGSize(width: 0, height: 0.5))
+        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "pencil"), CGSize(width: 0.5, height: -0.5))
+        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "trash"), CGSize(width: 0, height: 0.5))
+        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "plus"), .zero)
+        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "xmark"), .zero)
+        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "watch.analog"), .zero)
+    }
+
+    func testDestructiveSecondarySharesPorcelainGeometry() {
+        XCTAssertNotEqual(SoftEnamelKind.porcelain, SoftEnamelKind.porcelainDestructive)
+        XCTAssertEqual(SoftEnamelGlyph.wellFill(kind: .porcelainDestructive), AppTheme.Color.enamelDestructiveWell)
+        XCTAssertEqual(SoftEnamelGlyph.labelColor(kind: .porcelainDestructive), AppTheme.Color.enamelDestructive)
+        XCTAssertEqual(SoftEnamelGlyph.labelColor(kind: .emerald), AppTheme.Color.buttonLabel)
+    }
+}

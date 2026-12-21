@@ -77,25 +77,14 @@ struct ProfileView: View {
                     .accessibilityIdentifier("profile-handle")
             }
             Spacer(minLength: AppTheme.Space.sm)
-            Button {
-                Haptics.lightImpact()
+            CompactHeaderPillButton(
+                title: "Upgrade",
+                systemImage: "crown.fill",
+                accessibilityID: "profile-upgrade",
+                accessibilityLabel: "Upgrade"
+            ) {
                 appState.presentPaywall(.settingsUpgrade)
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "crown.fill")
-                        .font(.system(size: 12, weight: .semibold))
-                    Text("Upgrade")
-                        .font(AppTheme.Typography.captionEmphasis)
-                }
-                .foregroundStyle(AppTheme.Color.buttonLabel)
-                .padding(.horizontal, AppTheme.Space.sm)
-                .frame(minHeight: 36)
-                .background(AppTheme.Color.buttonFill)
-                .clipShape(Capsule())
             }
-            .buttonStyle(TactileButtonStyle())
-            .accessibilityIdentifier("profile-upgrade")
-            .accessibilityLabel("Upgrade")
         }
         .padding(.horizontal, AppTheme.Space.md)
         .accessibilityElement(children: .contain)

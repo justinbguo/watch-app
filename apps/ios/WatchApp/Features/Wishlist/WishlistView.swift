@@ -28,6 +28,7 @@ struct WishlistView: View {
                             title: "Collect the watches you want",
                             message: "Rank targets, set a price, and move a watch into your collection when you buy it.",
                             actionTitle: "Add a wishlist item",
+                            actionSystemImage: "plus",
                             actionAccessibilityID: "wishlist-empty-add",
                             action: { showAdd = true }
                         )
@@ -149,7 +150,8 @@ struct WishlistDetailView: View {
                 SecondaryButton(
                     title: "Delete",
                     systemImage: "trash",
-                    accessibilityID: "wishlist-delete-\(current.brand ?? "watch")"
+                    accessibilityID: "wishlist-delete-\(current.brand ?? "watch")",
+                    isDestructive: true
                 ) {
                     showDeleteConfirm = true
                 }

@@ -107,6 +107,7 @@ struct FeedView: View {
                         title: "No takes yet",
                         message: "Post a wrist shot, a rating, and a short note.",
                         actionTitle: "Compose a post",
+                        actionSystemImage: "square.and.pencil",
                         actionAccessibilityID: "feed-empty-compose",
                         action: { showCompose = true }
                     )

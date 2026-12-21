@@ -9,7 +9,7 @@ The app runs on `LocalWatchAppService`, so no backend or API keys are needed. Th
 
 The Xcode project is generated from `apps/ios/project.yml`. If a new Swift file is missing from the build, run `apps/ios/scripts/generate-project.sh` and retry. Do not hand-edit `project.pbxproj`.
 
-Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `CatalogBrandMappingTests`, `PricingCatalogTests`, `ProfilePreferencesTests`, `TypographyTrackingTests`, `WatchNameFormattingTests`, `WishlistAddFlowTests`, `WatchCatalogTests`, `MessagingStoreTests`, demo-cap coverage in `CollectionWishlistServiceTests`, and chart formatting coverage in `PortfolioAggregatorTests`, live in `WatchAppTests` (106 tests). `WatchAppUITests` has 18 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
+Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `CatalogBrandMappingTests`, `PricingCatalogTests`, `ProfilePreferencesTests`, `TypographyTrackingTests`, `SoftEnamelButtonTests`, `WatchNameFormattingTests`, `WishlistAddFlowTests`, `WatchCatalogTests`, `MessagingStoreTests`, demo-cap coverage in `CollectionWishlistServiceTests`, and chart formatting coverage in `PortfolioAggregatorTests`, live in `WatchAppTests` (114 tests). `WatchAppUITests` has 18 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
 
 ## Launch
 

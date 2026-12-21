@@ -56,14 +56,11 @@ struct FeedUnlockGateView: View {
                         .textSelection(.enabled)
 
                     ShareLink(item: appState.inviteShareText) {
-                        Text("Share invite")
-                            .font(AppTheme.Typography.headline)
-                            .foregroundStyle(AppTheme.Color.buttonLabel)
+                        SoftEnamelLabel(content: .text("Share invite"), size: .primary, kind: .emerald)
                             .padding(.horizontal, AppTheme.Layout.buttonHorizontalPadding)
                             .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button)
-                            .background(AppTheme.Color.buttonFill)
-                            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
                     }
+                    .buttonStyle(SoftEnamelButtonStyle(kind: .emerald, shape: .roundedRect(AppTheme.Radius.md)))
                     .accessibilityIdentifier("feed-share-invite")
                     .simultaneousGesture(TapGesture().onEnded {
                         Haptics.mediumImpact()

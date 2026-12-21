@@ -24,6 +24,78 @@ enum AppTheme {
         static let buttonLabel = SwiftUI.Color("ButtonLabel")
         static let positive = SwiftUI.Color("Positive")
         static let negative = SwiftUI.Color("Negative")
+
+        /// Soft Enamel Bevel fills. Light emerald sheen is `#0D7A4E` → `#005130`.
+        static let enamelEmeraldTop = SoftEnamel.emeraldTop
+        static let enamelEmeraldBottom = SoftEnamel.emeraldBottom
+        static let enamelEmeraldPressedTop = SoftEnamel.emeraldPressedTop
+        static let enamelEmeraldPressedBottom = SoftEnamel.emeraldPressedBottom
+        static let enamelPorcelainTop = SoftEnamel.porcelainTop
+        static let enamelPorcelainBottom = SoftEnamel.porcelainBottom
+        static let enamelPorcelainPressedTop = SoftEnamel.porcelainPressedTop
+        static let enamelPorcelainPressedBottom = SoftEnamel.porcelainPressedBottom
+        static let enamelGlow = SoftEnamel.emeraldGlow
+        static let enamelSpecular = SoftEnamel.specular
+        static let enamelIconWellEmerald = SoftEnamel.iconWellEmerald
+        static let enamelIconWellPorcelain = SoftEnamel.iconWellPorcelain
+        static let enamelDestructive = SoftEnamel.destructive
+        static let enamelDestructiveWell = SoftEnamel.destructiveWell
+    }
+
+    /// Canonical Soft Enamel Bevel tokens. Hex values stay here so tests and
+    /// `DESIGN.md` share one source of truth with the runtime `Color`s.
+    enum SoftEnamel {
+        static let emeraldTopHex: UInt32 = 0x0D7A4E
+        static let emeraldBottomHex: UInt32 = 0x005130
+        static let emeraldPressedTopHex: UInt32 = 0x0A6842
+        static let emeraldPressedBottomHex: UInt32 = 0x003D24
+        static let emeraldDarkTopHex: UInt32 = 0x14945E
+        static let emeraldDarkBottomHex: UInt32 = 0x006039
+        static let emeraldDarkPressedTopHex: UInt32 = 0x0F7A4C
+        static let emeraldDarkPressedBottomHex: UInt32 = 0x004D2E
+
+        static let porcelainLightTopHex: UInt32 = 0xFFFFFF
+        static let porcelainLightBottomHex: UInt32 = 0xEEF3F0
+        static let porcelainLightPressedTopHex: UInt32 = 0xF4F7F5
+        static let porcelainLightPressedBottomHex: UInt32 = 0xE3EBE6
+        static let porcelainDarkTopHex: UInt32 = 0x24332C
+        static let porcelainDarkBottomHex: UInt32 = 0x17241E
+        static let porcelainDarkPressedTopHex: UInt32 = 0x1C2923
+        static let porcelainDarkPressedBottomHex: UInt32 = 0x121C18
+
+        static let emeraldTop = adaptive(light: emeraldTopHex, dark: emeraldDarkTopHex)
+        static let emeraldBottom = adaptive(light: emeraldBottomHex, dark: emeraldDarkBottomHex)
+        static let emeraldPressedTop = adaptive(light: emeraldPressedTopHex, dark: emeraldDarkPressedTopHex)
+        static let emeraldPressedBottom = adaptive(light: emeraldPressedBottomHex, dark: emeraldDarkPressedBottomHex)
+        static let porcelainTop = adaptive(light: porcelainLightTopHex, dark: porcelainDarkTopHex)
+        static let porcelainBottom = adaptive(light: porcelainLightBottomHex, dark: porcelainDarkBottomHex)
+        static let porcelainPressedTop = adaptive(light: porcelainLightPressedTopHex, dark: porcelainDarkPressedTopHex)
+        static let porcelainPressedBottom = adaptive(light: porcelainLightPressedBottomHex, dark: porcelainDarkPressedBottomHex)
+        static let emeraldGlow = adaptive(light: 0x006039, dark: 0x3DDC97)
+        static let specular = SwiftUI.Color.white
+        static let iconWellEmerald = SwiftUI.Color.white.opacity(0.18)
+        static let iconWellPorcelain = adaptive(light: 0xD5E8DC, dark: 0x1C3A2C)
+        static let destructive = AppTheme.Color.negative
+        static let destructiveWell = adaptive(light: 0xF3D6D3, dark: 0x3A2422)
+
+        static let pressedScale: CGFloat = 0.97
+        static let pressedSettle: CGFloat = 1
+        static let disabledOpacity: CGFloat = 0.45
+        static let specularLineWidth: CGFloat = 1
+        static let emeraldGlowRadius: CGFloat = 10
+        static let emeraldGlowPressedRadius: CGFloat = 4
+        static let emeraldGlowY: CGFloat = 4
+        static let emeraldGlowPressedY: CGFloat = 1
+        static let porcelainShadowRadius: CGFloat = 8
+        static let porcelainShadowPressedRadius: CGFloat = 3
+        static let porcelainShadowY: CGFloat = 3
+        static let porcelainShadowPressedY: CGFloat = 1
+
+        static func adaptive(light: UInt32, dark: UInt32) -> SwiftUI.Color {
+            SwiftUI.Color(uiColor: UIColor { traits in
+                UIColor(hex: traits.userInterfaceStyle == .dark ? dark : light)
+            })
+        }
     }
 
     enum Typography {
@@ -168,6 +240,13 @@ enum AppTheme {
         /// Compact filter / range pill visual height. Hit area stays 44 pt.
         static let filterPillHeight: CGFloat = 28
         static let filterPillHorizontalPadding: CGFloat = 10
+        static let headerPillHeight: CGFloat = 36
+        static let headerPillHorizontalPadding: CGFloat = 12
+        static let iconWellPrimary: CGFloat = 28
+        static let iconWellCompact: CGFloat = 22
+        static let iconWellFilter: CGFloat = 18
+        static let tabSelectedWidth: CGFloat = 52
+        static let tabSelectedHeight: CGFloat = 44
         static let watchRowArtwork: CGFloat = 52
         static let watchRowVerticalPadding: CGFloat = 12
         static let brandTabUnderline: CGFloat = 2
@@ -211,5 +290,16 @@ enum AppTheme {
 
         // The custom floating bar is the only tab chrome. Hide any residual UITabBar.
         UITabBar.appearance().isHidden = true
+    }
+}
+
+extension UIColor {
+    convenience init(hex: UInt32, alpha: CGFloat = 1) {
+        self.init(
+            red: CGFloat((hex >> 16) & 0xFF) / 255,
+            green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255,
+            alpha: alpha
+        )
     }
 }

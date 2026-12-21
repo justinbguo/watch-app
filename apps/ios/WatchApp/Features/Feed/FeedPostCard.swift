@@ -26,16 +26,12 @@ struct FeedPostCard: View {
                     .tracking(AppTheme.Tracking.numeric)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .accessibilityLabel("Rating \(post.ratingLabel) out of 10")
-                Button(action: onMenu) {
-                    Image(systemName: "ellipsis")
-                        .font(AppTheme.Typography.headline)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                        .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("feed-post-menu-\(post.resolvedHandle)")
-                .accessibilityLabel("Post options")
+                CircularIconButton(
+                    systemImage: "ellipsis",
+                    accessibilityID: "feed-post-menu-\(post.resolvedHandle)",
+                    accessibilityLabel: "Post options",
+                    action: onMenu
+                )
             }
 
             WristShotArtworkView(
@@ -59,7 +55,11 @@ struct FeedPostCard: View {
                     try? appState.toggleLike(postID: post.id)
                 } label: {
                     HStack(spacing: AppTheme.Space.xs) {
-                        Image(systemName: post.likedByMe ? "heart.fill" : "heart")
+                        SoftEnamelGlyphView(
+                            systemImage: post.likedByMe ? "heart.fill" : "heart",
+                            size: .compactPill,
+                            kind: .porcelain
+                        )
                         Text("\(post.likeCount)")
                             .monospacedDigit()
                     }
@@ -67,26 +67,18 @@ struct FeedPostCard: View {
                     .foregroundStyle(post.likedByMe ? AppTheme.Color.accent : AppTheme.Color.textSecondary)
                     .frame(minHeight: AppTheme.TapTarget.minimum)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(SoftEnamelTextButtonStyle())
                 .accessibilityIdentifier("feed-like-\(post.id.uuidString)")
                 .accessibilityLabel(post.likedByMe ? "Unlike" : "Like")
 
                 if let onMessage {
-                    Button {
-                        Haptics.lightImpact()
-                        onMessage()
-                    } label: {
-                        HStack(spacing: AppTheme.Space.xs) {
-                            Image(systemName: "bubble.left")
-                            Text("Message")
-                        }
-                        .font(AppTheme.Typography.callout)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                        .frame(minHeight: AppTheme.TapTarget.minimum)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("feed-message-\(post.resolvedHandle)")
-                    .accessibilityLabel("Message \(post.resolvedAuthorName)")
+                    IconActionButton(
+                        title: "Message",
+                        systemImage: "bubble.left",
+                        accessibilityID: "feed-message-\(post.resolvedHandle)",
+                        accessibilityLabel: "Message \(post.resolvedAuthorName)",
+                        action: onMessage
+                    )
                 }
 
                 Spacer()

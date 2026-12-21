@@ -31,18 +31,12 @@ struct OnboardingFlowView: View {
     private var progressHeader: some View {
         HStack(spacing: AppTheme.Space.sm) {
             if OnboardingFlow.previous(before: step) != nil {
-                Button {
-                    Haptics.lightImpact()
-                    goBack()
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
-                }
-                .buttonStyle(TactileButtonStyle())
-                .accessibilityLabel("Back")
-                .accessibilityIdentifier("onboarding-back")
+                CircularIconButton(
+                    systemImage: "chevron.left",
+                    accessibilityID: "onboarding-back",
+                    accessibilityLabel: "Back",
+                    action: goBack
+                )
             }
 
             ProgressTrack(progress: OnboardingFlow.progress(for: step))
