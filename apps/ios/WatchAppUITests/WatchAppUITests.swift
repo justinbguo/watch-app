@@ -10,7 +10,13 @@ final class WatchAppUITests: XCTestCase {
 
     func testEachTabShowsItsNavigationTitle() throws {
         launchSkippingOnboarding()
-        for tab in ["Collection", "Wishlist", "Feed", "Profile"] {
+        tapTab("Collection")
+        XCTAssertTrue(
+            collectionLanding().waitForExistence(timeout: 5),
+            "Collection landing did not appear"
+        )
+        attachScreenshot(named: "tab-Collection")
+        for tab in ["Wishlist", "Feed", "Profile"] {
             tapTab(tab)
             XCTAssertTrue(
                 tabHeader(tab).waitForExistence(timeout: 5),
@@ -67,7 +73,7 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "onboarding-paywall")
         continueFreeThroughRescuePaywall()
 
-        XCTAssertTrue(tabHeader("Collection").waitForExistence(timeout: 5))
+        XCTAssertTrue(collectionLanding().waitForExistence(timeout: 5))
         XCTAssertTrue(collectionWatchRow("Rolex").waitForExistence(timeout: 5))
 
         if app.buttons["notification-not-now"].waitForExistence(timeout: 3) {
@@ -85,10 +91,33 @@ final class WatchAppUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["hook-explore-demo"].waitForExistence(timeout: 5))
         app.buttons["hook-explore-demo"].tap()
-        XCTAssertTrue(tabHeader("Collection").waitForExistence(timeout: 5))
+        XCTAssertTrue(collectionLanding().waitForExistence(timeout: 5))
         XCTAssertTrue(collectionWatchRow("Rolex").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Omega"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Omega Speedmaster Professional"].waitForExistence(timeout: 5)
+            || app.staticTexts["Omega"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.descendants(matching: .any)["collection-demo-pill"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["collection-add"].waitForExistence(timeout: 3))
         attachScreenshot(named: "demo-collection")
+    }
+
+    func testCollectionAddOpensHeaderlessBrandCatalog() throws {
+        launchSkippingOnboarding()
+        loadDemoCollectionFromProfile()
+        tapTab("Collection")
+        XCTAssertTrue(app.buttons["collection-add"].waitForExistence(timeout: 5))
+        app.buttons["collection-add"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["brand-segment-tabs"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["brand-tab-All"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["brand-tab-Rolex"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.textFields["add-watch-search"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["add-watch-camera"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.navigationBars["Add a watch"].exists)
+        attachScreenshot(named: "add-watch-catalog")
+        app.buttons["brand-tab-Rolex"].tap()
+        XCTAssertTrue(app.buttons["catalog-line-rolex-submariner"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "add-watch-rolex-lines")
+        app.buttons["add-watch-close"].tap()
+        XCTAssertTrue(app.buttons["collection-add"].waitForExistence(timeout: 5))
     }
 
     func testCollectionChartRangeSwitching() throws {
@@ -270,7 +299,7 @@ final class WatchAppUITests: XCTestCase {
 
     func testEmptyCollectionAndWishlistShowPrompts() throws {
         launchSkippingOnboarding()
-        XCTAssertTrue(tabHeader("Collection").waitForExistence(timeout: 5))
+        XCTAssertTrue(collectionLanding().waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["See what your collection is worth"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 3))
         attachScreenshot(named: "collection-empty")
@@ -291,7 +320,7 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Free holds 3 watches. Upgrade to add another watch to your collection."].waitForExistence(timeout: 3))
         attachScreenshot(named: "paywall-free-cap-add")
         continueFreeThroughRescuePaywall()
-        XCTAssertTrue(tabHeader("Collection").waitForExistence(timeout: 5))
+        XCTAssertTrue(collectionLanding().waitForExistence(timeout: 5))
         XCTAssertTrue(collectionWatchRow("Rolex").waitForExistence(timeout: 5))
     }
 
@@ -422,7 +451,7 @@ final class WatchAppUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["hook-explore-demo"].waitForExistence(timeout: 5))
         app.buttons["hook-explore-demo"].tap()
-        XCTAssertTrue(tabHeader("Collection").waitForExistence(timeout: 5))
+        XCTAssertTrue(collectionLanding().waitForExistence(timeout: 5))
         XCTAssertTrue(collectionWatchRow("Rolex").waitForExistence(timeout: 5))
         attachScreenshot(named: "04-collection-portfolio")
 
@@ -555,6 +584,14 @@ final class WatchAppUITests: XCTestCase {
         app.descendants(matching: .any)["tab-header-\(name.lowercased())"]
     }
 
+    private func collectionLanding() -> XCUIElement {
+        let add = app.buttons["collection-add"]
+        if add.waitForExistence(timeout: 2) { return add }
+        let empty = app.buttons["collection-empty-add"]
+        if empty.waitForExistence(timeout: 2) { return empty }
+        return app.descendants(matching: .any)["portfolio-value"]
+    }
+
     private func collectionWatchRow(_ brand: String) -> XCUIElement {
         app.descendants(matching: .any)["watch-row-\(brand)"]
     }
@@ -565,7 +602,20 @@ final class WatchAppUITests: XCTestCase {
 
     private func addGrandSeikoFromWishlistCatalog() {
         app.buttons["wishlist-add"].tap()
-        XCTAssertTrue(app.navigationBars["Add to Wishlist"].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.descendants(matching: .any)["brand-segment-tabs"].waitForExistence(timeout: 5)
+                || app.textFields["wishlist-catalog-search"].waitForExistence(timeout: 2)
+        )
+        let brandTab = app.buttons["brand-tab-Grand-Seiko"]
+        if brandTab.waitForExistence(timeout: 3) {
+            brandTab.tap()
+        }
+        let line = app.buttons["catalog-line-grand-seiko-snowflake"]
+        XCTAssertTrue(line.waitForExistence(timeout: 5))
+        if !line.isHittable {
+            app.swipeUp()
+        }
+        line.tap()
         let snowflake = app.buttons["wishlist-catalog-grand-seiko-snowflake"]
         XCTAssertTrue(snowflake.waitForExistence(timeout: 5))
         if !snowflake.isHittable {
@@ -636,7 +686,7 @@ final class WatchAppUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["hook-explore-demo"].waitForExistence(timeout: 5))
         app.buttons["hook-explore-demo"].tap()
-        XCTAssertTrue(tabHeader("Collection").waitForExistence(timeout: 5))
+        XCTAssertTrue(collectionLanding().waitForExistence(timeout: 5))
         XCTAssertTrue(collectionWatchRow("Rolex").waitForExistence(timeout: 5))
     }
 

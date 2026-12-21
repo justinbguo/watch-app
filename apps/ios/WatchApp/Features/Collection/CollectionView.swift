@@ -6,63 +6,55 @@ struct CollectionView: View {
     @State private var range: PortfolioRange = .oneYear
     @State private var sort: CollectionSort = .recentlyAdded
     @State private var query = ""
+    @State private var searchExpanded = false
     @State private var scrubbedPoint: PortfolioPoint?
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                TabScreenHeader(
-                    title: "Collection",
-                    accessibilityID: "tab-header-collection",
-                    actionTitle: "Add",
-                    actionSystemImage: "plus",
-                    actionAccessibilityID: "collection-add",
-                    actionAccessibilityLabel: "Add a watch",
-                    action: addWatch
-                )
+            Group {
+                if appState.watches.isEmpty {
+                    EmptyState(
+                        title: "See what your collection is worth",
+                        message: "Add a watch by photo to identify the model and start your portfolio.",
+                        actionTitle: "Add a watch",
+                        actionAccessibilityID: "collection-empty-add",
+                        action: addWatch
+                    )
+                    .watchTabBarClearance()
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            portfolioHeader
+                            PortfolioChartView(
+                                points: chartPoints,
+                                isNegative: PortfolioChartFormatting.isNegative(in: chartPoints, selected: scrubbedPoint),
+                                selectedPoint: $scrubbedPoint
+                            )
+                            .padding(.top, AppTheme.Space.sm)
 
-                Group {
-                    if appState.watches.isEmpty {
-                        EmptyState(
-                            title: "See what your collection is worth",
-                            message: "Add a watch by photo to identify the model and start your portfolio.",
-                            actionTitle: "Add a watch",
-                            actionAccessibilityID: "collection-empty-add",
-                            action: addWatch
-                        )
-                        .watchTabBarClearance()
-                    } else {
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 0) {
-                                portfolioHeader
-                                PortfolioChartView(
-                                    points: chartPoints,
-                                    isNegative: PortfolioChartFormatting.isNegative(in: chartPoints, selected: scrubbedPoint),
-                                    selectedPoint: $scrubbedPoint
-                                )
-                                .padding(.top, AppTheme.Space.sm)
+                            PillSelectorRow(
+                                options: Array(PortfolioRange.allCases),
+                                selection: $range,
+                                title: { $0.rawValue },
+                                accessibilityID: { $0.accessibilityIdentifier },
+                                fillsWidth: true
+                            )
+                            .padding(.horizontal, AppTheme.Space.md)
+                            .padding(.top, AppTheme.Space.sm)
 
-                                RangeSelector(selection: $range)
-                                    .padding(.horizontal, AppTheme.Space.md)
-                                    .padding(.top, AppTheme.Space.sm)
+                            AddWatchActionBar(action: addWatch)
+                                .padding(.horizontal, AppTheme.Space.md)
+                                .padding(.top, AppTheme.Space.md)
 
-                                Text("Sample data")
-                                    .font(AppTheme.Typography.caption)
-                                    .foregroundStyle(AppTheme.Color.textSecondary)
-                                    .padding(.horizontal, AppTheme.Space.md)
-                                    .padding(.top, AppTheme.Space.xs)
-                                    .accessibilityLabel("Sample data")
+                            controls
+                                .padding(.horizontal, AppTheme.Space.md)
+                                .padding(.top, AppTheme.Space.md)
 
-                                controls
-                                    .padding(.horizontal, AppTheme.Space.md)
-                                    .padding(.top, AppTheme.Space.md)
-
-                                watchList
-                            }
-                            .padding(.bottom, AppTheme.Layout.tabBarClearance)
+                            watchList
                         }
-                        .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
+                        .padding(.bottom, AppTheme.Layout.tabBarClearance)
                     }
+                    .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
                 }
             }
             .watchScreenBackground()
@@ -73,6 +65,9 @@ struct CollectionView: View {
             .sheet(isPresented: $showAddWatch) {
                 AddWatchSheet()
             }
+            .onAppear {
+                Haptics.prepareSelection()
+            }
             .onChange(of: range) { _, newValue in
                 scrubbedPoint = nil
                 appState.track("collection_chart_range", properties: ["range": newValue.rawValue])
@@ -80,6 +75,7 @@ struct CollectionView: View {
             .onChange(of: sort) { _, newValue in
                 appState.track("collection_sorted", properties: ["sort": newValue.rawValue])
             }
+            .accessibilityIdentifier("collection-root")
         }
     }
 
@@ -112,11 +108,26 @@ struct CollectionView: View {
         PortfolioChartFormatting.deltaTenthsOfPercent(in: chartPoints, selected: scrubbedPoint)
     }
 
+    private var showsDemoPill: Bool {
+        guard appState.onboarding.usedDemoCollection, !appState.watches.isEmpty else { return false }
+        let demoKeys: Set<String> = [
+            demoKey(SampleWatchCatalog.rolexSubmariner),
+            demoKey(SampleWatchCatalog.omegaSpeedmaster),
+            demoKey(SampleWatchCatalog.tudorBlackBay58)
+        ]
+        return appState.watches.allSatisfy { demoKeys.contains(demoKey($0)) }
+    }
+
     private var portfolioHeader: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-            MoneyText(cents: displayedValueCents, font: AppTheme.Typography.moneyLarge)
-                .tracking(AppTheme.Tracking.hero)
-                .accessibilityIdentifier("portfolio-value")
+            HStack(alignment: .center, spacing: AppTheme.Space.xs) {
+                MoneyText(cents: displayedValueCents, font: AppTheme.Typography.moneyLarge)
+                    .tracking(AppTheme.Tracking.hero)
+                    .accessibilityIdentifier("portfolio-value")
+                if showsDemoPill {
+                    DemoPill()
+                }
+            }
 
             HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
                 Text(PortfolioChartFormatting.deltaLine(cents: deltaCents, tenthsOfPercent: deltaTenths))
@@ -133,7 +144,7 @@ struct CollectionView: View {
             }
         }
         .padding(.horizontal, AppTheme.Space.md)
-        .padding(.top, AppTheme.Space.xs)
+        .padding(.top, AppTheme.Space.sm)
     }
 
     private var scrubCaption: String {
@@ -145,43 +156,58 @@ struct CollectionView: View {
 
     private var controls: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-            if appState.watches.count > 1 {
-                TextField("Search collection", text: $query)
-                    .font(AppTheme.Typography.body)
-                    .padding(.horizontal, AppTheme.Space.sm)
+            HStack(spacing: AppTheme.Space.xs) {
+                if searchExpanded {
+                    HStack(spacing: AppTheme.Space.xs) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(AppTheme.Color.textTertiary)
+                        TextField("Search collection", text: $query)
+                            .font(AppTheme.Typography.callout)
+                            .accessibilityIdentifier("collection-search")
+                        Button {
+                            Haptics.lightImpact()
+                            query = ""
+                            searchExpanded = false
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(AppTheme.Color.textSecondary)
+                                .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
+                        }
+                        .accessibilityLabel("Close search")
+                        .accessibilityIdentifier("collection-search-close")
+                    }
+                    .padding(.leading, AppTheme.Space.sm)
                     .frame(minHeight: AppTheme.TapTarget.minimum)
                     .background(AppTheme.Color.surfaceSecondary)
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous))
-                    .accessibilityIdentifier("collection-search")
-            }
+                    .clipShape(Capsule())
+                } else {
+                    PillSelectorRow(
+                        options: Array(CollectionSort.allCases),
+                        selection: $sort,
+                        title: { $0.rawValue },
+                        accessibilityID: { $0.accessibilityIdentifier }
+                    )
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: AppTheme.Space.xs) {
-                    ForEach(CollectionSort.allCases) { option in
+                    if appState.watches.count > 1 {
                         Button {
-                            Haptics.selection()
-                            sort = option
+                            Haptics.lightImpact()
+                            searchExpanded = true
                         } label: {
-                            Text(option.rawValue)
-                                .font(AppTheme.Typography.captionEmphasis)
-                                .foregroundStyle(sort == option ? AppTheme.Color.textPrimary : AppTheme.Color.textSecondary)
-                                .padding(.horizontal, AppTheme.Space.sm)
-                                .frame(minHeight: AppTheme.TapTarget.minimum)
-                                .background(sort == option ? AppTheme.Color.surface : Color.clear)
-                                .clipShape(Capsule())
-                                .overlay {
-                                    if sort == option {
-                                        Capsule()
-                                            .stroke(AppTheme.Color.accent, lineWidth: 2)
-                                    }
-                                }
+                            Image(systemName: "magnifyingglass")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(AppTheme.Color.textPrimary)
+                                .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
+                                .background(AppTheme.Color.surfaceSecondary)
+                                .clipShape(Circle())
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier(option.accessibilityIdentifier)
+                        .buttonStyle(TactileButtonStyle())
+                        .accessibilityLabel("Search collection")
+                        .accessibilityIdentifier("collection-search-button")
                     }
                 }
             }
-            .accessibilityElement(children: .contain)
         }
     }
 
@@ -189,7 +215,13 @@ struct CollectionView: View {
         VStack(spacing: 0) {
             ForEach(Array(visibleWatches.enumerated()), id: \.element.id) { index, watch in
                 NavigationLink(value: watch) {
-                    watchRow(watch, showsDivider: index < visibleWatches.count - 1)
+                    WatchListRow(
+                        watch: watch,
+                        valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents ?? 0,
+                        gainCents: PortfolioAggregator.gainLossCents(for: watch, valuations: appState.valuations),
+                        tenthsOfPercent: PortfolioAggregator.gainLossTenthsOfPercent(for: watch, valuations: appState.valuations),
+                        showsDivider: index < visibleWatches.count - 1
+                    )
                 }
                 .buttonStyle(.plain)
             }
@@ -205,66 +237,19 @@ struct CollectionView: View {
         .padding(.top, AppTheme.Space.sm)
     }
 
-    private func watchRow(_ watch: Watch, showsDivider: Bool) -> some View {
-        let value = appState.latestValuation(for: watch.id)?.estimatedValueCents ?? 0
-        let gain = PortfolioAggregator.gainLossCents(for: watch, valuations: appState.valuations)
-        let percent = PortfolioAggregator.gainLossTenthsOfPercent(for: watch, valuations: appState.valuations)
-        let brandLine = WatchNameFormatting.displayBrand(brand: watch.brand, model: watch.model)
-        let modelLine = WatchNameFormatting.displayModel(brand: watch.brand, model: watch.model)
-
-        return VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: AppTheme.Space.md) {
-                WatchArtworkView(watch: watch, size: 92, presentation: .plain)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(brandLine.isEmpty ? "Watch" : brandLine)
-                        .font(AppTheme.Typography.headline)
-                        .tracking(AppTheme.Tracking.headline)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .lineLimit(1)
-                    Text(modelLine)
-                        .font(AppTheme.Typography.callout)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let reference = watch.reference, !reference.isEmpty {
-                        Text(reference)
-                            .font(AppTheme.Typography.mono(size: 12, weight: .medium))
-                            .monospacedDigit()
-                            .tracking(AppTheme.Tracking.numeric)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                }
-                .layoutPriority(1)
-                Spacer(minLength: AppTheme.Space.xs)
-                VStack(alignment: .trailing, spacing: 4) {
-                    MoneyText(cents: value, font: AppTheme.Typography.moneyCaption)
-                    Text(PortfolioChartFormatting.deltaLine(cents: gain, tenthsOfPercent: percent))
-                        .font(AppTheme.Typography.mono(size: 12, weight: .medium))
-                        .monospacedDigit()
-                        .tracking(AppTheme.Tracking.numeric)
-                        .foregroundStyle(gain >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative)
-                }
-            }
-            .padding(.horizontal, AppTheme.Space.md)
-            .padding(.vertical, AppTheme.Space.md)
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(watch.displayName)
-            .accessibilityIdentifier("watch-row-\(watch.brand ?? "watch")")
-
-            if showsDivider {
-                HairlineDivider()
-                    .padding(.leading, 92 + AppTheme.Space.md + AppTheme.Space.md)
-            }
-        }
-    }
-
     private func addWatch() {
         if appState.canAddWatch {
             showAddWatch = true
         } else {
             appState.presentPaywall(.featureGate)
         }
+    }
+
+    private func demoKey(_ sample: SampleWatchReference) -> String {
+        "\(sample.brand)|\(sample.model)|\(sample.referenceNumber)"
+    }
+
+    private func demoKey(_ watch: Watch) -> String {
+        "\(watch.brand ?? "")|\(watch.model ?? "")|\(watch.reference ?? "")"
     }
 }

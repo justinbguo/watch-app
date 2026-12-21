@@ -55,7 +55,11 @@ struct WishlistView: View {
             VStack(spacing: 0) {
                 ForEach(Array(appState.wishlist.enumerated()), id: \.element.id) { index, item in
                     NavigationLink(value: item) {
-                        wishlistRow(item, rank: index + 1, showsDivider: index < appState.wishlist.count - 1)
+                        WatchListRow(
+                            wishlistItem: item,
+                            rank: index + 1,
+                            showsDivider: index < appState.wishlist.count - 1
+                        )
                     }
                     .buttonStyle(.plain)
                 }
@@ -92,66 +96,6 @@ struct WishlistView: View {
         .environment(\.editMode, .constant(.active))
         .accessibilityIdentifier("wishlist-reorder-list")
         .watchTabBarClearance()
-    }
-
-    private func wishlistRow(_ item: WishlistItem, rank: Int, showsDivider: Bool) -> some View {
-        let title = WatchNameFormatting.displayTitle(brand: item.brand, model: item.model)
-
-        return VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center, spacing: AppTheme.Space.md) {
-                Text("\(rank)")
-                    .font(AppTheme.Typography.mono(size: 20, weight: .medium))
-                    .monospacedDigit()
-                    .tracking(AppTheme.Tracking.numeric)
-                    .foregroundStyle(AppTheme.Color.textTertiary)
-                    .frame(width: 22, alignment: .leading)
-                WatchArtworkView(item: item, size: 88, presentation: .plain)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(AppTheme.Typography.headline)
-                        .tracking(AppTheme.Tracking.headline)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    if let reference = item.reference, !reference.isEmpty {
-                        Text(reference)
-                            .font(AppTheme.Typography.mono(size: 12, weight: .medium))
-                            .monospacedDigit()
-                            .tracking(AppTheme.Tracking.numeric)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                            .lineLimit(1)
-                    }
-                    if let price = item.estimatedPriceCents {
-                        HStack(spacing: AppTheme.Space.xs) {
-                            Text("Target")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(AppTheme.Color.textSecondary)
-                            MoneyText(cents: price, font: AppTheme.Typography.moneyCaption)
-                        }
-                    }
-                    if let notes = item.notes, !notes.isEmpty {
-                        Text(notes)
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                            .lineLimit(1)
-                    }
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Color.textTertiary)
-            }
-            .padding(.horizontal, AppTheme.Space.md)
-            .padding(.vertical, AppTheme.Space.md)
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(item.displayName)
-            .accessibilityIdentifier("wishlist-row-\(item.brand ?? "watch")")
-
-            if showsDivider {
-                HairlineDivider()
-                    .padding(.leading, 22 + AppTheme.Space.md + 88 + AppTheme.Space.md)
-            }
-        }
     }
 
     private func move(from source: IndexSet, to destination: Int) {

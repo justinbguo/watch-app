@@ -3,9 +3,9 @@
 ## Sub-features
 
 - Empty state: "Collect the watches you want", with the action "Add a wishlist item".
-- Ranked rows: rank, large collectible artwork, single-line Brand + Model, reference, target price, and a short notes preview. Move to Collection, Edit, and Delete live on the detail screen.
+- Ranked rows: shared `WatchListRow` with rank, 52×52 artwork, single-line Brand + Model, reference, and target price. Move to Collection, Edit, and Delete live on the detail screen.
 - Detail: tapping `wishlist-row-<brand>` opens `WishlistDetailView` (`wishlist-detail-name`). Actions are `move-to-collection-<brand>`, `wishlist-edit-<brand>`, and `wishlist-delete-<brand>`.
-- Add flow: catalog picker titled `Add to Wishlist`, with search (`wishlist-catalog-search`) and borderless rows (`wishlist-catalog-<id>`). Tapping a watch advances in the same sheet to target price, notes, and `wishlist-save`. `wishlist-add-custom` is the fallback for watches outside the catalog.
+- Add flow: headerless brand-segmented catalog with `wishlist-catalog-search`, line cards (`catalog-line-grand-seiko-snowflake`), and reference rows (`wishlist-catalog-<id>`). Tapping a reference advances in the same sheet to target price, notes, and `wishlist-save`. `wishlist-add-custom` is the fallback for watches outside the catalog.
 - Reorder: when more than one item is present, Reorder persist `rank`.
 - Move to Collection: confirmation sheet prefilled with the target price, box/papers, and purchase date. The move checks the entitlement cap. On success the item leaves Wishlist and appears in Collection.
 
@@ -20,7 +20,8 @@ app.buttons["tab-wishlist"].tap()
 XCTAssertTrue(app.descendants(matching: .any)["tab-header-wishlist"].waitForExistence(timeout: 5))
 XCTAssertTrue(app.staticTexts["Collect the watches you want"].exists)
 app.buttons["wishlist-add"].tap()
-XCTAssertTrue(app.navigationBars["Add to Wishlist"].waitForExistence(timeout: 5))
+app.buttons["brand-tab-Grand-Seiko"].tap()
+app.buttons["catalog-line-grand-seiko-snowflake"].tap()
 app.buttons["wishlist-catalog-grand-seiko-snowflake"].tap()
 app.buttons["wishlist-save"].tap()
 app.descendants(matching: .any)["wishlist-row-Grand Seiko"].tap()

@@ -230,7 +230,7 @@ components:
 
 Canonical visual, motion, and UI-critique source of truth for the SwiftUI client. Runtime values live in `AppTheme` (`apps/ios/WatchApp/DesignSystem/AppTheme.swift`) and `Assets.xcassets`. If this file and `AppTheme` drift, update both in the same change. Token dimensions use `px` as the DESIGN.md interchange unit; in SwiftUI those values are points.
 
-TimeBox Pass 1–3 rules win whenever a general design reference disagrees. Helvetica stays. Compact same-row tab headers stay. `FloatingIconTabBar` stays. Resting cards stay borderless.
+TimeBox Pass 1–4 rules win whenever a general design reference disagrees. Helvetica stays. Compact same-row tab headers stay on Wishlist, Feed, and Profile. Collection starts on the portfolio value with no `Collection` title. `FloatingIconTabBar` stays. Resting cards stay borderless. Filter pills stay compact, inverted when selected, and free of stroked outlines.
 
 ## Overview
 
@@ -246,12 +246,13 @@ Key characteristics:
 - Helvetica for language, JetBrains Mono for money and references.
 - Press, spring, and haptic feedback that confirm touch without decorating the session.
 - Home-screen icon: white isometric `TB` cube on `#006039`, Soft Tuck top and `B` faces, three straight-line cuts on the `B` right edge.
+- Cold start: full-bleed `#006039` launch screen and a brief Soft Tuck splash overlay, then the app. No white flash.
 
 ## App icon
 
 The TimeBox home-screen mark is a full-bleed `#006039` square with a solid white 30° isometric cube. The left face reads `T`, the right face reads `B`, and the top face carries a cupped watch whose strap runs parallel to the cube edges at +45°. Soft Tuck shortens the top plane to 91% depth, tucks the `B` face to 95% depth, and recenters the watch. The shortened top plane sits dead-flush with the `B` face's top-right bevel. Three subtle straight-line cuts mark the right edge of the `B`: a top-right chamfer, a middle waist V-notch, and a bottom-right chamfer. Keep the mark readable at 60 px.
 
-Ship the opaque `1024×1024` RGB PNG with no alpha in `apps/ios/WatchApp/Resources/Assets.xcassets/AppIcon.appiconset/timebox-appicon-1024.png`. `Contents.json` uses the universal iOS 1024 slot. The vector master lives at `docs/brand/timebox-appicon.svg`. In-app screens do not place this icon as a logo; onboarding, paywall, and Profile keep their current heroes. Dark and tinted App Icon appearances wait for dedicated artwork.
+Ship the opaque `1024×1024` RGB PNG with no alpha in `apps/ios/WatchApp/Resources/Assets.xcassets/AppIcon.appiconset/timebox-appicon-1024.png`. `Contents.json` uses the universal iOS 1024 slot. The vector master lives at `docs/brand/timebox-appicon.svg`. Onboarding, paywall, and Profile keep their current heroes. The launch screen and `SplashOverlay` are the only in-app placements of the Soft Tuck cube: `LaunchLogo` on `LaunchBackground` (`#006039`). Dark and tinted App Icon appearances wait for dedicated artwork.
 
 ## Colors
 
@@ -280,17 +281,17 @@ Do not apply display tracking to body copy. Changing numbers use the mono face s
 
 ## Layout
 
-Spacing follows `AppTheme.Space` on a 4 pt base. Screen padding is typically `{spacing.md}`. Tab and sheet headers sit tight to the safe area. Primary actions such as `Add` or `Post` stay on the same row as the title (`TabScreenHeader`). Tab roots keep compact headers; pushed detail screens may use the navigation bar.
+Spacing follows `AppTheme.Space` on a 4 pt base. Screen padding is typically `{spacing.md}`. Tab and sheet headers sit tight to the safe area. Wishlist, Feed, and Profile keep primary actions on the same row as the title (`TabScreenHeader`). Collection drops the title header and starts with the portfolio value. A full-width `Add Watch` bar sits directly below the chart range row. Pushed detail screens may use the navigation bar.
 
 Do not nest containers. Grouped rows share one rounded tactile surface with hairline dividers. Grids keep uniform equal-height cells: sample-watch tiles, option rows, and plan cards in the same group share height. Scrollable tabs keep `AppTheme.Layout.tabBarClearance` (168 pt) above `FloatingIconTabBar`.
 
 Touch targets are at least 44 pt. Primary and secondary buttons use a 54 pt minimum height. If a glyph is smaller than 44 pt, expand the hit area; do not grow the mark just to fill the target.
 
-Wishlist list cards stay scannable: borderless watch, single-line Brand + Model, reference, target price, and a short notes preview. `Move to Collection`, `Edit`, and `Delete` live on `WishlistDetailView`. Wishlist add uses the sheet title `Add to Wishlist` and keeps catalog pick plus target price in that same sheet. Collection rows always show the brand line, including Omega on the Speedmaster row. Scrollable Collection and Profile content keep `AppTheme.Layout.tabBarClearance` above `FloatingIconTabBar`.
+Collection and Wishlist share `WatchListRow`: a `52×52` watch cutout, single-line Brand + Model at 15 pt semibold, a fixed JetBrains Mono 12 pt reference, and right-aligned values that never truncate. Vertical padding is 12 pt with hairline separators. `Move to Collection`, `Edit`, and `Delete` live on `WishlistDetailView`. Collection and Wishlist add open a headerless brand-segmented catalog (`BrandSegmentTabs`, line grid, `BottomSearchDock`). Wishlist still finishes on target price and notes in the same sheet. Scrollable Collection and Profile content keep `AppTheme.Layout.tabBarClearance` above `FloatingIconTabBar`. Do not pin a collapsing portfolio header on Collection scroll.
 
 ## Elevation & Depth
 
-Resting cards, rows, and containers have no stroked borders. Depth comes from surface contrast plus the shared `tactileCard` / `tactileOption` bottom lip and shadow. A crisp `#006039` / `#3DDC97` border appears only on the selected state: a paywall plan, onboarding option, brand tile, or active chip.
+Resting cards, rows, and containers have no stroked borders. Depth comes from surface contrast plus the shared `tactileCard` / `tactileOption` bottom lip and shadow. A crisp `#006039` / `#3DDC97` border appears only on the selected state of a paywall plan, onboarding option, or brand tile. Active filter pills invert fill and type; they do not draw a stroke.
 
 The lip is a bottom-masked stroke, not a full outline. Light shadow is black at 8% opacity; Dark shadow is black at 42%. Do not add a second resting border, a colored glow, or a hard offset shadow. Hairline dividers inside a grouped surface are the only structural strokes.
 
@@ -341,7 +342,7 @@ Haptics never fire as the only feedback, never fire per scroll frame, and no-op 
 
 Copy is clean, collector-specific, and properly punctuated. Questions end with `?`. Headers, section labels, buttons, and empty states use sentence case or title case. Never render all-caps headers. Do not add small eyebrow headers above titles; the headline carries the screen.
 
-Use the product's own nouns: TimeBox, Collection, Wishlist, Feed, Profile, Move to Collection. The App Store listing name is TimeBox: Collection Tracker. The home-screen display name is TimeBox. Buttons name the outcome (`Add`, `Post`, `Claim 35% off`, `Continue free`). Empty states say what belongs there and offer the add action. Errors keep entered data and suggest the next step. Prices use `PricingCatalog` copy: `$9.99/mo` billed `$119.88/year`, Monthly `$19.99/mo`, rescue `$6.49/mo` billed `$77.88/year`. Sample values stay labeled `Sample data`.
+Use the product's own nouns: TimeBox, Collection, Wishlist, Feed, Profile, Move to Collection. The App Store listing name is TimeBox: Collection Tracker. The home-screen display name is TimeBox. Buttons name the outcome (`Add Watch`, `Post`, `Claim 35% off`, `Continue free`). Empty states say what belongs there and offer the add action. Errors keep entered data and suggest the next step. Prices use `PricingCatalog` copy: `$9.99/mo` billed `$119.88/year`, Monthly `$19.99/mo`, rescue `$6.49/mo` billed `$77.88/year`. Demo collections show a compact `Demo` pill beside the portfolio value. Watch profiles keep the `Sample data` label until a licensed source exists.
 
 Remove stiff placeholder disclaimers from onboarding and paywall surfaces. Keep product copy, comments, tests, and docs free of unrelated personal names.
 
@@ -353,7 +354,8 @@ Implement from `apps/ios/WatchApp/DesignSystem/` and `@apps/ios/WatchApp/DesignS
 - **Cards and options:** `Card`, `tactileCard`, `tactileOption`. Resting state has no stroke. Selected state draws the accent border.
 - **Grouped rows:** `GroupedSection` + `GroupedRow` with hairline dividers. Interactive rows show an SF Symbol, a Style A icon, or a real brand mark.
 - **Artwork:** `WatchArtworkView` for watches, `StyleAIcon` for the twelve enamel / metal `icon-*` assets with original rendering, `BrandLogoView` for square Light/Dark watchmaker and marketplace marks.
-- **Chrome:** `TabScreenHeader`, `FloatingIconTabBar`, `PortfolioChartView`.
+- **Chrome:** `TabScreenHeader`, `FloatingIconTabBar`, `PortfolioChartView`, `SplashOverlay`.
+- **Pass 4 primitives:** `CompactFilterPill`, `PillSelectorRow`, `WatchListRow`, `BrandSegmentTabs`, `BottomSearchDock`, `CatalogLineCard`, `DemoPill`, `AddWatchActionBar`. Live in `apps/ios/WatchApp/DesignSystem/Primitives.swift`.
 - **Selection:** single-select onboarding rows use a visible radio circle in Light and Dark mode. Multi-select rows use a visible checkbox.
 - **Paywall:** Annual pre-selected, `Annual` and the Save 50% pill untruncated, compact JetBrains Mono prices, top-right `X` into the once-per-session rescue offer. Rescue pins its dismiss header so the gift title never scrolls under the status bar.
 
@@ -362,7 +364,7 @@ Style A icons are tactile 3D enamel and brushed metal. Keep their natural colors
 ## Do's and Don'ts
 
 - Do read tokens from `AppTheme` and this file. Do not hard-code a second palette.
-- Do keep resting surfaces borderless and selected surfaces outlined.
+- Do keep resting surfaces borderless. Selected cards may outline; selected filter pills invert to `#006039` fill and white type with no stroke.
 - Do keep watch PNGs transparent and borderless.
 - Do keep Style A icons in original enamel and metal color.
 - Do pair press scale with the matching haptic.

@@ -37,6 +37,13 @@ enum AppTheme {
         static let caption = helvetica(size: 12, weight: .regular, relativeTo: .caption)
         static let captionEmphasis = helvetica(size: 12, weight: .semibold, relativeTo: .caption)
         static let overline = helvetica(size: 13, weight: .semibold, relativeTo: .caption)
+        /// Shared Collection / Wishlist row title: Brand + Model on one line.
+        static let watchRowTitle = helvetica(size: 15, weight: .semibold, relativeTo: .subheadline)
+        /// Shared Collection / Wishlist reference line. Fixed 12 pt mono; never scaled per row.
+        static let watchRowReference = mono(size: 12, weight: .medium)
+        static let watchRowPrice = mono(size: 15, weight: .medium)
+        static let watchRowMetric = mono(size: 12, weight: .medium)
+        static let filterPill = helvetica(size: 13, weight: .semibold, relativeTo: .caption)
         static let mono = mono(size: 16, weight: .medium)
         static let money = mono(size: 28, weight: .bold)
         static let moneyLarge = mono(size: 44, weight: .bold)
@@ -158,6 +165,15 @@ enum AppTheme {
         static let portfolioChartHeight: CGFloat = 228
         static let sampleWatchImageSlot: CGFloat = 108
         static let sampleWatchCardHeight: CGFloat = 214
+        /// Compact filter / range pill visual height. Hit area stays 44 pt.
+        static let filterPillHeight: CGFloat = 28
+        static let filterPillHorizontalPadding: CGFloat = 10
+        static let watchRowArtwork: CGFloat = 52
+        static let watchRowVerticalPadding: CGFloat = 12
+        static let brandTabUnderline: CGFloat = 2
+        static let bottomDockButton: CGFloat = 44
+        static let splashLogo: CGFloat = 168
+        static let catalogLineCardHeight: CGFloat = 168
     }
 
     static func applyChrome() {

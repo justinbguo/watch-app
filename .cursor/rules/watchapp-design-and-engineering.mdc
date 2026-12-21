@@ -11,7 +11,7 @@ These rules apply to every TimeBox change. Follow them in UI, copy, tests, and d
 
 Visual identity, tokens, UI invariants, tactile motion, haptics, and the pre-merge UI critique live in `DESIGN.md`. Read that file before changing a screen, component, or piece of product copy. `AppTheme` remains the runtime token implementation; keep `DESIGN.md` and `AppTheme` in the same change when a token moves.
 
-TimeBox Pass 1–3 rules in `DESIGN.md` win over any external design reference.
+TimeBox Pass 1–4 rules in `DESIGN.md` win over any external design reference. Collection has no title header. Shared primitives in `Primitives.swift` own pills, watch rows, brand tabs, and the add-flow dock.
 
 ## Engineering
 

@@ -19,88 +19,18 @@ struct AddWishlistSheet: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if WishlistAddFlow.showsCatalogPicker(for: step, isEditing: existing != nil) {
-                    catalogPicker
-                } else {
-                    detailsForm(
-                        showsIdentityFields: WishlistAddFlow.showsIdentityFields(
-                            for: step,
-                            isEditing: existing != nil
-                        )
-                    )
-                }
-            }
-            .watchScreenBackground()
-            .navigationTitle(navigationTitle)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    if showsBackToCatalog {
-                        Button {
-                            step = WishlistAddFlow.stepAfterLeavingDetails()
-                            errorMessage = nil
-                        } label: {
-                            Image(systemName: "chevron.left")
-                                .font(.system(size: 16, weight: .semibold))
-                        }
-                        .accessibilityLabel("Back")
-                        .accessibilityIdentifier("wishlist-close")
-                    } else {
-                        CloseIconButton(accessibilityID: "wishlist-close") { dismiss() }
-                    }
-                }
-            }
-            .onAppear(perform: populate)
-        }
-    }
-
-    private var showsBackToCatalog: Bool {
-        existing == nil && (step == .custom || step == .catalogDetails)
-    }
-
-    private var navigationTitle: String {
-        if existing != nil { return "Edit wishlist item" }
-        if step == .custom { return "Add custom watch" }
-        return "Add to Wishlist"
-    }
-
-    private var catalogPicker: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            TextField("Search catalog", text: $query)
-                .font(AppTheme.Typography.body)
-                .padding(.horizontal, AppTheme.Space.sm)
-                .frame(minHeight: AppTheme.TapTarget.minimum)
-                .background(AppTheme.Color.surfaceSecondary)
-                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous))
-                .padding(.horizontal, AppTheme.Space.md)
-                .padding(.top, AppTheme.Space.sm)
-                .accessibilityIdentifier("wishlist-catalog-search")
-
-            ScrollView {
-                VStack(spacing: 0) {
-                    ForEach(Array(filteredCatalog.enumerated()), id: \.element.id) { index, sample in
-                        Button {
-                            selectCatalogSample(sample)
-                        } label: {
-                            catalogRow(sample, showsDivider: index < filteredCatalog.count - 1)
-                        }
-                        .buttonStyle(.plain)
-                        .contentShape(Rectangle())
-                        .accessibilityIdentifier("wishlist-catalog-\(sample.id)")
-                        .accessibilityLabel(sample.displayName)
-                    }
-
-                    if filteredCatalog.isEmpty {
-                        Text("No catalog watches match that search.")
-                            .font(AppTheme.Typography.callout)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(AppTheme.Space.md)
-                    }
-
-                    TextLinkButton(title: "Add custom watch", accessibilityID: "wishlist-add-custom") {
+        Group {
+            if WishlistAddFlow.showsCatalogPicker(for: step, isEditing: existing != nil) {
+                WatchCatalogBrowser(
+                    query: $query,
+                    searchAccessibilityID: "wishlist-catalog-search",
+                    cameraAccessibilityID: "wishlist-catalog-camera",
+                    dismissAccessibilityID: "wishlist-close",
+                    customTitle: "Add custom watch",
+                    customAccessibilityID: "wishlist-add-custom",
+                    catalogRowPrefix: "wishlist-catalog-",
+                    onSelectReference: selectCatalogSample,
+                    onCustom: {
                         step = WishlistAddFlow.stepAfterChoosingCustom()
                         selectedSample = nil
                         catalogID = nil
@@ -110,113 +40,118 @@ struct AddWishlistSheet: View {
                         targetPrice = ""
                         notes = ""
                         artworkStyle = .generic
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, AppTheme.Space.md)
-                    .padding(.bottom, AppTheme.Space.lg)
-                }
+                    },
+                    onPhoto: { data in
+                        let result = PlaceholderWatchIdentifier.identify(sampleID: nil, photoData: data)
+                        if let catalogID = result.catalogID, let sample = WatchCatalog.reference(id: catalogID) {
+                            selectCatalogSample(sample)
+                        } else {
+                            step = WishlistAddFlow.stepAfterChoosingCustom()
+                        }
+                    },
+                    onDismiss: { dismiss() }
+                )
+                .accessibilityIdentifier("wishlist-catalog-picker")
+            } else {
+                detailsForm(
+                    showsIdentityFields: WishlistAddFlow.showsIdentityFields(
+                        for: step,
+                        isEditing: existing != nil
+                    )
+                )
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("wishlist-catalog-picker")
+        .watchScreenBackground()
+        .presentationDetents([.large])
+        .presentationDragIndicator(.hidden)
+        .onAppear(perform: populate)
     }
 
-    private var filteredCatalog: [SampleWatchReference] {
-        WishlistAddFlow.filteredCatalog(query: query)
-    }
-
-    private func catalogRow(_ sample: SampleWatchReference, showsDivider: Bool) -> some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: AppTheme.Space.md) {
-                WatchArtworkView(sample: sample, size: 64, presentation: .plain)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(sample.brand)
-                        .font(AppTheme.Typography.headline)
-                        .tracking(AppTheme.Tracking.headline)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                    Text(WatchNameFormatting.displayModel(brand: sample.brand, model: sample.model))
-                        .font(AppTheme.Typography.callout)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                    Text(sample.referenceNumber)
-                        .font(AppTheme.Typography.mono(size: 12, weight: .medium))
-                        .monospacedDigit()
-                        .tracking(AppTheme.Tracking.numeric)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                }
-                Spacer()
-                MoneyText(cents: sample.estimatedMarketValueCents, font: AppTheme.Typography.moneyCaption)
-            }
-            .padding(.horizontal, AppTheme.Space.md)
-            .padding(.vertical, AppTheme.Space.sm)
-            .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum, alignment: .leading)
-            .contentShape(Rectangle())
-
-            if showsDivider {
-                HairlineDivider()
-                    .padding(.leading, 64 + AppTheme.Space.md + AppTheme.Space.md)
-            }
-        }
+    private var showsBackToCatalog: Bool {
+        existing == nil && (step == .custom || step == .catalogDetails)
     }
 
     private func detailsForm(showsIdentityFields: Bool) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-                if let selectedSample, !showsIdentityFields {
-                    HStack(spacing: AppTheme.Space.md) {
-                        WatchArtworkView(sample: selectedSample, size: 72, presentation: .plain)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(selectedSample.brand)
-                                .font(AppTheme.Typography.headline)
-                                .tracking(AppTheme.Tracking.headline)
-                                .foregroundStyle(AppTheme.Color.textPrimary)
-                            Text(WatchNameFormatting.displayModel(brand: selectedSample.brand, model: selectedSample.model))
-                                .font(AppTheme.Typography.callout)
-                                .foregroundStyle(AppTheme.Color.textSecondary)
-                            Text(selectedSample.referenceNumber)
-                                .font(AppTheme.Typography.mono(size: 12, weight: .medium))
-                                .monospacedDigit()
-                                .tracking(AppTheme.Tracking.numeric)
-                                .foregroundStyle(AppTheme.Color.textSecondary)
+        VStack(spacing: 0) {
+            HStack {
+                if showsBackToCatalog {
+                    Button {
+                        Haptics.lightImpact()
+                        step = WishlistAddFlow.stepAfterLeavingDetails()
+                        errorMessage = nil
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(AppTheme.Color.textPrimary)
+                            .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
+                    }
+                    .accessibilityLabel("Back")
+                    .accessibilityIdentifier("wishlist-close")
+                }
+                Spacer()
+                CloseIconButton(accessibilityID: showsBackToCatalog ? "wishlist-details-close" : "wishlist-close") {
+                    dismiss()
+                }
+            }
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.top, AppTheme.Space.xs)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+                    if let selectedSample, !showsIdentityFields {
+                        HStack(spacing: AppTheme.Space.md) {
+                            WatchArtworkView(sample: selectedSample, size: 72, presentation: .plain)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(WatchNameFormatting.displayTitle(brand: selectedSample.brand, model: selectedSample.model))
+                                    .font(AppTheme.Typography.headline)
+                                    .tracking(AppTheme.Tracking.headline)
+                                    .foregroundStyle(AppTheme.Color.textPrimary)
+                                Text(selectedSample.referenceNumber)
+                                    .font(AppTheme.Typography.watchRowReference)
+                                    .monospacedDigit()
+                                    .tracking(AppTheme.Tracking.numeric)
+                                    .foregroundStyle(AppTheme.Color.textSecondary)
+                            }
                         }
                     }
+
+                    if showsIdentityFields {
+                        LabeledField(title: "Brand", text: $brand, accessibilityID: "wishlist-brand")
+                        LabeledField(title: "Model", text: $model, accessibilityID: "wishlist-model")
+                        LabeledField(title: "Reference", text: $reference, accessibilityID: "wishlist-reference")
+                    }
+
+                    LabeledField(title: "Target price", text: $targetPrice, keyboard: .decimalPad, accessibilityID: "wishlist-price")
+
+                    VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
+                        Text("Notes")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                        TextEditor(text: $notes)
+                            .font(AppTheme.Typography.body)
+                            .frame(minHeight: 88)
+                            .padding(AppTheme.Space.xs)
+                            .background(AppTheme.Color.surfaceSecondary)
+                            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous))
+                            .accessibilityIdentifier("wishlist-notes")
+                    }
+
+                    if let errorMessage {
+                        Text(errorMessage)
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Color.negative)
+                    }
+
+                    PrimaryButton(
+                        title: existing == nil ? "Add to Wishlist" : "Save changes",
+                        accessibilityID: existing == nil ? "wishlist-save" : "wishlist-edit-save",
+                        action: save
+                    )
                 }
-
-                if showsIdentityFields {
-                    LabeledField(title: "Brand", text: $brand, accessibilityID: "wishlist-brand")
-                    LabeledField(title: "Model", text: $model, accessibilityID: "wishlist-model")
-                    LabeledField(title: "Reference", text: $reference, accessibilityID: "wishlist-reference")
-                }
-
-                LabeledField(title: "Target price", text: $targetPrice, keyboard: .decimalPad, accessibilityID: "wishlist-price")
-
-                VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
-                    Text("Notes")
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                    TextEditor(text: $notes)
-                        .font(AppTheme.Typography.body)
-                        .frame(minHeight: 88)
-                        .padding(AppTheme.Space.xs)
-                        .background(AppTheme.Color.surfaceSecondary)
-                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous))
-                        .accessibilityIdentifier("wishlist-notes")
-                }
-
-                if let errorMessage {
-                    Text(errorMessage)
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.negative)
-                }
-
-                PrimaryButton(
-                    title: existing == nil ? "Add to Wishlist" : "Save changes",
-                    accessibilityID: existing == nil ? "wishlist-save" : "wishlist-edit-save",
-                    action: save
-                )
+                .padding(AppTheme.Space.md)
             }
-            .padding(AppTheme.Space.md)
+            .scrollDismissesKeyboard(.interactively)
         }
-        .scrollDismissesKeyboard(.interactively)
     }
 
     private func populate() {

@@ -22,6 +22,13 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertGreaterThan(AppTheme.Layout.tabBarClearance, AppTheme.Layout.tabBarHeight)
     }
 
+    func testPass4LayoutTokensStayCompactAndUniform() {
+        XCTAssertEqual(AppTheme.Layout.filterPillHeight, 28)
+        XCTAssertEqual(AppTheme.Layout.watchRowArtwork, 52)
+        XCTAssertEqual(AppTheme.Layout.watchRowVerticalPadding, 12)
+        XCTAssertEqual(AppTheme.Layout.bottomDockButton, 44)
+    }
+
     func testMonoFontNamesMatchBundledJetBrainsCuts() {
         XCTAssertEqual(AppTheme.Typography.jetBrainsMonoMediumName, "JetBrainsMono-Medium")
         XCTAssertEqual(AppTheme.Typography.jetBrainsMonoBoldName, "JetBrainsMono-Bold")

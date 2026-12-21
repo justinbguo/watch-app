@@ -1,0 +1,462 @@
+import SwiftUI
+
+/// Compact borderless filter pill. Active state inverts to `#006039` fill and white label.
+struct CompactFilterPill: View {
+    let title: String
+    var isSelected: Bool
+    var accessibilityID: String
+    var fillsWidth: Bool = false
+    var action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            Text(title)
+                .font(AppTheme.Typography.filterPill)
+                .tracking(AppTheme.Tracking.tight)
+                .foregroundStyle(isSelected ? AppTheme.Color.buttonLabel : AppTheme.Color.textSecondary)
+                .padding(.horizontal, AppTheme.Layout.filterPillHorizontalPadding)
+                .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: AppTheme.Layout.filterPillHeight)
+                .background(isSelected ? AppTheme.Color.buttonFill : AppTheme.Color.surfaceSecondary)
+                .clipShape(Capsule())
+                .frame(minHeight: AppTheme.TapTarget.minimum)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(accessibilityID)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+}
+
+/// Horizontal row of `CompactFilterPill` values. Used for chart ranges and Collection sort.
+struct PillSelectorRow<Option: Identifiable & Hashable>: View {
+    let options: [Option]
+    @Binding var selection: Option
+    var title: (Option) -> String
+    var accessibilityID: (Option) -> String
+    var fillsWidth: Bool = false
+
+    var body: some View {
+        Group {
+            if fillsWidth {
+                HStack(spacing: AppTheme.Space.xs) {
+                    ForEach(options) { option in
+                        CompactFilterPill(
+                            title: title(option),
+                            isSelected: selection == option,
+                            accessibilityID: accessibilityID(option),
+                            fillsWidth: true
+                        ) {
+                            selection = option
+                        }
+                    }
+                }
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: AppTheme.Space.xs) {
+                        ForEach(options) { option in
+                            CompactFilterPill(
+                                title: title(option),
+                                isSelected: selection == option,
+                                accessibilityID: accessibilityID(option)
+                            ) {
+                                selection = option
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// Shared Collection and Wishlist watch row.
+/// Line 1: Brand + Model and a non-truncating primary value.
+/// Line 2: fixed 12 pt mono reference and a non-truncating secondary metric.
+struct WatchListRow<Primary: View, Secondary: View>: View {
+    let title: String
+    var reference: String?
+    var artwork: WatchArtworkView
+    var leadingRank: Int? = nil
+    var showsDivider: Bool = true
+    var accessibilityID: String
+    var accessibilityLabel: String
+    @ViewBuilder var primary: Primary
+    @ViewBuilder var secondary: Secondary
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: AppTheme.Space.sm) {
+                if let leadingRank {
+                    Text("\(leadingRank)")
+                        .font(AppTheme.Typography.mono(size: 15, weight: .medium))
+                        .monospacedDigit()
+                        .tracking(AppTheme.Tracking.numeric)
+                        .foregroundStyle(AppTheme.Color.textTertiary)
+                        .frame(width: 18, alignment: .leading)
+                }
+
+                artwork
+                    .frame(width: AppTheme.Layout.watchRowArtwork, height: AppTheme.Layout.watchRowArtwork)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
+                        Text(title)
+                            .font(AppTheme.Typography.watchRowTitle)
+                            .tracking(AppTheme.Tracking.headline)
+                            .foregroundStyle(AppTheme.Color.textPrimary)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                        Spacer(minLength: AppTheme.Space.xs)
+                        primary
+                            .fixedSize(horizontal: true, vertical: false)
+                            .layoutPriority(1)
+                    }
+
+                    HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
+                        if let reference, !reference.isEmpty {
+                            Text(reference)
+                                .font(AppTheme.Typography.watchRowReference)
+                                .monospacedDigit()
+                                .tracking(AppTheme.Tracking.numeric)
+                                .foregroundStyle(AppTheme.Color.textSecondary)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+                        Spacer(minLength: AppTheme.Space.xs)
+                        secondary
+                            .fixedSize(horizontal: true, vertical: false)
+                            .layoutPriority(1)
+                    }
+                }
+            }
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.vertical, AppTheme.Layout.watchRowVerticalPadding)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(accessibilityLabel)
+            .accessibilityIdentifier(accessibilityID)
+
+            if showsDivider {
+                HairlineDivider()
+                    .padding(.leading, dividerInset)
+            }
+        }
+    }
+
+    private var dividerInset: CGFloat {
+        var inset = AppTheme.Space.md + AppTheme.Layout.watchRowArtwork + AppTheme.Space.sm
+        if leadingRank != nil {
+            inset += 18 + AppTheme.Space.sm
+        }
+        return inset
+    }
+}
+
+extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMetric {
+    init(
+        watch: Watch,
+        valueCents: Int,
+        gainCents: Int,
+        tenthsOfPercent: Int?,
+        showsDivider: Bool
+    ) {
+        self.title = WatchNameFormatting.displayTitle(brand: watch.brand, model: watch.model)
+        self.reference = watch.reference
+        self.artwork = WatchArtworkView(watch: watch, size: AppTheme.Layout.watchRowArtwork, presentation: .plain)
+        self.leadingRank = nil
+        self.showsDivider = showsDivider
+        self.accessibilityID = "watch-row-\(watch.brand ?? "watch")"
+        self.accessibilityLabel = watch.displayName
+        self.primary = WatchListMoney(cents: valueCents)
+        self.secondary = WatchListMetric(
+            text: PortfolioChartFormatting.deltaLine(cents: gainCents, tenthsOfPercent: tenthsOfPercent),
+            cents: gainCents
+        )
+    }
+}
+
+extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMetric {
+    init(wishlistItem item: WishlistItem, rank: Int, showsDivider: Bool) {
+        self.title = WatchNameFormatting.displayTitle(brand: item.brand, model: item.model)
+        self.reference = item.reference
+        self.artwork = WatchArtworkView(item: item, size: AppTheme.Layout.watchRowArtwork, presentation: .plain)
+        self.leadingRank = rank
+        self.showsDivider = showsDivider
+        self.accessibilityID = "wishlist-row-\(item.brand ?? "watch")"
+        self.accessibilityLabel = item.displayName
+        if let price = item.estimatedPriceCents {
+            self.primary = WatchListMoney(cents: price)
+        } else {
+            self.primary = WatchListMoney(cents: nil)
+        }
+        self.secondary = WatchListMetric(text: "", cents: nil)
+    }
+}
+
+struct WatchListMoney: View {
+    var cents: Int?
+
+    var body: some View {
+        if let cents {
+            Text(CurrencyMath.formatUSD(cents: cents))
+                .font(AppTheme.Typography.watchRowPrice)
+                .monospacedDigit()
+                .tracking(AppTheme.Tracking.numeric)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .lineLimit(1)
+        }
+    }
+}
+
+struct WatchListMetric: View {
+    var text: String
+    var cents: Int?
+
+    var body: some View {
+        if !text.isEmpty {
+            Text(text)
+                .font(AppTheme.Typography.watchRowMetric)
+                .monospacedDigit()
+                .tracking(AppTheme.Tracking.numeric)
+                .foregroundStyle(metricColor)
+                .lineLimit(1)
+        }
+    }
+
+    private var metricColor: Color {
+        guard let cents else { return AppTheme.Color.textSecondary }
+        return cents >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative
+    }
+}
+
+/// Horizontal brand tabs with a `#006039` active underline.
+struct BrandSegmentTabs: View {
+    let brands: [String]
+    @Binding var selection: String
+    var accessibilityPrefix: String = "brand-tab"
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: AppTheme.Space.md) {
+                    ForEach(brands, id: \.self) { brand in
+                        Button {
+                            Haptics.selection()
+                            selection = brand
+                        } label: {
+                            VStack(spacing: 6) {
+                                Text(brand)
+                                    .font(selection == brand ? AppTheme.Typography.headline : AppTheme.Typography.callout)
+                                    .tracking(AppTheme.Tracking.tight)
+                                    .foregroundStyle(selection == brand ? AppTheme.Color.textPrimary : AppTheme.Color.textSecondary)
+                                    .lineLimit(1)
+                                Capsule()
+                                    .fill(selection == brand ? AppTheme.Color.buttonFill : Color.clear)
+                                    .frame(height: AppTheme.Layout.brandTabUnderline)
+                            }
+                            .frame(minHeight: AppTheme.TapTarget.minimum)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier(tabID(brand))
+                        .accessibilityAddTraits(selection == brand ? [.isSelected] : [])
+                        .id(brand)
+                    }
+                }
+                .padding(.horizontal, AppTheme.Space.md)
+            }
+            .onChange(of: selection) { _, newValue in
+                withAnimation(AppTheme.Motion.quick) {
+                    proxy.scrollTo(newValue, anchor: .center)
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("brand-segment-tabs")
+    }
+
+    private func tabID(_ brand: String) -> String {
+        let slug = brand
+            .replacingOccurrences(of: " ", with: "-")
+            .replacingOccurrences(of: "/", with: "-")
+        return "\(accessibilityPrefix)-\(slug)"
+    }
+}
+
+/// Thumb-zone dock: leading icon, center search, trailing dismiss.
+struct BottomSearchDock: View {
+    @Binding var query: String
+    var placeholder: String
+    var leadingSystemImage: String
+    var leadingAccessibilityLabel: String
+    var leadingAccessibilityID: String
+    var searchAccessibilityID: String
+    var dismissAccessibilityID: String
+    var onLeading: () -> Void
+    var onDismiss: () -> Void
+
+    var body: some View {
+        HStack(spacing: AppTheme.Space.sm) {
+            dockCircleButton(
+                systemImage: leadingSystemImage,
+                accessibilityLabel: leadingAccessibilityLabel,
+                accessibilityID: leadingAccessibilityID,
+                action: onLeading
+            )
+
+            HStack(spacing: AppTheme.Space.xs) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(AppTheme.Color.textTertiary)
+                TextField(placeholder, text: $query)
+                    .font(AppTheme.Typography.callout)
+                    .textInputAutocapitalization(.never)
+                    .disableAutocorrection(true)
+                    .accessibilityIdentifier(searchAccessibilityID)
+            }
+            .padding(.horizontal, AppTheme.Space.sm)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.bottomDockButton)
+            .background(AppTheme.Color.surfaceSecondary)
+            .clipShape(Capsule())
+
+            dockCircleButton(
+                systemImage: "xmark",
+                accessibilityLabel: "Close",
+                accessibilityID: dismissAccessibilityID,
+                action: onDismiss
+            )
+        }
+        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.top, AppTheme.Space.sm)
+        .padding(.bottom, AppTheme.Space.sm)
+        .background(AppTheme.Color.canvas.opacity(0.96))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("bottom-search-dock")
+    }
+
+    private func dockCircleButton(
+        systemImage: String,
+        accessibilityLabel: String,
+        accessibilityID: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button {
+            Haptics.lightImpact()
+            action()
+        } label: {
+            Image(systemName: systemImage)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .frame(width: AppTheme.Layout.bottomDockButton, height: AppTheme.Layout.bottomDockButton)
+                .background(AppTheme.Color.surfaceSecondary)
+                .clipShape(Circle())
+        }
+        .buttonStyle(TactileButtonStyle())
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityIdentifier(accessibilityID)
+    }
+}
+
+/// Two-column catalog line card with a tonal wash, watch visual, and ref-count pill.
+struct CatalogLineCard: View {
+    let line: WatchCatalogLine
+    var action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                artwork
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 88)
+
+                Text(line.name)
+                    .font(AppTheme.Typography.headline)
+                    .tracking(AppTheme.Tracking.headline)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .lineLimit(1)
+
+                Text(line.referenceCountLabel)
+                    .font(AppTheme.Typography.captionEmphasis)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .padding(.horizontal, AppTheme.Space.xs)
+                    .padding(.vertical, 3)
+                    .background(AppTheme.Color.surface.opacity(0.72))
+                    .clipShape(Capsule())
+            }
+            .padding(AppTheme.Space.sm)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.catalogLineCardHeight, alignment: .topLeading)
+            .background(cardWash)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+        }
+        .buttonStyle(TactileButtonStyle())
+        .accessibilityIdentifier(line.accessibilityIdentifier)
+        .accessibilityLabel("\(line.brand) \(line.name), \(line.referenceCountLabel)")
+    }
+
+    @ViewBuilder
+    private var artwork: some View {
+        if let sample = line.artworkReference ?? line.references.first {
+            WatchArtworkView(sample: sample, size: 88, presentation: .plain)
+        } else {
+            Image(systemName: "watch.analog")
+                .font(.system(size: 36, weight: .regular))
+                .foregroundStyle(AppTheme.Color.accent)
+        }
+    }
+
+    private var cardWash: LinearGradient {
+        LinearGradient(
+            colors: [
+                AppTheme.Color.surfaceSecondary,
+                AppTheme.Color.accentMuted.opacity(0.85)
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+}
+
+struct DemoPill: View {
+    var body: some View {
+        Text("Demo")
+            .font(AppTheme.Typography.captionEmphasis)
+            .foregroundStyle(AppTheme.Color.textSecondary)
+            .padding(.horizontal, AppTheme.Space.xs)
+            .padding(.vertical, 3)
+            .background(AppTheme.Color.surfaceSecondary)
+            .clipShape(Capsule())
+            .accessibilityLabel("Sample data")
+            .accessibilityIdentifier("collection-demo-pill")
+    }
+}
+
+struct AddWatchActionBar: View {
+    var accessibilityID: String = "collection-add"
+    var action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptics.mediumImpact()
+            action()
+        } label: {
+            HStack(spacing: AppTheme.Space.xs) {
+                Image(systemName: "plus")
+                    .font(.system(size: 15, weight: .semibold))
+                Text("Add Watch")
+                    .font(AppTheme.Typography.headline)
+            }
+            .foregroundStyle(AppTheme.Color.buttonLabel)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button)
+            .background(AppTheme.Color.buttonFill)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+        }
+        .buttonStyle(TactileButtonStyle())
+        .accessibilityLabel("Add a watch")
+        .accessibilityIdentifier(accessibilityID)
+    }
+}

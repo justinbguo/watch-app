@@ -6,10 +6,18 @@ enum Haptics {
     /// Collector preference. Tests still force haptics off through `isEnabled`.
     static var userEnabled = true
 
+    static func prepareSelection() {
+        guard isEnabled else { return }
+        selectionGenerator.prepare()
+    }
+
     static func selection() {
         guard isEnabled else { return }
-        UISelectionFeedbackGenerator().selectionChanged()
+        selectionGenerator.selectionChanged()
+        selectionGenerator.prepare()
     }
+
+    private static let selectionGenerator = UISelectionFeedbackGenerator()
 
     static func lightImpact() {
         guard isEnabled else { return }

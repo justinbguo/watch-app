@@ -63,8 +63,8 @@ How to sequence it (Playbook onboarding pattern):
 - Core loop on day 1 (Playbook): photo, AI identification, confirm model, enter cost and month bought, see value. Fake the AI response until the screens are right.
 - Identification returns the top candidates with confidence; the user confirms or searches manually. Manual entry never blocks saving.
 - Fields: photos, brand, model, reference, cost, month bought, box, papers, condition, personal notes.
-- Portfolio chart: Robinhood-style full-bleed header. Hero balance in JetBrains Mono with tight tracking, a single delta line (`+$X,XXX (+X.X%)` plus range label such as `Past year`), an edge-to-edge line with no grid or axis labels, a subtle gradient under the stroke (`#006039` in Light mode, emerald `#3DDC97` in Dark mode, red when the range is down), a dotted baseline, drag-to-scrub with `Haptics.selection()` ticks, and range pills `1M` `3M` `6M` `1Y` `ALL`. Integer-cent math throughout. Values stay labeled `Sample data` until a licensed source is chosen.
-- Collection and Wishlist use uncluttered rows with borderless `WatchArtworkView` collectible PNGs, estimated value or target price, and gain/loss. Collection rows always show the brand line, including Omega on Speedmaster, and drop a repeated brand prefix. Watch Detail shows Brand + Model on one line. Sort by Value, Gain/Loss, Recently Added, or Brand. Search appears when the collection has more than one watch.
+- Portfolio chart: Robinhood-style full-bleed header with no `Collection` title. Hero balance in JetBrains Mono with tight tracking, a single delta line (`+$X,XXX (+X.X%)` plus range label such as `Past year`), an edge-to-edge line with no grid or axis labels, a subtle gradient under the stroke (`#006039` in Light mode, emerald `#3DDC97` in Dark mode, red when the range is down), a dotted baseline, drag-to-scrub with `Haptics.selection()` ticks, and compact inverted range pills `1M` `3M` `6M` `1Y` `ALL`. Integer-cent math throughout. Demo collections show a `Demo` pill beside the portfolio value. Watch profiles stay labeled `Sample data` until a licensed source is chosen. Do not pin a collapsing portfolio header.
+- Collection and Wishlist share `WatchListRow`: 52×52 borderless artwork, single-line Brand + Model, fixed JetBrains Mono 12 pt reference, and non-truncating value / gain or target price. Watch Detail shows Brand + Model on one line. Sort by Value, Gain/Loss, Recently Added, or Brand. Search expands from an icon inline with the sort pills when the collection has more than one watch. Add Watch is a full-width bar under the range row and opens a headerless brand-segmented catalog.
 - Tier caps: Free holds 3 watches; Monthly and Annual hold 10. Adding past the cap opens the paywall with that limit in context. Premium remains a tester-only unlimited plan.
 - Watch profile: hero artwork or photo, value over time, cost basis, gain/loss, box/papers badges, purchase date, notes, Edit Watch, Delete Watch with confirmation, and a local wear log (`Log wear today`, count, recent history).
 - Price over time needs a data source. Earlier research found licensed data (WatchCharts, auction data) has terms and costs; until chosen, show "Sample data" labels. Watch profiles note that data needs to be sourced.
@@ -76,7 +76,7 @@ How to sequence it (Playbook onboarding pattern):
 **UI**
 
 - Ranked list of target watches with target price, notes, and a one-tap Move to Collection action
-- Add from the sample catalog or by entering a custom brand, model, and reference
+- Add from the headerless brand-segmented catalog or by entering a custom brand, model, and reference
 
 **Functionality**
 
@@ -89,7 +89,7 @@ How to sequence it (Playbook onboarding pattern):
 
 - Empty state: "Collect the watches you want" with Add a wishlist item.
 - Ranked rows: rank, large collectible artwork, single-line Brand + Model, reference, target price, and a short notes preview. Tapping a row opens `WishlistDetailView`, where Move to Collection, Edit, and Delete live with icons. Reorder when the list has more than one item.
-- Add sheet: tapping Add opens a borderless catalog picker titled `Add to Wishlist`. Choosing a watch advances in the same sheet to target price and notes. `Add custom watch` stays available for pieces outside the catalog.
+- Add sheet: tapping Add opens the headerless brand-segmented catalog. Choosing a reference advances in the same sheet to target price and notes. `Add custom watch` stays available for pieces outside the catalog.
 - Move to Collection is atomic in `LocalWatchAppService`. If the current plan is at its watch cap, the paywall opens and the wishlist item stays put.
 - Seed preferences from onboarding answers for a future recommendation feed. V1 ranking of recommendations can wait.
 - Price tracking: alert when a wishlisted watch's tracked price drops (needs the price data source).
