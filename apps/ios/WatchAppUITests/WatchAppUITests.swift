@@ -39,7 +39,7 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "onboarding-hook")
 
         app.buttons["hook-get-started"].tap()
-        XCTAssertTrue(app.staticTexts["What brings you to Watch App?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["What brings you to TimeBox?"].waitForExistence(timeout: 5))
         attachScreenshot(named: "onboarding-questions")
         completeOnboardingQuestions(attachValidationShots: true)
 
@@ -469,7 +469,7 @@ final class WatchAppUITests: XCTestCase {
     }
 
     private func completeOnboardingQuestions(attachValidationShots: Bool) {
-        XCTAssertTrue(app.staticTexts["What brings you to Watch App?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["What brings you to TimeBox?"].waitForExistence(timeout: 5))
         tapOption("option-Track what my collection is worth")
         if attachValidationShots {
             attachScreenshot(named: "onboarding-goal")

@@ -24,7 +24,7 @@ final class OnboardingFlowTests: XCTestCase {
         )
 
         let titles = OnboardingFlow.steps.compactMap(\.question?.title)
-        XCTAssertTrue(titles.contains("What brings you to Watch App?"))
+        XCTAssertTrue(titles.contains("What brings you to TimeBox?"))
         XCTAssertTrue(titles.contains("Choose your favorite brand"))
         XCTAssertTrue(titles.contains("How long have you collected?"))
         XCTAssertTrue(titles.contains("How often do you check prices?"))

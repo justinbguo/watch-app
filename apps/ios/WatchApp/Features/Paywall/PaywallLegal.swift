@@ -16,7 +16,7 @@ enum PaywallLegalDocument: String, Identifiable {
     var body: String {
         switch self {
         case .terms:
-            return "Watch App is a local-first collection tool. Value estimates are not offers to buy or sell. Subscriptions renew until cancelled in Apple ID settings."
+            return "TimeBox is a local-first collection tool. Value estimates are not offers to buy or sell. Subscriptions renew until cancelled in Apple ID settings."
         case .privacy:
             return "Collection value stays private by default. Photos and notes remain on this device until a live account is connected. You can delete local data from Profile."
         }

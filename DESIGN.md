@@ -1,7 +1,7 @@
 ---
 version: alpha
-name: Watch App
-description: iOS SwiftUI design system for Watch App. Tokens document AppTheme; prose is the agent-facing source of truth for look, feel, motion, and pre-merge critique.
+name: TimeBox
+description: iOS SwiftUI design system for TimeBox. Tokens document AppTheme; prose is the agent-facing source of truth for look, feel, motion, and pre-merge critique.
 colors:
   primary: "#006039"
   on-primary: "#FFFFFF"
@@ -226,15 +226,15 @@ components:
     typography: "{typography.mono}"
 ---
 
-# Watch App design system
+# TimeBox design system
 
 Canonical visual, motion, and UI-critique source of truth for the SwiftUI client. Runtime values live in `AppTheme` (`apps/ios/WatchApp/DesignSystem/AppTheme.swift`) and `Assets.xcassets`. If this file and `AppTheme` drift, update both in the same change. Token dimensions use `px` as the DESIGN.md interchange unit; in SwiftUI those values are points.
 
-Watch App Pass 1–3 rules win whenever a general design reference disagrees. Helvetica stays. Compact same-row tab headers stay. `FloatingIconTabBar` stays. Resting cards stay borderless.
+TimeBox Pass 1–3 rules win whenever a general design reference disagrees. Helvetica stays. Compact same-row tab headers stay. `FloatingIconTabBar` stays. Resting cards stay borderless.
 
 ## Overview
 
-Watch App is a collector's instrument: a photo becomes a model, a value, and a portfolio. The UI should feel like a quiet watch box on a workbench — tactile, precise, and unhurried — rather than a marketing site or a generic dashboard.
+TimeBox is a collector's instrument: a photo becomes a model, a value, and a portfolio. The UI should feel like a quiet watch box on a workbench — tactile, precise, and unhurried — rather than a marketing site or a generic dashboard.
 
 The north star is Copilot Money's portfolio clarity, with marketplace trust from Depop and Airbnb, and camera-to-result speed from Cal AI and PictureThis. One primary action per screen. Sample prices stay labeled until a licensed source exists.
 
@@ -334,7 +334,7 @@ Haptics never fire as the only feedback, never fire per scroll frame, and no-op 
 
 Copy is clean, collector-specific, and properly punctuated. Questions end with `?`. Headers, section labels, buttons, and empty states use sentence case or title case. Never render all-caps headers. Do not add small eyebrow headers above titles; the headline carries the screen.
 
-Use the product's own nouns: Collection, Wishlist, Feed, Profile, Move to Collection. Buttons name the outcome (`Add`, `Post`, `Claim 35% off`, `Continue free`). Empty states say what belongs there and offer the add action. Errors keep entered data and suggest the next step. Prices use `PricingCatalog` copy: `$9.99/mo` billed `$119.88/year`, Monthly `$19.99/mo`, rescue `$6.49/mo` billed `$77.88/year`. Sample values stay labeled `Sample data`.
+Use the product's own nouns: TimeBox, Collection, Wishlist, Feed, Profile, Move to Collection. The App Store listing name is TimeBox: Collection Tracker. The home-screen display name is TimeBox. Buttons name the outcome (`Add`, `Post`, `Claim 35% off`, `Continue free`). Empty states say what belongs there and offer the add action. Errors keep entered data and suggest the next step. Prices use `PricingCatalog` copy: `$9.99/mo` billed `$119.88/year`, Monthly `$19.99/mo`, rescue `$6.49/mo` billed `$77.88/year`. Sample values stay labeled `Sample data`.
 
 Remove stiff placeholder disclaimers from onboarding and paywall surfaces. Keep product copy, comments, tests, and docs free of unrelated personal names.
 
@@ -372,7 +372,7 @@ Style A icons are tactile 3D enamel and brushed metal. Keep their natural colors
 
 Run this pass on every UI PR before merge. It is a native design review: inspect the running simulator screens and the SwiftUI source. Score findings P0–P3. P0 blocks the task. P1 ships only after a fix. P2 and P3 can follow if named.
 
-1. **Specificity.** Could an unrelated finance or marketplace app wear this screen unchanged? If yes, the work is unfinished. Watch App should read as a collector instrument: tactile surfaces, real watches, real marks.
+1. **Specificity.** Could an unrelated finance or marketplace app wear this screen unchanged? If yes, the work is unfinished. TimeBox should read as a collector instrument: tactile surfaces, real watches, real marks.
 2. **Hierarchy.** Squint at the screenshot. The primary action, the hero value or watch, and the supporting group should still read in that order. One primary action per screen.
 3. **Spacing rhythm.** Tight groups, generous separation. Same-role gaps use the spacing scale. Equal-height cells in a grid. No nested containers compensating for weak proximity.
 4. **Contrast and appearance.** Check Light and Dark. Body text stays readable on canvas and surface. Accent green and emerald keep their roles. Selected borders remain the only card strokes.

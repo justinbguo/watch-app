@@ -1,4 +1,4 @@
-# Watch Collection App
+# TimeBox: Collection Tracker
 
 Owner: Justin Guo · Dec 19, 2026 · Enhanced with the AI App Playbook (blakeandersonw/ai-app-playbook) · Original outline kept; additions marked (Playbook)
 
@@ -10,7 +10,7 @@ A useful and fun social experience for watch collecting. Monetize through:
 - Monthly: $19.99/mo, billed monthly
 - 35%-off first-year rescue on Annual: $77.88/year ($6.49/mo)
 
-One-liner to sharpen (Playbook format): "For watch collectors, [app] turns a photo of a watch into its model, value over time and a collection portfolio in seconds." The bracket is the working title.
+One-liner (Playbook format): "For watch collectors, TimeBox turns a photo of a watch into its model, value over time and a collection portfolio in seconds." Official product name: TimeBox. App Store listing name: TimeBox: Collection Tracker. Home-screen display name: TimeBox.
 
 Playbook fit check. The playbook scores a niche on 7 criteria and says build only at 25 of 35 or more with no 1s.
 
@@ -18,7 +18,7 @@ Playbook fit check. The playbook scores a niche on 7 criteria and says build onl
 
 Questions:
 
-- What brings you to Watch App?
+- What brings you to TimeBox?
 - Choose your favorite brand
 - How long have you collected?
 - How often do you check prices?
@@ -171,7 +171,7 @@ Playbook habit loop: trigger, one small action, reward, investment. Yearly subsc
 - Short-form video: show photo to identified model and value in 2 seconds; 3 to 5 formats; post daily; remix winners.
 - Creators: hire on SideShift and Trybe; DM watch influencers with a flat price per post, a link and a free subscription; one tracking link each.
 - Validate before or during build (Playbook Phase 0): 10 to 15 short videos with a mockup demo and a waitlist for one week. Signal: saves, shares, "what app is this?", waitlist at least 10% of visitors.
-- App Store listing: top keywords in title and subtitle, icon readable at 60 px, first 3 screenshots with real UI and big captions, 15 to 30 second preview video.
+- App Store listing: title `TimeBox: Collection Tracker`, home-screen name `TimeBox`, top keywords in title and subtitle, icon readable at 60 px, first 3 screenshots with real UI and big captions, 15 to 30 second preview video.
 - Playbook benchmark (est.): 30% of downloads start a trial and 30% of trials pay, at its $30 a year price. Measure your own rates.
 
 ## 7. Metrics
@@ -216,6 +216,7 @@ Add (Playbook):
 
 - Backend: Supabase (chosen for the initial build) or Cloudflare (playbook default). See `docs/decisions/0001-supabase-backend.md`.
 - Xcode project: generated from `project.yml` (chosen). See `docs/decisions/0002-xcode-project-structure.md`.
+- Brand name: TimeBox, App Store listing TimeBox: Collection Tracker. See `docs/decisions/0012-brand-name-timebox.md`.
 - Free trial length, and what the freemium tier includes.
 - Whether inviting 3 friends unlocks the Feed for free users, subscribers, or both.
 - Price data source for collection value, wishlist tracking and watch profiles.

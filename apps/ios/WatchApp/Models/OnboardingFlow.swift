@@ -69,7 +69,7 @@ enum OnboardingFlow {
             persisted: .collectorGoal,
             question: OnboardingQuestion(
                 id: .collectorGoal,
-                title: "What brings you to Watch App?",
+                title: "What brings you to TimeBox?",
                 subtitle: "Pick the goal that matters most right now.",
                 options: OnboardingAnswers.collectorGoals,
                 mode: .single,

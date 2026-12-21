@@ -135,7 +135,7 @@ enum OnboardingValidation {
         case "Knowing if a price is fair":
             return (
                 "See the ask next to a current value",
-                "You want a fair-price check before you buy. Watch App puts the reference, cost, and estimate on one card.",
+                "You want a fair-price check before you buy. TimeBox puts the reference, cost, and estimate on one card.",
                 "Price in context",
                 "Compare what you paid with the current estimate."
             )
