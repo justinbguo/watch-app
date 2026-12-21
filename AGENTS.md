@@ -107,6 +107,8 @@ Pass 4B adds Feed collector messaging on an in-memory `MessagingServing` / `Mock
 
 Pass 4C scales `LaunchLogo` to 168 / 336 / 504 px so `UILaunchScreen` matches the 168 pt `SplashOverlay` cube. Demo collections stay sample data: they do not consume the Free 3-watch cap, `Add Watch` opens the catalog, and the first owned watch or Wishlist move replaces the demo pieces. Three owned watches still open the Free paywall. Profile hides the `Sample data` subtitle when the collection is empty.
 
+Pass 4D centers `SplashOverlay`'s `LaunchLogo` on the full screen, matching `UILaunchScreen`. UI tests scroll `brand-segment-tabs` from the tab frame until the requested brand sits inside the strip, then tap.
+
 Collection uses a Robinhood-style full-bleed portfolio chart: hero balance, a single delta line, no grid or axis labels, adaptive `#006039` / emerald stroke (red when the selected range is down), drag-to-scrub with `Haptics.selection()`, and compact `1M` `3M` `6M` `1Y` `ALL` pills. Collection and Profile scroll content keep `AppTheme.Layout.tabBarClearance` above `FloatingIconTabBar`. Profile uses a two-tone `Your Profile` header, plan label (`profile-membership-copy`), Upgrade pill (`profile-upgrade`), mock Apple / Google continue rows with leading marks, and icon-led Collection / Preferences / Account cards. Edit Profile presents from a single `ProfilePresentedSheet` route. Tester controls keep identifiers on each button. Watch rows use `WatchNameFormatting.displayTitle` so Brand + Model stay on one line. Feed Compose keeps `Publish` (`feed-compose-publish`) in a bottom inset that stays above the keyboard.
 
 Current verification: `WatchAppTests` 106 tests, `WatchAppUITests` 18 tests.

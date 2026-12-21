@@ -17,14 +17,19 @@ struct SplashOverlay<Content: View>: View {
             content
 
             if isVisible {
-                Color("LaunchBackground")
-                    .ignoresSafeArea()
-                Image("LaunchLogo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: AppTheme.Layout.splashLogo, height: AppTheme.Layout.splashLogo)
-                    .opacity(logoOpacity)
-                    .accessibilityHidden(true)
+                // Center LaunchLogo on the full screen so it pixel-matches
+                // UILaunchScreen (`UIImageRespectsSafeAreaInsets` is false).
+                ZStack {
+                    Color("LaunchBackground")
+                    Image("LaunchLogo")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: AppTheme.Layout.splashLogo, height: AppTheme.Layout.splashLogo)
+                        .opacity(logoOpacity)
+                        .accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .ignoresSafeArea()
             }
         }
         .onAppear(perform: reveal)

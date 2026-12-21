@@ -246,13 +246,13 @@ Key characteristics:
 - Helvetica for language, JetBrains Mono for money and references.
 - Press, spring, and haptic feedback that confirm touch without decorating the session.
 - Home-screen icon: white isometric `TB` cube on `#006039`, Soft Tuck top and `B` faces, three straight-line cuts on the `B` right edge.
-- Cold start: full-bleed `#006039` launch screen and a brief Soft Tuck splash overlay, then the app. No white flash. Launch and overlay share one 168 pt `LaunchLogo`.
+- Cold start: full-bleed `#006039` launch screen and a brief Soft Tuck splash overlay, then the app. No white flash. Launch and overlay share one 168 pt `LaunchLogo`, both centered on the full screen.
 
 ## App icon
 
 The TimeBox home-screen mark is a full-bleed `#006039` square with a solid white 30° isometric cube. The left face reads `T`, the right face reads `B`, and the top face carries a cupped watch whose strap runs parallel to the cube edges at +45°. Soft Tuck shortens the top plane to 91% depth, tucks the `B` face to 95% depth, and recenters the watch. The shortened top plane sits dead-flush with the `B` face's top-right bevel. Three subtle straight-line cuts mark the right edge of the `B`: a top-right chamfer, a middle waist V-notch, and a bottom-right chamfer. Keep the mark readable at 60 px.
 
-Ship the opaque `1024×1024` RGB PNG with no alpha in `apps/ios/WatchApp/Resources/Assets.xcassets/AppIcon.appiconset/timebox-appicon-1024.png`. `Contents.json` uses the universal iOS 1024 slot. The vector master lives at `docs/brand/timebox-appicon.svg`. Onboarding, paywall, and Profile keep their current heroes. The launch screen and `SplashOverlay` are the only in-app placements of the Soft Tuck cube: `LaunchLogo` on `LaunchBackground` (`#006039`). `LaunchLogo` ships as 168 / 336 / 504 px `@1x` `@2x` `@3x` so `UILaunchScreen` draws the same 168 pt cube as `SplashOverlay`. Dark and tinted App Icon appearances wait for dedicated artwork.
+Ship the opaque `1024×1024` RGB PNG with no alpha in `apps/ios/WatchApp/Resources/Assets.xcassets/AppIcon.appiconset/timebox-appicon-1024.png`. `Contents.json` uses the universal iOS 1024 slot. The vector master lives at `docs/brand/timebox-appicon.svg`. Onboarding, paywall, and Profile keep their current heroes. The launch screen and `SplashOverlay` are the only in-app placements of the Soft Tuck cube: `LaunchLogo` on `LaunchBackground` (`#006039`). `LaunchLogo` ships as 168 / 336 / 504 px `@1x` `@2x` `@3x` so `UILaunchScreen` draws the same 168 pt cube as `SplashOverlay`. `SplashOverlay` ignores safe area on the logo-centering container so the cube sits on the same full-screen center as `UILaunchScreen`. Dark and tinted App Icon appearances wait for dedicated artwork.
 
 ## Colors
 
