@@ -110,7 +110,7 @@ struct WatchListRow<Primary: View, Secondary: View>: View {
                             .foregroundStyle(AppTheme.Color.textPrimary)
                             .lineLimit(1)
                             .truncationMode(.tail)
-                        Spacer(minLength: AppTheme.Space.xs)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         primary
                             .fixedSize(horizontal: true, vertical: false)
                             .layoutPriority(1)
@@ -125,13 +125,16 @@ struct WatchListRow<Primary: View, Secondary: View>: View {
                                 .foregroundStyle(AppTheme.Color.textSecondary)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        } else {
+                            Spacer(minLength: 0)
                         }
-                        Spacer(minLength: AppTheme.Space.xs)
                         secondary
                             .fixedSize(horizontal: true, vertical: false)
                             .layoutPriority(1)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, AppTheme.Space.md)
             .padding(.vertical, AppTheme.Layout.watchRowVerticalPadding)

@@ -93,6 +93,13 @@ final class WatchArtworkAssetTests: XCTestCase {
         }
     }
 
+    func testLaunchLogoResolvesAtSplashPointSize() {
+        let image = UIImage(named: "LaunchLogo")
+        XCTAssertNotNil(image, "Missing LaunchLogo asset")
+        XCTAssertEqual(image?.size.width, AppTheme.Layout.splashLogo)
+        XCTAssertEqual(image?.size.height, AppTheme.Layout.splashLogo)
+    }
+
     func testHapticsStayDisabledInTests() {
         XCTAssertFalse(Haptics.isEnabled)
         Haptics.selection()

@@ -468,10 +468,10 @@ final class LocalWatchAppService: SupabaseService {
         store.wearLogs = []
         store.onboarding.completed = true
         store.onboarding.currentStep = .done
-        store.onboarding.usedDemoCollection = true
+        store.onboarding.usedDemoCollection = false
         store.onboarding.notificationPromptShown = true
         persist()
-        for reference in [SampleWatchCatalog.rolexSubmariner, SampleWatchCatalog.omegaSpeedmaster, SampleWatchCatalog.tudorBlackBay58] {
+        for reference in SampleWatchCatalog.demoCollectionReferences {
             let result = reference.identification(confidence: reference.sampleConfidence)
             let draft = WatchDraft(
                 brand: result.brand,
@@ -487,6 +487,8 @@ final class LocalWatchAppService: SupabaseService {
             )
             _ = try? addWatch(draft)
         }
+        store.onboarding.usedDemoCollection = true
+        persist()
         track(AnalyticsEvent(name: "onboarding_completed", properties: ["path": "demo"]))
     }
 

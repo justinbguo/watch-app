@@ -109,13 +109,7 @@ struct CollectionView: View {
     }
 
     private var showsDemoPill: Bool {
-        guard appState.onboarding.usedDemoCollection, !appState.watches.isEmpty else { return false }
-        let demoKeys: Set<String> = [
-            demoKey(SampleWatchCatalog.rolexSubmariner),
-            demoKey(SampleWatchCatalog.omegaSpeedmaster),
-            demoKey(SampleWatchCatalog.tudorBlackBay58)
-        ]
-        return appState.watches.allSatisfy { demoKeys.contains(demoKey($0)) }
+        appState.isDemoCollection
     }
 
     private var portfolioHeader: some View {
@@ -243,13 +237,5 @@ struct CollectionView: View {
         } else {
             appState.presentPaywall(.featureGate)
         }
-    }
-
-    private func demoKey(_ sample: SampleWatchReference) -> String {
-        "\(sample.brand)|\(sample.model)|\(sample.referenceNumber)"
-    }
-
-    private func demoKey(_ watch: Watch) -> String {
-        "\(watch.brand ?? "")|\(watch.model ?? "")|\(watch.reference ?? "")"
     }
 }

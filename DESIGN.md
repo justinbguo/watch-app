@@ -246,13 +246,13 @@ Key characteristics:
 - Helvetica for language, JetBrains Mono for money and references.
 - Press, spring, and haptic feedback that confirm touch without decorating the session.
 - Home-screen icon: white isometric `TB` cube on `#006039`, Soft Tuck top and `B` faces, three straight-line cuts on the `B` right edge.
-- Cold start: full-bleed `#006039` launch screen and a brief Soft Tuck splash overlay, then the app. No white flash.
+- Cold start: full-bleed `#006039` launch screen and a brief Soft Tuck splash overlay, then the app. No white flash. Launch and overlay share one 168 pt `LaunchLogo`.
 
 ## App icon
 
 The TimeBox home-screen mark is a full-bleed `#006039` square with a solid white 30° isometric cube. The left face reads `T`, the right face reads `B`, and the top face carries a cupped watch whose strap runs parallel to the cube edges at +45°. Soft Tuck shortens the top plane to 91% depth, tucks the `B` face to 95% depth, and recenters the watch. The shortened top plane sits dead-flush with the `B` face's top-right bevel. Three subtle straight-line cuts mark the right edge of the `B`: a top-right chamfer, a middle waist V-notch, and a bottom-right chamfer. Keep the mark readable at 60 px.
 
-Ship the opaque `1024×1024` RGB PNG with no alpha in `apps/ios/WatchApp/Resources/Assets.xcassets/AppIcon.appiconset/timebox-appicon-1024.png`. `Contents.json` uses the universal iOS 1024 slot. The vector master lives at `docs/brand/timebox-appicon.svg`. Onboarding, paywall, and Profile keep their current heroes. The launch screen and `SplashOverlay` are the only in-app placements of the Soft Tuck cube: `LaunchLogo` on `LaunchBackground` (`#006039`). Dark and tinted App Icon appearances wait for dedicated artwork.
+Ship the opaque `1024×1024` RGB PNG with no alpha in `apps/ios/WatchApp/Resources/Assets.xcassets/AppIcon.appiconset/timebox-appicon-1024.png`. `Contents.json` uses the universal iOS 1024 slot. The vector master lives at `docs/brand/timebox-appicon.svg`. Onboarding, paywall, and Profile keep their current heroes. The launch screen and `SplashOverlay` are the only in-app placements of the Soft Tuck cube: `LaunchLogo` on `LaunchBackground` (`#006039`). `LaunchLogo` ships as 168 / 336 / 504 px `@1x` `@2x` `@3x` so `UILaunchScreen` draws the same 168 pt cube as `SplashOverlay`. Dark and tinted App Icon appearances wait for dedicated artwork.
 
 ## Colors
 
@@ -342,7 +342,7 @@ Haptics never fire as the only feedback, never fire per scroll frame, and no-op 
 
 Copy is clean, collector-specific, and properly punctuated. Questions end with `?`. Headers, section labels, buttons, and empty states use sentence case or title case. Never render all-caps headers. Do not add small eyebrow headers above titles; the headline carries the screen.
 
-Use the product's own nouns: TimeBox, Collection, Wishlist, Feed, Messages, Profile, Move to Collection. The App Store listing name is TimeBox: Collection Tracker. The home-screen display name is TimeBox. Buttons name the outcome (`Add Watch`, `Post`, `Claim 35% off`, `Continue free`). Empty states say what belongs there and offer the add action. Errors keep entered data and suggest the next step. Prices use `PricingCatalog` copy: `$9.99/mo` billed `$119.88/year`, Monthly `$19.99/mo`, rescue `$6.49/mo` billed `$77.88/year`. Demo collections show a compact `Demo` pill beside the portfolio value. Watch profiles keep the `Sample data` label until a licensed source exists.
+Use the product's own nouns: TimeBox, Collection, Wishlist, Feed, Messages, Profile, Move to Collection. The App Store listing name is TimeBox: Collection Tracker. The home-screen display name is TimeBox. Buttons name the outcome (`Add Watch`, `Post`, `Claim 35% off`, `Continue free`). Empty states say what belongs there and offer the add action. Errors keep entered data and suggest the next step. Prices use `PricingCatalog` copy: `$9.99/mo` billed `$119.88/year`, Monthly `$19.99/mo`, rescue `$6.49/mo` billed `$77.88/year`. Demo collections show a compact `Demo` pill beside the portfolio value. Demo watches are sample data and do not count toward the Free 3-watch cap. The first owned watch replaces the demo collection. Profile shows the `Sample data` subtitle under Portfolio value only when the collection has at least one watch. Watch profiles keep the `Sample data` label until a licensed source exists.
 
 Remove stiff placeholder disclaimers from onboarding and paywall surfaces. Keep product copy, comments, tests, and docs free of unrelated personal names.
 

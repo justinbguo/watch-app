@@ -113,7 +113,7 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["add-watch-camera"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.navigationBars["Add a watch"].exists)
         attachScreenshot(named: "add-watch-catalog")
-        app.buttons["brand-tab-Rolex"].tap()
+        tapBrandTab("brand-tab-Rolex")
         XCTAssertTrue(app.buttons["catalog-line-rolex-submariner"].waitForExistence(timeout: 5))
         attachScreenshot(named: "add-watch-rolex-lines")
         app.buttons["add-watch-close"].tap()
@@ -366,7 +366,9 @@ final class WatchAppUITests: XCTestCase {
 
     func testFreeCapOpensPaywallOnAddWatch() throws {
         launchSkippingOnboarding()
-        loadDemoCollectionFromProfile()
+        addOwnedWatchFromCatalog(line: "rolex-submariner", referenceID: "rolex-submariner-124060")
+        addOwnedWatchFromCatalog(line: "omega-speedmaster", referenceID: "omega-speedmaster-professional")
+        addOwnedWatchFromCatalog(line: "tudor-black-bay", referenceID: "tudor-black-bay-58")
         tapTab("Collection")
         XCTAssertTrue(app.buttons["collection-add"].waitForExistence(timeout: 5))
         app.buttons["collection-add"].tap()
@@ -380,7 +382,9 @@ final class WatchAppUITests: XCTestCase {
 
     func testFreeCapOnWishlistMoveKeepsItem() throws {
         launchSkippingOnboarding()
-        loadDemoCollectionFromProfile()
+        addOwnedWatchFromCatalog(line: "rolex-submariner", referenceID: "rolex-submariner-124060")
+        addOwnedWatchFromCatalog(line: "omega-speedmaster", referenceID: "omega-speedmaster-professional")
+        addOwnedWatchFromCatalog(line: "tudor-black-bay", referenceID: "tudor-black-bay-58")
         tapTab("Wishlist")
         XCTAssertTrue(app.buttons["wishlist-add"].waitForExistence(timeout: 5))
         addGrandSeikoFromWishlistCatalog()
@@ -660,10 +664,7 @@ final class WatchAppUITests: XCTestCase {
             app.descendants(matching: .any)["brand-segment-tabs"].waitForExistence(timeout: 5)
                 || app.textFields["wishlist-catalog-search"].waitForExistence(timeout: 2)
         )
-        let brandTab = app.buttons["brand-tab-Grand-Seiko"]
-        if brandTab.waitForExistence(timeout: 3) {
-            brandTab.tap()
-        }
+        tapBrandTab("brand-tab-Grand-Seiko")
         let line = app.buttons["catalog-line-grand-seiko-snowflake"]
         XCTAssertTrue(line.waitForExistence(timeout: 5))
         if !line.isHittable {
@@ -696,6 +697,51 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(tabHeader("Profile").waitForExistence(timeout: 5))
         scrollUntilHittable(app.buttons["tester-load-demo"])
         app.buttons["tester-load-demo"].tap()
+    }
+
+    private func tapBrandTab(_ identifier: String) {
+        let tab = app.buttons[identifier]
+        XCTAssertTrue(tab.waitForExistence(timeout: 5), "Missing brand tab \(identifier)")
+        let tabs = app.descendants(matching: .any)["brand-segment-tabs"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 3), "Brand segment tabs missing")
+        for _ in 0..<8 {
+            if tab.isHittable { break }
+            tabs.swipeLeft()
+        }
+        XCTAssertTrue(tab.isHittable, "Brand tab \(identifier) stayed off-screen")
+        tab.tap()
+    }
+
+    private func addOwnedWatchFromCatalog(line: String, referenceID: String) {
+        tapTab("Collection")
+        let addBar = app.buttons["collection-add"]
+        let emptyAdd = app.buttons["collection-empty-add"]
+        if addBar.waitForExistence(timeout: 3) {
+            addBar.tap()
+        } else {
+            XCTAssertTrue(emptyAdd.waitForExistence(timeout: 5), "Add Watch control missing")
+            emptyAdd.tap()
+        }
+        XCTAssertTrue(app.descendants(matching: .any)["brand-segment-tabs"].waitForExistence(timeout: 5))
+        let lineButton = app.buttons["catalog-line-\(line)"]
+        XCTAssertTrue(lineButton.waitForExistence(timeout: 5), "Missing catalog line \(line)")
+        if !lineButton.isHittable {
+            app.swipeUp()
+        }
+        lineButton.tap()
+        let reference = app.buttons["add-watch-catalog-\(referenceID)"]
+        XCTAssertTrue(reference.waitForExistence(timeout: 5), "Missing catalog reference \(referenceID)")
+        if !reference.isHittable {
+            app.swipeUp()
+        }
+        reference.tap()
+        let save = app.buttons["aha-save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 8), "Save to collection missing")
+        if !save.isHittable {
+            app.swipeUp()
+        }
+        save.tap()
+        XCTAssertTrue(collectionLanding().waitForExistence(timeout: 5))
     }
 
     private func unlockFeedFromProfile() {

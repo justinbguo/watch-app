@@ -115,8 +115,20 @@ final class AppState: ObservableObject {
         portfolioTotals.gainLossTenthsOfPercent
     }
 
+    var isDemoCollection: Bool {
+        SampleWatchCatalog.isDemoCollection(
+            usedDemoCollection: onboarding.usedDemoCollection,
+            watches: watches
+        )
+    }
+
     var canAddWatch: Bool {
-        entitlementState.canAddWatch(currentCount: watches.count)
+        entitlementState.canAddWatch(
+            currentCount: SampleWatchCatalog.ownedWatchCount(
+                usedDemoCollection: onboarding.usedDemoCollection,
+                watches: watches
+            )
+        )
     }
 
     var shouldShowOnboarding: Bool {

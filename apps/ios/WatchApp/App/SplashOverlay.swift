@@ -5,7 +5,6 @@ import SwiftUI
 struct SplashOverlay<Content: View>: View {
     @ViewBuilder var content: Content
     @State private var isVisible: Bool
-    @State private var logoScale: CGFloat = 0.96
     @State private var logoOpacity: Double = 1
 
     init(@ViewBuilder content: () -> Content) {
@@ -24,7 +23,6 @@ struct SplashOverlay<Content: View>: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: AppTheme.Layout.splashLogo, height: AppTheme.Layout.splashLogo)
-                    .scaleEffect(logoScale)
                     .opacity(logoOpacity)
                     .accessibilityHidden(true)
             }
@@ -34,9 +32,6 @@ struct SplashOverlay<Content: View>: View {
 
     private func reveal() {
         guard isVisible else { return }
-        withAnimation(AppTheme.Motion.quick) {
-            logoScale = 1
-        }
         let hold = LaunchConfiguration.splashHoldNanoseconds
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: hold)

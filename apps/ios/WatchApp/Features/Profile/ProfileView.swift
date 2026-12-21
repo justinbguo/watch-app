@@ -169,7 +169,11 @@ struct ProfileView: View {
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .accessibilityIdentifier("profile-stat-watches")
             }
-            GroupedRow(title: "Portfolio value", subtitle: "Sample data", systemImage: "chart.line.uptrend.xyaxis") {
+            GroupedRow(
+                title: "Portfolio value",
+                subtitle: appState.watches.isEmpty ? nil : "Sample data",
+                systemImage: "chart.line.uptrend.xyaxis"
+            ) {
                 MoneyText(cents: appState.userProfile.portfolioValueCents, font: AppTheme.Typography.moneyCaption)
                     .accessibilityIdentifier("profile-stat-value")
             }

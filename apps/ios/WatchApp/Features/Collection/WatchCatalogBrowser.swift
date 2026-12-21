@@ -187,6 +187,8 @@ struct WatchCatalogBrowser: View {
                         .tracking(AppTheme.Tracking.headline)
                         .foregroundStyle(AppTheme.Color.textPrimary)
                         .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Text(sample.referenceNumber)
                         .font(AppTheme.Typography.watchRowReference)
                         .monospacedDigit()
@@ -194,7 +196,7 @@ struct WatchCatalogBrowser: View {
                         .foregroundStyle(AppTheme.Color.textSecondary)
                         .lineLimit(1)
                 }
-                Spacer(minLength: AppTheme.Space.xs)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 WatchListMoney(cents: sample.estimatedMarketValueCents)
                     .fixedSize(horizontal: true, vertical: false)
                     .layoutPriority(1)
