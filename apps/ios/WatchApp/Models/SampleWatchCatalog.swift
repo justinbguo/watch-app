@@ -264,6 +264,36 @@ enum SampleWatchCatalog {
         all.first { $0.id == id }
     }
 
+    /// Seeded Explore Demo / Load Demo Collection watches. These are sample
+    /// data, not owned pieces, so they do not count toward the Free cap.
+    static let demoCollectionReferences: [SampleWatchReference] = [
+        rolexSubmariner,
+        omegaSpeedmaster,
+        tudorBlackBay58
+    ]
+
+    static func demoCollectionKey(brand: String?, model: String?, reference: String?) -> String {
+        "\(brand ?? "")|\(model ?? "")|\(reference ?? "")"
+    }
+
+    static var demoCollectionKeys: Set<String> {
+        Set(demoCollectionReferences.map {
+            demoCollectionKey(brand: $0.brand, model: $0.model, reference: $0.referenceNumber)
+        })
+    }
+
+    static func isDemoCollection(usedDemoCollection: Bool, watches: [Watch]) -> Bool {
+        guard usedDemoCollection, !watches.isEmpty else { return false }
+        let keys = demoCollectionKeys
+        return watches.allSatisfy {
+            keys.contains(demoCollectionKey(brand: $0.brand, model: $0.model, reference: $0.reference))
+        }
+    }
+
+    static func ownedWatchCount(usedDemoCollection: Bool, watches: [Watch]) -> Int {
+        isDemoCollection(usedDemoCollection: usedDemoCollection, watches: watches) ? 0 : watches.count
+    }
+
     static func twelveMonthSeries(endingAt valueCents: Int, seed: String, now: Date = Date()) -> [PricePoint] {
         let calendar = Calendar(identifier: .gregorian)
         let seedValue = seed.utf8.reduce(0) { ($0 &* 33) &+ Int($1) }

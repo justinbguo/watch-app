@@ -234,7 +234,19 @@ enum LocalStoreMutations {
         }
     }
 
+    static func replaceDemoCollectionIfNeeded(in store: inout LocalStore) {
+        guard SampleWatchCatalog.isDemoCollection(
+            usedDemoCollection: store.onboarding.usedDemoCollection,
+            watches: store.watches
+        ) else { return }
+        store.watches = []
+        store.valuations = []
+        store.wearLogs = []
+        store.onboarding.usedDemoCollection = false
+    }
+
     static func insertWatch(from draft: WatchDraft, into store: inout LocalStore, now: Date = Date()) throws -> Watch {
+        replaceDemoCollectionIfNeeded(in: &store)
         guard store.entitlementState.canAddWatch(currentCount: store.watches.count) else {
             throw LocalStoreError.watchLimitReached
         }
@@ -259,6 +271,7 @@ enum LocalStoreMutations {
         guard let item = store.wishlist.first(where: { $0.id == id }) else {
             throw LocalStoreError.wishlistItemNotFound
         }
+        replaceDemoCollectionIfNeeded(in: &store)
         guard store.entitlementState.canAddWatch(currentCount: store.watches.count) else {
             throw LocalStoreError.watchLimitReached
         }

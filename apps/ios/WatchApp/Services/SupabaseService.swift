@@ -206,7 +206,7 @@ final class StubSupabaseService: SupabaseService {
         store = LocalStore.fresh()
         store.onboarding.completed = true
         store.onboarding.currentStep = .done
-        store.onboarding.usedDemoCollection = true
+        store.onboarding.usedDemoCollection = false
         store.onboarding.notificationPromptShown = true
         for reference in [SampleWatchCatalog.rolexSubmariner, SampleWatchCatalog.omegaSpeedmaster] {
             let result = reference.identification(confidence: reference.sampleConfidence)
@@ -224,6 +224,7 @@ final class StubSupabaseService: SupabaseService {
             )
             _ = try? addWatch(draft)
         }
+        store.onboarding.usedDemoCollection = true
     }
 
     func resetForTesting() {

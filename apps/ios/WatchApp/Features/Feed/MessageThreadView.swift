@@ -54,6 +54,7 @@ struct MessageThreadView: View {
                 properties: ["thread_id": threadID.uuidString]
             )
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("message-thread")
     }
 

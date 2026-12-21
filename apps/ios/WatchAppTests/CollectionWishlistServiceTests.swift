@@ -114,6 +114,68 @@ final class CollectionWishlistServiceTests: XCTestCase {
         XCTAssertTrue(snapshot.events.contains(where: { $0.name == "wishlist_moved_to_collection" }))
     }
 
+    func testDemoCollectionDoesNotConsumeFreeCapAndReplacesOnFirstOwnedWatch() throws {
+        let service = LocalWatchAppService(directory: directory)
+        service.seedDemoCollection()
+        let seeded = service.loadSnapshot()
+        XCTAssertEqual(seeded.watches.count, 3)
+        XCTAssertTrue(seeded.onboarding.usedDemoCollection)
+        XCTAssertTrue(
+            SampleWatchCatalog.isDemoCollection(
+                usedDemoCollection: seeded.onboarding.usedDemoCollection,
+                watches: seeded.watches
+            )
+        )
+        XCTAssertEqual(
+            SampleWatchCatalog.ownedWatchCount(
+                usedDemoCollection: seeded.onboarding.usedDemoCollection,
+                watches: seeded.watches
+            ),
+            0
+        )
+        XCTAssertTrue(seeded.entitlementState.canAddWatch(currentCount: 0))
+
+        let owned = try addSample(SampleWatchCatalog.cartierSantos, to: service)
+        let afterAdd = service.loadSnapshot()
+        XCTAssertEqual(afterAdd.watches.map(\.id), [owned.id])
+        XCTAssertEqual(afterAdd.watches.first?.brand, "Cartier")
+        XCTAssertFalse(afterAdd.onboarding.usedDemoCollection)
+        XCTAssertFalse(
+            SampleWatchCatalog.isDemoCollection(
+                usedDemoCollection: afterAdd.onboarding.usedDemoCollection,
+                watches: afterAdd.watches
+            )
+        )
+
+        try addSample(SampleWatchCatalog.seikoSKX, to: service)
+        try addSample(SampleWatchCatalog.grandSeikoSnowflake, to: service)
+        XCTAssertEqual(service.loadSnapshot().watches.count, 3)
+        XCTAssertThrowsError(try addSample(SampleWatchCatalog.casioGShock, to: service))
+        XCTAssertEqual(service.loadSnapshot().watches.count, 3)
+    }
+
+    func testDemoCollectionAllowsWishlistMoveAndKeepsOwnedCap() throws {
+        let service = LocalWatchAppService(directory: directory)
+        service.seedDemoCollection()
+        let item = try service.addWishlistItem(draft(for: SampleWatchCatalog.grandSeikoSnowflake))
+        let moved = try service.moveWishlistItemToCollection(
+            id: item.id,
+            confirmation: MoveToCollectionDraft(
+                costCents: 580_000,
+                hasBox: true,
+                hasPapers: true,
+                monthBought: Date(),
+                personalNotes: "First owned piece"
+            )
+        )
+        let snapshot = service.loadSnapshot()
+        XCTAssertEqual(moved.brand, "Grand Seiko")
+        XCTAssertEqual(snapshot.watches.count, 1)
+        XCTAssertEqual(snapshot.watches.first?.brand, "Grand Seiko")
+        XCTAssertFalse(snapshot.onboarding.usedDemoCollection)
+        XCTAssertTrue(snapshot.wishlist.isEmpty)
+    }
+
     func testWishlistEditAndDelete() throws {
         let service = LocalWatchAppService(directory: directory)
         var item = try service.addWishlistItem(draft(for: SampleWatchCatalog.seikoSKX))

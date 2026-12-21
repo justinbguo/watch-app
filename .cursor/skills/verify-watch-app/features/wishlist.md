@@ -20,6 +20,7 @@ app.buttons["tab-wishlist"].tap()
 XCTAssertTrue(app.descendants(matching: .any)["tab-header-wishlist"].waitForExistence(timeout: 5))
 XCTAssertTrue(app.staticTexts["Collect the watches you want"].exists)
 app.buttons["wishlist-add"].tap()
+// Swipe brand-segment-tabs left until brand-tab-Grand-Seiko is hittable, then tap.
 app.buttons["brand-tab-Grand-Seiko"].tap()
 app.buttons["catalog-line-grand-seiko-snowflake"].tap()
 app.buttons["wishlist-catalog-grand-seiko-snowflake"].tap()
@@ -35,4 +36,6 @@ Covered by `testWishlistAddAndMoveToCollection`, `testEmptyCollectionAndWishlist
 
 - Adding a wishlist item emits `wishlist_added`. A successful move emits `wishlist_moved_to_collection` and `watch_added`. UI tests do not assert events.
 - If Collection is already at the plan cap, Move to Collection opens the paywall and the wishlist item stays. Dismiss with `paywall-close`, then `rescue-close`.
+- A demo collection is not at the Free cap. Moving a wishlist item onto demo watches replaces the sample collection with that owned watch.
+- `brand-tab-Grand-Seiko` starts off the right edge on iPhone-width screens. Swipe `brand-segment-tabs` until the tab is hittable.
 - Rank is a client-only field. `wishlist_items` in `0001_initial_schema.sql` has no rank column.
