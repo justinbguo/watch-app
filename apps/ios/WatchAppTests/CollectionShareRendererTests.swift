@@ -19,6 +19,11 @@ final class CollectionShareRendererTests: XCTestCase {
         XCTAssertEqual(CollectionShareGrid.columnCount(for: 3), 3)
         XCTAssertEqual(CollectionShareGrid.columnCount(for: 6), 3)
         XCTAssertEqual(CollectionShareGrid.columnCount(for: 8), 3)
+        XCTAssertEqual(AppTheme.Layout.collectionShareHeroArtwork, 196)
+        XCTAssertGreaterThan(
+            AppTheme.Layout.collectionShareHeroArtwork,
+            AppTheme.Layout.collectionShareTrioArtwork
+        )
         XCTAssertEqual(
             CollectionShareSnapshot.make(samples: Array(SampleWatchCatalog.all.prefix(1)), hidesValues: false).watchCountLabel,
             "1 watch"

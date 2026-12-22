@@ -90,11 +90,10 @@ enum SoftEnamelContent: Equatable {
         }
     }
 
+    /// Icon-plus-label buttons always render a bare glyph. Circular wells
+    /// around button icons are gone on every Soft Enamel control.
     var usesIconWell: Bool {
-        if case .iconAndText(let icon, _) = self {
-            return !Self.isBareAddGlyph(icon)
-        }
-        return false
+        false
     }
 
     static func isBareAddGlyph(_ icon: String) -> Bool {
@@ -188,20 +187,7 @@ struct SoftEnamelGlyphView: View {
     }
 }
 
-struct SoftEnamelIconWell: View {
-    let systemImage: String
-    var size: SoftEnamelSize
-    var kind: SoftEnamelKind
-
-    var body: some View {
-        SoftEnamelGlyphView(systemImage: systemImage, size: size, kind: kind)
-            .frame(width: size.iconWellDiameter, height: size.iconWellDiameter)
-            .background(SoftEnamelGlyph.wellFill(kind: kind))
-            .clipShape(Circle())
-    }
-}
-
-/// Centers text-only, icon-only, and icon-well + label as one visual unit.
+/// Centers text-only, icon-only, and bare icon + label as one visual unit.
 struct SoftEnamelLabel: View {
     var content: SoftEnamelContent
     var size: SoftEnamelSize
@@ -234,11 +220,7 @@ struct SoftEnamelLabel: View {
             SoftEnamelGlyphView(systemImage: systemImage, size: size, kind: kind)
         case .iconAndText(let systemImage, let title):
             HStack(spacing: size.iconLabelSpacing) {
-                if content.usesIconWell {
-                    SoftEnamelIconWell(systemImage: systemImage, size: size, kind: kind)
-                } else {
-                    SoftEnamelGlyphView(systemImage: systemImage, size: size, kind: kind)
-                }
+                SoftEnamelGlyphView(systemImage: systemImage, size: size, kind: kind)
                 Text(title)
                     .font(size.labelFont)
                     .tracking(AppTheme.Tracking.headline)

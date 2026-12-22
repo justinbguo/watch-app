@@ -337,7 +337,7 @@ private struct CatalogCameraPopup: View {
                 showPhotoPicker = true
             }
             .padding(.horizontal, AppTheme.Space.md)
-            Spacer()
+            .padding(.bottom, AppTheme.Space.md)
         }
         .watchScreenBackground()
         .photosPicker(isPresented: $showPhotoPicker, selection: $pickerItem, matching: .images)

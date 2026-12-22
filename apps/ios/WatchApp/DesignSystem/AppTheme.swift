@@ -125,6 +125,9 @@ enum AppTheme {
         static let moneyLarge = mono(size: 44, weight: .bold)
         static let moneyPaywall = mono(size: 23, weight: .bold)
         static let moneyCaption = mono(size: 16, weight: .medium)
+        /// Compact paywall footer under the trial CTA. Visual size stays 11 pt;
+        /// hit targets still expand to 44 pt.
+        static let paywallFooter = helvetica(size: 11, weight: .regular, relativeTo: .caption2)
 
         static let jetBrainsMonoMediumName = "JetBrainsMono-Medium"
         static let jetBrainsMonoBoldName = "JetBrainsMono-Bold"
@@ -286,7 +289,18 @@ enum AppTheme {
         static let collectionThreeColumnCardHeight: CGFloat = 148
         static let collectionShareCardWidth: CGFloat = 328
         static let collectionSharePreviewMaxHeight: CGFloat = 360
+        static let collectionShareHeroArtwork: CGFloat = 196
+        static let collectionSharePairArtwork: CGFloat = 132
+        static let collectionShareTrioArtwork: CGFloat = 108
+        static let collectionShareGridArtwork: CGFloat = 84
         static let customPopupMaxWidth: CGFloat = 360
+        /// Compact pop-up cards hug content and never stretch past this inset
+        /// from the overlay edges.
+        static let customPopupCardInset: CGFloat = 24
+        static let paywallHeroFlank: CGFloat = 124
+        static let paywallHeroCenter: CGFloat = 160
+        static let paywallHeroOverlap: CGFloat = 40
+        static let paywallFooterSize: CGFloat = 11
         static let cameraViewfinder: CGFloat = 280
         static let cameraShutter: CGFloat = 72
         static let buildingWatchArtwork: CGFloat = 196

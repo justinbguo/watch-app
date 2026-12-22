@@ -78,7 +78,7 @@ struct FeedView: View {
             }
             .customPopup(
                 item: $reportingPost,
-                style: .fullCard,
+                style: .card,
                 accessibilityID: "feed-report-popup",
                 closeAccessibilityID: "feed-report-popup-close",
                 showsCloseButton: false

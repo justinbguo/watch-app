@@ -98,7 +98,7 @@ struct FeedUnlockGateView: View {
         .watchTabBarClearance()
         .customPopup(
             isPresented: $showRedeem,
-            style: .fullCard,
+            style: .card,
             accessibilityID: "feed-redeem-popup",
             closeAccessibilityID: "feed-redeem-popup-close",
             showsCloseButton: false
