@@ -881,8 +881,8 @@ final class WatchAppUITests: XCTestCase {
             if tabIsInsideStrip() { break }
             let stripFrame = strip.frame
             let tabFrame = tab.frame
-            let offLeft = tabFrame.isEmpty || tabFrame.minX < 0 || tabFrame.minX < stripFrame.minX + 4
-            let offRight = tabFrame.maxX > app.frame.width || tabFrame.maxX > stripFrame.maxX - 4
+            let offLeft = !tabFrame.isEmpty && (tabFrame.minX < 0 || tabFrame.minX < stripFrame.minX + 4)
+            let offRight = tabFrame.isEmpty || tabFrame.maxX > app.frame.width || tabFrame.maxX > stripFrame.maxX - 4
             if offLeft && !offRight {
                 let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
                 let end = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))

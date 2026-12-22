@@ -184,7 +184,6 @@ struct CustomPopupOverlay<Content: View>: View {
                 .padding(.horizontal, style == .card ? AppTheme.Space.md : 0)
                 .padding(.bottom, style == .card ? AppTheme.Space.md : 0)
                 .frame(maxWidth: .infinity, maxHeight: style == .fullCard ? .infinity : nil, alignment: .top)
-                .accessibilityElement(children: .contain)
         }
     }
 
