@@ -39,6 +39,7 @@ struct FeedView: View {
 
                 feedContent
             }
+            .watchTabTopSafeArea()
             .watchScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: FeedRoute.self) { route in

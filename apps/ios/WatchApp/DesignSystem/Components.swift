@@ -17,7 +17,7 @@ enum SoftEnamelKind: Equatable {
     case emerald
     case porcelain
     case porcelainDestructive
-    /// Porcelain geometry with a quiet gray well. Used for Message controls.
+    /// Porcelain geometry with a quiet gray label. Used for Message controls.
     case porcelainNeutral
 }
 
@@ -33,15 +33,6 @@ enum SoftEnamelSize: Equatable {
     case filterPill
     case circular
     case tab
-
-    var iconWellDiameter: CGFloat {
-        switch self {
-        case .primary: return AppTheme.Layout.iconWellPrimary
-        case .compactPill: return AppTheme.Layout.iconWellCompact
-        case .filterPill: return AppTheme.Layout.iconWellFilter
-        case .circular, .tab: return AppTheme.TapTarget.minimum
-        }
-    }
 
     var iconPointSize: CGFloat {
         switch self {
@@ -90,8 +81,13 @@ enum SoftEnamelContent: Equatable {
         }
     }
 
-    /// Icon-plus-label buttons always render a bare glyph. Circular wells
-    /// around button icons are gone on every Soft Enamel control.
+    /// Icon-plus-label buttons always render a bare glyph. Circular wells around
+    /// button icons are not part of the TimeBox button language.
+    var usesBareIcon: Bool {
+        systemImage != nil
+    }
+
+    /// Kept for call sites that still ask whether a control draws an icon well.
     var usesIconWell: Bool {
         false
     }
@@ -158,19 +154,6 @@ enum SoftEnamelGlyph {
             return AppTheme.Color.enamelDestructive
         }
     }
-
-    static func wellFill(kind: SoftEnamelKind) -> Color {
-        switch kind {
-        case .emerald:
-            return AppTheme.Color.enamelIconWellEmerald
-        case .porcelain:
-            return AppTheme.Color.enamelIconWellPorcelain
-        case .porcelainNeutral:
-            return AppTheme.Color.enamelIconWellNeutral
-        case .porcelainDestructive:
-            return AppTheme.Color.enamelDestructiveWell
-        }
-    }
 }
 
 struct SoftEnamelGlyphView: View {
@@ -234,6 +217,7 @@ struct SoftEnamelFill: View {
     var kind: SoftEnamelKind
     var shape: SoftEnamelShape
     var isPressed: Bool
+    var compactGlow: Bool = false
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -312,8 +296,14 @@ struct SoftEnamelFill: View {
     private var shadowRadius: CGFloat {
         switch kind {
         case .emerald:
+            if compactGlow {
+                return isPressed ? AppTheme.SoftEnamel.emeraldGlowCompactPressedRadius : AppTheme.SoftEnamel.emeraldGlowCompactRadius
+            }
             return isPressed ? AppTheme.SoftEnamel.emeraldGlowPressedRadius : AppTheme.SoftEnamel.emeraldGlowRadius
         case .porcelain, .porcelainDestructive, .porcelainNeutral:
+            if compactGlow {
+                return isPressed ? AppTheme.SoftEnamel.porcelainShadowCompactPressedRadius : AppTheme.SoftEnamel.porcelainShadowCompactRadius
+            }
             return isPressed ? AppTheme.SoftEnamel.porcelainShadowPressedRadius : AppTheme.SoftEnamel.porcelainShadowRadius
         }
     }
@@ -321,8 +311,14 @@ struct SoftEnamelFill: View {
     private var shadowY: CGFloat {
         switch kind {
         case .emerald:
+            if compactGlow {
+                return isPressed ? AppTheme.SoftEnamel.emeraldGlowCompactPressedY : AppTheme.SoftEnamel.emeraldGlowCompactY
+            }
             return isPressed ? AppTheme.SoftEnamel.emeraldGlowPressedY : AppTheme.SoftEnamel.emeraldGlowY
         case .porcelain, .porcelainDestructive, .porcelainNeutral:
+            if compactGlow {
+                return isPressed ? AppTheme.SoftEnamel.porcelainShadowCompactPressedY : AppTheme.SoftEnamel.porcelainShadowCompactY
+            }
             return isPressed ? AppTheme.SoftEnamel.porcelainShadowPressedY : AppTheme.SoftEnamel.porcelainShadowY
         }
     }
@@ -333,6 +329,8 @@ struct SoftEnamelButtonStyle: ButtonStyle {
     var shape: SoftEnamelShape
     /// Keep compact visuals (28 / 36 pt) while the tap target stays 44 pt.
     var expandsHitTarget: Bool = false
+    /// Compact pills use a tighter glow so the selected capsule stays smooth.
+    var compactGlow: Bool = false
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -340,7 +338,7 @@ struct SoftEnamelButtonStyle: ButtonStyle {
         let pressed = configuration.isPressed && isEnabled
         configuration.label
             .background {
-                SoftEnamelFill(kind: kind, shape: shape, isPressed: pressed)
+                SoftEnamelFill(kind: kind, shape: shape, isPressed: pressed, compactGlow: compactGlow)
             }
             .frame(
                 minWidth: expandsHitTarget ? AppTheme.TapTarget.minimum : nil,
@@ -889,6 +887,19 @@ struct TabBarClearance: ViewModifier {
     }
 }
 
+/// Restores the top safe-area inset when a hidden navigation bar lets tab
+/// content draw under the status bar. If the parent already consumed the
+/// inset, `safeAreaInsets.top` is 0 and this modifier adds no extra padding.
+struct WatchTabTopSafeAreaModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        GeometryReader { proxy in
+            content
+                .padding(.top, proxy.safeAreaInsets.top)
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+        }
+    }
+}
+
 struct TactileCardModifier: ViewModifier {
     var cornerRadius: CGFloat = AppTheme.Radius.md
     var isSelected: Bool = false
@@ -1041,6 +1052,13 @@ extension View {
 
     func watchTabBarClearance() -> some View {
         modifier(TabBarClearance())
+    }
+
+    /// Tab roots hide the navigation bar. Keep content below the status bar
+    /// and Dynamic Island even when a root `ScrollView` would otherwise draw
+    /// under that inset.
+    func watchTabTopSafeArea() -> some View {
+        modifier(WatchTabTopSafeAreaModifier())
     }
 
     /// Permanent TimeBox rule: scroll views never show a visible indicator.

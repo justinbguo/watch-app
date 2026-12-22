@@ -49,6 +49,7 @@ struct CollectionView: View {
                             )
                             .padding(.horizontal, AppTheme.Space.md)
                             .padding(.top, AppTheme.Space.sm)
+                            .padding(.vertical, AppTheme.Space.xxs)
 
                             AddWatchActionBar(action: addWatch)
                                 .padding(.horizontal, AppTheme.Space.md)
@@ -70,6 +71,7 @@ struct CollectionView: View {
                     .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
                 }
             }
+            .watchTabTopSafeArea()
             .watchScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Watch.self) { watch in
@@ -205,7 +207,7 @@ struct CollectionView: View {
             }
         }
         .padding(.horizontal, AppTheme.Space.md)
-        .padding(.top, AppTheme.Space.sm)
+        .padding(.top, AppTheme.Space.md)
     }
 
     private var scrubCaption: String {
@@ -265,6 +267,7 @@ struct CollectionView: View {
 
                     CollectionViewModeSwitcher(mode: viewModeBinding)
                         .layoutPriority(1)
+                        .fixedSize()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

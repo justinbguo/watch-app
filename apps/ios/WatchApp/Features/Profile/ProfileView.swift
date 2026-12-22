@@ -25,6 +25,7 @@ struct ProfileView: View {
                 .scrollIndicators(.hidden)
                 .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
             }
+            .watchTabTopSafeArea()
             .watchScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .background {
