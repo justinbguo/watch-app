@@ -278,6 +278,12 @@ enum AppTheme {
         static let catalogLineCardHeight: CGFloat = 204
         static let messageAvatar: CGFloat = 44
         static let messageComposerMinHeight: CGFloat = 44
+        /// Gap between consecutive message turns.
+        static let messageTurnSpacing: CGFloat = 8
+        /// Gap between a bubble and its timestamp.
+        static let messageTimestampSpacing: CGFloat = 4
+        /// Minimum opposite-edge inset so bubbles stay left- or right-aligned.
+        static let messageBubbleGutter: CGFloat = 48
         static let unreadBadge: CGFloat = 8
         static let watchContextArtwork: CGFloat = 72
         static let inputShadowRadius: CGFloat = 8

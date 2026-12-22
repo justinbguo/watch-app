@@ -187,12 +187,107 @@ final class FeedProfileServiceTests: XCTestCase {
         service.deleteAccount()
         snapshot = service.loadSnapshot()
         XCTAssertTrue(snapshot.watches.isEmpty)
-        XCTAssertTrue(snapshot.feedPosts.isEmpty)
+        XCTAssertEqual(snapshot.feedPosts.count, FeedSeed.posts().count)
+        XCTAssertFalse(snapshot.inviteGate.isUnlocked)
         XCTAssertTrue(snapshot.blockedUsers.isEmpty)
         XCTAssertTrue(snapshot.reports.isEmpty)
         XCTAssertFalse(snapshot.onboarding.completed)
         XCTAssertEqual(snapshot.profile.displayName, "Collector")
         XCTAssertEqual(snapshot.acceptedInviteCount, 0)
         XCTAssertEqual(snapshot.entitlementState.plan, .free)
+    }
+
+    func testPreviewPostLimitIsThree() {
+        XCTAssertEqual(FeedPreviewGate.previewPostLimit, 3)
+    }
+
+    func testLockedFeedKeepsThreePreviewPostsAndTeasesTheRest() {
+        let posts = FeedSeed.posts(now: Date(timeIntervalSince1970: 1_800_000_000))
+        XCTAssertGreaterThan(posts.count, FeedPreviewGate.previewPostLimit)
+
+        let preview = FeedPreviewGate.previewPosts(posts, unlocked: false)
+        let teaser = FeedPreviewGate.teaserPosts(posts, unlocked: false)
+
+        XCTAssertEqual(preview.count, 3)
+        XCTAssertEqual(preview.map(\.id), Array(posts.prefix(3)).map(\.id))
+        XCTAssertEqual(teaser.map(\.id), Array(posts.dropFirst(3)).map(\.id))
+        XCTAssertFalse(FeedPreviewGate.isUnlocked(friendsJoined: 2, requiredCount: 3))
+    }
+
+    func testUnlockedFeedShowsEveryPostAndDropsTheGate() {
+        let posts = FeedSeed.posts(now: Date(timeIntervalSince1970: 1_800_000_000))
+        XCTAssertTrue(FeedPreviewGate.isUnlocked(friendsJoined: 3, requiredCount: 3))
+        XCTAssertEqual(
+            FeedPreviewGate.previewPosts(posts, unlocked: true).map(\.id),
+            posts.map(\.id)
+        )
+        XCTAssertTrue(FeedPreviewGate.teaserPosts(posts, unlocked: true).isEmpty)
+        XCTAssertFalse(
+            FeedPreviewGate.shouldPresentOverlay(
+                unlocked: true,
+                scrolledPastPreview: true,
+                dismissedUntilPreviewLeaves: false
+            )
+        )
+    }
+
+    func testInviteOverlayWaitsUntilTheCollectorScrollsPastThePreview() {
+        XCTAssertFalse(
+            FeedPreviewGate.shouldPresentOverlay(
+                unlocked: false,
+                scrolledPastPreview: false,
+                dismissedUntilPreviewLeaves: false
+            )
+        )
+        XCTAssertTrue(
+            FeedPreviewGate.shouldPresentOverlay(
+                unlocked: false,
+                scrolledPastPreview: true,
+                dismissedUntilPreviewLeaves: false
+            )
+        )
+        XCTAssertFalse(
+            FeedPreviewGate.shouldPresentOverlay(
+                unlocked: false,
+                scrolledPastPreview: true,
+                dismissedUntilPreviewLeaves: true
+            )
+        )
+    }
+
+    func testLockedStoreSeedsPreviewPostsAndKeepsComposeLocked() throws {
+        let service = LocalWatchAppService(directory: directory)
+        let snapshot = service.loadSnapshot()
+        XCTAssertFalse(snapshot.inviteGate.isUnlocked)
+        XCTAssertEqual(snapshot.acceptedInviteCount, 0)
+        XCTAssertEqual(snapshot.feedPosts.count, FeedSeed.posts().count)
+        XCTAssertEqual(
+            FeedPreviewGate.previewPosts(snapshot.feedPosts, unlocked: false).count,
+            FeedPreviewGate.previewPostLimit
+        )
+
+        XCTAssertThrowsError(
+            try service.createFeedPost(
+                FeedPostDraft(
+                    watchID: nil,
+                    watchName: "Rolex Submariner",
+                    artworkStyle: .submariner,
+                    photoData: nil,
+                    caption: "Locked compose",
+                    ratingTenths: 80
+                )
+            )
+        ) { error in
+            XCTAssertEqual(error as? LocalStoreError, .feedLocked)
+        }
+
+        service.setTesterFeedProgress(3)
+        let unlocked = service.loadSnapshot()
+        XCTAssertTrue(unlocked.inviteGate.isUnlocked)
+        XCTAssertEqual(
+            FeedPreviewGate.previewPosts(unlocked.feedPosts, unlocked: true).count,
+            unlocked.feedPosts.count
+        )
+        XCTAssertTrue(FeedPreviewGate.teaserPosts(unlocked.feedPosts, unlocked: true).isEmpty)
     }
 }
