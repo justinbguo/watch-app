@@ -485,6 +485,7 @@ final class WatchAppUITests: XCTestCase {
             app.swipeUp()
         }
         reference.tap()
+        continuePastScanResultIfNeeded()
         XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 8))
         XCTAssertFalse(app.staticTexts["Your first watch"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["aha-watch-value"].waitForExistence(timeout: 3))
@@ -752,7 +753,7 @@ final class WatchAppUITests: XCTestCase {
         }
         app.buttons["question-continue"].tap()
 
-        XCTAssertTrue(app.staticTexts["Try this watch"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Try Identify"].waitForExistence(timeout: 5))
         if attachValidationShots {
             attachScreenshot(named: "onboarding-scan-try")
         }
@@ -926,6 +927,7 @@ final class WatchAppUITests: XCTestCase {
             app.swipeUp()
         }
         reference.tap()
+        continuePastScanResultIfNeeded()
         let save = app.buttons["aha-save"]
         XCTAssertTrue(save.waitForExistence(timeout: 8), "Save to collection missing")
         if !save.isHittable {
@@ -933,6 +935,16 @@ final class WatchAppUITests: XCTestCase {
         }
         save.tap()
         XCTAssertTrue(collectionLanding().waitForExistence(timeout: 5))
+    }
+
+    private func continuePastScanResultIfNeeded() {
+        let continueButton = app.buttons["scan-result-continue"]
+        if continueButton.waitForExistence(timeout: 8) {
+            if !continueButton.isHittable {
+                app.swipeUp()
+            }
+            continueButton.tap()
+        }
     }
 
     private func openCatalogFromCameraFirstAdd() {

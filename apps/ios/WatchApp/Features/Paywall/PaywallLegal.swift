@@ -37,6 +37,7 @@ struct PaywallLegalDocumentSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(AppTheme.Space.lg)
             }
+            .scrollIndicators(.hidden)
             .frame(minHeight: 240)
             .watchScreenBackground()
             .navigationTitle(document.title)

@@ -20,7 +20,7 @@ struct AddWatchSheet: View {
     @State private var purchasePrice = ""
     @State private var estimatedValue = ""
     @State private var notes = ""
-    @State private var buildingIndex = 0
+    @State private var identifyingFinished = false
     @State private var errorMessage: String?
 
     var body: some View {
@@ -72,10 +72,29 @@ struct AddWatchSheet: View {
                 )
             case .building:
                 BuildingCollectionView(
-                    stepIndex: buildingIndex,
                     sample: sampleID.flatMap { WatchCatalog.reference(id: $0) },
-                    photoData: photoData
+                    photoData: photoData,
+                    onFinished: {
+                        identifyingFinished = true
+                        finishIdentifyingIfReady()
+                    }
                 )
+                .watchScreenBackground()
+                .overlay(alignment: .topTrailing) {
+                    CloseIconButton(accessibilityID: "add-watch-close", action: close)
+                        .padding(AppTheme.Space.md)
+                }
+            case .result:
+                WatchScanResultView(
+                    result: WatchScanCatalog.result(
+                        from: identification ?? PlaceholderWatchIdentifier.identify(sampleID: sampleID, photoData: photoData),
+                        sample: sampleID.flatMap { WatchCatalog.reference(id: $0) }
+                    ),
+                    photoData: photoData,
+                    continueAccessibilityID: "scan-result-continue",
+                    onContinue: { move(to: AddWatchFlow.stageAfterResult()) }
+                )
+                .padding(.top, AppTheme.Space.lg)
                 .watchScreenBackground()
                 .overlay(alignment: .topTrailing) {
                     CloseIconButton(accessibilityID: "add-watch-close", action: close)
@@ -133,14 +152,10 @@ struct AddWatchSheet: View {
     }
 
     private func identify() {
+        identifyingFinished = false
+        identification = nil
         move(to: AddWatchFlow.stageAfterCapture())
-        buildingIndex = 0
         Task {
-            let steps = LaunchConfiguration.isUITestMode ? 2 : 4
-            for index in 0..<steps {
-                await MainActor.run { buildingIndex = index }
-                try? await Task.sleep(nanoseconds: LaunchConfiguration.isUITestMode ? 80_000_000 : 300_000_000)
-            }
             let result = await appState.identify(sampleID: sampleID, photoData: photoData)
             await MainActor.run {
                 identification = result
@@ -149,9 +164,14 @@ struct AddWatchSheet: View {
                 reference = result.referenceNumber
                 estimatedValue = String(result.estimatedMarketValueCents / 100)
                 notes = ""
-                move(to: AddWatchFlow.stageAfterIdentification())
+                finishIdentifyingIfReady()
             }
         }
+    }
+
+    private func finishIdentifyingIfReady() {
+        guard identifyingFinished, identification != nil, stage == .building else { return }
+        move(to: AddWatchFlow.stageAfterIdentification())
     }
 
     private func save() {
@@ -236,6 +256,7 @@ struct AddWatchSearchView: View {
                     .padding(.horizontal, AppTheme.Space.md)
                     .padding(.bottom, AppTheme.Space.lg)
             }
+            .scrollIndicators(.hidden)
         }
         .watchScreenBackground()
         .accessibilityIdentifier("add-watch-search-stage")

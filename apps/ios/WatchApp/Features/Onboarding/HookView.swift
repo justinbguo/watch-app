@@ -48,6 +48,7 @@ struct HookView: View {
             .padding(.top, AppTheme.Space.md)
             .padding(.bottom, AppTheme.Space.md)
         }
+        .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaPadding(.top, AppTheme.Space.sm)
         .safeAreaInset(edge: .bottom, spacing: 0) {

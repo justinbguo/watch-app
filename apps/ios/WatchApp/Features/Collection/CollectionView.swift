@@ -66,6 +66,7 @@ struct CollectionView: View {
                         }
                         .padding(.bottom, AppTheme.Layout.tabBarClearance)
                     }
+                    .scrollIndicators(.hidden)
                     .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
                 }
             }

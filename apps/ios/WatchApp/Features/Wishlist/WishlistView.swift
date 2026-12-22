@@ -78,6 +78,7 @@ struct WishlistView: View {
             }
             .padding(.bottom, AppTheme.Space.md)
         }
+        .scrollIndicators(.hidden)
         .watchTabBarClearance()
     }
 
@@ -104,6 +105,7 @@ struct WishlistView: View {
             .onMove(perform: move)
         }
         .listStyle(.plain)
+        .scrollIndicators(.hidden)
         .scrollContentBackground(.hidden)
         .environment(\.editMode, .constant(.active))
         .accessibilityIdentifier("wishlist-reorder-list")
@@ -171,6 +173,7 @@ struct WishlistDetailView: View {
             .padding(.top, AppTheme.Space.md)
             .padding(.bottom, AppTheme.Space.xl)
         }
+        .scrollIndicators(.hidden)
         .watchScreenBackground()
         .watchHidesTabBar()
         .navigationTitle("")

@@ -138,6 +138,7 @@ struct AddWishlistSheet: View {
                 }
                 .padding(AppTheme.Space.md)
             }
+            .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
         }
     }

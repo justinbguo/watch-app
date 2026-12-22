@@ -30,6 +30,7 @@ struct BrandPickerView: View {
                 .padding(.horizontal, AppTheme.Space.lg)
                 .padding(.bottom, AppTheme.Space.md)
             }
+            .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

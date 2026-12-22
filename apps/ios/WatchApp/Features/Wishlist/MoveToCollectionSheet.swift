@@ -67,6 +67,7 @@ struct MoveToCollectionSheet: View {
                 }
                 .padding(Tokens.Space.md)
             }
+            .scrollIndicators(.hidden)
             .watchScreenBackground()
             .navigationTitle("Move to Collection")
             .navigationBarTitleDisplayMode(.inline)

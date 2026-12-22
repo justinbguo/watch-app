@@ -62,6 +62,7 @@ struct EditWatchSheet: View {
                 }
                 .padding(Tokens.Space.md)
             }
+            .scrollIndicators(.hidden)
             .watchScreenBackground()
             .navigationTitle("Edit Watch")
             .navigationBarTitleDisplayMode(.inline)

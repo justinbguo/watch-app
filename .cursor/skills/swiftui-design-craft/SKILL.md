@@ -33,6 +33,7 @@ This skill adds native craft that TimeBox has not already locked. It does not re
 - Balance headings so a single word does not sit alone on the last line. Check the wrap at phone width and at large Dynamic Type.
 - Long names truncate or scale. Keep the text someone needs to tell two items apart. Actions stay visible; the flexible text column shrinks first.
 - Do not nest containers to fake grouping. Proximity comes first. Hairlines divide grouped rows; they are not card borders.
+- Hide visible scroll indicators on every `ScrollView` and `List` with `.scrollIndicators(.hidden)`.
 
 ## Motion and interaction feel
 

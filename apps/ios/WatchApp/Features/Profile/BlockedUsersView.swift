@@ -32,6 +32,7 @@ struct BlockedUsersView: View {
                         .padding(.vertical, Tokens.Space.xs)
                     }
                 }
+                .scrollIndicators(.hidden)
                 .scrollContentBackground(.hidden)
             }
         }

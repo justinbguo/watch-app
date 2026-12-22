@@ -133,6 +133,7 @@ struct PaywallView: View {
             .padding(.top, AppTheme.Space.sm)
             .padding(.bottom, AppTheme.Space.lg)
         }
+        .scrollIndicators(.hidden)
     }
 
     private var selectedPricing: PricingCatalog.PlanPricing {

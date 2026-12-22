@@ -18,6 +18,7 @@ struct FeedUnlockGateView: View {
             .watchHiddenScrollIndicators()
         }
         .frame(maxHeight: 540)
+        .watchHiddenScrollIndicators()
         .customPopup(
             isPresented: $showRedeem,
             style: .fullCard,

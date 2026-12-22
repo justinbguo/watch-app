@@ -36,13 +36,17 @@ enum LaunchConfiguration {
         (personalizingStageDelayNanoseconds * 4) + personalizingHoldNanoseconds
     }
 
-    /// Three identifying checklist rows. `-UITestMode` stays short and still
-    /// leaves a Continue fallback on screen.
+    /// Three identifying checklist rows. Normal runs land near 2.4s.
+    /// `-UITestMode` stays short and still leaves a Continue fallback on screen.
     static var scanIdentifyingStageDelayNanoseconds: UInt64 {
         isUITestMode ? 160_000_000 : 720_000_000
     }
 
     static var scanIdentifyingHoldNanoseconds: UInt64 {
-        isUITestMode ? 120_000_000 : 280_000_000
+        isUITestMode ? 120_000_000 : 240_000_000
+    }
+
+    static var scanIdentifyingDurationNanoseconds: UInt64 {
+        (scanIdentifyingStageDelayNanoseconds * 3) + scanIdentifyingHoldNanoseconds
     }
 }
