@@ -49,18 +49,7 @@ struct EditWatchSheet: View {
                     Toggle("Papers", isOn: $hasPapers)
                         .accessibilityIdentifier("edit-papers")
 
-                    VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-                        Text("Notes")
-                            .font(Tokens.Typography.caption)
-                            .foregroundStyle(Tokens.Color.textSecondary)
-                        TextEditor(text: $notes)
-                            .font(Tokens.Typography.body)
-                            .frame(minHeight: 96)
-                            .padding(Tokens.Space.xs)
-                            .background(Tokens.Color.surfaceSecondary)
-                            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous))
-                            .accessibilityIdentifier("edit-notes")
-                    }
+                    WatchNotesEditor(text: $notes, accessibilityID: "edit-notes")
 
                     if let errorMessage {
                         Text(errorMessage)

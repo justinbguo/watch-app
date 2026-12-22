@@ -9,9 +9,9 @@
 - Add a watch: the full-width `Add Watch` bar (`collection-add`, accessibility label "Add a watch") sits under the chart range pills and opens the headerless brand-segmented catalog. Demo collections do not count toward the Free cap. If the collector already owns the plan cap (Free 3, Monthly or Annual 10), the paywall opens with that limit. The first owned watch replaces a demo collection.
 - Portfolio header: hero balance (`portfolio-value`), optional `Demo` pill (`collection-demo-pill`) on demo collections, a single delta line (`portfolio-gain-loss`) such as `+$1,050 (+10.7%) Past year`, a full-bleed chart with no axes, and compact Soft Enamel Bevel range pills `1M`, `3M`, `6M`, `1Y`, `ALL`. Drag the chart to scrub; the hero shows that date and value, then returns to the live total on release. There is no collapsing pinned header.
 - Sort: compact Soft Enamel Bevel pills for Value, Gain/Loss, Recently Added, Brand. Search expands from `collection-search-button` when the collection has more than one watch.
-- Watch rows: shared `WatchListRow` with 52×52 artwork, single-line Brand + Model, fixed mono reference, estimated value, and gain/loss. Rows use `watch-row-<brand>`. Tapping a row opens the watch detail screen, titled "Watch".
-- Watch detail: hero artwork, single-line Brand + Model (`watch-detail-name`, for example `Rolex Submariner`), value over time, cost basis, gain/loss, box/papers badges, purchase date, notes, Edit Watch, Delete Watch confirmation, and Wear log (`Log wear today`, count, recent history).
-- Add catalog: headerless sheet with `brand-segment-tabs`, 2-column line cards (`catalog-line-<brand-line>`), reference drill-in, `add-watch-search`, `add-watch-camera`, and `add-watch-close`.
+- Watch rows: shared `WatchListRow` with 72×72 artwork, single-line Brand + Model, fixed mono reference, estimated value, and gain/loss. Rows use `watch-row-<brand>`. Tapping a row opens Watch Detail with a back button and no `Watch` title.
+- Watch detail: hero artwork, single-line Brand + Model (`watch-detail-name`, for example `Rolex Submariner`), estimated value and sparkline, cost basis, gain/loss, box/papers badges, purchase date, notes, Edit Watch, and Delete Watch confirmation. Wear log is gone.
+- Add catalog: headerless sheet with `brand-segment-tabs`, 2-column line cards (`catalog-line-<brand-line>`), reference drill-in, `add-watch-search`, `add-watch-camera`, and `add-watch-close`. Confirm Watch shows the watch's own estimated value, read-only Brand / Model / Reference / Estimated value after a match, and editable Purchase price and Notes.
 
 ## How to get to it (user POV)
 
@@ -26,12 +26,11 @@ app.buttons["hook-explore-demo"].tap()
 XCTAssertTrue(app.descendants(matching: .any)["portfolio-value"].waitForExistence(timeout: 5))
 app.buttons["portfolio-range-ALL"].tap()
 app.descendants(matching: .any)["watch-row-Rolex"].tap()
-XCTAssertTrue(app.navigationBars["Watch"].waitForExistence(timeout: 5))
-app.buttons["log-wear-today"].tap()
+XCTAssertTrue(app.descendants(matching: .any)["watch-detail-name"].waitForExistence(timeout: 5))
 app.buttons["watch-edit"].tap()
 ```
 
-Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection`, `testExploreDemoCollectionLandsOnCollection`, `testCollectionAddOpensHeaderlessBrandCatalog`, `testCollectionChartRangeSwitching`, `testWatchDetailWearLogAndEdit`, `testEmptyCollectionAndWishlistShowPrompts`, `testFreeCapOpensPaywallOnAddWatch`, `testPrimaryPaywallDismissShowsRescueThenContinueFree`, and `testRescuePaywallClaimRecordsDiscountedStandard`. The onboarding journey taps `question-continue` through goal, brand, years, price checks, and buy locations, then `scan-watch`, `scan-result-continue`, `social-proof-continue`, and `personalizing-title` (`Personalizing your experience`). After the primary paywall, tests tap `paywall-close` and then `rescue-close`.
+Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection`, `testExploreDemoCollectionLandsOnCollection`, `testCollectionAddOpensHeaderlessBrandCatalog`, `testCollectionChartRangeSwitching`, `testWatchDetailAndEdit`, `testConfirmWatchKeepsMatchedIdentityReadOnly`, `testManualConfirmWatchKeepsIdentityEditable`, `testEmptyCollectionAndWishlistShowPrompts`, `testFreeCapOpensPaywallOnAddWatch`, `testPrimaryPaywallDismissShowsRescueThenContinueFree`, and `testRescuePaywallClaimRecordsDiscountedStandard`. The onboarding journey taps `question-continue` through goal, brand, years, price checks, and buy locations, then `scan-watch`, `scan-result-continue`, `social-proof-continue`, and `personalizing-title` (`Personalizing your experience`). After the primary paywall, tests tap `paywall-close` and then `rescue-close`.
 
 ## Gotchas
 
@@ -41,5 +40,5 @@ Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection`, `testExploreDem
 - The primary paywall no longer has `paywall-continue-free` or `paywall-not-now`. Abandon with `paywall-close`, then leave the rescue offer with `rescue-close` or `rescue-continue-free`.
 - Demo Collection seeds three watches. Default sort is Recently Added, so Rolex may sit below the fold. Scroll before tapping `watch-row-Rolex`.
 - Demo watches are sample data. `Add Watch` on a demo collection opens the catalog. Free-cap journeys add three owned watches through the catalog before expecting the paywall.
-- Wear log entries persist in the local JSON store. They are client-only; there is no `wear_logs` table yet.
+- Wear logging is gone from the UI. Existing `store.json` files still decode `wearLogs`. There is no `wear_logs` table.
 - `-UITestMode` skips the Soft Tuck splash overlay so journeys start on onboarding or the tab shell.

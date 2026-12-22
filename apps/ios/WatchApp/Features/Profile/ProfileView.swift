@@ -10,11 +10,6 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                TabScreenHeader(
-                    title: "Your",
-                    accessibilityID: "tab-header-profile",
-                    secondaryTitle: "Profile"
-                )
                 ScrollView {
                     VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
                         summaryHeader
@@ -24,6 +19,7 @@ struct ProfileView: View {
                         accountSection
                         testerSection
                     }
+                    .padding(.top, AppTheme.Space.sm)
                     .padding(.bottom, AppTheme.Layout.tabBarClearance)
                 }
                 .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
@@ -88,6 +84,7 @@ struct ProfileView: View {
         }
         .padding(.horizontal, AppTheme.Space.md)
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("tab-header-profile")
     }
 
     private var avatar: some View {
@@ -166,14 +163,6 @@ struct ProfileView: View {
                 MoneyText(cents: appState.userProfile.portfolioValueCents, font: AppTheme.Typography.moneyCaption)
                     .accessibilityIdentifier("profile-stat-value")
             }
-            GroupedRow(title: "Total wears", systemImage: "clock") {
-                Text("\(appState.userProfile.wearCount)")
-                    .font(AppTheme.Typography.mono(size: 17, weight: .medium))
-                    .monospacedDigit()
-                    .tracking(AppTheme.Tracking.numeric)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .accessibilityIdentifier("profile-stat-wears")
-            }
             GroupedRow(title: "Friends invited", systemImage: "person.2", showsDivider: false) {
                 Text(appState.userProfile.friendsInvitedLabel)
                     .font(AppTheme.Typography.mono(size: 17, weight: .medium))
@@ -238,17 +227,6 @@ struct ProfileView: View {
                 }
             }
             .accessibilityIdentifier("profile-appearance")
-
-            NavigationLink {
-                NotificationSettingsView()
-            } label: {
-                GroupedRow(title: "Notifications", systemImage: "bell") {
-                    Image(systemName: "chevron.right")
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.textTertiary)
-                }
-            }
-            .accessibilityIdentifier("profile-notifications")
 
             Button {
                 Haptics.lightImpact()

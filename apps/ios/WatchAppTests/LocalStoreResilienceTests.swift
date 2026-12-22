@@ -66,6 +66,33 @@ final class LocalStoreResilienceTests: XCTestCase {
         )
     }
 
+    func testLegacyStoreStillDecodesWearLogs() throws {
+        let seed = LocalWatchAppService(directory: directory)
+        let saved = try seed.addWatch(
+            WatchDraft(
+                brand: "Omega",
+                model: "Speedmaster Professional",
+                reference: "310.30.42.50.01.001",
+                costCents: 620_000,
+                identificationStatus: .identified,
+                identificationConfidence: 0.91,
+                artworkStyle: .speedmaster,
+                photoPath: nil,
+                estimatedMarketValueCents: 640_000,
+                historicalSeries: []
+            )
+        )
+        _ = try seed.logWear(watchID: saved.id, on: Date())
+
+        let storeURL = directory.appendingPathComponent("store.json")
+        let decoded = try JSONDecoder.iso8601.decode(LocalStore.self, from: Data(contentsOf: storeURL))
+        XCTAssertEqual(decoded.wearLogs.count, 1)
+        XCTAssertEqual(decoded.wearLogs.first?.watchID, saved.id)
+
+        let reloaded = LocalWatchAppService(directory: directory)
+        XCTAssertEqual(reloaded.loadSnapshot().wearLogs.count, 1)
+    }
+
     func testEmptyStoreFileRecoversToFreshDefaultState() throws {
         let storeURL = directory.appendingPathComponent("store.json")
         try Data().write(to: storeURL)

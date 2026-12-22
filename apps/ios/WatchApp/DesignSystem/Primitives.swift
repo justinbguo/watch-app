@@ -73,6 +73,7 @@ struct PillSelectorRow<Option: Identifiable & Hashable>: View {
                 }
             }
         }
+        .animation(AppTheme.Motion.snappy, value: selection)
         .accessibilityElement(children: .contain)
     }
 }
@@ -266,16 +267,17 @@ struct BrandSegmentTabs: View {
                             }
                             .frame(minHeight: AppTheme.TapTarget.minimum)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(SoftEnamelTextButtonStyle())
                         .accessibilityIdentifier(tabID(brand))
                         .accessibilityAddTraits(selection == brand ? [.isSelected] : [])
                         .id(brand)
                     }
                 }
                 .padding(.horizontal, AppTheme.Space.md)
+                .animation(AppTheme.Motion.snappy, value: selection)
             }
             .onChange(of: selection) { _, newValue in
-                withAnimation(AppTheme.Motion.quick) {
+                withAnimation(AppTheme.Motion.snappy) {
                     proxy.scrollTo(newValue, anchor: .center)
                 }
             }
@@ -325,8 +327,7 @@ struct BottomSearchDock: View {
             }
             .padding(.horizontal, AppTheme.Space.sm)
             .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.bottomDockButton)
-            .background(AppTheme.Color.surfaceSecondary)
-            .clipShape(Capsule())
+            .watchSearchField()
 
             dockCircleButton(
                 systemImage: "xmark",
@@ -372,7 +373,7 @@ struct CatalogLineCard: View {
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                 artwork
                     .frame(maxWidth: .infinity)
-                    .frame(height: 88)
+                    .frame(height: AppTheme.Layout.catalogLineArtwork)
 
                 Text(line.name)
                     .font(AppTheme.Typography.headline)
@@ -401,7 +402,7 @@ struct CatalogLineCard: View {
     @ViewBuilder
     private var artwork: some View {
         if let sample = line.artworkReference ?? line.references.first {
-            WatchArtworkView(sample: sample, size: 88, presentation: .plain)
+            WatchArtworkView(sample: sample, size: AppTheme.Layout.catalogLineArtwork, presentation: .plain)
         } else {
             Image(systemName: "watch.analog")
                 .font(.system(size: 36, weight: .regular))
@@ -594,8 +595,7 @@ struct MessageComposerBar: View {
                 .padding(.horizontal, AppTheme.Space.sm)
                 .padding(.vertical, 10)
                 .frame(minHeight: AppTheme.Layout.messageComposerMinHeight)
-                .background(AppTheme.Color.surfaceSecondary)
-                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
+                .watchInputField(cornerRadius: AppTheme.Radius.lg)
                 .accessibilityIdentifier(inputAccessibilityID)
 
             CircularIconButton(

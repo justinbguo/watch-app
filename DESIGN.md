@@ -230,7 +230,7 @@ components:
 
 Canonical visual, motion, and UI-critique source of truth for the SwiftUI client. Runtime values live in `AppTheme` (`apps/ios/WatchApp/DesignSystem/AppTheme.swift`) and `Assets.xcassets`. If this file and `AppTheme` drift, update both in the same change. Token dimensions use `px` as the DESIGN.md interchange unit; in SwiftUI those values are points.
 
-TimeBox Pass 1–4 rules win whenever a general design reference disagrees. Helvetica stays. Compact same-row tab headers stay on Wishlist, Feed, and Profile. Collection starts on the portfolio value with no `Collection` title. `FloatingIconTabBar` stays. Resting cards stay borderless. Soft Enamel Bevel is the canonical button and interactive-control language: emerald enamel for primary actions, porcelain enamel for secondary and unselected controls, and no harsh resting container borders.
+TimeBox Pass 1–5A rules win whenever a general design reference disagrees. Helvetica stays. Compact same-row tab headers stay on Wishlist and Feed. Collection starts on the portfolio value with no `Collection` title. Profile starts on the collector avatar, name, handle, and Upgrade pill with no `Your Profile` title. `FloatingIconTabBar` stays. Resting cards stay borderless. Soft Enamel Bevel is the canonical button and interactive-control language: emerald enamel for primary actions, porcelain enamel for secondary and unselected controls, and no harsh resting container borders. Add buttons render a bare `plus` with no circular well. Text inputs use a white surface and a soft shadow, never a green-tinted fill.
 
 ## Overview
 
@@ -282,13 +282,13 @@ Do not apply display tracking to body copy. Changing numbers use the mono face s
 
 ## Layout
 
-Spacing follows `AppTheme.Space` on a 4 pt base. Screen padding is typically `{spacing.md}`. Tab and sheet headers sit tight to the safe area. Wishlist, Feed, and Profile keep primary actions on the same row as the title (`TabScreenHeader`). Feed also keeps a messages icon on that row, including while the invite gate is showing. Collection drops the title header and starts with the portfolio value. A full-width `Add Watch` bar sits directly below the chart range row. Pushed detail screens may use the navigation bar.
+Spacing follows `AppTheme.Space` on a 4 pt base. Screen padding is typically `{spacing.md}`. Tab and sheet headers sit tight to the safe area. Wishlist and Feed keep primary actions on the same row as the title (`TabScreenHeader`). Feed also keeps a messages icon on that row, including while the invite gate is showing. Collection drops the title header and starts with the portfolio value. Profile drops `Your Profile` and starts with the avatar, name, handle, and Upgrade pill. A full-width `Add Watch` bar sits directly below the chart range row. Watch Detail and Wishlist Detail keep the back button and drop generic titles such as `Watch` or `Wishlist`. Confirm Watch drops `Your first watch`. Do not add chrome titles that only repeat the screen the collector is already on.
 
 Do not nest containers. Grouped rows share one rounded tactile surface with hairline dividers. Grids keep uniform equal-height cells: sample-watch tiles, option rows, and plan cards in the same group share height. Scrollable tabs keep `AppTheme.Layout.tabBarClearance` (168 pt) above `FloatingIconTabBar`.
 
 Touch targets are at least 44 pt. Primary and secondary buttons use a 54 pt minimum height. If a glyph is smaller than 44 pt, expand the hit area; do not grow the mark just to fill the target.
 
-Collection and Wishlist share `WatchListRow`: a `52×52` watch cutout, single-line Brand + Model at 15 pt semibold, a fixed JetBrains Mono 12 pt reference, and right-aligned values that never truncate. Vertical padding is 12 pt with hairline separators. `Move to Collection`, `Edit`, and `Delete` live on `WishlistDetailView`. Collection and Wishlist add open a headerless brand-segmented catalog (`BrandSegmentTabs`, line grid, `BottomSearchDock`). Wishlist still finishes on target price and notes in the same sheet. Scrollable Collection and Profile content keep `AppTheme.Layout.tabBarClearance` above `FloatingIconTabBar`. Do not pin a collapsing portfolio header on Collection scroll.
+Collection and Wishlist share `WatchListRow`: a `72×72` watch cutout, single-line Brand + Model at 15 pt semibold, a fixed JetBrains Mono 12 pt reference, and right-aligned values that never truncate. Vertical padding is 10 pt with hairline separators. Catalog reference rows use the same 72 pt artwork. Catalog line cards use 120 pt artwork. Confirm Watch uses 108 pt artwork. Watch Detail and Wishlist Detail heroes use 248 pt. `Move to Collection`, `Edit`, and `Delete` live on `WishlistDetailView`. Collection and Wishlist add open a headerless brand-segmented catalog (`BrandSegmentTabs`, line grid, `BottomSearchDock`). Wishlist still finishes on target price and notes in the same sheet. Empty Wishlist shows one `Add a wishlist item` CTA and hides the header `Add` pill. A filled Wishlist shows only the header `Add` pill. Scrollable Collection and Profile content keep `AppTheme.Layout.tabBarClearance` above `FloatingIconTabBar`. Do not pin a collapsing portfolio header on Collection scroll.
 
 ## Elevation & Depth
 
@@ -296,7 +296,7 @@ Resting cards, rows, and containers have no stroked borders. Depth comes from su
 
 Soft Enamel Bevel buttons separate by enamel sheen, a fine top specular rim, and a soft resting shadow. The rim is a top-edge highlight, not a full container stroke. Emerald controls add a tinted ambient glow; porcelain controls use a quiet elevation shadow. Pressed enamel darkens, the glow tightens, and the control settles 1 pt. Do not add a harsh resting border, a decorative halo, or a hard offset shadow. Hairline dividers inside a grouped surface are the only structural strokes.
 
-Watch artwork and Style A icons sit on a clear background. Do not put a boxed tile, inner border, filled plate, or photo outline behind a transparent `watch-<slug>` PNG.
+Watch artwork and Style A icons sit on a clear background. Do not put a boxed tile, inner border, filled plate, mask, or photo outline behind a transparent `watch-<slug>` PNG. Scale the cutout with `.scaledToFit()` and only a hair of transparent padding so lugs and crowns stay visible.
 
 ## Shapes
 
@@ -308,7 +308,7 @@ Optical alignment beats mathematical centering. Center the hit area first. If an
 
 Button content follows three configurations from `SoftEnamelLabel`:
 
-- Icon + text: a translucent circular well behind the leading SF Symbol, then the label. Center the well-and-label pair as one unit. Do not pin the icon to the leading edge of a full-width button.
+- Icon + text: a translucent circular well behind the leading SF Symbol, then the label. Center the well-and-label pair as one unit. Do not pin the icon to the leading edge of a full-width button. Add buttons are the exception: `plus` sits as a crisp bare glyph next to the label, with no circular well. Edit, Delete, Upgrade, and other non-Add icons keep the well.
 - Text-only: no phantom icon slot. The label sits dead center.
 - Icon-only: optically center the SF Symbol in the circle or capsule. `SoftEnamelGlyph.opticalOffset(for:)` nudges asymmetric marks such as `chevron.left`, `arrow.up`, `magnifyingglass`, `camera`, `pencil`, and `trash`.
 
@@ -328,6 +328,7 @@ Frequency gate:
 SwiftUI springs and timing:
 
 - Prefer `Animation.spring(response:dampingFraction:)` for anything a finger can interrupt: press, sheet settle, snap-back, chart scrub follow-through. DESIGN.md motion tokens record duration and a CSS-style curve for interchange; SwiftUI implements press as `AppTheme.Motion.press`.
+- Shared springs live on `AppTheme.Motion`: `snappy` (response `0.28`, damping `0.86`) for tactile controls, tab capsules, and filter pills; `morph` (response `0.38`, damping `0.90`) for search expand, sort reorders, and list updates; `reveal` (response `0.46`, damping `0.92`) for sheet and card reveals. Tab content still swaps in place with no slide.
 - Default UI settle: damping near `1.0` (no bounce), response `0.28`–`0.40`. The shipped press spring is response `0.28`, damping `0.72`.
 - Add bounce only when the gesture itself carried momentum, such as a flick or drag release.
 - Timing curves: enter and exit with ease-out; on-screen morphs use ease-in-out. Never use ease-in on UI. `AppTheme.Motion.quick` is 120 ms ease-out; `standard` is 220 ms ease-in-out; `editorial` is 380 ms ease-in-out for rare narrative moments.
@@ -359,7 +360,9 @@ Remove stiff placeholder disclaimers from onboarding and paywall surfaces. Keep 
 
 Implement from `apps/ios/WatchApp/DesignSystem/` and `@apps/ios/WatchApp/DesignSystem/Components.swift`. Do not restyle a screen with one-off chrome when a shared component already exists.
 
-- **Buttons:** Soft Enamel Bevel is the single source of truth in `Components.swift` (`SoftEnamelButtonStyle`, `SoftEnamelFill`, `SoftEnamelLabel`, `PrimaryButton`, `SecondaryButton`, `CompactHeaderPillButton`, `CircularIconButton`, `CloseIconButton`, `IconActionButton`, `TextLinkButton`) and `Primitives.swift` (`CompactFilterPill`, `AddWatchActionBar`, `BottomSearchDock`, `MessageComposerBar`). Emerald enamel marks primary CTAs, compact header pills, selected filter pills, the send circle, and the selected tab capsule. Porcelain enamel marks secondary buttons, unselected pills, and circular icon buttons. Destructive secondary actions keep porcelain geometry with a crimson well and label. Icon-first: a crisp SF Symbol, or an icon well plus a short label when the icon alone is unclear. Close is `xmark`. Add can be `plus` or a `plus` + `Add` pill. Minimum height 54 pt, press-scale, disabled and loading states with a centered `ProgressView`.
+- **Buttons:** Soft Enamel Bevel is the single source of truth in `Components.swift` (`SoftEnamelButtonStyle`, `SoftEnamelFill`, `SoftEnamelLabel`, `PrimaryButton`, `SecondaryButton`, `CompactHeaderPillButton`, `CircularIconButton`, `CloseIconButton`, `IconActionButton`, `TextLinkButton`) and `Primitives.swift` (`CompactFilterPill`, `AddWatchActionBar`, `BottomSearchDock`, `MessageComposerBar`). Emerald enamel marks primary CTAs, compact header pills, selected filter pills, the send circle, and the selected tab capsule. Porcelain enamel marks secondary buttons, unselected pills, and circular icon buttons. Destructive secondary actions keep porcelain geometry with a crimson well and label. Icon-first: a crisp SF Symbol, or an icon well plus a short label when the icon alone is unclear. Close is `xmark`. Add is a bare `plus` or a `plus` + `Add` pill with no circular well around the plus. Minimum height 54 pt, press-scale, disabled and loading states with a centered `ProgressView`.
+- **Inputs:** `LabeledField`, search fields, notes editors, and the message composer use `watchInputField()` / `watchSearchField()`. Light mode is a white surface with a soft shadow. Dark mode is an elevated card surface with a soft shadow. No green-tinted fill and no harsh resting border.
+- **Confirm Watch:** matched catalog or photo identifications show Brand, Model, Reference, and Estimated value as read-only facts. Only Purchase price and Notes stay editable. The hero value is the watch's own estimate, distinct from the resulting collection total. `Enter manually` with no catalog match keeps Brand, Model, Reference, and Estimated value editable.
 - **Cards and options:** `Card`, `tactileCard`, `tactileOption`. Resting state has no stroke. Selected state draws the accent border.
 - **Grouped rows:** `GroupedSection` + `GroupedRow` with hairline dividers. Interactive rows show an SF Symbol, a Style A icon, or a real brand mark.
 - **Artwork:** `WatchArtworkView` for watches, `StyleAIcon` for the twelve enamel / metal `icon-*` assets with original rendering, `BrandLogoView` for square Light/Dark watchmaker and marketplace marks.
@@ -376,14 +379,20 @@ Style A icons are tactile 3D enamel and brushed metal. Keep their natural colors
 - Do read tokens from `AppTheme` and this file. Do not hard-code a second palette.
 - Do keep resting surfaces borderless. Selected cards may outline; selected filter pills use emerald enamel and white type with a specular top rim, not a stroked outline.
 - Do route every button family through Soft Enamel Bevel styles and `SoftEnamelLabel`. Center icon-plus-label pairs, keep text-only labels centered, and optically center icon-only glyphs.
-- Do keep watch PNGs transparent and borderless.
+- Do keep watch PNGs transparent and borderless, and scale row and card artwork so the watch reads as the subject.
 - Do keep Style A icons in original enamel and metal color.
 - Do pair press scale with the matching haptic.
 - Do capture and read screenshots of changed screens before calling visual work done.
+- Do keep Add `plus` glyphs bare, inputs white with a soft shadow, and Confirm Watch identity facts read-only after a match.
 - Don't add hover-only affordances. This is a touch client.
 - Don't nest cards, restore boxed watch tiles, outline resting containers, or restyle a button with a one-off flat fill.
 - Don't leave compact pills or circular icons on `.plain` with no press feedback.
 - Don't use all-caps headers or eyebrow labels.
+- Don't restore redundant chrome titles such as `Your first watch`, `Watch`, `Value over time`, or `Your Profile`.
+- Don't put a circular well around `plus` on Add buttons.
+- Don't tint input fields with the green secondary surface.
+- Don't ship wear logging (`Log wear today`, Wear log, Total wears, daily wear reminder).
+- Don't show two Add buttons on the same Wishlist state.
 - Don't replace Helvetica with SF Pro, or JetBrains Mono with a proportional face, for money.
 - Don't animate tab switches, keyboard appearance, or other high-frequency actions.
 - Don't use haptics on every frame or as a substitute for visible state.

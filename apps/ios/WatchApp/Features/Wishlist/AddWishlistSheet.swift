@@ -100,7 +100,7 @@ struct AddWishlistSheet: View {
                 VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                     if let selectedSample, !showsIdentityFields {
                         HStack(spacing: AppTheme.Space.md) {
-                            WatchArtworkView(sample: selectedSample, size: 72, presentation: .plain)
+                            WatchArtworkView(sample: selectedSample, size: AppTheme.Layout.wishlistHeaderArtwork, presentation: .plain)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(WatchNameFormatting.displayTitle(brand: selectedSample.brand, model: selectedSample.model))
                                     .font(AppTheme.Typography.headline)
@@ -123,18 +123,7 @@ struct AddWishlistSheet: View {
 
                     LabeledField(title: "Target price", text: $targetPrice, keyboard: .decimalPad, accessibilityID: "wishlist-price")
 
-                    VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
-                        Text("Notes")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                        TextEditor(text: $notes)
-                            .font(AppTheme.Typography.body)
-                            .frame(minHeight: 88)
-                            .padding(AppTheme.Space.xs)
-                            .background(AppTheme.Color.surfaceSecondary)
-                            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous))
-                            .accessibilityIdentifier("wishlist-notes")
-                    }
+                    WatchNotesEditor(text: $notes, accessibilityID: "wishlist-notes", minHeight: 88)
 
                     if let errorMessage {
                         Text(errorMessage)

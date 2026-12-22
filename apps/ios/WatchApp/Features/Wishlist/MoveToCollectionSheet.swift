@@ -18,7 +18,7 @@ struct MoveToCollectionSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Space.md) {
                     HStack(spacing: Tokens.Space.md) {
-                        WatchArtworkView(item: item, size: 64, presentation: .plain)
+                        WatchArtworkView(item: item, size: AppTheme.Layout.moveWatchArtwork, presentation: .plain)
                         VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
                             Text(item.brand ?? item.displayName)
                                 .font(Tokens.Typography.headline)

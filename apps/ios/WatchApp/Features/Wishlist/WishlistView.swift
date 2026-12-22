@@ -11,11 +11,11 @@ struct WishlistView: View {
                 TabScreenHeader(
                     title: "Wishlist",
                     accessibilityID: "tab-header-wishlist",
-                    actionTitle: "Add",
-                    actionSystemImage: "plus",
-                    actionAccessibilityID: "wishlist-add",
-                    actionAccessibilityLabel: "Add a wishlist item",
-                    action: { showAdd = true },
+                    actionTitle: appState.wishlist.isEmpty ? nil : "Add",
+                    actionSystemImage: appState.wishlist.isEmpty ? nil : "plus",
+                    actionAccessibilityID: appState.wishlist.isEmpty ? nil : "wishlist-add",
+                    actionAccessibilityLabel: appState.wishlist.isEmpty ? nil : "Add a wishlist item",
+                    action: appState.wishlist.isEmpty ? nil : { showAdd = true },
                     leadingTitle: appState.wishlist.count > 1 ? (isReordering ? "Done" : "Reorder") : nil,
                     leadingSystemImage: appState.wishlist.count > 1 ? (isReordering ? "checkmark" : "arrow.up.arrow.down") : nil,
                     leadingAccessibilityID: "wishlist-reorder",
@@ -80,7 +80,7 @@ struct WishlistView: View {
                         .tracking(AppTheme.Tracking.numeric)
                         .foregroundStyle(AppTheme.Color.textSecondary)
                         .frame(width: 24)
-                    WatchArtworkView(item: item, size: 44, presentation: .plain)
+                    WatchArtworkView(item: item, size: AppTheme.Layout.watchRowArtwork, presentation: .plain)
                     Text(WatchNameFormatting.displayTitle(brand: item.brand, model: item.model))
                         .font(AppTheme.Typography.headline)
                         .tracking(AppTheme.Tracking.headline)
@@ -162,7 +162,7 @@ struct WishlistDetailView: View {
         }
         .watchScreenBackground()
         .watchHidesTabBar()
-        .navigationTitle("Wishlist")
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
@@ -197,7 +197,7 @@ struct WishlistDetailView: View {
 
     private var hero: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-            WatchArtworkView(item: current, size: 220, presentation: .hero)
+            WatchArtworkView(item: current, size: AppTheme.Layout.watchDetailHero, presentation: .hero)
                 .frame(maxWidth: .infinity)
 
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {

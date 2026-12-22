@@ -54,7 +54,9 @@ struct FloatingIconTabBar: View {
         return Button {
             guard selection != tab else { return }
             Haptics.selection()
-            selection = tab
+            withAnimation(AppTheme.Motion.snappy) {
+                selection = tab
+            }
         } label: {
             SoftEnamelLabel(
                 content: .icon(tab.systemImage),
@@ -86,6 +88,7 @@ struct SoftEnamelTabButtonStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed && !reduceMotion ? AppTheme.SoftEnamel.pressedScale : 1)
             .offset(y: configuration.isPressed && !reduceMotion ? AppTheme.SoftEnamel.pressedSettle : 0)
             .opacity(configuration.isPressed ? 0.94 : 1)
+            .animation(AppTheme.Motion.snappy, value: isSelected)
             .animation(AppTheme.Motion.press, value: configuration.isPressed)
     }
 }

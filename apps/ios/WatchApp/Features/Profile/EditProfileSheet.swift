@@ -18,10 +18,10 @@ struct EditProfileSheet: View {
                         .foregroundStyle(Tokens.Color.textSecondary)
                     TextEditor(text: $bio)
                         .font(Tokens.Typography.body)
+                        .scrollContentBackground(.hidden)
                         .frame(minHeight: 96)
                         .padding(Tokens.Space.xs)
-                        .background(Tokens.Color.surfaceSecondary)
-                        .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous))
+                        .watchInputField()
                         .accessibilityIdentifier("profile-edit-bio")
                 }
                 PrimaryButton(title: "Save profile", accessibilityID: "profile-save") {

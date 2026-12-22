@@ -16,8 +16,6 @@ struct WatchProfileView: View {
                 valuationSection
                     .padding(.horizontal, AppTheme.Space.md)
                 detailsSection
-                wearSection
-                    .padding(.horizontal, AppTheme.Space.md)
                 SecondaryButton(title: "Edit Watch", systemImage: "pencil", accessibilityID: "watch-edit") {
                     showEdit = true
                 }
@@ -27,12 +25,12 @@ struct WatchProfileView: View {
                 }
                 .padding(.horizontal, AppTheme.Space.md)
             }
-            .padding(.top, AppTheme.Space.md)
+            .padding(.top, AppTheme.Space.sm)
             .padding(.bottom, AppTheme.Space.xl)
         }
         .watchScreenBackground()
         .watchHidesTabBar()
-        .navigationTitle("Watch")
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
@@ -47,7 +45,7 @@ struct WatchProfileView: View {
             .accessibilityIdentifier("watch-delete-confirm")
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This removes the watch, its sample valuations, and its wear log from this device.")
+            Text("This removes the watch and its sample valuations from this device.")
         }
     }
 
@@ -59,7 +57,7 @@ struct WatchProfileView: View {
         VStack(alignment: .leading, spacing: AppTheme.Space.md) {
             WatchArtworkView(
                 watch: current,
-                size: 220,
+                size: AppTheme.Layout.watchDetailHero,
                 presentation: .hero,
                 photoData: current.photoPaths.first.flatMap { appState.photoData(for: $0) }
             )
@@ -94,10 +92,6 @@ struct WatchProfileView: View {
     private var valuationSection: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
             HStack {
-                Text("Value over time")
-                    .font(AppTheme.Typography.headline)
-                    .tracking(AppTheme.Tracking.title)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
                 Spacer()
                 Text("Sample data")
                     .font(AppTheme.Typography.caption)
@@ -106,6 +100,7 @@ struct WatchProfileView: View {
             if let value = appState.latestValuation(for: current.id) {
                 MoneyText(cents: value.estimatedValueCents, font: AppTheme.Typography.moneyLarge)
                     .tracking(AppTheme.Tracking.hero)
+                    .accessibilityIdentifier("watch-detail-value")
                 let gain = PortfolioAggregator.gainLossCents(for: current, valuations: appState.valuations)
                 let percent = PortfolioAggregator.gainLossTenthsOfPercent(for: current, valuations: appState.valuations)
                 Text(PortfolioChartFormatting.deltaLine(cents: gain, tenthsOfPercent: percent))
@@ -136,47 +131,6 @@ struct WatchProfileView: View {
             detailRow("Condition", current.condition ?? "—", showsDivider: current.personalNotes?.isEmpty == false)
             if let notes = current.personalNotes, !notes.isEmpty {
                 detailRow("Notes", notes, showsDivider: false)
-            }
-        }
-    }
-
-    private var wearSection: some View {
-        let logs = appState.wearLogs(for: current.id)
-        return VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-            HStack {
-                Text("Wear log")
-                    .font(AppTheme.Typography.headline)
-                    .tracking(AppTheme.Tracking.title)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                Spacer()
-                Text("\(logs.count)")
-                    .font(AppTheme.Typography.mono(size: 17, weight: .medium))
-                    .monospacedDigit()
-                    .tracking(AppTheme.Tracking.numeric)
-                    .accessibilityIdentifier("wear-count")
-                    .accessibilityLabel("\(logs.count)")
-            }
-            PrimaryButton(title: "Log wear today", accessibilityID: "log-wear-today") {
-                _ = try? appState.logWearToday(watchID: current.id)
-            }
-            if logs.isEmpty {
-                Text("No wears logged yet.")
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-            } else {
-                ForEach(logs.prefix(8)) { entry in
-                    HStack {
-                        Text(entry.wornOn, format: Date.FormatStyle().month(.abbreviated).day().year())
-                            .font(AppTheme.Typography.body)
-                            .foregroundStyle(AppTheme.Color.textPrimary)
-                        Spacer()
-                        Text("Worn")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                    }
-                    .padding(.vertical, AppTheme.Space.xs)
-                    HairlineDivider()
-                }
             }
         }
     }

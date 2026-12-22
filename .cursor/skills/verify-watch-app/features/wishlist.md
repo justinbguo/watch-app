@@ -2,8 +2,8 @@
 
 ## Sub-features
 
-- Empty state: "Collect the watches you want", with the action "Add a wishlist item".
-- Ranked rows: shared `WatchListRow` with rank, 52×52 artwork, single-line Brand + Model, reference, and target price. Move to Collection, Edit, and Delete live on the detail screen.
+- Empty state: "Collect the watches you want", with the action "Add a wishlist item" (`wishlist-empty-add`). The header `Add` pill is hidden while the list is empty.
+- Ranked rows: shared `WatchListRow` with rank, 72×72 artwork, single-line Brand + Model, reference, and target price. Move to Collection, Edit, and Delete live on the detail screen. A filled Wishlist shows header `wishlist-add` only.
 - Detail: tapping `wishlist-row-<brand>` opens `WishlistDetailView` (`wishlist-detail-name`). Actions are `move-to-collection-<brand>`, `wishlist-edit-<brand>`, and `wishlist-delete-<brand>`.
 - Add flow: headerless brand-segmented catalog with `wishlist-catalog-search`, line cards (`catalog-line-grand-seiko-snowflake`), and reference rows (`wishlist-catalog-<id>`). Tapping a reference advances in the same sheet to target price, notes, and `wishlist-save`. `wishlist-add-custom` is the fallback for watches outside the catalog.
 - Reorder: when more than one item is present, Reorder persist `rank`.
@@ -19,7 +19,7 @@ Tap the "Wishlist" tab (heart icon).
 app.buttons["tab-wishlist"].tap()
 XCTAssertTrue(app.descendants(matching: .any)["tab-header-wishlist"].waitForExistence(timeout: 5))
 XCTAssertTrue(app.staticTexts["Collect the watches you want"].exists)
-app.buttons["wishlist-add"].tap()
+app.buttons["wishlist-empty-add"].tap()
 // Drag brand-segment-tabs until brand-tab-Grand-Seiko's frame sits inside the strip, then tap.
 app.buttons["brand-tab-Grand-Seiko"].tap()
 app.buttons["catalog-line-grand-seiko-snowflake"].tap()
