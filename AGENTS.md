@@ -58,7 +58,7 @@ If a change makes any of those files wrong, the PR is not done.
 2. Ask before adding dependencies or vendors. Do not introduce a second backend, a second auth provider stack, or an ORM.
 3. Keep database, auth, and storage calls behind thin service boundaries so a future backend migration stays localized.
 4. AI keys never ship in the iOS app. Stream or return identification results from the server. Log every AI call (`ai_call`) with cost.
-5. Follow `DESIGN.md` for visual identity, motion, and UI critique. Use existing design tokens and components in `apps/ios/WatchApp/DesignSystem/`.
+5. Follow `DESIGN.md` for visual identity, motion, and UI critique. Use existing design tokens and components in `apps/ios/WatchApp/DesignSystem/`. Additive SwiftUI craft lives in `.cursor/skills/swiftui-design-craft/SKILL.md` and is subordinate to `DESIGN.md`.
 6. Every user-visible feature emits an event.
 7. Schema changes are SQL migrations, staging first. Enable RLS and write explicit policies and GRANTs for every new `public` table. Update Swift `CodingKeys` and `SchemaContractTests` in the same PR.
 8. Never touch production data, deploy to production, or commit secrets. Never put the service role key in a client.

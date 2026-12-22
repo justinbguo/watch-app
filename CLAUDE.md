@@ -4,7 +4,7 @@
 
 Every PR that changes architecture, data models, folder layout, verification scripts, product behavior, or visual identity MUST update `DESIGN.md`, `AGENTS.md`, `CLAUDE.md`, `docs/brief.md`, `docs/decisions/`, and `.cursor/skills/` in the same PR before merge.
 
-Visual identity, tokens, motion, and the pre-merge UI critique live in `DESIGN.md`. `.cursor/rules/watchapp-design-and-engineering.mdc` keeps engineering rules and points there.
+Visual identity, tokens, motion, and the pre-merge UI critique live in `DESIGN.md`. `.cursor/rules/watchapp-design-and-engineering.mdc` keeps engineering rules and points there. Additive SwiftUI craft lives in `.cursor/skills/swiftui-design-craft/SKILL.md` and is subordinate to `DESIGN.md`.
 
 `apps/ios/project.yml` is the source of truth for the Xcode project. Regenerate with `apps/ios/scripts/generate-project.sh`. Do not hand-edit `project.pbxproj`.
 
