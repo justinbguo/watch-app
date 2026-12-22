@@ -116,6 +116,9 @@ enum AppTheme {
         static let overline = helvetica(size: 13, weight: .semibold, relativeTo: .caption)
         /// Shared Collection / Wishlist row title: Brand + Model on one line.
         static let watchRowTitle = helvetica(size: 15, weight: .semibold, relativeTo: .subheadline)
+        /// Two-column Wishlist discovery and saved card titles. Compact enough
+        /// for long Brand + Model names to wrap onto two lines without ellipsis.
+        static let wishlistCardTitle = helvetica(size: 14, weight: .semibold, relativeTo: .subheadline)
         /// Favorite-brand grid labels. 16 pt so maker names stay crisp on one line.
         static let brandTileName = helvetica(size: 16, weight: .semibold, relativeTo: .callout)
         /// Shared Collection / Wishlist reference line. Fixed 12 pt mono; never scaled per row.
@@ -319,7 +322,9 @@ enum AppTheme {
         static let catalogAllArtwork: CGFloat = 132
         /// Two-column Wishlist discovery cards with generously scaled watch PNGs.
         static let wishlistDiscoverArtwork: CGFloat = 120
-        static let wishlistDiscoverCardHeight: CGFloat = 214
+        /// Fixed two-line title slot so every discovery and saved card stays equal height.
+        static let wishlistCardTitleHeight: CGFloat = 36
+        static let wishlistDiscoverCardHeight: CGFloat = 232
         static let feedPostArtworkHeight: CGFloat = 268
         static let feedPostWatchArtwork: CGFloat = 220
         static let collectionShareActionWidthRatio: CGFloat = 0.26

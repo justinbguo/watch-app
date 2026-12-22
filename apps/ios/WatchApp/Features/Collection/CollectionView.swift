@@ -219,7 +219,7 @@ struct CollectionView: View {
 
     private var controls: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-            HStack(spacing: AppTheme.Space.xs) {
+            HStack(spacing: 10) {
                 if searchExpanded {
                     HStack(spacing: AppTheme.Space.xs) {
                         Image(systemName: "magnifyingglass")
@@ -245,13 +245,25 @@ struct CollectionView: View {
                         }
                     }
                 } else {
-                    PillSelectorRow(
-                        options: Array(CollectionSort.allCases),
-                        selection: $sort,
-                        title: { $0.rawValue },
-                        accessibilityID: { $0.accessibilityIdentifier }
-                    )
-                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                    ScrollView(.horizontal) {
+                        HStack(spacing: AppTheme.Space.xs) {
+                            ForEach(CollectionSort.allCases) { option in
+                                CompactFilterPill(
+                                    title: option.rawValue,
+                                    isSelected: sort == option,
+                                    accessibilityID: option.accessibilityIdentifier
+                                ) {
+                                    sort = option
+                                }
+                            }
+                        }
+                        .padding(.vertical, AppTheme.Space.xs)
+                    }
+                    .scrollIndicators(.hidden)
+                    .clipped()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, -AppTheme.Space.xs)
+                    .animation(AppTheme.Motion.snappy, value: sort)
 
                     HStack(spacing: AppTheme.Space.xs) {
                         if appState.watches.count > 1 {

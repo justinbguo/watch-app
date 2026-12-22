@@ -213,11 +213,10 @@ struct FeedView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: AppTheme.Space.md) {
-                    Text("Wrist shots from people you follow")
-                        .font(AppTheme.Typography.title)
-                        .tracking(AppTheme.Tracking.title)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
+                    Color.clear
+                        .frame(height: 0)
                         .id(Self.feedScrollTopID)
+                        .accessibilityHidden(true)
                     ForEach(previewPosts) { post in
                         postCard(post)
                     }
@@ -229,6 +228,7 @@ struct FeedView: View {
                     }
                 }
                 .padding(.horizontal, AppTheme.Space.md)
+                .padding(.top, AppTheme.Space.sm)
                 .padding(.bottom, AppTheme.Space.md)
             }
             .scrollIndicators(.hidden)
