@@ -8,10 +8,24 @@ struct CustomPopupOverlay<Content: View>: View {
     var accessibilityID: String = "custom-popup"
     var closeAccessibilityID: String = "custom-popup-close"
     var closeAccessibilityLabel: String = "Close"
-    @ViewBuilder var content: Content
+    private let content: Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+
+    init(
+        isPresented: Binding<Bool>,
+        accessibilityID: String = "custom-popup",
+        closeAccessibilityID: String = "custom-popup-close",
+        closeAccessibilityLabel: String = "Close",
+        @ViewBuilder content: () -> Content
+    ) {
+        self._isPresented = isPresented
+        self.accessibilityID = accessibilityID
+        self.closeAccessibilityID = closeAccessibilityID
+        self.closeAccessibilityLabel = closeAccessibilityLabel
+        self.content = content()
+    }
 
     var body: some View {
         ZStack {
@@ -96,7 +110,7 @@ private struct CustomPopupPresenter<PopupContent: View>: ViewModifier {
     @Binding var isPresented: Bool
     var accessibilityID: String
     var closeAccessibilityID: String
-    @ViewBuilder var popupContent: () -> PopupContent
+    var popupContent: () -> PopupContent
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
@@ -107,7 +121,7 @@ private struct CustomPopupPresenter<PopupContent: View>: ViewModifier {
                         isPresented: $isPresented,
                         accessibilityID: accessibilityID,
                         closeAccessibilityID: closeAccessibilityID,
-                        content: popupContent()
+                        content: popupContent
                     )
                     .transition(.opacity)
                     .zIndex(20)
