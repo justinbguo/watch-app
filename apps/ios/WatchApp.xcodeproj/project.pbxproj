@@ -118,6 +118,14 @@
 		566A5738496B2168435DEEE4 /* MessagesInboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 883DFE14B16300AF003F00F7 /* MessagesInboxView.swift */; };
 		1E70A1D1CD03D1B00700BF4B /* MessageThreadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1ECBB41CE42CBF046CB86B /* MessageThreadView.swift */; };
 		6A1F93731D981259122A6037 /* MessagingStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BB036F784184FE22F0C96B2 /* MessagingStoreTests.swift */; };
+		D8D74FD1F2B464AF38E5E563 /* CollectionViewMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E6E73619E608588D2F7AA96 /* CollectionViewMode.swift */; };
+		8144AA621051D09923FFE835 /* CollectionShareSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 223CB854AC994462CF1BF185 /* CollectionShareSnapshot.swift */; };
+		554F75B8F8E47517D2A91334 /* CustomPopupOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB200F5328A94AE28A0F71E /* CustomPopupOverlay.swift */; };
+		16ABAB4D60B9ADAB0DBE6A5B /* CollectionWatchGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = E38A7000EA85174162DC1E2C /* CollectionWatchGrid.swift */; };
+		3AB8D6DB60EC52DA29ED682B /* CollectionShareCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF7FEB89F208ED90C092C328 /* CollectionShareCardView.swift */; };
+		11E48D63ABC3AA23F5387ADA /* CollectionShareRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFE53DE53A095E4E1C44559C /* CollectionShareRenderer.swift */; };
+		3C2646381811E1C4202317F3 /* CollectionViewModeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E87A25A3DBE9040BFC71441 /* CollectionViewModeTests.swift */; };
+		A39D211B04D49B067ABF0D31 /* CollectionShareRendererTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ED540336A99D8E3AEFBA716 /* CollectionShareRendererTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -252,6 +260,14 @@
 		883DFE14B16300AF003F00F7 /* MessagesInboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesInboxView.swift; sourceTree = "<group>"; };
 		ED1ECBB41CE42CBF046CB86B /* MessageThreadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageThreadView.swift; sourceTree = "<group>"; };
 		1BB036F784184FE22F0C96B2 /* MessagingStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagingStoreTests.swift; sourceTree = "<group>"; };
+		3E6E73619E608588D2F7AA96 /* CollectionViewMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionViewMode.swift; sourceTree = "<group>"; };
+		223CB854AC994462CF1BF185 /* CollectionShareSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionShareSnapshot.swift; sourceTree = "<group>"; };
+		7AB200F5328A94AE28A0F71E /* CustomPopupOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomPopupOverlay.swift; sourceTree = "<group>"; };
+		E38A7000EA85174162DC1E2C /* CollectionWatchGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionWatchGrid.swift; sourceTree = "<group>"; };
+		FF7FEB89F208ED90C092C328 /* CollectionShareCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionShareCardView.swift; sourceTree = "<group>"; };
+		DFE53DE53A095E4E1C44559C /* CollectionShareRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionShareRenderer.swift; sourceTree = "<group>"; };
+		6E87A25A3DBE9040BFC71441 /* CollectionViewModeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionViewModeTests.swift; sourceTree = "<group>"; };
+		7ED540336A99D8E3AEFBA716 /* CollectionShareRendererTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionShareRendererTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -384,6 +400,8 @@
 			isa = PBXGroup;
 			children = (
 				9839E8990595A13D6950E0A8 /* CatalogBrandMappingTests.swift */,
+				7ED540336A99D8E3AEFBA716 /* CollectionShareRendererTests.swift */,
+				6E87A25A3DBE9040BFC71441 /* CollectionViewModeTests.swift */,
 				599015F671DDB400907CA07B /* CollectionWishlistServiceTests.swift */,
 				925C5E7F8283798E7982CEF2 /* CurrencyMathTests.swift */,
 				6B48C4342BDD91C625D1E0BA /* FeedProfileServiceTests.swift */,
@@ -408,6 +426,8 @@
 			isa = PBXGroup;
 			children = (
 				6DB6E8239BCD8412B4535D53 /* AnalyticsEvent.swift */,
+				223CB854AC994462CF1BF185 /* CollectionShareSnapshot.swift */,
+				3E6E73619E608588D2F7AA96 /* CollectionViewMode.swift */,
 				40FE67DD2B559489BBC8DECB /* CollectorPreferences.swift */,
 				8A63A2A898AAA2D3189063F6 /* Entitlement.swift */,
 				5EBC2CF24C3C0765AE9A2A5F /* FeedSeed.swift */,
@@ -454,6 +474,7 @@
 				AC3157EC82768C02C7B96AB6 /* BrandLogoView.swift */,
 				67832A13DA7C46E21E0C79A5 /* Components.swift */,
 				3F46E523FAE26F1360C704E6 /* CurrencyMath.swift */,
+				7AB200F5328A94AE28A0F71E /* CustomPopupOverlay.swift */,
 				F52F3D31BCA7FE41AC3AB555 /* Haptics.swift */,
 				549F85A463E3A21EE2176F41 /* MarketplaceBrandMark.swift */,
 				004AEDE46C586A9489AD3BC5 /* PortfolioChartView.swift */,
@@ -511,7 +532,10 @@
 			isa = PBXGroup;
 			children = (
 				CCB3DE73577C2EEEC77DE5C7 /* AddWatchSheet.swift */,
+				FF7FEB89F208ED90C092C328 /* CollectionShareCardView.swift */,
+				DFE53DE53A095E4E1C44559C /* CollectionShareRenderer.swift */,
 				757C09091F5A0171A1D6BA34 /* CollectionView.swift */,
+				E38A7000EA85174162DC1E2C /* CollectionWatchGrid.swift */,
 				62E6E7B6E7F1607C316147B6 /* EditWatchSheet.swift */,
 				693E8C546295CCF0DFB3FF3B /* WatchCatalogBrowser.swift */,
 				DDF33AF57CD83DF800F50B9F /* WatchProfileView.swift */,
@@ -639,6 +663,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				4627BCD93D6E5CE22876BA5C /* CatalogBrandMappingTests.swift in Sources */,
+				A39D211B04D49B067ABF0D31 /* CollectionShareRendererTests.swift in Sources */,
+				3C2646381811E1C4202317F3 /* CollectionViewModeTests.swift in Sources */,
 				38EDA48F3F96B3ED4532FDDD /* CollectionWishlistServiceTests.swift in Sources */,
 				25D4DF06017841A9180E3E4C /* CurrencyMathTests.swift in Sources */,
 				BF35E1E66F4BBDDB855E34AF /* FeedProfileServiceTests.swift in Sources */,
@@ -672,11 +698,17 @@
 				D41D298B4A71459681929392 /* BrandLogoView.swift in Sources */,
 				16DF0D2DDA8BE173862197CB /* BrandPickerView.swift in Sources */,
 				F38E8BC7B1EFB344F0298A03 /* BuildingCollectionView.swift in Sources */,
+				3AB8D6DB60EC52DA29ED682B /* CollectionShareCardView.swift in Sources */,
+				11E48D63ABC3AA23F5387ADA /* CollectionShareRenderer.swift in Sources */,
+				8144AA621051D09923FFE835 /* CollectionShareSnapshot.swift in Sources */,
 				ED0C8A8AEA7F11A7A7C1C985 /* CollectionView.swift in Sources */,
+				D8D74FD1F2B464AF38E5E563 /* CollectionViewMode.swift in Sources */,
+				16ABAB4D60B9ADAB0DBE6A5B /* CollectionWatchGrid.swift in Sources */,
 				099C4C0425809F4B29D4158F /* CollectorPreferences.swift in Sources */,
 				2CE0C2FE065392473A753D93 /* Components.swift in Sources */,
 				B0ADC625B38E1B30E05BC6CE /* ComposePostSheet.swift in Sources */,
 				701CC328BA83149996FBBD88 /* CurrencyMath.swift in Sources */,
+				554F75B8F8E47517D2A91334 /* CustomPopupOverlay.swift in Sources */,
 				60601DECE6DAAB228D84A649 /* EditProfileSheet.swift in Sources */,
 				75F494E51D83EA14B4B00AEF /* EditWatchSheet.swift in Sources */,
 				108E97EE786AE4D281A9430C /* Entitlement.swift in Sources */,
@@ -740,11 +772,11 @@
 				F8B1FC953E7BA17EC8928FB3 /* WatchCatalog.swift in Sources */,
 				5EFD886D835F5D2A45B4BD71 /* WatchCatalogBrowser.swift in Sources */,
 				B46FBEB16A7218E0CC3C9A42 /* WatchIdentificationResult.swift in Sources */,
+				7112971048029DF436D064DC /* WatchmakerBrand.swift in Sources */,
 				01CA6BC990D9FFA33FF88F35 /* WatchNameFormatting.swift in Sources */,
 				7570A470462B79D4E9E3D770 /* WatchProfileView.swift in Sources */,
 				689CAD2483ABFF83644DF773 /* WatchShowcaseView.swift in Sources */,
 				166641F5723B699E1EEC63B1 /* WatchValuation.swift in Sources */,
-				7112971048029DF436D064DC /* WatchmakerBrand.swift in Sources */,
 				C471BA5A64E9B93DDF922D91 /* WearLogEntry.swift in Sources */,
 				406C7D379E350514802996EA /* WishlistAddFlow.swift in Sources */,
 				CE27C0AECFD4AF58252E0F3C /* WishlistItem.swift in Sources */,

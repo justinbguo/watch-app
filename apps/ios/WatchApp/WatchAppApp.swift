@@ -6,6 +6,9 @@ struct WatchAppApp: App {
 
     init() {
         AppTheme.applyChrome()
+        if LaunchConfiguration.isUITestMode {
+            CollectionViewMode.resetForUITests()
+        }
     }
 
     var body: some Scene {

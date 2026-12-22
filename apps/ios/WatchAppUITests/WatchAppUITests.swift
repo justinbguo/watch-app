@@ -137,6 +137,63 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "collection-range-all")
     }
 
+    func testCollectionSwitchesToThreeColumnGrid() throws {
+        launchDemoCollection()
+        let threeColumn = app.buttons["collection-view-three-column"]
+        if !threeColumn.waitForExistence(timeout: 3) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(threeColumn.waitForExistence(timeout: 5))
+        if !threeColumn.isHittable {
+            app.swipeUp()
+        }
+        attachScreenshot(named: "collection-list")
+        threeColumn.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["watch-card-Rolex"].waitForExistence(timeout: 5),
+            "Three-column grid did not show the Rolex card"
+        )
+        XCTAssertTrue(app.descendants(matching: .any)["watch-card-Omega"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["collection-view-three-column"].isSelected)
+        attachScreenshot(named: "collection-three-column")
+        app.buttons["collection-view-two-column"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["watch-card-Rolex"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "collection-two-column")
+        app.buttons["collection-view-list"].tap()
+        XCTAssertTrue(collectionWatchRow("Rolex").waitForExistence(timeout: 5))
+    }
+
+    func testShareCollectionPopupOpensAndDismisses() throws {
+        launchDemoCollection()
+        let share = app.buttons["collection-share"]
+        if !share.waitForExistence(timeout: 3) || !share.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(share.waitForExistence(timeout: 5), "Share your collection missing")
+        share.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["collection-share-popup"].waitForExistence(timeout: 5),
+            "Share pop-up did not appear"
+        )
+        XCTAssertTrue(app.descendants(matching: .any)["collection-share-card"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["TimeBox"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["collection-share-privacy"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["collection-share-action"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "collection-share-popup")
+        app.buttons["collection-share-privacy"].tap()
+        XCTAssertTrue(app.buttons["collection-share-privacy"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "collection-share-hidden-values")
+        app.buttons["collection-share-close"].tap()
+        let popup = app.descendants(matching: .any)["collection-share-popup"]
+        let dismissed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"),
+            object: popup
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 5), .completed, "Share pop-up stayed on screen after close")
+        XCTAssertTrue(app.buttons["collection-add"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "collection-share-dismissed")
+    }
+
     func testWatchDetailAndEdit() throws {
         launchDemoCollection()
         let rolex = collectionWatchRow("Rolex")
@@ -355,6 +412,7 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(collectionLanding().waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["See what your collection is worth"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["collection-share"].exists)
         attachScreenshot(named: "collection-empty")
 
         tapTab("Wishlist")
