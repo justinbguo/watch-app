@@ -41,6 +41,7 @@ struct FeedView: View {
                     }
                 }
             }
+            .watchTabTopSafeArea()
             .watchScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: FeedRoute.self) { route in
@@ -165,6 +166,7 @@ struct FeedView: View {
                     .padding(.horizontal, AppTheme.Space.md)
                     .padding(.bottom, AppTheme.Space.md)
                 }
+                .scrollIndicators(.hidden)
                 .watchTabBarClearance()
             }
         }

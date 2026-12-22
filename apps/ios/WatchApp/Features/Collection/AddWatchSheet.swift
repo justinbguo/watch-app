@@ -236,6 +236,7 @@ struct AddWatchSearchView: View {
                     .padding(.horizontal, AppTheme.Space.md)
                     .padding(.bottom, AppTheme.Space.lg)
             }
+            .scrollIndicators(.hidden)
         }
         .watchScreenBackground()
         .accessibilityIdentifier("add-watch-search-stage")

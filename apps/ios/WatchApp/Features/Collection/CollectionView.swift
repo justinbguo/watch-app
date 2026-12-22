@@ -49,6 +49,7 @@ struct CollectionView: View {
                             )
                             .padding(.horizontal, AppTheme.Space.md)
                             .padding(.top, AppTheme.Space.sm)
+                            .padding(.vertical, AppTheme.Space.xxs)
 
                             AddWatchActionBar(action: addWatch)
                                 .padding(.horizontal, AppTheme.Space.md)
@@ -66,9 +67,10 @@ struct CollectionView: View {
                         }
                         .padding(.bottom, AppTheme.Layout.tabBarClearance)
                     }
-                    .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
+                    .scrollIndicators(.hidden)
                 }
             }
+            .watchTabTopSafeArea()
             .watchScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Watch.self) { watch in
@@ -204,7 +206,7 @@ struct CollectionView: View {
             }
         }
         .padding(.horizontal, AppTheme.Space.md)
-        .padding(.top, AppTheme.Space.sm)
+        .padding(.top, AppTheme.Space.md)
     }
 
     private var scrubCaption: String {
@@ -248,6 +250,7 @@ struct CollectionView: View {
                         title: { $0.rawValue },
                         accessibilityID: { $0.accessibilityIdentifier }
                     )
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                     if appState.watches.count > 1 {
                         CircularIconButton(
@@ -263,6 +266,7 @@ struct CollectionView: View {
 
                     CollectionViewModeSwitcher(mode: viewModeBinding)
                         .layoutPriority(1)
+                        .fixedSize()
                 }
             }
         }

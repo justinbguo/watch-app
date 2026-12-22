@@ -147,6 +147,7 @@ struct CollectionSharePopupContent: View {
                 CollectionShareCardView(snapshot: snapshot, canvasWidth: AppTheme.Layout.collectionShareCardWidth - 8)
                     .frame(maxWidth: .infinity)
             }
+            .scrollIndicators(.hidden)
             .frame(maxHeight: AppTheme.Layout.collectionSharePreviewMaxHeight)
 
             privacyToggle

@@ -42,6 +42,7 @@ struct HookView: View {
             .padding(.top, AppTheme.Space.sm)
             .padding(.bottom, AppTheme.Space.md)
         }
+        .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: AppTheme.Space.xs) {

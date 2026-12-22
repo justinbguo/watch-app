@@ -28,6 +28,7 @@ struct WatchProfileView: View {
             .padding(.top, AppTheme.Space.sm)
             .padding(.bottom, AppTheme.Space.xl)
         }
+        .scrollIndicators(.hidden)
         .watchScreenBackground()
         .watchHidesTabBar()
         .navigationTitle("")

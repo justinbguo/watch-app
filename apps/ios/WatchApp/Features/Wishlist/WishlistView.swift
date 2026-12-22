@@ -40,6 +40,7 @@ struct WishlistView: View {
                     }
                 }
             }
+            .watchTabTopSafeArea()
             .watchScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: WishlistItem.self) { item in
@@ -78,6 +79,7 @@ struct WishlistView: View {
             }
             .padding(.bottom, AppTheme.Space.md)
         }
+        .scrollIndicators(.hidden)
         .watchTabBarClearance()
     }
 
@@ -105,6 +107,7 @@ struct WishlistView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .scrollIndicators(.hidden)
         .environment(\.editMode, .constant(.active))
         .accessibilityIdentifier("wishlist-reorder-list")
         .watchTabBarClearance()
@@ -171,6 +174,7 @@ struct WishlistDetailView: View {
             .padding(.top, AppTheme.Space.md)
             .padding(.bottom, AppTheme.Space.xl)
         }
+        .scrollIndicators(.hidden)
         .watchScreenBackground()
         .watchHidesTabBar()
         .navigationTitle("")

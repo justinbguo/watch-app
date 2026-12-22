@@ -40,6 +40,7 @@ struct SocialProofView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
+            .scrollIndicators(.hidden)
 
             PrimaryButton(title: "Continue", accessibilityID: "social-proof-continue", action: onContinue)
         }

@@ -148,6 +148,7 @@ struct AhaMomentView: View {
             .padding(.top, AppTheme.Space.md)
             .padding(.bottom, AppTheme.Space.xl)
         }
+        .scrollIndicators(.hidden)
         .safeAreaPadding(.top, AppTheme.Space.sm)
     }
 

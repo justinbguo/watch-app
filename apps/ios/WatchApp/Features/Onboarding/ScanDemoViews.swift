@@ -222,6 +222,7 @@ struct ScanResultView: View {
                     }
                 }
             }
+            .scrollIndicators(.hidden)
 
             PrimaryButton(title: "Continue", accessibilityID: "scan-result-continue", action: onContinue)
         }

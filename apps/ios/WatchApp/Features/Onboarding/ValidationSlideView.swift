@@ -43,6 +43,7 @@ struct ValidationSlideView: View {
                     }
                 }
             }
+            .scrollIndicators(.hidden)
 
             PrimaryButton(
                 title: "Continue",

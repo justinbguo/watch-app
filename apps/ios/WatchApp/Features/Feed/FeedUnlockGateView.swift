@@ -95,6 +95,7 @@ struct FeedUnlockGateView: View {
             .padding(.horizontal, AppTheme.Space.md)
             .padding(.vertical, AppTheme.Space.sm)
         }
+        .scrollIndicators(.hidden)
         .watchTabBarClearance()
         .customPopup(
             isPresented: $showRedeem,

@@ -27,6 +27,22 @@ final class CollectionViewModeTests: XCTestCase {
         XCTAssertNil(CollectionViewMode.list.columnCount)
     }
 
+    func testCollectionViewModeSwitcherAnnouncesCurrentAndNextMode() {
+        XCTAssertEqual(CollectionViewMode.switcherAccessibilityIdentifier, "collection-view-switcher")
+        XCTAssertEqual(CollectionViewMode.list.accessibilityLabel, "List")
+        XCTAssertEqual(CollectionViewMode.twoColumn.accessibilityLabel, "Two column cards")
+        XCTAssertEqual(CollectionViewMode.threeColumn.accessibilityLabel, "Three column cards")
+        XCTAssertEqual(CollectionViewMode.list.cycleAccessibilityHint, "Shows Two column cards")
+        XCTAssertEqual(CollectionViewMode.twoColumn.cycleAccessibilityHint, "Shows Three column cards")
+        XCTAssertEqual(CollectionViewMode.threeColumn.cycleAccessibilityHint, "Shows List")
+        XCTAssertEqual(CollectionViewMode.list.systemImage, "list.bullet")
+        XCTAssertEqual(CollectionViewMode.twoColumn.systemImage, "square.grid.2x2")
+        XCTAssertEqual(CollectionViewMode.threeColumn.systemImage, "square.grid.3x3")
+        XCTAssertEqual(CollectionSort.recentlyAdded.rawValue, "Recently Added")
+        XCTAssertEqual(CollectionSort.gainLoss.rawValue, "Gain/Loss")
+        XCTAssertEqual(CollectionSort.value.rawValue, "Value")
+    }
+
     func testCollectionViewModePersistsAndRestoresFromDefaults() {
         XCTAssertEqual(CollectionViewMode.load(from: defaults), .list)
 

@@ -35,6 +35,7 @@ struct BrandPickerView: View {
                     }
                 }
             }
+            .scrollIndicators(.hidden)
 
             PrimaryButton(
                 title: "Continue",

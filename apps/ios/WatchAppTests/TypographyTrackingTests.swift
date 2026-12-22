@@ -118,32 +118,34 @@ final class SoftEnamelButtonTests: XCTestCase {
         XCTAssertGreaterThan(AppTheme.TapTarget.minimum, AppTheme.Layout.headerPillHeight)
     }
 
-    func testIconWellsScaleWithButtonSize() {
-        XCTAssertEqual(SoftEnamelSize.primary.iconWellDiameter, AppTheme.Layout.iconWellPrimary)
-        XCTAssertEqual(SoftEnamelSize.compactPill.iconWellDiameter, AppTheme.Layout.iconWellCompact)
-        XCTAssertEqual(SoftEnamelSize.filterPill.iconWellDiameter, AppTheme.Layout.iconWellFilter)
-        XCTAssertGreaterThan(SoftEnamelSize.primary.iconWellDiameter, SoftEnamelSize.compactPill.iconWellDiameter)
-        XCTAssertGreaterThan(SoftEnamelSize.compactPill.iconWellDiameter, SoftEnamelSize.filterPill.iconWellDiameter)
+    func testCompactFilterPillsUseATighterGlowThanPrimaryButtons() {
+        XCTAssertLessThan(AppTheme.SoftEnamel.emeraldGlowCompactRadius, AppTheme.SoftEnamel.emeraldGlowRadius)
+        XCTAssertLessThan(AppTheme.SoftEnamel.porcelainShadowCompactRadius, AppTheme.SoftEnamel.porcelainShadowRadius)
+        XCTAssertLessThanOrEqual(AppTheme.SoftEnamel.emeraldGlowCompactY, AppTheme.SoftEnamel.emeraldGlowY)
     }
 
-    func testContentConfigurationsCoverTextIconAndIconWellPairs() {
+    func testContentConfigurationsCoverTextIconAndBareIconLabelPairs() {
         XCTAssertEqual(SoftEnamelContent.text("Add Watch").title, "Add Watch")
         XCTAssertNil(SoftEnamelContent.text("Add Watch").systemImage)
-        XCTAssertFalse(SoftEnamelContent.text("Continue").usesIconWell)
+        XCTAssertFalse(SoftEnamelContent.text("Continue").usesBareIcon)
 
         XCTAssertEqual(SoftEnamelContent.icon("xmark").systemImage, "xmark")
         XCTAssertNil(SoftEnamelContent.icon("xmark").title)
-        XCTAssertFalse(SoftEnamelContent.icon("plus").usesIconWell)
+        XCTAssertTrue(SoftEnamelContent.icon("plus").usesBareIcon)
 
         let pair = SoftEnamelContent.iconAndText(icon: "plus", title: "Add Watch")
         XCTAssertEqual(pair.systemImage, "plus")
         XCTAssertEqual(pair.title, "Add Watch")
-        XCTAssertFalse(pair.usesIconWell)
-        XCTAssertTrue(SoftEnamelContent.isBareAddGlyph("plus"))
+        XCTAssertTrue(pair.usesBareIcon)
 
         let edit = SoftEnamelContent.iconAndText(icon: "pencil", title: "Edit Watch")
-        XCTAssertTrue(edit.usesIconWell)
-        XCTAssertFalse(SoftEnamelContent.isBareAddGlyph("pencil"))
+        XCTAssertTrue(edit.usesBareIcon)
+        let hide = SoftEnamelContent.iconAndText(icon: "eye.slash", title: "Hide values")
+        XCTAssertTrue(hide.usesBareIcon)
+        let share = SoftEnamelContent.iconAndText(icon: "square.and.arrow.up", title: "Share")
+        XCTAssertTrue(share.usesBareIcon)
+        let message = SoftEnamelContent.iconAndText(icon: "bubble.left", title: "Message")
+        XCTAssertTrue(message.usesBareIcon)
     }
 
     func testOpticalOffsetsNudgeAsymmetricGlyphsWithoutMovingHitTargets() {
@@ -163,9 +165,8 @@ final class SoftEnamelButtonTests: XCTestCase {
     func testDestructiveSecondarySharesPorcelainGeometry() {
         XCTAssertNotEqual(SoftEnamelKind.porcelain, SoftEnamelKind.porcelainDestructive)
         XCTAssertNotEqual(SoftEnamelKind.porcelain, SoftEnamelKind.porcelainNeutral)
-        XCTAssertEqual(SoftEnamelGlyph.wellFill(kind: .porcelainNeutral), AppTheme.Color.enamelIconWellNeutral)
-        XCTAssertEqual(SoftEnamelGlyph.wellFill(kind: .porcelainDestructive), AppTheme.Color.enamelDestructiveWell)
         XCTAssertEqual(SoftEnamelGlyph.labelColor(kind: .porcelainDestructive), AppTheme.Color.enamelDestructive)
         XCTAssertEqual(SoftEnamelGlyph.labelColor(kind: .emerald), AppTheme.Color.buttonLabel)
+        XCTAssertEqual(SoftEnamelGlyph.labelColor(kind: .porcelainNeutral), AppTheme.Color.textPrimary)
     }
 }

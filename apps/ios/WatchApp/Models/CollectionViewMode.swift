@@ -8,6 +8,7 @@ enum CollectionViewMode: String, CaseIterable, Identifiable, Hashable {
 
     static let storageKey = "collectionViewMode"
     static let `default`: CollectionViewMode = .list
+    static let switcherAccessibilityIdentifier = "collection-view-switcher"
 
     var id: String { rawValue }
 
@@ -20,20 +21,16 @@ enum CollectionViewMode: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    var accessibilityIdentifier: String {
-        switch self {
-        case .twoColumn: return "collection-view-two-column"
-        case .threeColumn: return "collection-view-three-column"
-        case .list: return "collection-view-list"
-        }
-    }
-
     var accessibilityLabel: String {
         switch self {
         case .twoColumn: return "Two column cards"
         case .threeColumn: return "Three column cards"
         case .list: return "List"
         }
+    }
+
+    var cycleAccessibilityHint: String {
+        "Shows \(next.accessibilityLabel)"
     }
 
     var systemImage: String {

@@ -166,27 +166,32 @@ final class WatchAppUITests: XCTestCase {
 
     func testCollectionSwitchesToThreeColumnGrid() throws {
         launchDemoCollection()
-        let threeColumn = app.buttons["collection-view-three-column"]
-        if !threeColumn.waitForExistence(timeout: 3) {
+        XCTAssertTrue(app.buttons["collection-sort-value"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["collection-sort-gain"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["collection-sort-recent"].waitForExistence(timeout: 3))
+        let switcher = app.buttons["collection-view-switcher"]
+        if !switcher.waitForExistence(timeout: 3) {
             app.swipeUp()
         }
-        XCTAssertTrue(threeColumn.waitForExistence(timeout: 5))
-        if !threeColumn.isHittable {
+        XCTAssertTrue(switcher.waitForExistence(timeout: 5))
+        if !switcher.isHittable {
             app.swipeUp()
         }
         attachScreenshot(named: "collection-list")
-        threeColumn.tap()
+        switcher.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["watch-card-Rolex"].waitForExistence(timeout: 5),
+            "Two-column grid did not show the Rolex card"
+        )
+        attachScreenshot(named: "collection-two-column")
+        switcher.tap()
         XCTAssertTrue(
             app.descendants(matching: .any)["watch-card-Rolex"].waitForExistence(timeout: 5),
             "Three-column grid did not show the Rolex card"
         )
         XCTAssertTrue(app.descendants(matching: .any)["watch-card-Omega"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["collection-view-three-column"].isSelected)
         attachScreenshot(named: "collection-three-column")
-        app.buttons["collection-view-two-column"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["watch-card-Rolex"].waitForExistence(timeout: 5))
-        attachScreenshot(named: "collection-two-column")
-        app.buttons["collection-view-list"].tap()
+        switcher.tap()
         XCTAssertTrue(collectionWatchRow("Rolex").waitForExistence(timeout: 5))
     }
 

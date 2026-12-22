@@ -40,6 +40,7 @@ struct QuestionView: View {
                     }
                 }
             }
+            .scrollIndicators(.hidden)
 
             PrimaryButton(
                 title: "Continue",

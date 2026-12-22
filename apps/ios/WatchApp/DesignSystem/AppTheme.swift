@@ -38,11 +38,7 @@ enum AppTheme {
         static let enamelPorcelainPressedBottom = SoftEnamel.porcelainPressedBottom
         static let enamelGlow = SoftEnamel.emeraldGlow
         static let enamelSpecular = SoftEnamel.specular
-        static let enamelIconWellEmerald = SoftEnamel.iconWellEmerald
-        static let enamelIconWellPorcelain = SoftEnamel.iconWellPorcelain
-        static let enamelIconWellNeutral = SoftEnamel.iconWellNeutral
         static let enamelDestructive = SoftEnamel.destructive
-        static let enamelDestructiveWell = SoftEnamel.destructiveWell
     }
 
     /// Canonical Soft Enamel Bevel tokens. Hex values stay here so tests and
@@ -76,11 +72,7 @@ enum AppTheme {
         static let porcelainPressedBottom = adaptive(light: porcelainLightPressedBottomHex, dark: porcelainDarkPressedBottomHex)
         static let emeraldGlow = adaptive(light: 0x006039, dark: 0x3DDC97)
         static let specular = SwiftUI.Color.white
-        static let iconWellEmerald = SwiftUI.Color.white.opacity(0.18)
-        static let iconWellPorcelain = adaptive(light: 0xD5E8DC, dark: 0x1C3A2C)
-        static let iconWellNeutral = adaptive(light: 0xEEF1EF, dark: 0x24302A)
         static let destructive = AppTheme.Color.negative
-        static let destructiveWell = adaptive(light: 0xF3D6D3, dark: 0x3A2422)
 
         static let pressedScale: CGFloat = 0.97
         static let pressedSettle: CGFloat = 1
@@ -90,10 +82,19 @@ enum AppTheme {
         static let emeraldGlowPressedRadius: CGFloat = 4
         static let emeraldGlowY: CGFloat = 4
         static let emeraldGlowPressedY: CGFloat = 1
+        /// Compact filter pills keep a tighter glow that hugs the capsule.
+        static let emeraldGlowCompactRadius: CGFloat = 5
+        static let emeraldGlowCompactPressedRadius: CGFloat = 2
+        static let emeraldGlowCompactY: CGFloat = 2
+        static let emeraldGlowCompactPressedY: CGFloat = 1
         static let porcelainShadowRadius: CGFloat = 8
         static let porcelainShadowPressedRadius: CGFloat = 3
         static let porcelainShadowY: CGFloat = 3
         static let porcelainShadowPressedY: CGFloat = 1
+        static let porcelainShadowCompactRadius: CGFloat = 4
+        static let porcelainShadowCompactPressedRadius: CGFloat = 2
+        static let porcelainShadowCompactY: CGFloat = 1
+        static let porcelainShadowCompactPressedY: CGFloat = 0
 
         static func adaptive(light: UInt32, dark: UInt32) -> SwiftUI.Color {
             SwiftUI.Color(uiColor: UIColor { traits in
@@ -256,9 +257,6 @@ enum AppTheme {
         static let filterPillHorizontalPadding: CGFloat = 10
         static let headerPillHeight: CGFloat = 36
         static let headerPillHorizontalPadding: CGFloat = 12
-        static let iconWellPrimary: CGFloat = 28
-        static let iconWellCompact: CGFloat = 22
-        static let iconWellFilter: CGFloat = 18
         static let tabSelectedWidth: CGFloat = 52
         static let tabSelectedHeight: CGFloat = 44
         static let watchRowArtwork: CGFloat = 72
