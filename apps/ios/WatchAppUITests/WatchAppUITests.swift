@@ -979,12 +979,20 @@ final class WatchAppUITests: XCTestCase {
         }
         openCatalogFromCameraFirstAdd()
         let lineButton = app.buttons["catalog-line-\(line)"]
+        for _ in 0..<8 {
+            if lineButton.exists { break }
+            app.swipeUp()
+        }
         XCTAssertTrue(lineButton.waitForExistence(timeout: 5), "Missing catalog line \(line)")
         if !lineButton.isHittable {
             app.swipeUp()
         }
         lineButton.tap()
         let reference = app.buttons["add-watch-catalog-\(referenceID)"]
+        for _ in 0..<8 {
+            if reference.exists { break }
+            app.swipeUp()
+        }
         XCTAssertTrue(reference.waitForExistence(timeout: 5), "Missing catalog reference \(referenceID)")
         if !reference.isHittable {
             app.swipeUp()

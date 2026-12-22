@@ -222,6 +222,7 @@ struct AddWatchSearchView: View {
     var onDismiss: () -> Void
 
     var body: some View {
+        ZStack(alignment: .topLeading) {
         VStack(spacing: 0) {
             HStack(spacing: AppTheme.Space.sm) {
                 CircularIconButton(
@@ -257,8 +258,12 @@ struct AddWatchSearchView: View {
             }
             .scrollIndicators(.hidden)
         }
+            Color.clear
+                .frame(width: 1, height: 1)
+                .accessibilityElement()
+                .accessibilityIdentifier("add-watch-search-stage")
+        }
         .watchScreenBackground()
-        .accessibilityIdentifier("add-watch-search-stage")
     }
 
     private var matches: [SampleWatchReference] {
