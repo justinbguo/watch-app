@@ -242,10 +242,9 @@ final class WatchAppUITests: XCTestCase {
     func testWatchDetailAndEdit() throws {
         launchDemoCollection()
         let rolex = collectionWatchRow("Rolex")
-        if !rolex.waitForExistence(timeout: 3) || !rolex.isHittable {
-            app.swipeUp()
-        }
+        scrollUntilHittable(rolex)
         XCTAssertTrue(rolex.waitForExistence(timeout: 5))
+        XCTAssertTrue(rolex.isHittable, "Rolex collection row was not hittable")
         rolex.tap()
         XCTAssertTrue(app.descendants(matching: .any)["watch-detail-name"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 5))
@@ -696,9 +695,8 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "04-collection-portfolio")
 
         let rolex = collectionWatchRow("Rolex")
-        if !rolex.isHittable {
-            app.swipeUp()
-        }
+        scrollUntilHittable(rolex)
+        XCTAssertTrue(rolex.isHittable, "Rolex collection row was not hittable")
         rolex.tap()
         XCTAssertTrue(app.descendants(matching: .any)["watch-detail-name"].waitForExistence(timeout: 5))
         attachScreenshot(named: "05-watch-detail")

@@ -8,6 +8,7 @@ private enum FeedRoute: Hashable {
 struct FeedView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isTabActive) private var isTabActive
     @State private var path: [FeedRoute] = []
     @State private var showCompose = false
     @State private var showBlockedUsers = false
@@ -52,7 +53,7 @@ struct FeedView: View {
                 }
             }
             .background {
-                if showCompose || showBlockedUsers || reportingPost != nil || showInviteOverlay {
+                if isTabActive && (showCompose || showBlockedUsers || reportingPost != nil || showInviteOverlay) {
                     Color.clear.watchHidesTabBar()
                 }
             }
@@ -126,12 +127,18 @@ struct FeedView: View {
                     scrolledPastPreview = false
                 }
             }
+            .onChange(of: isTabActive) { _, active in
+                if !active {
+                    showInviteOverlay = false
+                    scrolledPastPreview = false
+                }
+            }
         }
     }
 
     private var inviteOverlayPresented: Binding<Bool> {
         Binding(
-            get: { showInviteOverlay && !appState.isFeedUnlocked },
+            get: { isTabActive && showInviteOverlay && !appState.isFeedUnlocked },
             set: { presented in
                 if presented {
                     presentInviteOverlayIfNeeded()
@@ -200,7 +207,7 @@ struct FeedView: View {
 
     private var feedScroll: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+            LazyVStack(alignment: .leading, spacing: AppTheme.Space.md) {
                 Text("Wrist shots from people you follow")
                     .font(AppTheme.Typography.title)
                     .tracking(AppTheme.Tracking.title)
@@ -209,7 +216,9 @@ struct FeedView: View {
                     postCard(post)
                 }
                 if !appState.isFeedUnlocked {
-                    previewGateTrigger
+                    if isTabActive {
+                        previewGateTrigger
+                    }
                     teaserStack
                 }
             }
@@ -226,6 +235,7 @@ struct FeedView: View {
             .frame(height: 1)
             .accessibilityIdentifier("feed-preview-gate-trigger")
             .onAppear {
+                guard isTabActive else { return }
                 scrolledPastPreview = true
                 presentInviteOverlayIfNeeded()
             }
@@ -284,14 +294,15 @@ struct FeedView: View {
     }
 
     private func presentInviteOverlayIfNeeded(force: Bool = false) {
-        guard !appState.isFeedUnlocked else { return }
+        guard isTabActive, !appState.isFeedUnlocked else { return }
         if force {
             inviteOverlayDismissedUntilPreviewLeaves = false
         }
         guard FeedPreviewGate.shouldPresentOverlay(
             unlocked: appState.isFeedUnlocked,
             scrolledPastPreview: force || scrolledPastPreview,
-            dismissedUntilPreviewLeaves: inviteOverlayDismissedUntilPreviewLeaves
+            dismissedUntilPreviewLeaves: inviteOverlayDismissedUntilPreviewLeaves,
+            tabActive: isTabActive
         ) else { return }
         withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion) ?? AppTheme.Motion.quick) {
             showInviteOverlay = true

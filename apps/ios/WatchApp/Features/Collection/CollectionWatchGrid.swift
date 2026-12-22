@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Compact Collection layout switcher: one circular button that cycles
+/// Compact Collection layout switcher: one bare icon that cycles
 /// list → two-column cards → three-column cards → list.
 struct CollectionViewModeSwitcher: View {
     @Binding var mode: CollectionViewMode
@@ -13,15 +13,15 @@ struct CollectionViewModeSwitcher: View {
                 mode = mode.next
             }
         } label: {
-            SoftEnamelLabel(
-                content: .icon(mode.systemImage),
-                size: .circular,
-                kind: .porcelain
-            )
-            .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
-            .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+            Image(systemName: mode.systemImage)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .offset(SoftEnamelGlyph.opticalOffset(for: mode.systemImage))
+                .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
+                .contentShape(Rectangle())
+                .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
         }
-        .buttonStyle(SoftEnamelButtonStyle(kind: .porcelain, shape: .circle))
+        .buttonStyle(SoftEnamelTextButtonStyle())
         .accessibilityLabel(mode.accessibilityLabel)
         .accessibilityHint(mode.cycleAccessibilityHint)
         .accessibilityValue(mode.accessibilityLabel)

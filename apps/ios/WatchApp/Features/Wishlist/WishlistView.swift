@@ -318,31 +318,6 @@ struct WishlistView: View {
     }
 }
 
-/// Bare header icon with a 44 pt hit target and no circular well.
-struct BareHeaderIconButton: View {
-    let systemImage: String
-    var accessibilityID: String
-    var accessibilityLabel: String
-    var action: () -> Void
-
-    var body: some View {
-        Button {
-            Haptics.lightImpact()
-            action()
-        } label: {
-            Image(systemName: systemImage)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(AppTheme.Color.textPrimary)
-                .offset(SoftEnamelGlyph.opticalOffset(for: systemImage))
-                .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(SoftEnamelTextButtonStyle())
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityIdentifier(accessibilityID)
-    }
-}
-
 /// Equal-height discovery card: transparent watch PNG, Brand + Model, mono value, heart state.
 struct WishlistDiscoverCard: View {
     let sample: SampleWatchReference

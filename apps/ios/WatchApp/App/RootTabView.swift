@@ -15,6 +15,18 @@ final class TabBarVisibility: ObservableObject {
     }
 }
 
+private struct WatchTabActiveKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    /// False for tab roots that stay mounted in the `ZStack` but are not selected.
+    var isTabActive: Bool {
+        get { self[WatchTabActiveKey.self] }
+        set { self[WatchTabActiveKey.self] = newValue }
+    }
+}
+
 /// State-driven tab shell. Each tab keeps its `NavigationStack` mounted so
 /// SwiftUI never creates a native `UITabBar` underneath `FloatingIconTabBar`.
 struct RootTabView: View {
@@ -40,6 +52,7 @@ struct RootTabView: View {
     @ViewBuilder
     private func tabLayer<Content: View>(_ tab: AppTab, @ViewBuilder content: () -> Content) -> some View {
         content()
+            .environment(\.isTabActive, selection == tab)
             .opacity(selection == tab ? 1 : 0)
             .allowsHitTesting(selection == tab)
             .accessibilityHidden(selection != tab)
