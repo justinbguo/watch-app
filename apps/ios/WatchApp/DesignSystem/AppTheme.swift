@@ -324,6 +324,9 @@ enum AppTheme {
 
         // The custom floating bar is the only tab chrome. Hide any residual UITabBar.
         UITabBar.appearance().isHidden = true
+
+        UIScrollView.appearance().showsVerticalScrollIndicator = false
+        UIScrollView.appearance().showsHorizontalScrollIndicator = false
     }
 }
 

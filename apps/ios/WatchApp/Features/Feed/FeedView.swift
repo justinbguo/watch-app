@@ -10,6 +10,8 @@ struct FeedView: View {
     @State private var path: [FeedRoute] = []
     @State private var showCompose = false
     @State private var showBlockedUsers = false
+    @State private var showInvitePopup = false
+    @State private var showRedeem = false
     @State private var reportingPost: FeedPost?
     @State private var blockingPost: FeedPost?
     @State private var menuPost: FeedPost?
@@ -33,13 +35,8 @@ struct FeedView: View {
                     trailingIconAction: { path.append(.inbox) }
                 )
 
-                Group {
-                    if appState.isFeedUnlocked {
-                        unlockedFeed
-                    } else {
-                        FeedUnlockGateView()
-                    }
-                }
+                feedBody
+                    .blur(radius: showInvitePopup ? 7 : 0)
             }
             .watchScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
@@ -85,6 +82,27 @@ struct FeedView: View {
             ) { post in
                 ReportPostSheet(post: post)
             }
+            .customPopup(
+                isPresented: $showInvitePopup,
+                style: .card,
+                accessibilityID: "feed-invite-popup",
+                closeAccessibilityID: "feed-invite-popup-close",
+                showsCloseButton: true
+            ) {
+                FeedUnlockGateView {
+                    showInvitePopup = false
+                    showRedeem = true
+                }
+            }
+            .customPopup(
+                isPresented: $showRedeem,
+                style: .fullCard,
+                accessibilityID: "feed-redeem-popup",
+                closeAccessibilityID: "feed-redeem-popup-close",
+                showsCloseButton: false
+            ) {
+                RedeemInviteSheet()
+            }
             .confirmationDialog("Post options", isPresented: menuPresented, titleVisibility: .visible) {
                 Button("Report Post") {
                     reportingPost = selectedPost
@@ -112,62 +130,127 @@ struct FeedView: View {
             } message: {
                 Text("Their posts leave your feed immediately. You can unblock them later from Profile.")
             }
+            .onChange(of: appState.isFeedUnlocked) { _, unlocked in
+                if unlocked {
+                    showInvitePopup = false
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var feedBody: some View {
+        if appState.feedPosts.isEmpty {
+            emptyFeed
+        } else if appState.isFeedUnlocked {
+            unlockedFeed
+        } else {
+            lockedPreviewFeed
+        }
+    }
+
+    @ViewBuilder
+    private var emptyFeed: some View {
+        if appState.blockedUsers.isEmpty {
+            EmptyState(
+                title: "No takes yet",
+                message: "Post a wrist shot, a rating, and a short note.",
+                actionTitle: appState.isFeedUnlocked ? "Compose a post" : nil,
+                actionSystemImage: appState.isFeedUnlocked ? "square.and.pencil" : nil,
+                actionAccessibilityID: "feed-empty-compose",
+                action: appState.isFeedUnlocked ? { showCompose = true } : nil
+            )
+            .watchTabBarClearance()
+            .onAppear { presentInvitePopupIfNeeded(scrolledPastPreview: true) }
+        } else {
+            EmptyState(
+                title: "Your feed is quiet",
+                message: "Every visible take is from a collector you blocked. Manage blocked users to bring those posts back, or compose a new take.",
+                actionTitle: "Manage Blocked Users",
+                actionAccessibilityID: "feed-manage-blocked",
+                action: { showBlockedUsers = true },
+                secondaryTitle: appState.isFeedUnlocked ? "Compose a post" : nil,
+                secondaryAccessibilityID: "feed-empty-compose",
+                secondaryAction: appState.isFeedUnlocked ? { showCompose = true } : nil
+            )
+            .accessibilityIdentifier("feed-empty-blocked")
+            .watchTabBarClearance()
+            .onAppear { presentInvitePopupIfNeeded(scrolledPastPreview: true) }
         }
     }
 
     private var unlockedFeed: some View {
-        Group {
-            if appState.feedPosts.isEmpty {
-                if appState.blockedUsers.isEmpty {
-                    EmptyState(
-                        title: "No takes yet",
-                        message: "Post a wrist shot, a rating, and a short note.",
-                        actionTitle: "Compose a post",
-                        actionSystemImage: "square.and.pencil",
-                        actionAccessibilityID: "feed-empty-compose",
-                        action: { showCompose = true }
-                    )
-                    .watchTabBarClearance()
-                } else {
-                    EmptyState(
-                        title: "Your feed is quiet",
-                        message: "Every visible take is from a collector you blocked. Manage blocked users to bring those posts back, or compose a new take.",
-                        actionTitle: "Manage Blocked Users",
-                        actionAccessibilityID: "feed-manage-blocked",
-                        action: { showBlockedUsers = true },
-                        secondaryTitle: "Compose a post",
-                        secondaryAccessibilityID: "feed-empty-compose",
-                        secondaryAction: { showCompose = true }
-                    )
-                    .accessibilityIdentifier("feed-empty-blocked")
-                    .watchTabBarClearance()
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: AppTheme.Space.md) {
+                feedIntro
+                ForEach(appState.feedPosts) { post in
+                    postCard(post, interactive: true)
                 }
-            } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-                        Text("Wrist shots from people you follow")
-                            .font(AppTheme.Typography.title)
-                            .tracking(AppTheme.Tracking.title)
-                            .foregroundStyle(AppTheme.Color.textPrimary)
-                        ForEach(appState.feedPosts) { post in
-                            FeedPostCard(
-                                post: post,
-                                onMenu: {
-                                    selectedPost = post
-                                    menuPost = post
-                                },
-                                onMessage: post.authorID == appState.profile.id ? nil : {
-                                    openThread(from: post)
-                                }
-                            )
-                        }
-                    }
-                    .padding(.horizontal, AppTheme.Space.md)
-                    .padding(.bottom, AppTheme.Space.md)
-                }
-                .watchTabBarClearance()
             }
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.bottom, AppTheme.Space.md)
         }
+        .watchHiddenScrollIndicators()
+        .watchTabBarClearance()
+    }
+
+    private var lockedPreviewFeed: some View {
+        let preview = FeedPreviewGate.previewPosts(from: appState.feedPosts, isUnlocked: false)
+        let teaser = FeedPreviewGate.teaserPosts(from: appState.feedPosts, isUnlocked: false)
+
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: AppTheme.Space.md) {
+                feedIntro
+                ForEach(preview) { post in
+                    postCard(post, interactive: true)
+                }
+                Color.clear
+                    .frame(height: 1)
+                    .accessibilityIdentifier("feed-preview-sentinel")
+                    .onAppear {
+                        presentInvitePopupIfNeeded(scrolledPastPreview: true)
+                    }
+                ForEach(teaser) { post in
+                    postCard(post, interactive: false)
+                }
+            }
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.bottom, AppTheme.Space.md)
+        }
+        .watchHiddenScrollIndicators()
+        .watchTabBarClearance()
+    }
+
+    private var feedIntro: some View {
+        Text("Wrist shots from people you follow")
+            .font(AppTheme.Typography.title)
+            .tracking(AppTheme.Tracking.title)
+            .foregroundStyle(AppTheme.Color.textPrimary)
+    }
+
+    private func postCard(_ post: FeedPost, interactive: Bool) -> some View {
+        FeedPostCard(
+            post: post,
+            onMenu: {
+                selectedPost = post
+                menuPost = post
+            },
+            onMessage: post.authorID == appState.profile.id ? nil : {
+                openThread(from: post)
+            }
+        )
+        .opacity(interactive ? 1 : 0.42)
+        .blur(radius: interactive ? 0 : 8)
+        .allowsHitTesting(interactive)
+        .accessibilityHidden(!interactive)
+    }
+
+    private func presentInvitePopupIfNeeded(scrolledPastPreview: Bool) {
+        guard FeedPreviewGate.shouldPresentInvitePopup(
+            isUnlocked: appState.isFeedUnlocked,
+            scrolledPastPreview: scrolledPastPreview
+        ) else { return }
+        showInvitePopup = true
     }
 
     private func openThread(from post: FeedPost) {

@@ -1,5 +1,27 @@
 import Foundation
 
+/// Locked Feed shows the first `previewPostLimit` collector posts, then a
+/// faded teaser. Scrolling past that preview presents the invite pop-up.
+enum FeedPreviewGate {
+    static let previewPostLimit = 3
+
+    static func previewPosts(from posts: [FeedPost], isUnlocked: Bool) -> [FeedPost] {
+        isUnlocked ? posts : Array(posts.prefix(previewPostLimit))
+    }
+
+    static func teaserPosts(from posts: [FeedPost], isUnlocked: Bool) -> [FeedPost] {
+        isUnlocked ? [] : Array(posts.dropFirst(previewPostLimit))
+    }
+
+    static func shouldPresentInvitePopup(isUnlocked: Bool, scrolledPastPreview: Bool) -> Bool {
+        !isUnlocked && scrolledPastPreview
+    }
+
+    static func isUnlocked(friendsJoined: Int, requiredCount: Int = InviteGateState.defaultRequiredCount) -> Bool {
+        friendsJoined >= requiredCount
+    }
+}
+
 enum FeedSeed {
     static let mayaID = UUID(uuidString: "00000000-0000-0000-0000-00000000f001")!
     static let julianID = UUID(uuidString: "00000000-0000-0000-0000-00000000f002")!

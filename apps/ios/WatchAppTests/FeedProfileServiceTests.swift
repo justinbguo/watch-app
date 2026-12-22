@@ -51,6 +51,46 @@ final class FeedProfileServiceTests: XCTestCase {
         XCTAssertTrue(snapshot.events.contains(where: { $0.name == "feed_unlocked" }))
     }
 
+    func testLockedFeedSeedsPreviewPostsWithoutUnlocking() {
+        let service = LocalWatchAppService(directory: directory)
+        let snapshot = service.loadSnapshot()
+        XCTAssertEqual(FeedPreviewGate.previewPostLimit, 3)
+        XCTAssertFalse(snapshot.inviteGate.isUnlocked)
+        XCTAssertFalse(FeedPreviewGate.isUnlocked(friendsJoined: snapshot.acceptedInviteCount))
+        XCTAssertEqual(snapshot.feedPosts.count, FeedSeed.posts().count)
+        XCTAssertGreaterThan(snapshot.feedPosts.count, FeedPreviewGate.previewPostLimit)
+
+        let preview = FeedPreviewGate.previewPosts(from: snapshot.feedPosts, isUnlocked: false)
+        let teaser = FeedPreviewGate.teaserPosts(from: snapshot.feedPosts, isUnlocked: false)
+        XCTAssertEqual(preview.count, FeedPreviewGate.previewPostLimit)
+        XCTAssertEqual(teaser.count, snapshot.feedPosts.count - FeedPreviewGate.previewPostLimit)
+        XCTAssertEqual(preview.map(\.id), Array(snapshot.feedPosts.prefix(3).map(\.id)))
+        XCTAssertTrue(FeedPreviewGate.shouldPresentInvitePopup(isUnlocked: false, scrolledPastPreview: true))
+        XCTAssertFalse(FeedPreviewGate.shouldPresentInvitePopup(isUnlocked: false, scrolledPastPreview: false))
+        XCTAssertFalse(FeedPreviewGate.shouldPresentInvitePopup(isUnlocked: true, scrolledPastPreview: true))
+    }
+
+    func testUnlockingFeedShowsEveryPostAndClearsThePreviewGate() {
+        let service = LocalWatchAppService(directory: directory)
+        service.setTesterFeedProgress(2)
+        XCTAssertFalse(service.loadSnapshot().inviteGate.isUnlocked)
+        XCTAssertEqual(
+            FeedPreviewGate.previewPosts(from: service.loadSnapshot().feedPosts, isUnlocked: false).count,
+            3
+        )
+
+        service.setTesterFeedProgress(3)
+        let snapshot = service.loadSnapshot()
+        XCTAssertTrue(snapshot.inviteGate.isUnlocked)
+        XCTAssertTrue(FeedPreviewGate.isUnlocked(friendsJoined: snapshot.acceptedInviteCount))
+        XCTAssertEqual(
+            FeedPreviewGate.previewPosts(from: snapshot.feedPosts, isUnlocked: true).count,
+            snapshot.feedPosts.count
+        )
+        XCTAssertTrue(FeedPreviewGate.teaserPosts(from: snapshot.feedPosts, isUnlocked: true).isEmpty)
+        XCTAssertFalse(FeedPreviewGate.shouldPresentInvitePopup(isUnlocked: true, scrolledPastPreview: true))
+    }
+
     func testCreatePostHonorsRatingBoundsAndPersists() throws {
         let service = LocalWatchAppService(directory: directory)
         service.setTesterFeedProgress(3)
@@ -187,7 +227,8 @@ final class FeedProfileServiceTests: XCTestCase {
         service.deleteAccount()
         snapshot = service.loadSnapshot()
         XCTAssertTrue(snapshot.watches.isEmpty)
-        XCTAssertTrue(snapshot.feedPosts.isEmpty)
+        XCTAssertEqual(snapshot.feedPosts.count, FeedSeed.posts().count)
+        XCTAssertFalse(snapshot.inviteGate.isUnlocked)
         XCTAssertTrue(snapshot.blockedUsers.isEmpty)
         XCTAssertTrue(snapshot.reports.isEmpty)
         XCTAssertFalse(snapshot.onboarding.completed)

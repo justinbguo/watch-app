@@ -2,7 +2,7 @@
 
 ## Sub-features
 
-- Invite gate (locked): "Invite 3 friends to unlock the feed", live progress "N of 3 friends joined", a 3-slot progress row, the persisted invite code, Share invite, Copy Invite Code, and Redeem a Friend's Code.
+- Invite gate (locked): Feed opens on real collector posts. The first three posts scroll freely. Scrolling past the third post fades in "Invite 3 friends to unlock the feed", live progress "N of 3 friends joined", a 3-slot progress row, the persisted invite code, Share invite, Copy Invite Code, and Redeem a Friend's Code. Dismissing the pop-up returns to the preview.
 - Unlocked feed: seeded collector wrist shots with author, handle, artwork, 0.0–10.0 rating, caption, like toggle, and a `...` menu.
 - Compose: pick a collection watch or attach a photo, set a rating, write a caption, Publish. `feed-compose-publish` sits in a bottom inset that stays above the keyboard.
 - Moderation: Report Post records a reason in the local store; Block User hides every post from that author.
@@ -12,12 +12,14 @@ The feed unlocks when `profile.feedUnlockedAt` is set or three invites are accep
 
 ## How to get to it (user POV)
 
-Tap the "Feed" tab (stack icon). A new user sees the gate.
+Tap the "Feed" tab (stack icon). A new user sees collector posts first, then the invite pop-up after scrolling past the third post.
 
 ## Driving it with XCUITest
 
 ```swift
 app.buttons["tab-feed"].tap()
+XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
+app.swipeUp()
 XCTAssertTrue(app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5))
 app.buttons["tab-profile"].tap()
 app.buttons["tester-feed-3"].tap()
@@ -29,7 +31,7 @@ Covered by `testFeedShowsInviteGateWithNoFriendsJoined`, `testMessagesInboxAndSe
 
 ## Gotchas
 
-- A fresh store has zero accepted invites and no `feedUnlockedAt`, so the gate shows. Unlock tests use Profile tester controls. Do not weaken the gate test to get past it.
+- A fresh store has zero accepted invites and no `feedUnlockedAt`, so Feed stays locked. The preview posts still appear. Unlock tests use Profile tester controls. Do not weaken the gate test to get past it.
 - The same unlock rule lives in SQL as `public.feed_is_unlocked`. Changes to one side need a matching change to the other.
 - Ratings display as tenths (`8.4`). Postgres still stores `feed_posts.rating` as a 1...10 smallint; `rating_tenths` is client-only.
 - After Block User, that author's posts leave the feed immediately. Unblock lives on Profile → Blocked Users.

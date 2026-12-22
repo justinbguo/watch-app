@@ -108,6 +108,7 @@ struct MessageThreadView: View {
                 .padding(.vertical, AppTheme.Space.sm)
                 .animation(AppTheme.Motion.resolved(AppTheme.Motion.snappy, reduceMotion: reduceMotion), value: messages.count)
             }
+            .watchHiddenScrollIndicators()
             .onAppear {
                 scrollToBottom(proxy)
             }

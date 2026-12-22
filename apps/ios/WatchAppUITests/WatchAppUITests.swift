@@ -30,11 +30,27 @@ final class WatchAppUITests: XCTestCase {
         launchSkippingOnboarding()
         tapTab("Feed")
         XCTAssertTrue(
+            app.staticTexts["Maya Chen"].waitForExistence(timeout: 5),
+            "Locked Feed should preview collector posts"
+        )
+        XCTAssertTrue(app.buttons["feed-messages"].waitForExistence(timeout: 3))
+        XCTAssertFalse(
+            app.staticTexts["Invite 3 friends to unlock the feed"].exists,
+            "Invite pop-up should wait until the collector scrolls past the first 3 posts"
+        )
+        attachScreenshot(named: "feed-locked-preview")
+
+        revealFeedInvitePopup()
+        XCTAssertTrue(
             app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5),
             "Invite gate progress label missing"
         )
         XCTAssertTrue(app.staticTexts["Invite 3 friends to unlock the feed"].exists)
         attachScreenshot(named: "feed-invite-gate")
+
+        app.buttons["feed-invite-popup-close"].tap()
+        XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Invite 3 friends to unlock the feed"].exists)
     }
 
     func testOnboardingHookQuestionsAhaPaywallAndCollection() throws {
@@ -278,7 +294,7 @@ final class WatchAppUITests: XCTestCase {
     func testMessagesInboxAndSendFromFeedPost() throws {
         launchSkippingOnboarding()
         tapTab("Feed")
-        XCTAssertTrue(app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["feed-messages"].waitForExistence(timeout: 5), "Messages icon missing on locked Feed")
         attachScreenshot(named: "feed-locked-messages")
 
@@ -341,10 +357,13 @@ final class WatchAppUITests: XCTestCase {
     func testFeedUnlockComposeReportAndBlock() throws {
         launchSkippingOnboarding()
         tapTab("Feed")
+        XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
+        revealFeedInvitePopup()
         XCTAssertTrue(app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["feed-copy-invite"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["feed-redeem"].exists)
         attachScreenshot(named: "feed-locked")
+        app.buttons["feed-invite-popup-close"].tap()
 
         tapTab("Profile")
         XCTAssertTrue(tabHeader("Profile").waitForExistence(timeout: 5))
@@ -677,10 +696,13 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "06-wishlist")
 
         tapTab("Feed")
+        XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
+        revealFeedInvitePopup()
         XCTAssertTrue(app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["feed-redeem"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["feed-redeem"].isHittable)
         attachScreenshot(named: "07-feed-locked")
+        app.buttons["feed-invite-popup-close"].tap()
 
         unlockFeedFromProfile()
         tapTab("Feed")
@@ -931,6 +953,18 @@ final class WatchAppUITests: XCTestCase {
         )
         app.buttons["add-watch-open-catalog"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["brand-segment-tabs"].waitForExistence(timeout: 5))
+    }
+
+    private func revealFeedInvitePopup() {
+        let headline = app.staticTexts["Invite 3 friends to unlock the feed"]
+        for _ in 0..<8 {
+            if headline.exists { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(
+            headline.waitForExistence(timeout: 5),
+            "Invite pop-up did not appear after scrolling past the preview posts"
+        )
     }
 
     private func unlockFeedFromProfile() {

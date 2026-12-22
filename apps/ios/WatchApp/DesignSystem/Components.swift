@@ -1061,6 +1061,10 @@ extension View {
         modifier(TabBarClearance())
     }
 
+    func watchHiddenScrollIndicators() -> some View {
+        scrollIndicators(.hidden)
+    }
+
     func watchHeadlineTracking() -> some View {
         tracking(AppTheme.Tracking.headline)
     }

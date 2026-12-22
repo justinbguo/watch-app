@@ -120,6 +120,7 @@ struct ComposePostSheet: View {
                 }
                 .padding(Tokens.Space.lg)
             }
+            .watchHiddenScrollIndicators()
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 PrimaryButton(title: "Publish", accessibilityID: "feed-compose-publish") {
