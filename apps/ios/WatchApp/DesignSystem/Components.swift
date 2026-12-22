@@ -471,6 +471,9 @@ struct CircularIconButton: View {
     var accessibilityID: String
     var accessibilityLabel: String
     var isEnabled: Bool = true
+    /// Filled enamel is reserved for the Messages send control. Every other
+    /// icon-only button draws a bare glyph with no circular well.
+    var filled: Bool = false
     var action: () -> Void
 
     var body: some View {
@@ -479,16 +482,54 @@ struct CircularIconButton: View {
             Haptics.lightImpact()
             action()
         } label: {
-            SoftEnamelLabel(content: .icon(systemImage), size: .circular, kind: kind)
-                .frame(width: diameter, height: diameter)
-                .frame(minWidth: AppTheme.TapTarget.minimum, minHeight: AppTheme.TapTarget.minimum)
-                .contentShape(Circle())
+            if filled {
+                SoftEnamelLabel(content: .icon(systemImage), size: .circular, kind: kind)
+                    .frame(width: diameter, height: diameter)
+                    .frame(minWidth: AppTheme.TapTarget.minimum, minHeight: AppTheme.TapTarget.minimum)
+                    .contentShape(Circle())
+            } else {
+                Image(systemName: systemImage)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(kind == .porcelainDestructive ? AppTheme.Color.enamelDestructive : AppTheme.Color.textPrimary)
+                    .offset(SoftEnamelGlyph.opticalOffset(for: systemImage))
+                    .frame(width: max(diameter, AppTheme.TapTarget.minimum), height: max(diameter, AppTheme.TapTarget.minimum))
+                    .contentShape(Rectangle())
+            }
         }
-        .buttonStyle(SoftEnamelButtonStyle(kind: kind, shape: .circle))
+        .buttonStyle(CircularIconButtonStyle(kind: kind, filled: filled))
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : AppTheme.SoftEnamel.disabledOpacity)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityIdentifier(accessibilityID)
+    }
+}
+
+private struct CircularIconButtonStyle: ButtonStyle {
+    var kind: SoftEnamelKind
+    var filled: Bool
+
+    @ViewBuilder
+    func makeBody(configuration: Configuration) -> some View {
+        if filled {
+            SoftEnamelButtonStyle(kind: kind, shape: .circle).makeBody(configuration: configuration)
+        } else {
+            SoftEnamelTextButtonStyle().makeBody(configuration: configuration)
+        }
+    }
+}
+
+/// iOS 26 overwrites child accessibility identifiers when a parent `Group`,
+/// `VStack`, `ZStack`, or `ScrollView` also carries an identifier. Stage and
+/// container markers always live on this 1×1 sibling instead.
+struct AccessibilityStageMarker: View {
+    var identifier: String
+
+    var body: some View {
+        Color.clear
+            .frame(width: 1, height: 1)
+            .allowsHitTesting(false)
+            .accessibilityElement()
+            .accessibilityIdentifier(identifier)
     }
 }
 
@@ -523,7 +564,7 @@ struct CloseIconButton: View {
     var action: () -> Void
 
     var body: some View {
-        CircularIconButton(
+        BareHeaderIconButton(
             systemImage: "xmark",
             accessibilityID: accessibilityID,
             accessibilityLabel: accessibilityLabel,
@@ -961,6 +1002,52 @@ struct TactileOptionModifier: ViewModifier {
     }
 }
 
+struct PaywallPlanSurfaceModifier: ViewModifier {
+    var isSelected: Bool
+    var isAnchor: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous)
+        content
+            .background(fill)
+            .clipShape(shape)
+            .overlay(alignment: .bottom) {
+                shape
+                    .stroke(lipColor, lineWidth: 1.25)
+                    .mask(
+                        LinearGradient(
+                            colors: [.clear, .black],
+                            startPoint: .center,
+                            endPoint: .bottom
+                        )
+                    )
+                    .allowsHitTesting(false)
+            }
+            .shadow(
+                color: Color.black.opacity(colorScheme == .dark ? 0.42 : 0.08),
+                radius: colorScheme == .dark ? 10 : 8,
+                y: 3
+            )
+    }
+
+    private var fill: Color {
+        if isSelected {
+            return AppTheme.Color.accentMuted
+        }
+        if isAnchor {
+            return AppTheme.Color.surfaceSecondary
+        }
+        return AppTheme.Color.surface
+    }
+
+    private var lipColor: Color {
+        colorScheme == .dark
+            ? Color.black.opacity(0.55)
+            : Color.black.opacity(0.08)
+    }
+}
+
 struct TabScreenHeader: View {
     let title: String
     var accessibilityID: String
@@ -1092,6 +1179,12 @@ extension View {
 
     func tactileOption(isSelected: Bool) -> some View {
         modifier(TactileOptionModifier(isSelected: isSelected))
+    }
+
+    /// Paywall plans stay borderless. Annual selection uses a recessed emerald
+    /// wash; Monthly stays a quiet secondary anchor.
+    func paywallPlanSurface(isSelected: Bool, isAnchor: Bool) -> some View {
+        modifier(PaywallPlanSurfaceModifier(isSelected: isSelected, isAnchor: isAnchor))
     }
 
     func watchInputField(cornerRadius: CGFloat = AppTheme.Radius.sm) -> some View {

@@ -184,8 +184,9 @@ struct WishlistView: View {
                 }
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("wishlist-discovery-tabs")
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "wishlist-discovery-tabs")
+        }
         .animation(AppTheme.Motion.snappy, value: selectedTab)
     }
 
@@ -202,7 +203,10 @@ struct WishlistView: View {
         } else if selectedTab == WishlistDiscovery.allTab, query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             groupedAllGrid
         } else {
-            watchGrid(visibleWatches)
+            watchGrid(
+                visibleWatches,
+                omitBrand: WishlistDiscovery.omitsBrandPrefix(for: selectedTab)
+            )
         }
     }
 
@@ -215,7 +219,9 @@ struct WishlistView: View {
                 }
             }
         }
-        .accessibilityIdentifier("wishlist-saved-grid")
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "wishlist-saved-grid")
+        }
     }
 
     private var groupedAllGrid: some View {
@@ -227,14 +233,16 @@ struct WishlistView: View {
                         .tracking(AppTheme.Tracking.title)
                         .foregroundStyle(AppTheme.Color.textPrimary)
                         .accessibilityIdentifier("wishlist-brand-\(group.brand.replacingOccurrences(of: " ", with: "-"))")
-                    watchGrid(group.watches)
+                    watchGrid(group.watches, omitBrand: false)
                 }
             }
         }
-        .accessibilityIdentifier("wishlist-all-grouped")
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "wishlist-all-grouped")
+        }
     }
 
-    private func watchGrid(_ watches: [SampleWatchReference]) -> some View {
+    private func watchGrid(_ watches: [SampleWatchReference], omitBrand: Bool) -> some View {
         LazyVGrid(columns: columns, spacing: AppTheme.Space.sm) {
             ForEach(watches) { sample in
                 let saved = WishlistDiscovery.savedItem(matching: sample, in: appState.wishlist)
@@ -242,6 +250,7 @@ struct WishlistView: View {
                     sample: sample,
                     isSaved: saved != nil,
                     valueCents: saved?.estimatedPriceCents ?? sample.estimatedMarketValueCents,
+                    omitBrand: omitBrand,
                     accessibilityID: "wishlist-discover-\(sample.id)"
                 ) {
                     handleDiscoverTap(sample)
@@ -323,18 +332,20 @@ struct WishlistDiscoverCard: View {
     let sample: SampleWatchReference
     var isSaved: Bool
     var valueCents: Int
+    var omitBrand: Bool = false
     var accessibilityID: String
     var action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: AppTheme.Space.xs) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                 ZStack(alignment: .topTrailing) {
                     WatchArtworkView(
                         sample: sample,
                         size: AppTheme.Layout.wishlistDiscoverArtwork,
                         presentation: .plain
                     )
+                    .padding(AppTheme.Space.sm)
                     .frame(maxWidth: .infinity)
                     .frame(height: AppTheme.Layout.wishlistDiscoverArtwork)
 
@@ -345,21 +356,13 @@ struct WishlistDiscoverCard: View {
                         .accessibilityHidden(true)
                 }
 
-                VStack(spacing: 2) {
-                    Text(sample.brand)
-                        .font(AppTheme.Typography.captionEmphasis)
-                        .tracking(AppTheme.Tracking.tight)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                        .lineLimit(1)
-                    Text(WatchNameFormatting.displayModel(brand: sample.brand, model: sample.model))
-                        .font(AppTheme.Typography.watchRowTitle)
-                        .tracking(AppTheme.Tracking.headline)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.78)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity, minHeight: 36, alignment: .top)
-                }
+                Text(WatchNameFormatting.discoveryCardTitle(brand: sample.brand, model: sample.model, omitBrand: omitBrand))
+                    .font(AppTheme.Typography.watchRowTitle)
+                    .tracking(AppTheme.Tracking.headline)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                 Text(CurrencyMath.formatUSD(cents: valueCents))
                     .font(AppTheme.Typography.mono(size: 13, weight: .medium))
@@ -368,10 +371,11 @@ struct WishlistDiscoverCard: View {
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, AppTheme.Space.xs)
+            .padding(.horizontal, AppTheme.Space.sm)
             .padding(.vertical, AppTheme.Space.sm)
-            .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.wishlistDiscoverCardHeight, maxHeight: AppTheme.Layout.wishlistDiscoverCardHeight)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.wishlistDiscoverCardHeight, maxHeight: AppTheme.Layout.wishlistDiscoverCardHeight, alignment: .topLeading)
             .tactileCard(isSelected: isSaved)
         }
         .buttonStyle(TactileButtonStyle())
@@ -393,13 +397,14 @@ struct WishlistSavedCard: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: AppTheme.Space.xs) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                 ZStack(alignment: .topTrailing) {
                     WatchArtworkView(
                         item: item,
                         size: AppTheme.Layout.wishlistDiscoverArtwork,
                         presentation: .plain
                     )
+                    .padding(AppTheme.Space.sm)
                     .frame(maxWidth: .infinity)
                     .frame(height: AppTheme.Layout.wishlistDiscoverArtwork)
 
@@ -410,21 +415,13 @@ struct WishlistSavedCard: View {
                         .accessibilityHidden(true)
                 }
 
-                VStack(spacing: 2) {
-                    Text(WatchNameFormatting.displayBrand(brand: item.brand, model: item.model))
-                        .font(AppTheme.Typography.captionEmphasis)
-                        .tracking(AppTheme.Tracking.tight)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                        .lineLimit(1)
-                    Text(WatchNameFormatting.displayModel(brand: item.brand, model: item.model))
-                        .font(AppTheme.Typography.watchRowTitle)
-                        .tracking(AppTheme.Tracking.headline)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.78)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity, minHeight: 36, alignment: .top)
-                }
+                Text(WatchNameFormatting.displayTitle(brand: item.brand, model: item.model))
+                    .font(AppTheme.Typography.watchRowTitle)
+                    .tracking(AppTheme.Tracking.headline)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                 if let cents = item.estimatedPriceCents {
                     Text(CurrencyMath.formatUSD(cents: cents))
@@ -434,15 +431,17 @@ struct WishlistSavedCard: View {
                         .foregroundStyle(AppTheme.Color.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     Text("Set target")
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(AppTheme.Color.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .padding(.horizontal, AppTheme.Space.xs)
+            .padding(.horizontal, AppTheme.Space.sm)
             .padding(.vertical, AppTheme.Space.sm)
-            .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.wishlistDiscoverCardHeight, maxHeight: AppTheme.Layout.wishlistDiscoverCardHeight)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.wishlistDiscoverCardHeight, maxHeight: AppTheme.Layout.wishlistDiscoverCardHeight, alignment: .topLeading)
             .tactileCard(isSelected: true)
         }
         .buttonStyle(TactileButtonStyle())
@@ -591,7 +590,8 @@ struct WishlistSavedToast: View {
         .padding(.vertical, AppTheme.Space.sm)
         .tactileCard()
         .padding(.horizontal, AppTheme.Space.md)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("wishlist-toast")
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "wishlist-toast")
+        }
     }
 }

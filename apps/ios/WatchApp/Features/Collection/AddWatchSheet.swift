@@ -225,7 +225,7 @@ struct AddWatchSearchView: View {
         ZStack(alignment: .topLeading) {
         VStack(spacing: 0) {
             HStack(spacing: AppTheme.Space.sm) {
-                CircularIconButton(
+                BareHeaderIconButton(
                     systemImage: "chevron.left",
                     accessibilityID: "add-watch-search-back",
                     accessibilityLabel: "Back to camera",
@@ -382,8 +382,9 @@ struct AddWatchCaptureView: View {
                 }
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("add-watch-camera-stage")
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "add-watch-camera-stage")
+        }
     }
 
     private var header: some View {
@@ -426,8 +427,8 @@ struct AddWatchCaptureView: View {
             }
 
             ViewfinderCorners()
-                .stroke(Color.white.opacity(0.92), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                .padding(18)
+                .stroke(Color.white.opacity(0.88), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                .padding(28)
         }
         .frame(maxWidth: .infinity)
         .frame(height: AppTheme.Layout.cameraViewfinder)
@@ -438,7 +439,7 @@ struct AddWatchCaptureView: View {
 
     private var simulatorPreview: some View {
         VStack(spacing: AppTheme.Space.sm) {
-            WatchArtworkView(sample: currentSample, size: 168, presentation: .plain)
+            WatchArtworkView(sample: currentSample, size: AppTheme.Layout.cameraSimulatorArtwork, presentation: .plain)
             Text(currentSample.displayName)
                 .font(AppTheme.Typography.headline)
                 .tracking(AppTheme.Tracking.headline)
@@ -473,7 +474,7 @@ struct AddWatchCaptureView: View {
                 action: onSearch
             )
             SecondaryButton(
-                title: "Scroll catalog",
+                title: "Browse",
                 systemImage: "square.grid.2x2",
                 accessibilityID: "add-watch-open-catalog",
                 action: onCatalog
@@ -486,9 +487,8 @@ struct AddWatchCaptureView: View {
     private var shutterRow: some View {
         VStack(spacing: AppTheme.Space.xs) {
             HStack {
-                CircularIconButton(
+                BareHeaderIconButton(
                     systemImage: "photo.on.rectangle",
-                    kind: .porcelainNeutral,
                     accessibilityID: "add-watch-library",
                     accessibilityLabel: "Choose from library"
                 ) {
@@ -515,9 +515,8 @@ struct AddWatchCaptureView: View {
                 Spacer()
 
                 if usesSimulatorCapture {
-                    CircularIconButton(
+                    BareHeaderIconButton(
                         systemImage: "arrow.triangle.2.circlepath",
-                        kind: .porcelainNeutral,
                         accessibilityID: "add-watch-next-sample",
                         accessibilityLabel: "Next sample watch"
                     ) {
@@ -658,7 +657,7 @@ struct CameraPreviewView: UIViewRepresentable {
 
 private struct ViewfinderCorners: Shape {
     func path(in rect: CGRect) -> Path {
-        let length: CGFloat = 28
+        let length: CGFloat = 34
         var path = Path()
         path.move(to: CGPoint(x: rect.minX, y: rect.minY + length))
         path.addLine(to: CGPoint(x: rect.minX, y: rect.minY))

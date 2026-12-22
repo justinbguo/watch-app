@@ -81,15 +81,6 @@ struct PaywallView: View {
                             .accessibilityIdentifier("paywall-limit-context")
                     }
 
-                    if let goalCopy {
-                        Text(goalCopy)
-                            .font(AppTheme.Typography.callout)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("paywall-goal-copy")
-                    }
-
                     VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                         ForEach(PaywallCopy.valueBullets, id: \.self) { bullet in
                             HStack(alignment: .top, spacing: AppTheme.Space.sm) {
@@ -105,7 +96,9 @@ struct PaywallView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("paywall-value-bullets")
+                    .background(alignment: .topLeading) {
+                        AccessibilityStageMarker(identifier: "paywall-value-bullets")
+                    }
 
                     ForEach(PricingCatalog.paidPlans, id: \.plan) { pricing in
                         PaywallPlanCard(
@@ -166,15 +159,6 @@ struct PaywallView: View {
         PaywallCopy.featureGateCopy(
             planName: appState.entitlementState.plan.displayName,
             watchLimit: appState.entitlementState.watchLimit
-        )
-    }
-
-    private var goalCopy: String? {
-        PaywallCopy.goalCopy(
-            favoriteBrand: appState.onboarding.answers.resolvedFavoriteBrand,
-            collectorGoal: appState.onboarding.answers.collectorGoal,
-            yearlyCollectTarget: appState.onboarding.answers.yearlyCollectTarget,
-            primaryFrustration: appState.onboarding.answers.primaryFrustration
         )
     }
 

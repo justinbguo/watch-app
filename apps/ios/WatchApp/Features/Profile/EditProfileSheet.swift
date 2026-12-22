@@ -9,42 +9,58 @@ struct EditProfileSheet: View {
     @State private var bio = ""
 
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: Tokens.Space.md) {
-                LabeledField(title: "Display name", text: $displayName, accessibilityID: "profile-edit-name")
-                LabeledField(title: "Handle", text: $handle, accessibilityID: "profile-edit-handle")
-                VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+        VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+            HStack(alignment: .center, spacing: AppTheme.Space.sm) {
+                Text("Edit Profile")
+                    .font(AppTheme.Typography.title3)
+                    .tracking(AppTheme.Tracking.title)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("profile-edit-title")
+                Spacer(minLength: 0)
+                CloseIconButton(accessibilityID: "profile-edit-close") { close() }
+            }
+
+            LabeledField(title: "Display name", text: $displayName, accessibilityID: "profile-edit-name")
+            LabeledField(title: "Handle", text: $handle, accessibilityID: "profile-edit-handle")
+
+            VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
+                HStack {
                     Text("Bio")
-                        .font(Tokens.Typography.caption)
-                        .foregroundStyle(Tokens.Color.textSecondary)
-                    TextEditor(text: $bio)
-                        .font(Tokens.Typography.body)
-                        .scrollContentBackground(.hidden)
-                        .frame(minHeight: 96)
-                        .padding(Tokens.Space.xs)
-                        .watchInputField()
-                        .accessibilityIdentifier("profile-edit-bio")
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
+                    Spacer(minLength: 0)
+                    Text("\(bio.count)/\(AppTheme.Layout.profileBioCharacterLimit)")
+                        .font(AppTheme.Typography.mono(size: 12, weight: .medium))
+                        .monospacedDigit()
+                        .tracking(AppTheme.Tracking.numeric)
+                        .foregroundStyle(AppTheme.Color.textTertiary)
+                        .accessibilityIdentifier("profile-edit-bio-count")
                 }
-                PrimaryButton(title: "Save profile", accessibilityID: "profile-save") {
-                    appState.updateProfile(displayName: displayName, handle: handle, bio: bio)
-                    close()
-                }
+                TextEditor(text: $bio)
+                    .font(AppTheme.Typography.body)
+                    .scrollContentBackground(.hidden)
+                    .scrollIndicators(.hidden)
+                    .frame(minHeight: 72, maxHeight: 88)
+                    .padding(AppTheme.Space.xs)
+                    .watchInputField()
+                    .accessibilityIdentifier("profile-edit-bio")
+                    .onChange(of: bio) { _, newValue in
+                        if newValue.count > AppTheme.Layout.profileBioCharacterLimit {
+                            bio = String(newValue.prefix(AppTheme.Layout.profileBioCharacterLimit))
+                        }
+                    }
             }
-            .padding(Tokens.Space.lg)
-            .watchScreenBackground()
-            .navigationTitle("Edit Profile")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.visible, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    CloseIconButton(accessibilityID: "profile-edit-close") { close() }
-                }
+
+            PrimaryButton(title: "Save profile", accessibilityID: "profile-save") {
+                appState.updateProfile(displayName: displayName, handle: handle, bio: bio)
+                close()
             }
-            .onAppear {
-                displayName = appState.profile.resolvedDisplayName
-                handle = appState.profile.resolvedHandle
-                bio = appState.profile.bio ?? ""
-            }
+        }
+        .onAppear {
+            displayName = appState.profile.resolvedDisplayName
+            handle = appState.profile.resolvedHandle
+            bio = appState.profile.bio ?? ""
         }
     }
 

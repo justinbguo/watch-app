@@ -113,16 +113,16 @@ final class PricingCatalogTests: XCTestCase {
             yearlyCollectTarget: nil,
             primaryFrustration: nil
         )
-        XCTAssertEqual(
-            branded,
-            "Built around Rolex. Track value, cost, and market moves as the collection grows."
-        )
+        XCTAssertEqual(branded, "Built around Rolex.")
         XCTAssertFalse(branded?.localizedCaseInsensitiveContains("wear history") ?? true)
     }
 
     func testPaywallFooterAndHeroTokensStayCompact() {
         XCTAssertEqual(PaywallCopy.title, "Keep the full collection in view")
         XCTAssertEqual(PaywallCopy.subtitle, "Track value, cost, and the market in one private collection.")
+        XCTAssertFalse(PaywallCopy.subtitle.contains("\n"))
+        XCTAssertEqual(PricingCatalog.paidPlans.map(\.plan), [.standardAnnual, .standardMonthly])
+        XCTAssertEqual(PricingCatalog.monthly.list.monthlyDisplay, "$19.99/mo")
         XCTAssertEqual(PaywallCopy.startTrialTitle(trialDays: 7), "Start 7-day free trial")
         XCTAssertEqual(
             PaywallCopy.billingDisclosure(

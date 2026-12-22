@@ -8,25 +8,27 @@ struct FeedPostCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-            HStack(alignment: .top, spacing: AppTheme.Space.sm) {
-                CollectorAvatar(name: post.resolvedAuthorName, size: 36)
-                VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .center, spacing: AppTheme.Space.sm) {
+                CollectorAvatar(name: post.resolvedAuthorName, size: 32)
+                VStack(alignment: .leading, spacing: 1) {
                     Text(post.resolvedAuthorName)
                         .font(AppTheme.Typography.headline)
                         .tracking(AppTheme.Tracking.headline)
                         .foregroundStyle(AppTheme.Color.textPrimary)
+                        .lineLimit(1)
                     Text(post.resolvedHandle)
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(AppTheme.Color.textSecondary)
+                        .lineLimit(1)
                 }
-                Spacer()
+                Spacer(minLength: AppTheme.Space.xs)
                 Text(post.ratingLabel)
-                    .font(AppTheme.Typography.mono(size: 20, weight: .medium))
+                    .font(AppTheme.Typography.mono(size: 18, weight: .medium))
                     .monospacedDigit()
                     .tracking(AppTheme.Tracking.numeric)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .accessibilityLabel("Rating \(post.ratingLabel) out of 10")
-                CircularIconButton(
+                BareHeaderIconButton(
                     systemImage: "ellipsis",
                     accessibilityID: "feed-post-menu-\(post.resolvedHandle)",
                     accessibilityLabel: "Post options",
@@ -55,11 +57,9 @@ struct FeedPostCard: View {
                     try? appState.toggleLike(postID: post.id)
                 } label: {
                     HStack(spacing: AppTheme.Space.xs) {
-                        SoftEnamelGlyphView(
-                            systemImage: post.likedByMe ? "heart.fill" : "heart",
-                            size: .compactPill,
-                            kind: .porcelain
-                        )
+                        Image(systemName: post.likedByMe ? "heart.fill" : "heart")
+                            .font(.system(size: 16, weight: .semibold))
+                            .offset(SoftEnamelGlyph.opticalOffset(for: post.likedByMe ? "heart.fill" : "heart"))
                         Text("\(post.likeCount)")
                             .monospacedDigit()
                     }

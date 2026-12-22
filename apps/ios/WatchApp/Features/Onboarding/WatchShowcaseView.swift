@@ -16,8 +16,9 @@ struct WatchShowcaseView: View {
             showcaseStrip
         }
         .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("onboarding-watch-showcase")
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "onboarding-watch-showcase")
+        }
     }
 
     @ViewBuilder

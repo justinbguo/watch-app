@@ -52,7 +52,9 @@ struct MessagesInboxView: View {
         .onAppear {
             appState.track("messages_inbox_opened")
         }
-        .accessibilityIdentifier("messages-inbox")
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "messages-inbox")
+        }
     }
 
     private var searchField: some View {

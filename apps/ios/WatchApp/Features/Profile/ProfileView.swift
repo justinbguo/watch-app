@@ -53,7 +53,7 @@ struct ProfileView: View {
         }
         .customPopup(
             item: $presentedSheet,
-            style: .fullCard,
+            style: .card,
             accessibilityID: "profile-edit-popup",
             closeAccessibilityID: "profile-edit-popup-close",
             showsCloseButton: false
@@ -95,8 +95,9 @@ struct ProfileView: View {
             }
         }
         .padding(.horizontal, AppTheme.Space.md)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("tab-header-profile")
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "tab-header-profile")
+        }
     }
 
     private var avatar: some View {

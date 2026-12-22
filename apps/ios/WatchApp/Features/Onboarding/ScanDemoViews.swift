@@ -144,8 +144,9 @@ struct WatchScanIdentifyingView: View {
         .padding(.top, AppTheme.Space.md)
         .padding(.bottom, AppTheme.Space.md)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(containerAccessibilityID)
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: containerAccessibilityID)
+        }
         .task {
             await animate()
         }

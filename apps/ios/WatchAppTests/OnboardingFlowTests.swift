@@ -246,7 +246,7 @@ final class OnboardingFlowTests: XCTestCase {
     func testWelcomeShowcaseFitsNarrowPhoneWithoutHardcodedScreenWidth() {
         XCTAssertEqual(SampleWatchCatalog.showcaseSamples.count, 6)
         XCTAssertEqual(AppTheme.Space.screenHorizontal, AppTheme.Space.md)
-        XCTAssertEqual(AppTheme.Layout.onboardingHero, 148)
+        XCTAssertEqual(AppTheme.Layout.onboardingHero, 132)
         XCTAssertLessThan(AppTheme.Layout.onboardingHero, AppTheme.Layout.watchDetailHero)
 
         let thumbs = SampleWatchCatalog.showcaseSamples.dropFirst().count
@@ -358,6 +358,56 @@ final class WatchScanFlowTests: XCTestCase {
         XCTAssertEqual(AddWatchFlow.stageAfterIdentification(), .result)
         XCTAssertEqual(AddWatchFlow.stageAfterResult(), .confirm)
         XCTAssertTrue(AddWatchStage.allCases.contains(.result))
+    }
+
+    func testContainerAccessibilityIdentifiersUseOnePointMarkers() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        var watchApp: URL?
+        while root.path != "/" {
+            let candidate = root.appendingPathComponent("apps/ios/WatchApp")
+            if FileManager.default.fileExists(atPath: candidate.path) {
+                watchApp = candidate
+                break
+            }
+            root.deleteLastPathComponent()
+        }
+        let resolved = try XCTUnwrap(watchApp)
+        let files = try FileManager.default.subpathsOfDirectory(atPath: resolved.path)
+            .filter { $0.hasSuffix(".swift") }
+        XCTAssertFalse(files.isEmpty)
+
+        let containerIDs = [
+            "collection-root",
+            "add-watch-camera-stage",
+            "wishlist-discovery-tabs",
+            "wishlist-saved-grid",
+            "wishlist-all-grouped",
+            "wishlist-toast",
+            "feed-scroll",
+            "message-thread",
+            "messages-inbox",
+            "tab-header-profile",
+            "brand-segment-tabs",
+            "watch-catalog-browser",
+            "paywall-value-bullets",
+            "onboarding-watch-showcase",
+            "floating-icon-tab-bar"
+        ]
+
+        var violations: [String] = []
+        for relative in files {
+            let url = resolved.appendingPathComponent(relative)
+            let source = try String(contentsOf: url, encoding: .utf8)
+            for identifier in containerIDs {
+                let needle = ".accessibilityIdentifier(\"\(identifier)\")"
+                guard source.contains(needle) else { continue }
+                let marker = "AccessibilityStageMarker(identifier: \"\(identifier)\")"
+                if !source.contains(marker) {
+                    violations.append("\(relative) puts \(identifier) on a container instead of a 1×1 marker")
+                }
+            }
+        }
+        XCTAssertTrue(violations.isEmpty, violations.joined(separator: "\n"))
     }
 
     func testEveryScrollViewAndListHidesVisibleIndicators() throws {

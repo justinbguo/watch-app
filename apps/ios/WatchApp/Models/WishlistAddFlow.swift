@@ -113,6 +113,11 @@ enum WishlistDiscovery {
         return tab
     }
 
+    /// Brand-filtered tabs already name the maker, so cards show the model only.
+    static func omitsBrandPrefix(for tab: String) -> Bool {
+        WatchCatalog.brands.contains(tab)
+    }
+
     static func tabAccessibilityID(_ tab: String) -> String {
         let slug = tab
             .replacingOccurrences(of: " ", with: "-")

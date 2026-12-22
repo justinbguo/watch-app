@@ -41,13 +41,13 @@ enum PaywallCopy {
         primaryFrustration: String?
     ) -> String? {
         if let brand = favoriteBrand, !brand.isEmpty {
-            return "Built around \(brand). Track value, cost, and market moves as the collection grows."
+            return "Built around \(brand)."
         }
         if let goal = collectorGoal, !goal.isEmpty {
             return "Built around what you told us: \(goal.lowercased())."
         }
         if let target = yearlyCollectTarget, !target.isEmpty {
-            return "You set a goal of \(target) this year. Track value, cost, and market moves as the collection grows."
+            return "You set a goal of \(target) this year."
         }
         if let frustration = primaryFrustration, !frustration.isEmpty {
             return "Built around what you told us: \(frustration.lowercased())."
@@ -241,8 +241,8 @@ struct PaywallPlanCard: View {
                         .accessibilityIdentifier("\(accessibilityID)-monthly")
                 }
                 if isSelected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 22, weight: .semibold))
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(AppTheme.Color.accent)
                         .accessibilityHidden(true)
                 }
@@ -251,7 +251,7 @@ struct PaywallPlanCard: View {
             .padding(.vertical, AppTheme.Space.sm)
             .frame(minHeight: 72)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .tactileCard(isSelected: isSelected)
+            .paywallPlanSurface(isSelected: isSelected, isAnchor: pricing.plan == .standardMonthly && offer == .listPrice)
         }
         .buttonStyle(TactileButtonStyle())
         .accessibilityIdentifier(accessibilityID)
@@ -322,7 +322,9 @@ struct PaywallWatchHero: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, AppTheme.Space.xs)
-        .accessibilityIdentifier("paywall-hero-watches")
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "paywall-hero-watches")
+        }
         .accessibilityHidden(true)
     }
 }

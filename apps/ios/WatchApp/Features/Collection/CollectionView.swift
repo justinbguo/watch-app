@@ -51,13 +51,12 @@ struct CollectionView: View {
                             .padding(.top, AppTheme.Space.sm)
                             .padding(.vertical, AppTheme.Space.xxs)
 
-                            AddWatchActionBar(action: addWatch)
-                                .padding(.horizontal, AppTheme.Space.md)
-                                .padding(.top, AppTheme.Space.md)
-
-                            ShareCollectionActionBar(action: openSharePopup)
-                                .padding(.horizontal, AppTheme.Space.md)
-                                .padding(.top, AppTheme.Space.sm)
+                            CollectionActionRow(
+                                onAdd: addWatch,
+                                onShare: openSharePopup
+                            )
+                            .padding(.horizontal, AppTheme.Space.md)
+                            .padding(.top, AppTheme.Space.md)
 
                             controls
                                 .padding(.horizontal, AppTheme.Space.md)
@@ -92,7 +91,9 @@ struct CollectionView: View {
             .onChange(of: hidesShareValues) { _, _ in
                 refreshShareImage()
             }
-            .accessibilityIdentifier("collection-root")
+            .background(alignment: .topLeading) {
+                AccessibilityStageMarker(identifier: "collection-root")
+            }
         }
         .customPopup(
             isPresented: $showAddWatch,
@@ -233,7 +234,7 @@ struct CollectionView: View {
                     .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
                     .watchSearchField()
 
-                    CircularIconButton(
+                    BareHeaderIconButton(
                         systemImage: "xmark",
                         accessibilityID: "collection-search-close",
                         accessibilityLabel: "Close search"
@@ -252,21 +253,23 @@ struct CollectionView: View {
                     )
                     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
 
-                    if appState.watches.count > 1 {
-                        CircularIconButton(
-                            systemImage: "magnifyingglass",
-                            accessibilityID: "collection-search-button",
-                            accessibilityLabel: "Search collection"
-                        ) {
-                            withAnimation(AppTheme.Motion.morph) {
-                                searchExpanded = true
+                    HStack(spacing: AppTheme.Space.xs) {
+                        if appState.watches.count > 1 {
+                            BareHeaderIconButton(
+                                systemImage: "magnifyingglass",
+                                accessibilityID: "collection-search-button",
+                                accessibilityLabel: "Search collection"
+                            ) {
+                                withAnimation(AppTheme.Motion.morph) {
+                                    searchExpanded = true
+                                }
                             }
                         }
-                    }
 
-                    CollectionViewModeSwitcher(mode: viewModeBinding)
-                        .layoutPriority(1)
-                        .fixedSize()
+                        CollectionViewModeSwitcher(mode: viewModeBinding)
+                    }
+                    .layoutPriority(1)
+                    .fixedSize()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
