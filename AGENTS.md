@@ -115,4 +115,6 @@ Collection uses a Robinhood-style full-bleed portfolio chart: hero balance, a si
 
 Pass 5A removes the circular well around `plus` on every Add button, restyles inputs as white surfaces with a soft shadow, strips redundant chrome titles (`Your first watch`, `Watch`, `Value over time`, `Your Profile`), deletes wear-log UI while keeping `wearLogs` Codable decoding, shows one Wishlist Add control per state, makes matched Confirm Watch identity and value read-only, scales transparent watch artwork, and centralizes `snappy` / `morph` / `reveal` springs on `AppTheme.Motion`.
 
-Current verification: `WatchAppTests` 119 tests, `WatchAppUITests` 20 tests.
+Pass 5B adds a persisted `CollectionViewMode` switcher (`list`, `twoColumn`, `threeColumn`) on the Collection watch-list header, equal-height two- and three-column watch cards, a celebratory Soft Enamel `Add Watch` bar with a bare `plus` and a restrained shimmer, and `Share your collection` under that bar. Sharing opens `CustomPopupOverlay` with `CollectionShareCardView`, a hide-values toggle, and a `@3x` `CollectionShareRenderer` PNG handed to `ShareLink`. Empty collections hide the share action.
+
+Current verification: `WatchAppTests` 126 tests, `WatchAppUITests` 22 tests.

@@ -440,9 +440,14 @@ struct AddWatchActionBar: View {
     var accessibilityID: String = "collection-add"
     var action: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shimmerOffset: CGFloat = -1.2
+    @State private var didCelebrate = false
+
     var body: some View {
         Button {
-            Haptics.mediumImpact()
+            Haptics.success()
+            celebrate()
             action()
         } label: {
             SoftEnamelLabel(
@@ -451,10 +456,66 @@ struct AddWatchActionBar: View {
                 kind: .emerald
             )
             .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button)
+            .overlay { shimmer }
         }
         .buttonStyle(SoftEnamelButtonStyle(kind: .emerald, shape: .roundedRect(AppTheme.Radius.md)))
+        .onAppear(perform: playIdleShimmer)
         .accessibilityLabel("Add a watch")
         .accessibilityIdentifier(accessibilityID)
+    }
+
+    @ViewBuilder
+    private var shimmer: some View {
+        if !reduceMotion {
+            GeometryReader { proxy in
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(0),
+                        Color.white.opacity(0.28),
+                        Color.white.opacity(0)
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                .frame(width: proxy.size.width * 0.42)
+                .offset(x: shimmerOffset * proxy.size.width)
+                .blendMode(.plusLighter)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+            .allowsHitTesting(false)
+        }
+    }
+
+    private func playIdleShimmer() {
+        guard !reduceMotion, !didCelebrate else { return }
+        didCelebrate = true
+        shimmerOffset = -1.2
+        withAnimation(.easeInOut(duration: 0.9).delay(0.18)) {
+            shimmerOffset = 1.2
+        }
+    }
+
+    private func celebrate() {
+        guard !reduceMotion else { return }
+        shimmerOffset = -1.2
+        withAnimation(.easeOut(duration: 0.55)) {
+            shimmerOffset = 1.2
+        }
+    }
+}
+
+/// Secondary Collection share action. Hidden when the collection is empty.
+struct ShareCollectionActionBar: View {
+    var accessibilityID: String = "collection-share"
+    var action: () -> Void
+
+    var body: some View {
+        SecondaryButton(
+            title: "Share your collection",
+            systemImage: "square.and.arrow.up",
+            accessibilityID: accessibilityID,
+            action: action
+        )
     }
 }
 

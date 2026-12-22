@@ -126,6 +126,12 @@ enum SoftEnamelGlyph {
             return CGSize(width: 0, height: 0.5)
         case "square.and.pencil":
             return CGSize(width: 0.5, height: 0)
+        case "square.and.arrow.up":
+            return CGSize(width: 0, height: -0.5)
+        case "square.grid.2x2", "square.grid.3x3", "list.bullet":
+            return .zero
+        case "eye", "eye.slash":
+            return CGSize(width: 0, height: 0.5)
         case "bubble.left", "bubble.left.and.bubble.right":
             return CGSize(width: 0, height: 0.5)
         case "crown.fill":

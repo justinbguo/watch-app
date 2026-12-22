@@ -276,6 +276,15 @@ enum AppTheme {
         static let watchContextArtwork: CGFloat = 72
         static let inputShadowRadius: CGFloat = 8
         static let inputShadowY: CGFloat = 2
+        /// Two-column Collection cards on a 393 pt phone.
+        static let collectionTwoColumnArtwork: CGFloat = 108
+        static let collectionTwoColumnCardHeight: CGFloat = 176
+        /// Three-column Collection cards: jewel-like equal-height tiles.
+        static let collectionThreeColumnArtwork: CGFloat = 82
+        static let collectionThreeColumnCardHeight: CGFloat = 148
+        static let collectionShareCardWidth: CGFloat = 328
+        static let collectionSharePreviewMaxHeight: CGFloat = 360
+        static let customPopupMaxWidth: CGFloat = 360
     }
 
     static func applyChrome() {
