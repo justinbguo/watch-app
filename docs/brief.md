@@ -75,8 +75,9 @@ How to sequence it (Playbook onboarding pattern):
 
 **UI**
 
-- Ranked list of target watches with target price, notes, and a one-tap Move to Collection action
-- Add from the headerless brand-segmented catalog or by entering a custom brand, model, and reference
+- Always-alive discovery grid of catalog watches with `For you`, `All`, brand tabs, and a `Saved` tab
+- One-tap save from a discovery card, then set a target price, remove, or Move to Collection from a compact pop-up
+- Header `plus` still adds a custom brand, model, and reference
 
 **Functionality**
 
@@ -87,11 +88,12 @@ How to sequence it (Playbook onboarding pattern):
 
 **How to build it**
 
-- Empty state: "Collect the watches you want" with one Add a wishlist item CTA. The header `Add` pill appears only after the wishlist has items.
-- Ranked rows: rank, large collectible artwork, single-line Brand + Model, reference, target price, and a short notes preview. Tapping a row opens `WishlistDetailView`, where Move to Collection, Edit, and Delete live with icons. Reorder when the list has more than one item.
-- Add pop-up: tapping Add opens the headerless brand-segmented catalog. Choosing a reference advances in the same custom pop-up to target price and notes. `Add custom watch` stays available for pieces outside the catalog.
+- Wishlist never shows a barren empty state. The default tab is `For you` with 10 unique catalog recommendations. When the onboarding favorite brand is set, up to four of those watches come from that brand, then iconic collector pieces fill the rest.
+- Horizontal discovery tabs: `Saved (N)` when the collector has targets, `For you`, `All` grouped by brand, and one tab per catalog brand.
+- Discovery cards are equal-height 2-column tiles with a 120 pt transparent watch PNG, Brand, Model, JetBrains Mono market value, and a heart that fills emerald when saved. Tapping an unsaved card adds it immediately with a light haptic and a toast that offers `Set target`.
+- Saved cards open a compact custom pop-up for target price, Move to Collection, and Remove. Header search filters the catalog. Header `plus` opens the custom-watch pop-up.
 - Move to Collection is atomic in `LocalWatchAppService`. If the current plan is at its watch cap, the paywall opens and the wishlist item stays put.
-- Seed preferences from onboarding answers for a future recommendation feed. V1 ranking of recommendations can wait.
+- Rank still persists locally for saved order.
 - Price tracking: alert when a wishlisted watch's tracked price drops (needs the price data source).
 - Data: watch profile data needs a licensed or permitted source. Earlier research found Chrono24, auction houses and others bar scraping in their terms.
 
@@ -134,7 +136,7 @@ How to sequence it (Playbook onboarding pattern):
 - Settings: edit profile, subscription, Restore Purchases, notification controls, Delete Account.
 - Local-first Phase 3 Profile: editable display name and handle, collection stats (watches, portfolio value, friends invited `X/3`), Restore Purchases, Blocked Users with Unblock, and a two-step Delete Account that wipes `LocalStore` and returns to the onboarding hook. Wear counts and the daily wear reminder are gone from Profile. Tester controls switch feed lock (`0/3`, `2/3`, `3/3`), Monthly / Annual / rescue tiers, demo collection, and onboarding reset.
 - Pass 2B Profile: circular avatar, plan label (`Free plan`, `Annual plan`, `Monthly plan`), Upgrade pill, mock Continue with Apple / Google rows, icon-led Collection / Preferences / Account cards, and a single Portfolio value row. Pass 5A drops the `Your Profile` title so the avatar and name lead.
-- Phase 4 QA: empty Collection and Wishlist stay centered with an add action; Free 3-watch cap opens the paywall from Add Watch and from Wishlist Move to Collection without dropping the wishlist item; a corrupt `store.json` recovers to a clean default; Paywall Terms and Privacy open in-app legal sheets.
+- Phase 4 QA: empty Collection stays centered with an add action, and Wishlist stays on the always-alive discovery grid; Free 3-watch cap opens the paywall from Add Watch and from Wishlist Move to Collection without dropping the wishlist item; a corrupt `store.json` recovers to a clean default; Paywall Terms and Privacy open in-app legal sheets.
 - Pass 2B Profile plan labels read from entitlement state: `Free plan`, `Monthly plan`, `Annual plan`, and `Annual plan rescue` when `EntitlementState.offer` is `.rescue`.
 - Profile uses grouped rounded cards with hairline dividers. Tester button identifiers stay on each control. The plan label owns `profile-membership-copy`, Upgrade owns `profile-upgrade`, and Edit Profile presents from one sheet route. Collection and Profile keep the last rows scrollable above the floating tab bar.
 

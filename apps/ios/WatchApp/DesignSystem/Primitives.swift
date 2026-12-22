@@ -71,6 +71,7 @@ struct PillSelectorRow<Option: Identifiable & Hashable>: View {
                     .padding(.vertical, -AppTheme.Space.xs)
                 }
                 .scrollIndicators(.hidden)
+                .scrollClipDisabled()
             }
         }
         .animation(AppTheme.Motion.snappy, value: selection)
@@ -291,6 +292,7 @@ struct BrandSegmentTabs: View {
                 .animation(AppTheme.Motion.snappy, value: selection)
             }
             .scrollIndicators(.hidden)
+            .scrollClipDisabled()
             .onChange(of: selection) { _, newValue in
                 withAnimation(AppTheme.Motion.snappy) {
                     proxy.scrollTo(newValue, anchor: .center)

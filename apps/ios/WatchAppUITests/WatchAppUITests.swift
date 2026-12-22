@@ -262,24 +262,26 @@ final class WatchAppUITests: XCTestCase {
         launchSkippingOnboarding()
         tapTab("Wishlist")
         XCTAssertTrue(tabHeader("Wishlist").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Collect the watches you want"].waitForExistence(timeout: 5))
-        attachScreenshot(named: "wishlist-empty")
+        XCTAssertTrue(app.buttons["wishlist-tab-For-you"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["wishlist-discover-rolex-submariner-124060"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "wishlist-for-you")
 
         addGrandSeikoFromWishlistCatalog()
+        XCTAssertTrue(app.buttons["wishlist-tab-Saved"].waitForExistence(timeout: 5))
+        tapWishlistTab("wishlist-tab-Saved")
         XCTAssertTrue(wishlistWatchRow("Grand Seiko").waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["wishlist-add"].waitForExistence(timeout: 3))
-        XCTAssertFalse(app.buttons["wishlist-empty-add"].exists)
-        attachScreenshot(named: "wishlist-ranked")
+        attachScreenshot(named: "wishlist-saved")
 
         wishlistWatchRow("Grand Seiko").tap()
         XCTAssertTrue(app.descendants(matching: .any)["wishlist-detail-name"].waitForExistence(timeout: 5))
-        attachScreenshot(named: "wishlist-detail")
+        attachScreenshot(named: "wishlist-saved-popup")
         app.buttons["move-to-collection-Grand Seiko"].tap()
-        XCTAssertTrue(app.navigationBars["Move to Collection"].waitForExistence(timeout: 5))
-        attachScreenshot(named: "wishlist-move-sheet")
+        XCTAssertTrue(app.buttons["move-confirm"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "wishlist-move-popup")
         app.buttons["move-confirm"].tap()
 
-        XCTAssertTrue(app.staticTexts["Collect the watches you want"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["wishlist-tab-For-you"].waitForExistence(timeout: 5))
         tapTab("Collection")
         XCTAssertTrue(collectionWatchRow("Grand Seiko").waitForExistence(timeout: 5))
         attachScreenshot(named: "collection-after-move")
@@ -465,10 +467,11 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "collection-empty")
 
         tapTab("Wishlist")
-        XCTAssertTrue(app.staticTexts["Collect the watches you want"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["wishlist-empty-add"].waitForExistence(timeout: 3))
-        XCTAssertFalse(app.buttons["wishlist-add"].exists)
-        attachScreenshot(named: "wishlist-empty-centered")
+        XCTAssertTrue(app.buttons["wishlist-tab-For-you"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["wishlist-discover-omega-speedmaster-professional"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["wishlist-add"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["wishlist-tab-Saved"].exists)
+        attachScreenshot(named: "wishlist-for-you-browse")
     }
 
     func testConfirmWatchKeepsMatchedIdentityReadOnly() throws {
@@ -547,9 +550,9 @@ final class WatchAppUITests: XCTestCase {
         addOwnedWatchFromCatalog(line: "omega-speedmaster", referenceID: "omega-speedmaster-professional")
         addOwnedWatchFromCatalog(line: "tudor-black-bay", referenceID: "tudor-black-bay-58")
         tapTab("Wishlist")
-        XCTAssertTrue(app.buttons["wishlist-empty-add"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["wishlist-add"].exists)
+        XCTAssertTrue(app.buttons["wishlist-tab-For-you"].waitForExistence(timeout: 5))
         addGrandSeikoFromWishlistCatalog()
+        tapWishlistTab("wishlist-tab-Saved")
         XCTAssertTrue(wishlistWatchRow("Grand Seiko").waitForExistence(timeout: 5))
 
         wishlistWatchRow("Grand Seiko").tap()
@@ -561,9 +564,7 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "paywall-free-cap-wishlist")
         continueFreeThroughRescuePaywall()
 
-        if !wishlistWatchRow("Grand Seiko").waitForExistence(timeout: 2) {
-            app.navigationBars.buttons.element(boundBy: 0).tap()
-        }
+        tapWishlistTab("wishlist-tab-Saved")
         XCTAssertTrue(wishlistWatchRow("Grand Seiko").waitForExistence(timeout: 5))
         tapTab("Collection")
         XCTAssertFalse(collectionWatchRow("Grand Seiko").waitForExistence(timeout: 2))
@@ -685,8 +686,9 @@ final class WatchAppUITests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         tapTab("Wishlist")
-        XCTAssertTrue(app.buttons["wishlist-empty-add"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["wishlist-tab-For-you"].waitForExistence(timeout: 5))
         addGrandSeikoFromWishlistCatalog()
+        tapWishlistTab("wishlist-tab-Saved")
         XCTAssertTrue(wishlistWatchRow("Grand Seiko").waitForExistence(timeout: 5))
         attachScreenshot(named: "06-wishlist")
 
@@ -824,34 +826,53 @@ final class WatchAppUITests: XCTestCase {
     }
 
     private func addGrandSeikoFromWishlistCatalog() {
-        let headerAdd = app.buttons["wishlist-add"]
-        let emptyAdd = app.buttons["wishlist-empty-add"]
-        if headerAdd.waitForExistence(timeout: 2) {
-            headerAdd.tap()
-        } else {
-            XCTAssertTrue(emptyAdd.waitForExistence(timeout: 5), "Wishlist Add control missing")
-            emptyAdd.tap()
-        }
-        XCTAssertTrue(
-            app.descendants(matching: .any)["brand-segment-tabs"].waitForExistence(timeout: 5)
-                || app.textFields["wishlist-catalog-search"].waitForExistence(timeout: 2)
-        )
-        tapBrandTab("brand-tab-Grand-Seiko")
-        let line = app.buttons["catalog-line-grand-seiko-snowflake"]
-        XCTAssertTrue(line.waitForExistence(timeout: 5))
-        if !line.isHittable {
-            app.swipeUp()
-        }
-        line.tap()
-        let snowflake = app.buttons["wishlist-catalog-grand-seiko-snowflake"]
-        XCTAssertTrue(snowflake.waitForExistence(timeout: 5))
+        tapWishlistTab("wishlist-tab-Grand-Seiko")
+        let snowflake = app.buttons["wishlist-discover-grand-seiko-snowflake"]
+        XCTAssertTrue(snowflake.waitForExistence(timeout: 5), "Grand Seiko Snowflake discovery card missing")
         if !snowflake.isHittable {
             app.swipeUp()
         }
         snowflake.tap()
-        XCTAssertTrue(app.buttons["wishlist-save"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["wishlist-save"].isHittable)
-        app.buttons["wishlist-save"].tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["wishlist-toast"].waitForExistence(timeout: 5)
+                || app.buttons["wishlist-tab-Saved"].waitForExistence(timeout: 2)
+        )
+    }
+
+    private func tapWishlistTab(_ identifier: String) {
+        let tab = app.buttons[identifier]
+        XCTAssertTrue(tab.waitForExistence(timeout: 5), "Missing wishlist tab \(identifier)")
+        let strip = app.descendants(matching: .any)["wishlist-discovery-tabs"]
+        XCTAssertTrue(strip.waitForExistence(timeout: 3), "Wishlist discovery tabs missing")
+
+        func tabIsInsideStrip() -> Bool {
+            let stripFrame = strip.frame
+            let tabFrame = tab.frame
+            return !tabFrame.isEmpty
+                && tabFrame.minX >= stripFrame.minX + 4
+                && tabFrame.maxX <= stripFrame.maxX - 4
+        }
+
+        for _ in 0..<8 {
+            if tabIsInsideStrip() { break }
+            let stripFrame = strip.frame
+            let tabFrame = tab.frame
+            if tabFrame.maxX > stripFrame.maxX - 4 {
+                let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+                let end = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+                start.press(forDuration: 0.05, thenDragTo: end)
+            } else if tabFrame.minX < stripFrame.minX + 4 {
+                let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+                let end = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+                start.press(forDuration: 0.05, thenDragTo: end)
+            } else {
+                break
+            }
+        }
+
+        XCTAssertTrue(tab.exists, "Wishlist tab \(identifier) disappeared")
+        XCTAssertTrue(tabIsInsideStrip(), "Wishlist tab \(identifier) stayed off-screen")
+        tab.tap()
     }
 
     private func tabButton(_ name: String) -> XCUIElement {

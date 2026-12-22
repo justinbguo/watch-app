@@ -316,6 +316,9 @@ enum AppTheme {
         static let cameraShutter: CGFloat = 72
         static let buildingWatchArtwork: CGFloat = 196
         static let catalogAllArtwork: CGFloat = 132
+        /// Two-column Wishlist discovery cards with generously scaled watch PNGs.
+        static let wishlistDiscoverArtwork: CGFloat = 120
+        static let wishlistDiscoverCardHeight: CGFloat = 228
         /// Welcome-screen hero watch. Kept below the Dynamic Island with safe-area padding.
         static let onboardingHero: CGFloat = 148
         /// Welcome-screen showcase thumbs. The strip shares leftover width across five watches.
