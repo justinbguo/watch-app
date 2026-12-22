@@ -38,11 +38,7 @@ enum AppTheme {
         static let enamelPorcelainPressedBottom = SoftEnamel.porcelainPressedBottom
         static let enamelGlow = SoftEnamel.emeraldGlow
         static let enamelSpecular = SoftEnamel.specular
-        static let enamelIconWellEmerald = SoftEnamel.iconWellEmerald
-        static let enamelIconWellPorcelain = SoftEnamel.iconWellPorcelain
-        static let enamelIconWellNeutral = SoftEnamel.iconWellNeutral
         static let enamelDestructive = SoftEnamel.destructive
-        static let enamelDestructiveWell = SoftEnamel.destructiveWell
     }
 
     /// Canonical Soft Enamel Bevel tokens. Hex values stay here so tests and
@@ -76,11 +72,7 @@ enum AppTheme {
         static let porcelainPressedBottom = adaptive(light: porcelainLightPressedBottomHex, dark: porcelainDarkPressedBottomHex)
         static let emeraldGlow = adaptive(light: 0x006039, dark: 0x3DDC97)
         static let specular = SwiftUI.Color.white
-        static let iconWellEmerald = SwiftUI.Color.white.opacity(0.18)
-        static let iconWellPorcelain = adaptive(light: 0xD5E8DC, dark: 0x1C3A2C)
-        static let iconWellNeutral = adaptive(light: 0xEEF1EF, dark: 0x24302A)
         static let destructive = AppTheme.Color.negative
-        static let destructiveWell = adaptive(light: 0xF3D6D3, dark: 0x3A2422)
 
         static let pressedScale: CGFloat = 0.97
         static let pressedSettle: CGFloat = 1
@@ -90,10 +82,19 @@ enum AppTheme {
         static let emeraldGlowPressedRadius: CGFloat = 4
         static let emeraldGlowY: CGFloat = 4
         static let emeraldGlowPressedY: CGFloat = 1
+        /// Compact filter pills keep a tighter glow that hugs the capsule.
+        static let emeraldGlowCompactRadius: CGFloat = 5
+        static let emeraldGlowCompactPressedRadius: CGFloat = 2
+        static let emeraldGlowCompactY: CGFloat = 2
+        static let emeraldGlowCompactPressedY: CGFloat = 1
         static let porcelainShadowRadius: CGFloat = 8
         static let porcelainShadowPressedRadius: CGFloat = 3
         static let porcelainShadowY: CGFloat = 3
         static let porcelainShadowPressedY: CGFloat = 1
+        static let porcelainShadowCompactRadius: CGFloat = 4
+        static let porcelainShadowCompactPressedRadius: CGFloat = 2
+        static let porcelainShadowCompactY: CGFloat = 1
+        static let porcelainShadowCompactPressedY: CGFloat = 0
 
         static func adaptive(light: UInt32, dark: UInt32) -> SwiftUI.Color {
             SwiftUI.Color(uiColor: UIColor { traits in
@@ -127,6 +128,12 @@ enum AppTheme {
         static let moneyLarge = mono(size: 44, weight: .bold)
         static let moneyPaywall = mono(size: 23, weight: .bold)
         static let moneyCaption = mono(size: 16, weight: .medium)
+        /// Attribute pill values. Helvetica and JetBrains Mono share size and weight.
+        static let scanAttributeValue = helvetica(size: 15, weight: .semibold, relativeTo: .subheadline)
+        static let scanAttributeValueMono = mono(size: 15, weight: .semibold)
+        /// Compact paywall footer under the trial CTA. Visual size stays 11 pt;
+        /// hit targets still expand to 44 pt.
+        static let paywallFooter = helvetica(size: 11, weight: .regular, relativeTo: .caption2)
 
         static let jetBrainsMonoMediumName = "JetBrainsMono-Medium"
         static let jetBrainsMonoBoldName = "JetBrainsMono-Bold"
@@ -260,9 +267,6 @@ enum AppTheme {
         static let filterPillHorizontalPadding: CGFloat = 10
         static let headerPillHeight: CGFloat = 36
         static let headerPillHorizontalPadding: CGFloat = 12
-        static let iconWellPrimary: CGFloat = 28
-        static let iconWellCompact: CGFloat = 22
-        static let iconWellFilter: CGFloat = 18
         static let tabSelectedWidth: CGFloat = 52
         static let tabSelectedHeight: CGFloat = 44
         static let watchRowArtwork: CGFloat = 72
@@ -296,17 +300,42 @@ enum AppTheme {
         static let collectionThreeColumnCardHeight: CGFloat = 148
         static let collectionShareCardWidth: CGFloat = 328
         static let collectionSharePreviewMaxHeight: CGFloat = 360
+        static let collectionShareHeroArtwork: CGFloat = 196
+        static let collectionSharePairArtwork: CGFloat = 132
+        static let collectionShareTrioArtwork: CGFloat = 108
+        static let collectionShareGridArtwork: CGFloat = 84
         static let customPopupMaxWidth: CGFloat = 360
+        /// Compact pop-up cards hug content and never stretch past this inset
+        /// from the overlay edges.
+        static let customPopupCardInset: CGFloat = 24
+        static let paywallHeroFlank: CGFloat = 124
+        static let paywallHeroCenter: CGFloat = 160
+        static let paywallHeroOverlap: CGFloat = 40
+        static let paywallFooterSize: CGFloat = 11
         static let cameraViewfinder: CGFloat = 280
         static let cameraShutter: CGFloat = 72
         static let buildingWatchArtwork: CGFloat = 196
         static let catalogAllArtwork: CGFloat = 132
+        /// Two-column Wishlist discovery cards with generously scaled watch PNGs.
+        static let wishlistDiscoverArtwork: CGFloat = 120
+        static let wishlistDiscoverCardHeight: CGFloat = 228
         /// Welcome-screen hero watch. Kept below the Dynamic Island with safe-area padding.
         static let onboardingHero: CGFloat = 148
         /// Welcome-screen showcase thumbs. The strip shares leftover width across five watches.
         static let onboardingShowcaseThumb: CGFloat = 72
         static let brandPickerLogo: CGFloat = 56
         static let brandPickerCardHeight: CGFloat = 104
+        /// Onboarding Try Identify hero. Tall enough for rectangular watches such as Reverso.
+        static let scanTryHero: CGFloat = 228
+        /// Result reveal hero. Full watch, scaled to fit, never cropped.
+        static let scanResultHero: CGFloat = 196
+        /// Identifying header thumbnail.
+        static let scanIdentifyThumb: CGFloat = 52
+        /// Shared identifying shimmer and result price-history chart slot.
+        static let scanChartHeight: CGFloat = 168
+        /// Compact attribute pills. Two lines of type, no airy empty card.
+        static let scanAttributePillHeight: CGFloat = 64
+        static let scanAttributeValueSize: CGFloat = 15
     }
 
     static func applyChrome() {
@@ -340,6 +369,8 @@ enum AppTheme {
 
         // The custom floating bar is the only tab chrome. Hide any residual UITabBar.
         UITabBar.appearance().isHidden = true
+        UIScrollView.appearance().showsVerticalScrollIndicator = false
+        UIScrollView.appearance().showsHorizontalScrollIndicator = false
     }
 }
 

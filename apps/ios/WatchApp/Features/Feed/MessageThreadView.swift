@@ -108,7 +108,7 @@ struct MessageThreadView: View {
                 .padding(.vertical, AppTheme.Space.xs)
                 .animation(AppTheme.Motion.resolved(AppTheme.Motion.snappy, reduceMotion: reduceMotion), value: messages.count)
             }
-            .watchHiddenScrollIndicators()
+            .scrollIndicators(.hidden)
             .onAppear {
                 scrollToBottom(proxy)
             }
@@ -182,18 +182,18 @@ struct MessageBubble: View {
                 CollectorAvatar(name: collectorName, size: 28)
             }
             VStack(alignment: isOutgoing ? .trailing : .leading, spacing: AppTheme.Layout.messageTimestampSpacing) {
-                Button(action: onToggleReactions) {
-                    Text(message.body)
-                        .font(AppTheme.Typography.body)
-                        .foregroundStyle(isOutgoing ? AppTheme.Color.buttonLabel : AppTheme.Color.textPrimary)
-                        .padding(.horizontal, AppTheme.Space.sm)
-                        .padding(.vertical, 8)
-                        .background(bubbleFill)
-                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .shadow(color: Color.black.opacity(0.08), radius: 8, y: 2)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier(isOutgoing ? "message-bubble-outgoing" : "message-bubble-incoming")
+                Text(message.body)
+                    .font(AppTheme.Typography.body)
+                    .foregroundStyle(isOutgoing ? AppTheme.Color.buttonLabel : AppTheme.Color.textPrimary)
+                    .padding(.horizontal, AppTheme.Space.sm)
+                    .padding(.vertical, 8)
+                    .background(bubbleFill)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .shadow(color: Color.black.opacity(0.08), radius: 8, y: 2)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: onToggleReactions)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier(isOutgoing ? "message-bubble-outgoing" : "message-bubble-incoming")
 
                 if showsReactions {
                     HStack(spacing: AppTheme.Space.xs) {

@@ -48,6 +48,7 @@ struct AhaMomentView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+                ZStack(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                     HStack(alignment: .center, spacing: AppTheme.Space.md) {
                         WatchArtworkView(
@@ -100,7 +101,11 @@ struct AhaMomentView: View {
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(AppTheme.Color.textSecondary)
                 }
-                .accessibilityIdentifier("aha-result")
+                    Color.clear
+                        .frame(width: 1, height: 1)
+                        .accessibilityElement()
+                        .accessibilityIdentifier("aha-result")
+                }
 
                 VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                     HStack {
@@ -149,6 +154,7 @@ struct AhaMomentView: View {
             .padding(.top, AppTheme.Space.md)
             .padding(.bottom, AppTheme.Space.xl)
         }
+        .scrollIndicators(.hidden)
         .safeAreaPadding(.top, AppTheme.Space.sm)
     }
 

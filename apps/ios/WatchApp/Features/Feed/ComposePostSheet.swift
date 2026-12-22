@@ -120,6 +120,7 @@ struct ComposePostSheet: View {
                 }
                 .padding(Tokens.Space.lg)
             }
+            .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 PrimaryButton(title: "Publish", accessibilityID: "feed-compose-publish") {
@@ -133,6 +134,7 @@ struct ComposePostSheet: View {
             .watchScreenBackground()
             .navigationTitle("Compose")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     CloseIconButton(accessibilityID: "feed-compose-close") { close() }

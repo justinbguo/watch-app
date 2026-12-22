@@ -22,6 +22,7 @@ struct ProfileView: View {
                     .padding(.top, AppTheme.Space.sm)
                     .padding(.bottom, AppTheme.Layout.tabBarClearance)
                 }
+                .scrollIndicators(.hidden)
                 .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
             }
             .watchScreenBackground()
@@ -29,19 +30,6 @@ struct ProfileView: View {
             .background {
                 if presentedSheet != nil {
                     Color.clear.watchHidesTabBar()
-                }
-            }
-            .customPopup(
-                item: $presentedSheet,
-                style: .fullCard,
-                accessibilityID: "profile-edit-popup",
-                closeAccessibilityID: "profile-edit-popup-close",
-                showsCloseButton: false
-            ) { sheet in
-                switch sheet {
-                case .editProfile:
-                    EditProfileSheet()
-                        .environmentObject(appState)
                 }
             }
             .alert("Delete account?", isPresented: $showDeleteStepOne) {
@@ -61,6 +49,19 @@ struct ProfileView: View {
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("This cannot be undone. TimeBox returns to the opening screen.")
+            }
+        }
+        .customPopup(
+            item: $presentedSheet,
+            style: .fullCard,
+            accessibilityID: "profile-edit-popup",
+            closeAccessibilityID: "profile-edit-popup-close",
+            showsCloseButton: false
+        ) { sheet in
+            switch sheet {
+            case .editProfile:
+                EditProfileSheet()
+                    .environmentObject(appState)
             }
         }
     }

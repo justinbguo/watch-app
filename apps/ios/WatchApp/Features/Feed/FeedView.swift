@@ -8,6 +8,7 @@ private enum FeedRoute: Hashable {
 struct FeedView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isTabActive) private var isTabActive
     @State private var path: [FeedRoute] = []
     @State private var showCompose = false
     @State private var showBlockedUsers = false
@@ -52,45 +53,9 @@ struct FeedView: View {
                 }
             }
             .background {
-                if showCompose || showBlockedUsers || reportingPost != nil || showInviteOverlay {
+                if isTabActive && (showCompose || showBlockedUsers || reportingPost != nil || showInviteOverlay) {
                     Color.clear.watchHidesTabBar()
                 }
-            }
-            .customPopup(
-                isPresented: inviteOverlayPresented,
-                style: .card,
-                accessibilityID: "feed-invite-overlay",
-                closeAccessibilityID: "feed-invite-close",
-                showsCloseButton: true
-            ) {
-                FeedUnlockGateView()
-            }
-            .customPopup(
-                isPresented: $showCompose,
-                style: .fullCard,
-                accessibilityID: "feed-compose-popup",
-                closeAccessibilityID: "feed-compose-popup-close",
-                showsCloseButton: false
-            ) {
-                ComposePostSheet()
-            }
-            .customPopup(
-                isPresented: $showBlockedUsers,
-                style: .fullCard,
-                accessibilityID: "feed-blocked-popup",
-                closeAccessibilityID: "feed-blocked-close",
-                showsCloseButton: true
-            ) {
-                BlockedUsersView()
-            }
-            .customPopup(
-                item: $reportingPost,
-                style: .fullCard,
-                accessibilityID: "feed-report-popup",
-                closeAccessibilityID: "feed-report-popup-close",
-                showsCloseButton: false
-            ) { post in
-                ReportPostSheet(post: post)
             }
             .confirmationDialog("Post options", isPresented: menuPresented, titleVisibility: .visible) {
                 Button("Report Post") {
@@ -126,12 +91,56 @@ struct FeedView: View {
                     scrolledPastPreview = false
                 }
             }
+            .onChange(of: isTabActive) { _, active in
+                if !active {
+                    showInviteOverlay = false
+                    scrolledPastPreview = false
+                }
+            }
+        }
+        .customPopup(
+            isPresented: inviteOverlayPresented,
+            style: .card,
+            accessibilityID: "feed-invite-overlay",
+            closeAccessibilityID: "feed-invite-close",
+            showsCloseButton: true
+        ) {
+            FeedUnlockGateView()
+        }
+        .customPopup(
+            isPresented: $showCompose,
+            style: .fullCard,
+            accessibilityID: "feed-compose-popup",
+            closeAccessibilityID: "feed-compose-popup-close",
+            showsCloseButton: false
+        ) {
+            ComposePostSheet()
+        }
+        .customPopup(
+            isPresented: $showBlockedUsers,
+            style: .fullCard,
+            accessibilityID: "feed-blocked-popup",
+            closeAccessibilityID: "feed-blocked-close",
+            showsCloseButton: true
+        ) {
+            NavigationStack {
+                BlockedUsersView()
+            }
+        }
+        .customPopup(
+            item: $reportingPost,
+            style: .card,
+            accessibilityID: "feed-report-popup",
+            closeAccessibilityID: "feed-report-popup-close",
+            showsCloseButton: false
+        ) { post in
+            ReportPostSheet(post: post)
         }
     }
 
     private var inviteOverlayPresented: Binding<Bool> {
         Binding(
-            get: { showInviteOverlay && !appState.isFeedUnlocked },
+            get: { isTabActive && showInviteOverlay && !appState.isFeedUnlocked },
             set: { presented in
                 if presented {
                     presentInviteOverlayIfNeeded()
@@ -199,37 +208,59 @@ struct FeedView: View {
     }
 
     private var feedScroll: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-                Text("Wrist shots from people you follow")
-                    .font(AppTheme.Typography.title)
-                    .tracking(AppTheme.Tracking.title)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                ForEach(previewPosts) { post in
-                    postCard(post)
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: AppTheme.Space.md) {
+                    Text("Wrist shots from people you follow")
+                        .font(AppTheme.Typography.title)
+                        .tracking(AppTheme.Tracking.title)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                        .id(Self.feedScrollTopID)
+                    ForEach(previewPosts) { post in
+                        postCard(post)
+                    }
+                    if !appState.isFeedUnlocked {
+                        if isTabActive {
+                            previewGateTrigger
+                        }
+                        teaserStack
+                    }
                 }
-                if !appState.isFeedUnlocked {
-                    previewGateTrigger
-                    teaserStack
-                }
+                .padding(.horizontal, AppTheme.Space.md)
+                .padding(.bottom, AppTheme.Space.md)
             }
-            .padding(.horizontal, AppTheme.Space.md)
-            .padding(.bottom, AppTheme.Space.md)
+            .scrollIndicators(.hidden)
+            .watchTabBarClearance()
+            .accessibilityIdentifier("feed-scroll")
+            .onChange(of: appState.isFeedUnlocked) { _, unlocked in
+                guard unlocked else { return }
+                proxy.scrollTo(Self.feedScrollTopID, anchor: .top)
+            }
+            .onChange(of: isTabActive) { _, active in
+                guard active, appState.isFeedUnlocked else { return }
+                proxy.scrollTo(Self.feedScrollTopID, anchor: .top)
+            }
         }
-        .watchHiddenScrollIndicators()
-        .watchTabBarClearance()
-        .accessibilityIdentifier("feed-scroll")
     }
+
+    private static let feedScrollTopID = "feed-scroll-top"
 
     private var previewGateTrigger: some View {
         Color.clear
             .frame(height: 1)
             .accessibilityIdentifier("feed-preview-gate-trigger")
             .onAppear {
+                guard isTabActive else { return }
                 scrolledPastPreview = true
                 presentInviteOverlayIfNeeded()
             }
             .onDisappear {
+                // Overlay presentation can hide the tab bar and relayout the
+                // trigger. Keep the dismissed flag until the collector actually
+                // leaves the preview while the overlay is closed.
+                guard FeedPreviewGate.shouldRefreshPreviewTrigger(overlayVisible: showInviteOverlay) else {
+                    return
+                }
                 scrolledPastPreview = false
                 inviteOverlayDismissedUntilPreviewLeaves = false
             }
@@ -278,14 +309,15 @@ struct FeedView: View {
     }
 
     private func presentInviteOverlayIfNeeded(force: Bool = false) {
-        guard !appState.isFeedUnlocked else { return }
+        guard isTabActive, !appState.isFeedUnlocked else { return }
         if force {
             inviteOverlayDismissedUntilPreviewLeaves = false
         }
         guard FeedPreviewGate.shouldPresentOverlay(
             unlocked: appState.isFeedUnlocked,
             scrolledPastPreview: force || scrolledPastPreview,
-            dismissedUntilPreviewLeaves: inviteOverlayDismissedUntilPreviewLeaves
+            dismissedUntilPreviewLeaves: inviteOverlayDismissedUntilPreviewLeaves,
+            tabActive: isTabActive
         ) else { return }
         withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion) ?? AppTheme.Motion.quick) {
             showInviteOverlay = true

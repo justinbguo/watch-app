@@ -1,47 +1,32 @@
 import SwiftUI
 
-/// Compact Collection layout switcher: list, two-column cards, three-column cards.
+/// Compact Collection layout switcher: one bare icon that cycles
+/// list → two-column cards → three-column cards → list.
 struct CollectionViewModeSwitcher: View {
     @Binding var mode: CollectionViewMode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: AppTheme.Space.xxs) {
-            ForEach(CollectionViewMode.allCases) { option in
-                modeButton(option)
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("collection-view-switcher")
-        .animation(AppTheme.Motion.snappy, value: mode)
-    }
-
-    private func modeButton(_ option: CollectionViewMode) -> some View {
-        let selected = mode == option
-        return Button {
-            guard mode != option else { return }
-            Haptics.selection()
+        Button {
+            Haptics.lightImpact()
             withAnimation(AppTheme.Motion.snappy) {
-                mode = option
+                mode = mode.next
             }
         } label: {
-            SoftEnamelLabel(
-                content: .icon(option.systemImage),
-                size: .filterPill,
-                kind: selected ? .emerald : .porcelain,
-                foreground: selected ? AppTheme.Color.buttonLabel : AppTheme.Color.textSecondary
-            )
-            .frame(width: AppTheme.Layout.headerPillHeight, height: AppTheme.Layout.headerPillHeight)
+            Image(systemName: mode.systemImage)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .offset(SoftEnamelGlyph.opticalOffset(for: mode.systemImage))
+                .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
+                .contentShape(Rectangle())
+                .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
         }
-        .buttonStyle(
-            SoftEnamelButtonStyle(
-                kind: selected ? .emerald : .porcelain,
-                shape: .capsule,
-                expandsHitTarget: true
-            )
-        )
-        .accessibilityLabel(option.accessibilityLabel)
-        .accessibilityIdentifier(option.accessibilityIdentifier)
-        .accessibilityAddTraits(selected ? [.isSelected] : [])
+        .buttonStyle(SoftEnamelTextButtonStyle())
+        .accessibilityLabel(mode.accessibilityLabel)
+        .accessibilityHint(mode.cycleAccessibilityHint)
+        .accessibilityValue(mode.accessibilityLabel)
+        .accessibilityIdentifier(CollectionViewMode.switcherAccessibilityIdentifier)
+        .animation(AppTheme.Motion.snappy, value: mode)
     }
 }
 

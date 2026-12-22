@@ -253,6 +253,16 @@ final class FeedProfileServiceTests: XCTestCase {
                 dismissedUntilPreviewLeaves: true
             )
         )
+        XCTAssertFalse(
+            FeedPreviewGate.shouldPresentOverlay(
+                unlocked: false,
+                scrolledPastPreview: true,
+                dismissedUntilPreviewLeaves: false,
+                tabActive: false
+            )
+        )
+        XCTAssertTrue(FeedPreviewGate.shouldRefreshPreviewTrigger(overlayVisible: false))
+        XCTAssertFalse(FeedPreviewGate.shouldRefreshPreviewTrigger(overlayVisible: true))
     }
 
     func testLockedStoreSeedsPreviewPostsAndKeepsComposeLocked() throws {

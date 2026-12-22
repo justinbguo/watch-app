@@ -28,6 +28,7 @@ struct AppearanceSettingsView: View {
             }
             .padding(.top, AppTheme.Space.md)
         }
+        .scrollIndicators(.hidden)
         .watchScreenBackground()
         .navigationTitle("Appearance")
         .navigationBarTitleDisplayMode(.inline)
@@ -46,6 +47,7 @@ struct CurrencySettingsView: View {
             }
             .padding(.top, AppTheme.Space.md)
         }
+        .scrollIndicators(.hidden)
         .watchScreenBackground()
         .navigationTitle("Currency")
         .navigationBarTitleDisplayMode(.inline)

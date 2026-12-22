@@ -123,8 +123,15 @@ enum FeedPreviewGate {
     static func shouldPresentOverlay(
         unlocked: Bool,
         scrolledPastPreview: Bool,
-        dismissedUntilPreviewLeaves: Bool
+        dismissedUntilPreviewLeaves: Bool,
+        tabActive: Bool = true
     ) -> Bool {
-        !unlocked && scrolledPastPreview && !dismissedUntilPreviewLeaves
+        tabActive && !unlocked && scrolledPastPreview && !dismissedUntilPreviewLeaves
+    }
+
+    /// Overlay presentation can relayout the preview trigger. Only refresh
+    /// scroll / dismiss state while the invite card is closed.
+    static func shouldRefreshPreviewTrigger(overlayVisible: Bool) -> Bool {
+        !overlayVisible
     }
 }

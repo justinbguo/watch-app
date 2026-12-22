@@ -270,3 +270,140 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(Set(names).count, names.count, "Each option needs a distinct icon: \(names)")
     }
 }
+
+final class WatchScanFlowTests: XCTestCase {
+    func testIdentifyStepsAdvanceInOrderAndFinish() {
+        XCTAssertEqual(
+            WatchScanIdentifyProgress.steps.map(\.title),
+            ["Analyzing image", "Identifying the watch", "Pulling live prices"]
+        )
+        XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .analyzingImage, completedCount: 0), .active)
+        XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .identifyingWatch, completedCount: 0), .pending)
+        XCTAssertEqual(WatchScanIdentifyProgress.advancing(completedCount: 0), 1)
+        XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .analyzingImage, completedCount: 1), .done)
+        XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .identifyingWatch, completedCount: 1), .active)
+        XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .pullingLivePrices, completedCount: 2), .active)
+        XCTAssertEqual(WatchScanIdentifyProgress.advancing(completedCount: 2), 3)
+        XCTAssertTrue(WatchScanIdentifyProgress.isComplete(3))
+        XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .pullingLivePrices, completedCount: 3), .done)
+        XCTAssertEqual(WatchScanIdentifyProgress.advancing(completedCount: 9), 3)
+    }
+
+    func testIdentifyDurationLandsNearTwoPointFourSeconds() {
+        if LaunchConfiguration.isUITestMode {
+            XCTAssertLessThan(LaunchConfiguration.scanIdentifyingDurationNanoseconds, 1_000_000_000)
+        } else {
+            XCTAssertEqual(LaunchConfiguration.scanIdentifyingDurationNanoseconds, 2_400_000_000)
+        }
+        XCTAssertEqual(WatchScanOdometer.duration, 0.65, accuracy: 0.001)
+    }
+
+    func testOdometerStartsAtZeroLandsOnTargetAndNeverOvershoots() {
+        let target = 1_085_000
+        XCTAssertEqual(WatchScanOdometer.displayedCents(progress: 0, targetCents: target), 0)
+        XCTAssertEqual(WatchScanOdometer.displayedCents(progress: 1, targetCents: target), target)
+        XCTAssertEqual(WatchScanOdometer.displayedCents(progress: 1.4, targetCents: target), target)
+        XCTAssertEqual(WatchScanOdometer.displayedCents(progress: -0.2, targetCents: target), 0)
+
+        var previous = 0
+        for step in 0...20 {
+            let value = WatchScanOdometer.displayedCents(progress: Double(step) / 20, targetCents: target)
+            XCTAssertGreaterThanOrEqual(value, previous)
+            XCTAssertLessThanOrEqual(value, target)
+            previous = value
+        }
+        XCTAssertEqual(previous, target)
+    }
+
+    func testOdometerClampsNegativeTargetsAndFormatsUSD() {
+        XCTAssertEqual(WatchScanOdometer.clampedTarget(-400), 0)
+        XCTAssertEqual(WatchScanOdometer.displayedCents(progress: 1, targetCents: -50), 0)
+        XCTAssertEqual(WatchScanOdometer.formattedUSD(cents: 690_000), "$6,900")
+        XCTAssertEqual(WatchScanOdometer.formattedUSD(cents: 1_085_000), "$10,850")
+        XCTAssertEqual(WatchScanOdometer.formattedUSD(cents: 0), "$0")
+    }
+
+    func testScanLayoutTokensKeepChartSlotAndHeroUncropped() {
+        XCTAssertEqual(AppTheme.Layout.scanChartHeight, 168)
+        XCTAssertEqual(AppTheme.Layout.scanTryHero, 228)
+        XCTAssertEqual(AppTheme.Layout.scanResultHero, 196)
+        XCTAssertGreaterThan(AppTheme.Layout.scanResultHero, AppTheme.Layout.confirmWatchArtwork)
+        XCTAssertGreaterThanOrEqual(AppTheme.Layout.scanTryHero, AppTheme.Layout.scanResultHero)
+        XCTAssertEqual(AppTheme.Layout.scanIdentifyThumb, 52)
+        XCTAssertEqual(AppTheme.Layout.scanAttributePillHeight, 64)
+        XCTAssertLessThan(AppTheme.Layout.scanAttributePillHeight, 96)
+        XCTAssertEqual(AppTheme.Layout.scanAttributeValueSize, 15)
+        XCTAssertLessThan(AppTheme.Layout.scanChartHeight, AppTheme.Layout.portfolioChartHeight)
+    }
+
+    func testAttributePillsCoverRequiredFactsWithMatchedValueSize() {
+        let result = WatchScanCatalog.result(from: SampleWatchCatalog.jlcReverso)
+        XCTAssertEqual(
+            result.attributes.map(\.kind),
+            [.reference, .movement, .caseSize, .year, .dialMaterial, .condition]
+        )
+        XCTAssertEqual(result.attributes.first { $0.kind == .reference }?.value, "Q2548440")
+        XCTAssertEqual(result.attributes.first { $0.kind == .movement }?.value, "Calibre 822")
+        XCTAssertEqual(result.attributes.first { $0.kind == .caseSize }?.value, "24 mm")
+        XCTAssertEqual(result.attributes.first { $0.kind == .movement }?.usesMono, false)
+        XCTAssertEqual(result.attributes.first { $0.kind == .caseSize }?.usesMono, true)
+        XCTAssertEqual(result.priceTiers.map(\.title), ["Full Set", "Watch Only", "Market Range"])
+        XCTAssertGreaterThan(result.priceTiers[0].valueCents, result.priceTiers[1].valueCents)
+        XCTAssertFalse(result.about.isEmpty)
+        XCTAssertEqual(result.displayName, "Jaeger-LeCoultre Reverso Classic")
+    }
+
+    func testAddWatchIdentifyAdvancesThroughResultReveal() {
+        XCTAssertEqual(AddWatchFlow.stageAfterCapture(), .building)
+        XCTAssertEqual(AddWatchFlow.stageAfterIdentification(), .result)
+        XCTAssertEqual(AddWatchFlow.stageAfterResult(), .confirm)
+        XCTAssertTrue(AddWatchStage.allCases.contains(.result))
+    }
+
+    func testEveryScrollViewAndListHidesVisibleIndicators() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        var watchApp: URL?
+        while root.path != "/" {
+            let candidate = root.appendingPathComponent("apps/ios/WatchApp")
+            if FileManager.default.fileExists(atPath: candidate.path) {
+                watchApp = candidate
+                break
+            }
+            root.deleteLastPathComponent()
+        }
+        let resolved = try XCTUnwrap(watchApp)
+        let files = try FileManager.default.subpathsOfDirectory(atPath: resolved.path)
+            .filter { $0.hasSuffix(".swift") }
+        XCTAssertFalse(files.isEmpty)
+
+        var missing: [String] = []
+        for relative in files {
+            let url = resolved.appendingPathComponent(relative)
+            let source = try String(contentsOf: url, encoding: .utf8)
+            let constructors = scrollConstructors(in: source)
+            guard constructors > 0 else { continue }
+            let hidden = source.components(separatedBy: ".scrollIndicators(.hidden)").count - 1
+            if hidden < constructors {
+                missing.append("\(relative): \(constructors) scroll views, \(hidden) hidden indicators")
+            }
+        }
+        XCTAssertTrue(missing.isEmpty, missing.joined(separator: "\n"))
+    }
+
+    private func scrollConstructors(in source: String) -> Int {
+        var count = 0
+        let patterns = ["ScrollView {", "ScrollView(", "List {"]
+        for pattern in patterns {
+            var search = source.startIndex
+            while let range = source.range(of: pattern, range: search..<source.endIndex) {
+                let lineStart = source[..<range.lowerBound].lastIndex(of: "\n").map { source.index(after: $0) } ?? source.startIndex
+                let prefix = source[lineStart..<range.lowerBound]
+                if !prefix.contains("//") {
+                    count += 1
+                }
+                search = range.upperBound
+            }
+        }
+        return count
+    }
+}

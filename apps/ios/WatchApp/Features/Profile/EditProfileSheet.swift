@@ -29,12 +29,12 @@ struct EditProfileSheet: View {
                     appState.updateProfile(displayName: displayName, handle: handle, bio: bio)
                     close()
                 }
-                Spacer()
             }
             .padding(Tokens.Space.lg)
             .watchScreenBackground()
             .navigationTitle("Edit Profile")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     CloseIconButton(accessibilityID: "profile-edit-close") { close() }

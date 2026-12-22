@@ -104,7 +104,8 @@ final class AddWatchFlowTests: XCTestCase {
         XCTAssertEqual(AddWatchFlow.stageAfterOpeningSearch(), .search)
         XCTAssertEqual(AddWatchFlow.stageAfterOpeningCatalog(), .catalog)
         XCTAssertEqual(AddWatchFlow.stageAfterCapture(), .building)
-        XCTAssertEqual(AddWatchFlow.stageAfterIdentification(), .confirm)
+        XCTAssertEqual(AddWatchFlow.stageAfterIdentification(), .result)
+        XCTAssertEqual(AddWatchFlow.stageAfterResult(), .confirm)
         XCTAssertTrue(AddWatchFlow.returnsToCamera(from: .search))
         XCTAssertTrue(AddWatchFlow.returnsToCamera(from: .catalog))
         XCTAssertFalse(AddWatchFlow.returnsToCamera(from: .camera))
@@ -114,5 +115,7 @@ final class AddWatchFlowTests: XCTestCase {
         XCTAssertEqual(CustomPopupStyle.card.rawValue, "card")
         XCTAssertEqual(CustomPopupStyle.fullCard.rawValue, "fullCard")
         XCTAssertNotEqual(CustomPopupStyle.card, CustomPopupStyle.fullCard)
+        XCTAssertTrue(CustomPopupStyle.card.hugsContent)
+        XCTAssertFalse(CustomPopupStyle.fullCard.hugsContent)
     }
 }

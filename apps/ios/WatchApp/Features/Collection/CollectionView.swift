@@ -49,6 +49,7 @@ struct CollectionView: View {
                             )
                             .padding(.horizontal, AppTheme.Space.md)
                             .padding(.top, AppTheme.Space.sm)
+                            .padding(.vertical, AppTheme.Space.xxs)
 
                             AddWatchActionBar(action: addWatch)
                                 .padding(.horizontal, AppTheme.Space.md)
@@ -66,6 +67,7 @@ struct CollectionView: View {
                         }
                         .padding(.bottom, AppTheme.Layout.tabBarClearance)
                     }
+                    .scrollIndicators(.hidden)
                     .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
                 }
             }
@@ -73,15 +75,6 @@ struct CollectionView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Watch.self) { watch in
                 WatchProfileView(watch: watch)
-            }
-            .customPopup(
-                isPresented: $showAddWatch,
-                style: .fullCard,
-                accessibilityID: "add-watch-overlay",
-                closeAccessibilityID: "add-watch-overlay-close",
-                showsCloseButton: false
-            ) {
-                AddWatchSheet()
             }
             .onAppear {
                 Haptics.prepareSelection()
@@ -100,6 +93,15 @@ struct CollectionView: View {
                 refreshShareImage()
             }
             .accessibilityIdentifier("collection-root")
+        }
+        .customPopup(
+            isPresented: $showAddWatch,
+            style: .fullCard,
+            accessibilityID: "add-watch-overlay",
+            closeAccessibilityID: "add-watch-overlay-close",
+            showsCloseButton: false
+        ) {
+            AddWatchSheet()
         }
         .customPopup(
             isPresented: $showSharePopup,
@@ -204,7 +206,7 @@ struct CollectionView: View {
             }
         }
         .padding(.horizontal, AppTheme.Space.md)
-        .padding(.top, AppTheme.Space.sm)
+        .padding(.top, AppTheme.Space.md)
     }
 
     private var scrubCaption: String {
@@ -264,6 +266,7 @@ struct CollectionView: View {
 
                     CollectionViewModeSwitcher(mode: viewModeBinding)
                         .layoutPriority(1)
+                        .fixedSize()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

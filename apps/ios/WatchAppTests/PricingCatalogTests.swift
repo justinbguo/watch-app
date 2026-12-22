@@ -99,4 +99,51 @@ final class PricingCatalogTests: XCTestCase {
         XCTAssertEqual(EntitlementState.free().plan.profilePlanLabel, "Free plan")
         XCTAssertEqual(EntitlementState.free().membershipCopy, "Free plan · up to 3 watches")
     }
+
+    func testPaywallCopyNeverMentionsWearHistory() {
+        XCTAssertFalse(PaywallCopy.mentionsWearHistory)
+        XCTAssertFalse(PaywallCopy.title.localizedCaseInsensitiveContains("wear"))
+        XCTAssertFalse(PaywallCopy.subtitle.localizedCaseInsensitiveContains("wear"))
+        for bullet in PaywallCopy.valueBullets {
+            XCTAssertFalse(bullet.localizedCaseInsensitiveContains("wear"))
+        }
+        let branded = PaywallCopy.goalCopy(
+            favoriteBrand: "Rolex",
+            collectorGoal: nil,
+            yearlyCollectTarget: nil,
+            primaryFrustration: nil
+        )
+        XCTAssertEqual(
+            branded,
+            "Built around Rolex. Track value, cost, and market moves as the collection grows."
+        )
+        XCTAssertFalse(branded?.localizedCaseInsensitiveContains("wear history") ?? true)
+    }
+
+    func testPaywallFooterAndHeroTokensStayCompact() {
+        XCTAssertEqual(PaywallCopy.title, "Keep the full collection in view")
+        XCTAssertEqual(PaywallCopy.subtitle, "Track value, cost, and the market in one private collection.")
+        XCTAssertEqual(PaywallCopy.startTrialTitle(trialDays: 7), "Start 7-day free trial")
+        XCTAssertEqual(
+            PaywallCopy.billingDisclosure(
+                trialDays: 7,
+                isMonthly: false,
+                monthlyDisplay: "$9.99/mo",
+                annualDisplay: "$119.88/year"
+            ),
+            "7-day free trial, then $119.88/year ($9.99/mo). Auto-renews until cancelled."
+        )
+        XCTAssertEqual(AppTheme.Layout.paywallFooterSize, 11)
+        XCTAssertEqual(PricingCatalog.annual.list.billedDisplay, "Billed $119.88/year")
+        XCTAssertFalse(PricingCatalog.annual.list.billedDisplay.contains("\n"))
+    }
+
+    func testNotificationPromptCopyStaysQuietAndCollectorSpecific() {
+        XCTAssertEqual(NotificationPromptCopy.title, "A quiet note when values move")
+        XCTAssertEqual(NotificationPromptCopy.enable, "Enable reminders")
+        XCTAssertEqual(NotificationPromptCopy.notNow, "Not now")
+        XCTAssertEqual(NotificationPromptCopy.previewTitle, "Submariner 124060")
+        XCTAssertEqual(NotificationPromptCopy.previewDelta, "+$320 this month")
+        XCTAssertFalse(NotificationPromptCopy.subtitle.localizedCaseInsensitiveContains("wear"))
+    }
 }

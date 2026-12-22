@@ -95,11 +95,32 @@ struct SoftEnamelTabButtonStyle: ButtonStyle {
 
 struct HideFloatingTabBarModifier: ViewModifier {
     @EnvironmentObject private var tabBarVisibility: TabBarVisibility
+    @Environment(\.isTabActive) private var isTabActive
+    @State private var didHide = false
 
     func body(content: Content) -> some View {
         content
-            .onAppear { tabBarVisibility.hide() }
-            .onDisappear { tabBarVisibility.show() }
+            .onAppear { syncVisibility() }
+            .onDisappear { releaseIfNeeded() }
+            .onChange(of: isTabActive) { _, _ in
+                syncVisibility()
+            }
+    }
+
+    private func syncVisibility() {
+        if isTabActive {
+            guard !didHide else { return }
+            tabBarVisibility.hide()
+            didHide = true
+        } else {
+            releaseIfNeeded()
+        }
+    }
+
+    private func releaseIfNeeded() {
+        guard didHide else { return }
+        tabBarVisibility.show()
+        didHide = false
     }
 }
 

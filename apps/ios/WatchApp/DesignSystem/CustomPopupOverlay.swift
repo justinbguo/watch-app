@@ -1,10 +1,16 @@
 import SwiftUI
+import UIKit
 
 /// Compact cards sit in the middle of the screen. Full cards host multi-step
 /// flows such as Add Watch, Compose, and Edit.
 enum CustomPopupStyle: String, Equatable {
     case card
     case fullCard
+
+    /// Compact cards hug their content. Full cards fill the overlay on purpose.
+    var hugsContent: Bool {
+        self == .card
+    }
 }
 
 /// Closes a custom pop-up. Former sheet views read this instead of relying on
@@ -85,10 +91,12 @@ struct CustomPopupOverlay<Content: View>: View {
         ZStack {
             backdrop
             popupCard
+            Color.clear
+                .frame(width: 1, height: 1)
+                .allowsHitTesting(false)
+                .accessibilityElement()
+                .accessibilityIdentifier(accessibilityID)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(accessibilityID)
-        .accessibilityAddTraits(.isModal)
         .environment(\.watchPresentedDismiss, WatchPresentedDismissAction(handler: dismiss))
     }
 
@@ -109,25 +117,46 @@ struct CustomPopupOverlay<Content: View>: View {
     private var popupCard: some View {
         switch style {
         case .card:
-            cardBody
-                .frame(maxWidth: AppTheme.Layout.customPopupMaxWidth)
-                .tactileCard(cornerRadius: AppTheme.Radius.lg)
-                .padding(.horizontal, AppTheme.Space.md)
-                .offset(y: max(0, dragOffset))
-                .gesture(dragGesture)
-                .transition(popupTransition)
+            compactCard
         case .fullCard:
-            cardBody
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .background(AppTheme.Color.canvas)
-                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
-                .padding(.horizontal, AppTheme.Space.xs)
-                .padding(.top, AppTheme.Space.lg)
-                .padding(.bottom, AppTheme.Space.xs)
-                .offset(y: max(0, dragOffset))
-                .gesture(dragGesture)
-                .transition(fullCardTransition)
+            fullCard
         }
+    }
+
+    private var compactCard: some View {
+        let maxHeight = max(
+            0,
+            UIScreen.main.bounds.height - (AppTheme.Layout.customPopupCardInset * 2)
+        )
+        return ViewThatFits(in: .vertical) {
+            cardBody
+                .fixedSize(horizontal: false, vertical: true)
+            ScrollView {
+                cardBody
+            }
+            .scrollIndicators(.hidden)
+            .frame(maxHeight: maxHeight)
+        }
+        .frame(maxWidth: AppTheme.Layout.customPopupMaxWidth)
+        .tactileCard(cornerRadius: AppTheme.Radius.lg)
+        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.vertical, AppTheme.Space.sm)
+        .offset(y: max(0, dragOffset))
+        .gesture(dragGesture)
+        .transition(popupTransition)
+    }
+
+    private var fullCard: some View {
+        cardBody
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(AppTheme.Color.canvas)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
+            .padding(.horizontal, AppTheme.Space.xs)
+            .padding(.top, AppTheme.Space.lg)
+            .padding(.bottom, AppTheme.Space.xs)
+            .offset(y: max(0, dragOffset))
+            .gesture(dragGesture)
+            .transition(fullCardTransition)
     }
 
     private var cardBody: some View {

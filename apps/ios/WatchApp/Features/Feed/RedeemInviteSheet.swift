@@ -8,44 +8,37 @@ struct RedeemInviteSheet: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: Tokens.Space.md) {
+        VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+            HStack {
                 Text("Redeem a friend's code")
-                    .font(Tokens.Typography.title)
-                    .tracking(Tokens.Tracking.title)
-                    .foregroundStyle(Tokens.Color.textPrimary)
-                Text("Enter the code a collector shared with you. Each unique code counts as one friend joined.")
-                    .font(Tokens.Typography.body)
-                    .foregroundStyle(Tokens.Color.textSecondary)
+                    .font(AppTheme.Typography.title)
+                    .tracking(AppTheme.Tracking.title)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
-
-                LabeledField(
-                    title: "Friend's invite code",
-                    text: $code,
-                    accessibilityID: "feed-redeem-code-field"
-                )
-
-                if let errorMessage {
-                    Text(errorMessage)
-                        .font(Tokens.Typography.callout)
-                        .foregroundStyle(Tokens.Color.negative)
-                        .accessibilityIdentifier("feed-redeem-error")
-                }
-
-                PrimaryButton(title: "Redeem code", accessibilityID: "feed-redeem-submit") {
-                    redeem()
-                }
-
-                Spacer()
+                Spacer(minLength: 0)
+                CloseIconButton(accessibilityID: "feed-redeem-close") { close() }
             }
-            .padding(Tokens.Space.lg)
-            .watchScreenBackground()
-            .navigationTitle("Redeem")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    CloseIconButton(accessibilityID: "feed-redeem-close") { close() }
-                }
+
+            Text("Enter the code a collector shared with you. Each unique code counts as one friend joined.")
+                .font(AppTheme.Typography.callout)
+                .foregroundStyle(AppTheme.Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            LabeledField(
+                title: "Friend's invite code",
+                text: $code,
+                accessibilityID: "feed-redeem-code-field"
+            )
+
+            if let errorMessage {
+                Text(errorMessage)
+                    .font(AppTheme.Typography.callout)
+                    .foregroundStyle(AppTheme.Color.negative)
+                    .accessibilityIdentifier("feed-redeem-error")
+            }
+
+            PrimaryButton(title: "Redeem code", accessibilityID: "feed-redeem-submit") {
+                redeem()
             }
         }
     }

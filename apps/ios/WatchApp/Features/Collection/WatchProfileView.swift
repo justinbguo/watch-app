@@ -28,6 +28,7 @@ struct WatchProfileView: View {
             .padding(.top, AppTheme.Space.sm)
             .padding(.bottom, AppTheme.Space.xl)
         }
+        .scrollIndicators(.hidden)
         .watchScreenBackground()
         .watchHidesTabBar()
         .navigationTitle("")
@@ -39,15 +40,6 @@ struct WatchProfileView: View {
                 Color.clear.watchHidesTabBar()
             }
         }
-        .customPopup(
-            isPresented: $showEdit,
-            style: .fullCard,
-            accessibilityID: "edit-watch-popup",
-            closeAccessibilityID: "edit-watch-popup-close",
-            showsCloseButton: false
-        ) {
-            EditWatchSheet(watch: current)
-        }
         .alert("Delete this watch?", isPresented: $showDeleteConfirm) {
             Button("Delete", role: .destructive) {
                 try? appState.deleteWatch(id: current.id)
@@ -57,6 +49,15 @@ struct WatchProfileView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This removes the watch and its sample valuations from this device.")
+        }
+        .customPopup(
+            isPresented: $showEdit,
+            style: .fullCard,
+            accessibilityID: "edit-watch-popup",
+            closeAccessibilityID: "edit-watch-popup-close",
+            showsCloseButton: false
+        ) {
+            EditWatchSheet(watch: current)
         }
     }
 

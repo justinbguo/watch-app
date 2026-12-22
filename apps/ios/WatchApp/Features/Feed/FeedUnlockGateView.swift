@@ -15,12 +15,13 @@ struct FeedUnlockGateView: View {
             ScrollView {
                 gateContent
             }
-            .watchHiddenScrollIndicators()
+            .scrollIndicators(.hidden)
         }
         .frame(maxHeight: 540)
+        .scrollIndicators(.hidden)
         .customPopup(
             isPresented: $showRedeem,
-            style: .fullCard,
+            style: .card,
             accessibilityID: "feed-redeem-popup",
             closeAccessibilityID: "feed-redeem-popup-close",
             showsCloseButton: false

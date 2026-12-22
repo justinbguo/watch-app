@@ -77,6 +77,7 @@ struct WatchCatalogBrowser: View {
                 .animation(AppTheme.Motion.reveal, value: selectedLine?.id)
                 .animation(AppTheme.Motion.morph, value: selectedBrand)
             }
+            .scrollIndicators(.hidden)
 
             BottomSearchDock(
                 query: $query,
@@ -161,28 +162,33 @@ struct WatchCatalogBrowser: View {
     }
 
     private var groupedAllCatalog: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-            ForEach(WatchCatalog.linesGroupedByBrand()) { group in
-                VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-                    Text(group.brand)
-                        .font(AppTheme.Typography.title3)
-                        .tracking(AppTheme.Tracking.title)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .accessibilityIdentifier(group.accessibilityIdentifier)
-                        .accessibilityAddTraits(.isHeader)
+        ZStack(alignment: .topLeading) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+                ForEach(WatchCatalog.linesGroupedByBrand()) { group in
+                    VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+                        Text(group.brand)
+                            .font(AppTheme.Typography.title3)
+                            .tracking(AppTheme.Tracking.title)
+                            .foregroundStyle(AppTheme.Color.textPrimary)
+                            .accessibilityIdentifier(group.accessibilityIdentifier)
+                            .accessibilityAddTraits(.isHeader)
 
-                    LazyVGrid(columns: columns, spacing: AppTheme.Space.sm) {
-                        ForEach(group.lines) { line in
-                            CatalogLineCard(line: line, artworkSize: AppTheme.Layout.catalogAllArtwork) {
-                                selectedLine = line
-                                query = ""
+                        LazyVGrid(columns: columns, spacing: AppTheme.Space.sm) {
+                            ForEach(group.lines) { line in
+                                CatalogLineCard(line: line, artworkSize: AppTheme.Layout.catalogAllArtwork) {
+                                    selectedLine = line
+                                    query = ""
+                                }
                             }
                         }
                     }
                 }
             }
+            Color.clear
+                .frame(width: 1, height: 1)
+                .accessibilityElement()
+                .accessibilityIdentifier("catalog-all-grouped")
         }
-        .accessibilityIdentifier("catalog-all-grouped")
     }
 
     private var lineGrid: some View {
@@ -337,7 +343,7 @@ private struct CatalogCameraPopup: View {
                 showPhotoPicker = true
             }
             .padding(.horizontal, AppTheme.Space.md)
-            Spacer()
+            .padding(.bottom, AppTheme.Space.md)
         }
         .watchScreenBackground()
         .photosPicker(isPresented: $showPhotoPicker, selection: $pickerItem, matching: .images)

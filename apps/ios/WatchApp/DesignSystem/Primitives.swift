@@ -21,12 +21,14 @@ struct CompactFilterPill: View {
             )
             .padding(.horizontal, AppTheme.Layout.filterPillHorizontalPadding)
             .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: AppTheme.Layout.filterPillHeight)
+            .fixedSize(horizontal: !fillsWidth, vertical: false)
         }
         .buttonStyle(
             SoftEnamelButtonStyle(
                 kind: isSelected ? .emerald : .porcelain,
                 shape: .capsule,
-                expandsHitTarget: true
+                expandsHitTarget: true,
+                compactGlow: true
             )
         )
         .accessibilityIdentifier(accessibilityID)
@@ -58,23 +60,36 @@ struct PillSelectorRow<Option: Identifiable & Hashable>: View {
                     }
                 }
             } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: AppTheme.Space.xs) {
-                        ForEach(options) { option in
-                            CompactFilterPill(
-                                title: title(option),
-                                isSelected: selection == option,
-                                accessibilityID: accessibilityID(option)
-                            ) {
-                                selection = option
-                            }
-                        }
+                ViewThatFits(in: .horizontal) {
+                    pillRow
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        pillRow
+                            .padding(.vertical, AppTheme.Space.xs)
                     }
+                    .scrollIndicators(.hidden)
+                    .scrollClipDisabled()
+                    .padding(.vertical, -AppTheme.Space.xs)
                 }
+                .scrollIndicators(.hidden)
+                .scrollClipDisabled()
             }
         }
         .animation(AppTheme.Motion.snappy, value: selection)
         .accessibilityElement(children: .contain)
+    }
+
+    private var pillRow: some View {
+        HStack(spacing: AppTheme.Space.xs) {
+            ForEach(options) { option in
+                CompactFilterPill(
+                    title: title(option),
+                    isSelected: selection == option,
+                    accessibilityID: accessibilityID(option)
+                ) {
+                    selection = option
+                }
+            }
+        }
     }
 }
 
@@ -276,6 +291,8 @@ struct BrandSegmentTabs: View {
                 .padding(.horizontal, AppTheme.Space.md)
                 .animation(AppTheme.Motion.snappy, value: selection)
             }
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
             .onChange(of: selection) { _, newValue in
                 withAnimation(AppTheme.Motion.snappy) {
                     proxy.scrollTo(newValue, anchor: .center)

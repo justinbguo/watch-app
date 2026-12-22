@@ -17,7 +17,7 @@ This skill adds native craft that TimeBox has not already locked. It does not re
 
 ## Before you edit
 
-1. Read `DESIGN.md` and the always-applied design rule. Confirm the screen's locked chrome: Collection has no title, Profile has no `Your Profile` title, modals use `CustomPopupOverlay`, buttons use Soft Enamel Bevel.
+1. Read `DESIGN.md` and the always-applied design rule. Confirm the screen's locked chrome: Collection has no title, Profile has no `Your Profile` title, modals use `CustomPopupOverlay`, compact cards hug their content, buttons use Soft Enamel Bevel with bare icons.
 2. Open the neighboring screen or shared primitive that already works. Reuse its tokens and components. A different preference is a poor reason to restyle a consistent surface.
 3. Name the primary action, the states the screen can reach, and whether motion is feedback, continuity, or a rare delight moment.
 4. If a source principle below conflicts with TimeBox, use the Resolved conflicts table. Do not "split the difference."
@@ -33,6 +33,7 @@ This skill adds native craft that TimeBox has not already locked. It does not re
 - Balance headings so a single word does not sit alone on the last line. Check the wrap at phone width and at large Dynamic Type.
 - Long names truncate or scale. Keep the text someone needs to tell two items apart. Actions stay visible; the flexible text column shrinks first.
 - Do not nest containers to fake grouping. Proximity comes first. Hairlines divide grouped rows; they are not card borders.
+- Hide visible scroll indicators on every `ScrollView` and `List` with `.scrollIndicators(.hidden)`.
 
 ## Motion and interaction feel
 
@@ -91,6 +92,7 @@ This skill adds native craft that TimeBox has not already locked. It does not re
 | System tab bar / large collapsing titles (Impeccable iOS) | `FloatingIconTabBar`, tight headers, no Collection or Profile title, no collapsing portfolio header. |
 | SF Pro / semantic system colors (Impeccable iOS) | Helvetica + JetBrains Mono (numbers and refs only) and `AppTheme` adaptive tokens. |
 | 1 px resting border/shadow ring and input borders (Jakub) | Zero resting container borders. `tactileCard` / `tactileOption` use surface contrast, a bottom lip, and a soft shadow. Inputs use white-with-shadow `watchInputField()`. |
+| Icon wells / circular icon badges on labeled buttons | Bare SF Symbol beside the label on every button. No circular well around the glyph. |
 | 1 px image outlines (Jakub) | Never outline transparent watch PNG cutouts. |
 | Bounce 0.1–0.3 / 100–160 ms press / CSS curves (Emil) | Shipped `AppTheme.Motion` springs (`snappy` / `morph` / `reveal`). Bounce only on momentum gestures. |
 | Press scale 0.96 / scale-in 0.98 (Jakub) | Press `0.97`. Scale-in `0.95`–`0.97`. |
