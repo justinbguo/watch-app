@@ -40,7 +40,7 @@ struct MessagesInboxView: View {
                     }
                     .padding(.bottom, AppTheme.Space.md)
                 }
-                .scrollIndicators(.hidden)
+                .watchHiddenScrollIndicators()
             }
         }
         .watchScreenBackground()

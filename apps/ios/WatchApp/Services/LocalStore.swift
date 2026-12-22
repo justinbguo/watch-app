@@ -348,7 +348,6 @@ enum LocalStoreMutations {
     }
 
     static func seedFeedIfNeeded(in store: inout LocalStore, now: Date = Date()) {
-        guard store.isFeedUnlocked else { return }
         if store.feedSeeded { return }
         let existingIDs = Set(store.feedPosts.map(\.id))
         for post in FeedSeed.posts(now: now) where !existingIDs.contains(post.id) {

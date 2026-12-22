@@ -29,11 +29,16 @@ final class WatchAppUITests: XCTestCase {
     func testFeedShowsInviteGateWithNoFriendsJoined() throws {
         launchSkippingOnboarding()
         tapTab("Feed")
+        XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5), "Locked Feed should preview collector posts")
+        XCTAssertTrue(app.buttons["feed-messages"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "feed-preview-posts")
+        revealLockedFeedInviteOverlay()
         XCTAssertTrue(
             app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5),
             "Invite gate progress label missing"
         )
         XCTAssertTrue(app.staticTexts["Invite 3 friends to unlock the feed"].exists)
+        XCTAssertTrue(app.buttons["feed-invite-close"].waitForExistence(timeout: 3))
         attachScreenshot(named: "feed-invite-gate")
     }
 
@@ -283,7 +288,7 @@ final class WatchAppUITests: XCTestCase {
     func testMessagesInboxAndSendFromFeedPost() throws {
         launchSkippingOnboarding()
         tapTab("Feed")
-        XCTAssertTrue(app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["feed-messages"].waitForExistence(timeout: 5), "Messages icon missing on locked Feed")
         attachScreenshot(named: "feed-locked-messages")
 
@@ -346,10 +351,13 @@ final class WatchAppUITests: XCTestCase {
     func testFeedUnlockComposeReportAndBlock() throws {
         launchSkippingOnboarding()
         tapTab("Feed")
+        XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
+        revealLockedFeedInviteOverlay()
         XCTAssertTrue(app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["feed-copy-invite"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["feed-redeem"].exists)
         attachScreenshot(named: "feed-locked")
+        app.buttons["feed-invite-close"].tap()
 
         tapTab("Profile")
         XCTAssertTrue(tabHeader("Profile").waitForExistence(timeout: 5))
@@ -682,10 +690,13 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "06-wishlist")
 
         tapTab("Feed")
+        XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
+        revealLockedFeedInviteOverlay()
         XCTAssertTrue(app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["feed-redeem"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["feed-redeem"].isHittable)
         attachScreenshot(named: "07-feed-locked")
+        app.buttons["feed-invite-close"].tap()
 
         unlockFeedFromProfile()
         tapTab("Feed")
@@ -936,6 +947,15 @@ final class WatchAppUITests: XCTestCase {
         )
         app.buttons["add-watch-open-catalog"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["brand-segment-tabs"].waitForExistence(timeout: 5))
+    }
+
+    private func revealLockedFeedInviteOverlay() {
+        let inviteTitle = app.staticTexts["Invite 3 friends to unlock the feed"]
+        for _ in 0..<8 {
+            if inviteTitle.exists { return }
+            app.swipeUp()
+        }
+        XCTAssertTrue(inviteTitle.waitForExistence(timeout: 5), "Invite overlay did not appear after scrolling past the preview posts")
     }
 
     private func unlockFeedFromProfile() {

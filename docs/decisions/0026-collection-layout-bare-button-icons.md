@@ -1,4 +1,4 @@
-# 0025. Collection layout, unclipped pills, and bare button icons
+# 0026. Collection layout, unclipped pills, and bare button icons
 
 Date: 2026-12-22
 
@@ -20,6 +20,6 @@ A physical iPhone walkthrough found three Collection defects and one standing bu
 
 ## Consequences
 
-- `WatchAppTests` grows to 134 with cycling accessibility coverage and bare-icon button assertions, on top of the onboarding layout tests from `0024`.
+- `WatchAppTests` grows to 139 with cycling accessibility coverage and bare-icon button assertions, on top of the onboarding layout tests from `0024` and the Feed preview-gate tests from `0025`.
 - `WatchAppUITests` drives view modes through `collection-view-switcher` instead of three separate mode buttons.
 - Future button work must keep icons bare. Future Collection chrome must keep sort labels and pill glow unclipped, and must keep the portfolio value below the status bar.

@@ -42,6 +42,7 @@ final class LocalWatchAppService: SupabaseService {
         }
 
         self.logger = EventLogger(events: store.events) { _ in }
+        LocalStoreMutations.seedFeedIfNeeded(in: &store)
         persist()
     }
 
@@ -497,6 +498,7 @@ final class LocalWatchAppService: SupabaseService {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try? FileManager.default.createDirectory(at: photosDirectory, withIntermediateDirectories: true)
         store = .fresh()
+        LocalStoreMutations.seedFeedIfNeeded(in: &store)
         logger.replace([])
         persist()
     }

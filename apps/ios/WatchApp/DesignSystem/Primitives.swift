@@ -685,8 +685,8 @@ struct MessageComposerBar: View {
             )
         }
         .padding(.horizontal, AppTheme.Space.md)
-        .padding(.top, AppTheme.Space.sm)
-        .padding(.bottom, AppTheme.Space.sm)
+        .padding(.top, AppTheme.Space.xs)
+        .padding(.bottom, AppTheme.Space.xs)
         .background(AppTheme.Color.canvas)
         .accessibilityElement(children: .contain)
     }
