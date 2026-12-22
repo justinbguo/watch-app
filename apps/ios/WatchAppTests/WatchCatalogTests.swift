@@ -41,6 +41,27 @@ final class WatchCatalogTests: XCTestCase {
         XCTAssertEqual(SampleWatchCatalog.all.count, 14)
         XCTAssertGreaterThan(WatchCatalog.references.count, SampleWatchCatalog.all.count)
     }
+
+    func testAllTabGroupsLinesByBrandInMakerOrder() {
+        let groups = WatchCatalog.linesGroupedByBrand()
+        XCTAssertEqual(groups.map(\.brand), WatchCatalog.brands)
+        XCTAssertEqual(groups.first?.brand, "Rolex")
+        XCTAssertTrue(groups.contains(where: { $0.brand == "Patek Philippe" }))
+        XCTAssertTrue(groups.contains(where: { $0.brand == "Audemars Piguet" }))
+        XCTAssertTrue(groups.contains(where: { $0.brand == "Cartier" }))
+        XCTAssertTrue(groups.contains(where: { $0.brand == "Tudor" }))
+        XCTAssertTrue(groups.contains(where: { $0.brand == "Omega" }))
+
+        let rolex = groups.first { $0.brand == "Rolex" }
+        XCTAssertEqual(Set(rolex?.lines.map(\.name) ?? []), Set(WatchCatalog.lines(brand: "Rolex").map(\.name)))
+        XCTAssertTrue(rolex?.lines.allSatisfy { $0.brand == "Rolex" } ?? false)
+        XCTAssertEqual(groups.flatMap(\.lines).count, WatchCatalog.lines(brand: WatchCatalog.allBrandsTitle).count)
+        XCTAssertEqual(rolex?.accessibilityIdentifier, "catalog-brand-Rolex")
+        XCTAssertEqual(
+            groups.first { $0.brand == "Grand Seiko" }?.accessibilityIdentifier,
+            "catalog-brand-Grand-Seiko"
+        )
+    }
 }
 
 final class ConfirmWatchPresentationTests: XCTestCase {
@@ -74,5 +95,24 @@ final class ConfirmWatchPresentationTests: XCTestCase {
         XCTAssertEqual(watchValue, 720_000)
         XCTAssertNotEqual(watchValue, collectionTotal)
         XCTAssertEqual(collectionTotal, 3_530_000)
+    }
+}
+
+final class AddWatchFlowTests: XCTestCase {
+    func testAddWatchStartsOnCameraThenSearchOrCatalog() {
+        XCTAssertEqual(AddWatchFlow.initialStage, .camera)
+        XCTAssertEqual(AddWatchFlow.stageAfterOpeningSearch(), .search)
+        XCTAssertEqual(AddWatchFlow.stageAfterOpeningCatalog(), .catalog)
+        XCTAssertEqual(AddWatchFlow.stageAfterCapture(), .building)
+        XCTAssertEqual(AddWatchFlow.stageAfterIdentification(), .confirm)
+        XCTAssertTrue(AddWatchFlow.returnsToCamera(from: .search))
+        XCTAssertTrue(AddWatchFlow.returnsToCamera(from: .catalog))
+        XCTAssertFalse(AddWatchFlow.returnsToCamera(from: .camera))
+    }
+
+    func testCustomPopupStylesCoverCardAndFullCardFlows() {
+        XCTAssertEqual(CustomPopupStyle.card.rawValue, "card")
+        XCTAssertEqual(CustomPopupStyle.fullCard.rawValue, "fullCard")
+        XCTAssertNotEqual(CustomPopupStyle.card, CustomPopupStyle.fullCard)
     }
 }

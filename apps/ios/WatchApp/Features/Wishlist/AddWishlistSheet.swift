@@ -2,7 +2,8 @@ import SwiftUI
 
 struct AddWishlistSheet: View {
     @EnvironmentObject private var appState: AppState
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) private var systemDismiss
+    @Environment(\.watchPresentedDismiss) private var presentedDismiss
 
     var existing: WishlistItem?
 
@@ -49,7 +50,7 @@ struct AddWishlistSheet: View {
                             step = WishlistAddFlow.stepAfterChoosingCustom()
                         }
                     },
-                    onDismiss: { dismiss() }
+                    onDismiss: { close() }
                 )
                 .accessibilityIdentifier("wishlist-catalog-picker")
             } else {
@@ -62,8 +63,6 @@ struct AddWishlistSheet: View {
             }
         }
         .watchScreenBackground()
-        .presentationDetents([.large])
-        .presentationDragIndicator(.hidden)
         .onAppear(perform: populate)
     }
 
@@ -90,7 +89,7 @@ struct AddWishlistSheet: View {
                 }
                 Spacer()
                 CloseIconButton(accessibilityID: showsBackToCatalog ? "wishlist-details-close" : "wishlist-close") {
-                    dismiss()
+                    close()
                 }
             }
             .padding(.horizontal, AppTheme.Space.md)
@@ -207,9 +206,13 @@ struct AddWishlistSheet: View {
                 errorMessage = "Brand and model are required."
                 return
             }
-            dismiss()
+            close()
         } catch {
             errorMessage = "Could not save this wishlist item."
         }
+    }
+
+    private func close() {
+        WatchPresentedDismiss.close(presented: presentedDismiss, system: systemDismiss)
     }
 }

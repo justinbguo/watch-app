@@ -4,7 +4,8 @@ import UIKit
 
 struct ComposePostSheet: View {
     @EnvironmentObject private var appState: AppState
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) private var systemDismiss
+    @Environment(\.watchPresentedDismiss) private var presentedDismiss
 
     @State private var selectedWatchID: UUID?
     @State private var caption = ""
@@ -134,7 +135,7 @@ struct ComposePostSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    CloseIconButton(accessibilityID: "feed-compose-close") { dismiss() }
+                    CloseIconButton(accessibilityID: "feed-compose-close") { close() }
                 }
             }
             .onAppear {
@@ -178,7 +179,7 @@ struct ComposePostSheet: View {
         )
         do {
             _ = try appState.createFeedPost(draft)
-            dismiss()
+            close()
         } catch LocalStoreError.invalidFeedPost {
             errorMessage = "Write a caption before publishing."
         } catch LocalStoreError.invalidRating {
@@ -186,5 +187,9 @@ struct ComposePostSheet: View {
         } catch {
             errorMessage = "Could not publish that take."
         }
+    }
+
+    private func close() {
+        WatchPresentedDismiss.close(presented: presentedDismiss, system: systemDismiss)
     }
 }

@@ -106,11 +106,18 @@ final class WatchAppUITests: XCTestCase {
         tapTab("Collection")
         XCTAssertTrue(app.buttons["collection-add"].waitForExistence(timeout: 5))
         app.buttons["collection-add"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["add-watch-camera-stage"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["add-watch-shutter"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["add-watch-open-search"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["add-watch-open-catalog"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "add-watch-camera")
+        app.buttons["add-watch-open-catalog"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["brand-segment-tabs"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["brand-tab-All"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["brand-tab-Rolex"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.descendants(matching: .any)["catalog-all-grouped"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.descendants(matching: .any)["catalog-brand-Rolex"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.textFields["add-watch-search"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["add-watch-camera"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.navigationBars["Add a watch"].exists)
         attachScreenshot(named: "add-watch-catalog")
         tapBrandTab("brand-tab-Rolex")
@@ -118,6 +125,26 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "add-watch-rolex-lines")
         app.buttons["add-watch-close"].tap()
         XCTAssertTrue(app.buttons["collection-add"].waitForExistence(timeout: 5))
+    }
+
+    func testCameraFirstAddWatchSwitchesToSearchAndCatalog() throws {
+        launchSkippingOnboarding()
+        tapTab("Collection")
+        XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 5))
+        app.buttons["collection-empty-add"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["add-watch-camera-stage"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "add-watch-camera-first")
+        app.buttons["add-watch-open-search"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["add-watch-search-stage"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["add-watch-search"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "add-watch-search")
+        app.buttons["add-watch-search-back"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["add-watch-camera-stage"].waitForExistence(timeout: 5))
+        app.buttons["add-watch-open-catalog"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["catalog-brand-Rolex"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "add-watch-all-grouped")
+        app.buttons["add-watch-close"].tap()
+        XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 5))
     }
 
     func testCollectionChartRangeSwitching() throws {
@@ -277,7 +304,7 @@ final class WatchAppUITests: XCTestCase {
             app.descendants(matching: .any)["message-thread-header"].waitForExistence(timeout: 5)
                 || app.staticTexts["Maya Chen"].waitForExistence(timeout: 2)
         )
-        XCTAssertTrue(app.descendants(matching: .any)["message-watch-context"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["message-watch-context"].exists)
         attachScreenshot(named: "message-thread-maya")
 
         let composerField = app.textFields["message-composer-input"]
@@ -299,6 +326,15 @@ final class WatchAppUITests: XCTestCase {
             app.staticTexts["Happy to compare clasps this weekend."].waitForExistence(timeout: 5),
             "Sent message did not appear in the thread"
         )
+        let outgoing = app.descendants(matching: .any)["message-bubble-outgoing"].firstMatch
+        if outgoing.waitForExistence(timeout: 3) {
+            outgoing.tap()
+            let react = app.buttons["message-react-🔥"]
+            if react.waitForExistence(timeout: 3) {
+                react.tap()
+                XCTAssertTrue(app.descendants(matching: .any)["message-reaction-summary"].waitForExistence(timeout: 3))
+            }
+        }
         attachScreenshot(named: "message-thread-sent")
     }
 
@@ -427,7 +463,7 @@ final class WatchAppUITests: XCTestCase {
         tapTab("Collection")
         XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 5))
         app.buttons["collection-empty-add"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["brand-segment-tabs"].waitForExistence(timeout: 5))
+        openCatalogFromCameraFirstAdd()
         tapBrandTab("brand-tab-Rolex")
         let line = app.buttons["catalog-line-rolex-submariner"]
         XCTAssertTrue(line.waitForExistence(timeout: 5))
@@ -866,7 +902,7 @@ final class WatchAppUITests: XCTestCase {
             XCTAssertTrue(emptyAdd.waitForExistence(timeout: 5), "Add Watch control missing")
             emptyAdd.tap()
         }
-        XCTAssertTrue(app.descendants(matching: .any)["brand-segment-tabs"].waitForExistence(timeout: 5))
+        openCatalogFromCameraFirstAdd()
         let lineButton = app.buttons["catalog-line-\(line)"]
         XCTAssertTrue(lineButton.waitForExistence(timeout: 5), "Missing catalog line \(line)")
         if !lineButton.isHittable {
@@ -886,6 +922,15 @@ final class WatchAppUITests: XCTestCase {
         }
         save.tap()
         XCTAssertTrue(collectionLanding().waitForExistence(timeout: 5))
+    }
+
+    private func openCatalogFromCameraFirstAdd() {
+        XCTAssertTrue(
+            app.descendants(matching: .any)["add-watch-camera-stage"].waitForExistence(timeout: 5),
+            "Add Watch did not open camera-first"
+        )
+        app.buttons["add-watch-open-catalog"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["brand-segment-tabs"].waitForExistence(timeout: 5))
     }
 
     private func unlockFeedFromProfile() {

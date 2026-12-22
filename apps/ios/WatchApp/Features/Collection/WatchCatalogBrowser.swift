@@ -11,10 +11,12 @@ struct WatchCatalogBrowser: View {
     var customTitle: String
     var customAccessibilityID: String
     var catalogRowPrefix: String
+    var showsCameraLeading: Bool = true
     var onSelectReference: (SampleWatchReference) -> Void
     var onCustom: () -> Void
     var onPhoto: (Data) -> Void
     var onDismiss: () -> Void
+    var onBack: (() -> Void)? = nil
 
     @State private var selectedBrand = WatchCatalog.allBrandsTitle
     @State private var selectedLine: WatchCatalogLine?
@@ -30,6 +32,21 @@ struct WatchCatalogBrowser: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if let onBack {
+                HStack {
+                    CircularIconButton(
+                        systemImage: "chevron.left",
+                        accessibilityID: "add-watch-catalog-back",
+                        accessibilityLabel: "Back to camera",
+                        action: onBack
+                    )
+                    Spacer()
+                    CloseIconButton(accessibilityID: dismissAccessibilityID, action: onDismiss)
+                }
+                .padding(.horizontal, AppTheme.Space.md)
+                .padding(.top, AppTheme.Space.xs)
+            }
+
             BrandSegmentTabs(
                 brands: [WatchCatalog.allBrandsTitle] + WatchCatalog.brands,
                 selection: $selectedBrand
@@ -45,6 +62,8 @@ struct WatchCatalogBrowser: View {
                         searchResults
                     } else if let selectedLine {
                         lineReferences(selectedLine)
+                    } else if selectedBrand == WatchCatalog.allBrandsTitle {
+                        groupedAllCatalog
                     } else {
                         lineGrid
                     }
@@ -62,33 +81,64 @@ struct WatchCatalogBrowser: View {
             BottomSearchDock(
                 query: $query,
                 placeholder: "Search watches or ref...",
-                leadingSystemImage: "camera",
-                leadingAccessibilityLabel: "Take a picture",
-                leadingAccessibilityID: cameraAccessibilityID,
+                leadingSystemImage: showsCameraLeading ? "camera" : "chevron.left",
+                leadingAccessibilityLabel: showsCameraLeading ? "Take a picture" : "Back to camera",
+                leadingAccessibilityID: showsCameraLeading ? cameraAccessibilityID : "add-watch-camera",
                 searchAccessibilityID: searchAccessibilityID,
-                dismissAccessibilityID: dismissAccessibilityID,
-                onLeading: beginCapture,
+                dismissAccessibilityID: onBack == nil ? dismissAccessibilityID : "add-watch-catalog-dock-close",
+                onLeading: {
+                    if showsCameraLeading {
+                        beginCapture()
+                    } else {
+                        onBack?()
+                    }
+                },
                 onDismiss: onDismiss
             )
         }
         .watchScreenBackground()
         .photosPicker(isPresented: $showPhotoPicker, selection: $pickerItem, matching: .images)
-        .fullScreenCover(isPresented: $showCamera) {
-            CameraCaptureView { data in
-                showCamera = false
-                if let data {
+        .customPopup(
+            isPresented: $showCamera,
+            style: .fullCard,
+            accessibilityID: "catalog-camera-popup",
+            closeAccessibilityID: "catalog-camera-close",
+            showsCloseButton: false
+        ) {
+            CatalogCameraPopup(
+                onPhoto: { data in
+                    showCamera = false
                     onPhoto(data)
-                }
-            }
-            .ignoresSafeArea()
+                },
+                onDismiss: { showCamera = false }
+            )
         }
-        .confirmationDialog("Add a watch photo", isPresented: $showCaptureChoices, titleVisibility: .visible) {
-            if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                Button("Take a picture") { showCamera = true }
+        .customPopup(
+            isPresented: $showCaptureChoices,
+            style: .card,
+            accessibilityID: "catalog-capture-popup",
+            closeAccessibilityID: "catalog-capture-close"
+        ) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+                Text("Add a watch photo")
+                    .font(AppTheme.Typography.title3)
+                    .tracking(AppTheme.Tracking.title)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                    PrimaryButton(title: "Take a picture", systemImage: "camera", accessibilityID: "catalog-take-picture") {
+                        showCaptureChoices = false
+                        showCamera = true
+                    }
+                }
+                SecondaryButton(title: "Choose from library", systemImage: "photo", accessibilityID: "catalog-choose-library") {
+                    showCaptureChoices = false
+                    showPhotoPicker = true
+                }
+                SecondaryButton(title: customTitle, accessibilityID: "catalog-enter-manually", action: {
+                    showCaptureChoices = false
+                    onCustom()
+                })
             }
-            Button("Choose from library") { showPhotoPicker = true }
-            Button("Enter manually", action: onCustom)
-            Button("Cancel", role: .cancel) {}
         }
         .onChange(of: pickerItem) { _, newItem in
             guard let newItem else { return }
@@ -108,6 +158,31 @@ struct WatchCatalogBrowser: View {
 
     private var visibleLines: [WatchCatalogLine] {
         WatchCatalog.lines(brand: selectedBrand)
+    }
+
+    private var groupedAllCatalog: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+            ForEach(WatchCatalog.linesGroupedByBrand()) { group in
+                VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+                    Text(group.brand)
+                        .font(AppTheme.Typography.title3)
+                        .tracking(AppTheme.Tracking.title)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                        .accessibilityIdentifier(group.accessibilityIdentifier)
+                        .accessibilityAddTraits(.isHeader)
+
+                    LazyVGrid(columns: columns, spacing: AppTheme.Space.sm) {
+                        ForEach(group.lines) { line in
+                            CatalogLineCard(line: line, artworkSize: AppTheme.Layout.catalogAllArtwork) {
+                                selectedLine = line
+                                query = ""
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .accessibilityIdentifier("catalog-all-grouped")
     }
 
     private var lineGrid: some View {
@@ -218,40 +293,80 @@ struct WatchCatalogBrowser: View {
     }
 }
 
-struct CameraCaptureView: UIViewControllerRepresentable {
-    var onFinish: (Data?) -> Void
+/// Compact camera surface used when Wishlist opens capture from the catalog dock.
+private struct CatalogCameraPopup: View {
+    var onPhoto: (Data) -> Void
+    var onDismiss: () -> Void
 
-    func makeCoordinator() -> Coordinator {
-        Coordinator(onFinish: onFinish)
+    @State private var pickerItem: PhotosPickerItem?
+    @State private var showPhotoPicker = false
+
+    var body: some View {
+        VStack(spacing: AppTheme.Space.md) {
+            HStack {
+                Text("Photograph the watch")
+                    .font(AppTheme.Typography.title3)
+                    .tracking(AppTheme.Tracking.title)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                Spacer()
+                CloseIconButton(accessibilityID: "catalog-camera-close", action: onDismiss)
+            }
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.top, AppTheme.Space.sm)
+
+            #if targetEnvironment(simulator)
+            simulatorCapture
+            #else
+            if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                CameraPreviewView { data in
+                    if let data { onPhoto(data) }
+                }
+                    .frame(height: AppTheme.Layout.cameraViewfinder)
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
+                    .padding(.horizontal, AppTheme.Space.md)
+                PrimaryButton(title: "Capture", systemImage: "camera", accessibilityID: "catalog-camera-shutter") {
+                    NotificationCenter.default.post(name: .timeboxCaptureWatchPhoto, object: nil)
+                }
+                .padding(.horizontal, AppTheme.Space.md)
+            } else {
+                simulatorCapture
+            }
+            #endif
+
+            SecondaryButton(title: "Choose from library", systemImage: "photo", accessibilityID: "catalog-camera-library") {
+                showPhotoPicker = true
+            }
+            .padding(.horizontal, AppTheme.Space.md)
+            Spacer()
+        }
+        .watchScreenBackground()
+        .photosPicker(isPresented: $showPhotoPicker, selection: $pickerItem, matching: .images)
+        .onChange(of: pickerItem) { _, newItem in
+            guard let newItem else { return }
+            Task {
+                if let data = try? await newItem.loadTransferable(type: Data.self) {
+                    await MainActor.run { onPhoto(data) }
+                }
+            }
+        }
     }
 
-    func makeUIViewController(context: Context) -> UIImagePickerController {
-        let picker = UIImagePickerController()
-        picker.sourceType = .camera
-        picker.delegate = context.coordinator
-        picker.allowsEditing = false
-        return picker
+    private var simulatorCapture: some View {
+        VStack(spacing: AppTheme.Space.md) {
+            WatchArtworkView(sample: SampleWatchCatalog.rolexSubmariner, size: 168, presentation: .plain)
+            PrimaryButton(title: "Use sample watch", accessibilityID: "catalog-camera-sample") {
+                if let data = SampleWatchCatalog.rolexSubmariner.pngData() {
+                    onPhoto(data)
+                }
+            }
+        }
+        .padding(.horizontal, AppTheme.Space.md)
     }
+}
 
-    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
-
-    final class Coordinator: NSObject, UINavigationControllerDelegate, UIImagePickerControllerDelegate {
-        let onFinish: (Data?) -> Void
-
-        init(onFinish: @escaping (Data?) -> Void) {
-            self.onFinish = onFinish
-        }
-
-        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
-            onFinish(nil)
-        }
-
-        func imagePickerController(
-            _ picker: UIImagePickerController,
-            didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
-        ) {
-            let image = (info[.originalImage] as? UIImage)
-            onFinish(image?.jpegData(compressionQuality: 0.86))
-        }
+private extension SampleWatchReference {
+    func pngData() -> Data? {
+        let name = "watch-\(id)"
+        return UIImage(named: name)?.pngData()
     }
 }

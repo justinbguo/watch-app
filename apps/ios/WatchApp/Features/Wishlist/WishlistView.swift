@@ -45,7 +45,18 @@ struct WishlistView: View {
             .navigationDestination(for: WishlistItem.self) { item in
                 WishlistDetailView(item: item)
             }
-            .sheet(isPresented: $showAdd) {
+            .background {
+                if showAdd {
+                    Color.clear.watchHidesTabBar()
+                }
+            }
+            .customPopup(
+                isPresented: $showAdd,
+                style: .fullCard,
+                accessibilityID: "wishlist-add-popup",
+                closeAccessibilityID: "wishlist-add-popup-close",
+                showsCloseButton: false
+            ) {
                 AddWishlistSheet()
             }
         }
@@ -166,10 +177,27 @@ struct WishlistDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
-        .sheet(isPresented: $showEdit) {
+        .background {
+            if showEdit || showMove {
+                Color.clear.watchHidesTabBar()
+            }
+        }
+        .customPopup(
+            isPresented: $showEdit,
+            style: .fullCard,
+            accessibilityID: "wishlist-edit-popup",
+            closeAccessibilityID: "wishlist-edit-popup-close",
+            showsCloseButton: false
+        ) {
             AddWishlistSheet(existing: current)
         }
-        .sheet(isPresented: $showMove) {
+        .customPopup(
+            isPresented: $showMove,
+            style: .fullCard,
+            accessibilityID: "wishlist-move-popup",
+            closeAccessibilityID: "wishlist-move-popup-close",
+            showsCloseButton: false
+        ) {
             MoveToCollectionSheet(item: current) {
                 showMove = false
                 dismiss()

@@ -26,7 +26,18 @@ struct ProfileView: View {
             }
             .watchScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(item: $presentedSheet) { sheet in
+            .background {
+                if presentedSheet != nil {
+                    Color.clear.watchHidesTabBar()
+                }
+            }
+            .customPopup(
+                item: $presentedSheet,
+                style: .fullCard,
+                accessibilityID: "profile-edit-popup",
+                closeAccessibilityID: "profile-edit-popup-close",
+                showsCloseButton: false
+            ) { sheet in
                 switch sheet {
                 case .editProfile:
                     EditProfileSheet()

@@ -5,9 +5,9 @@
 - Empty state: "Collect the watches you want", with the action "Add a wishlist item" (`wishlist-empty-add`). The header `Add` pill is hidden while the list is empty.
 - Ranked rows: shared `WatchListRow` with rank, 72×72 artwork, single-line Brand + Model, reference, and target price. Move to Collection, Edit, and Delete live on the detail screen. A filled Wishlist shows header `wishlist-add` only.
 - Detail: tapping `wishlist-row-<brand>` opens `WishlistDetailView` (`wishlist-detail-name`). Actions are `move-to-collection-<brand>`, `wishlist-edit-<brand>`, and `wishlist-delete-<brand>`.
-- Add flow: headerless brand-segmented catalog with `wishlist-catalog-search`, line cards (`catalog-line-grand-seiko-snowflake`), and reference rows (`wishlist-catalog-<id>`). Tapping a reference advances in the same sheet to target price, notes, and `wishlist-save`. `wishlist-add-custom` is the fallback for watches outside the catalog.
+- Add flow: custom pop-up with headerless brand-segmented catalog, `wishlist-catalog-search`, All-tab brand groups, line cards (`catalog-line-grand-seiko-snowflake`), and reference rows (`wishlist-catalog-<id>`). Tapping a reference advances in the same pop-up to target price, notes, and `wishlist-save`. `wishlist-add-custom` is the fallback for watches outside the catalog.
 - Reorder: when more than one item is present, Reorder persist `rank`.
-- Move to Collection: confirmation sheet prefilled with the target price, box/papers, and purchase date. The move checks the entitlement cap. On success the item leaves Wishlist and appears in Collection.
+- Move to Collection: confirmation pop-up prefilled with the target price, box/papers, and purchase date. The move checks the entitlement cap. On success the item leaves Wishlist and appears in Collection.
 
 ## How to get to it (user POV)
 

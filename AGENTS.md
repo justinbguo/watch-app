@@ -117,4 +117,6 @@ Pass 5A removes the circular well around `plus` on every Add button, restyles in
 
 Pass 5B adds a persisted `CollectionViewMode` switcher (`list`, `twoColumn`, `threeColumn`) on the Collection watch-list header, equal-height two- and three-column watch cards, a celebratory Soft Enamel `Add Watch` bar with a bare `plus` and a restrained shimmer, and `Share your collection` under that bar. Sharing opens `CustomPopupOverlay` with `CollectionShareCardView`, a hide-values toggle, and a `@3x` `CollectionShareRenderer` PNG handed to `ShareLink`. Empty collections hide the share action.
 
-Current verification: `WatchAppTests` 126 tests, `WatchAppUITests` 22 tests.
+Pass 5C replaces every in-app `.sheet` and `.fullScreenCover` with `CustomPopupOverlay` compact or full cards. Add Watch opens camera-first, with Search and Scroll catalog one tap away. The catalog All tab groups watches by brand. Building your collection shows a large watch, one current-step headline, and a compact progress track. Messaging is collector-to-collector, with conversation starters, tap-to-react emoji, and neutral Message buttons. `watch_context` still decodes on older payloads.
+
+Current verification: `WatchAppTests` 130 tests, `WatchAppUITests` 23 tests.

@@ -53,20 +53,36 @@ struct FeedView: View {
                     MessageThreadView(threadID: threadID)
                 }
             }
-            .sheet(isPresented: $showCompose) {
-                ComposePostSheet()
-            }
-            .sheet(isPresented: $showBlockedUsers) {
-                NavigationStack {
-                    BlockedUsersView()
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                CloseIconButton(accessibilityID: "feed-blocked-close") { showBlockedUsers = false }
-                            }
-                        }
+            .background {
+                if showCompose || showBlockedUsers || reportingPost != nil {
+                    Color.clear.watchHidesTabBar()
                 }
             }
-            .sheet(item: $reportingPost) { post in
+            .customPopup(
+                isPresented: $showCompose,
+                style: .fullCard,
+                accessibilityID: "feed-compose-popup",
+                closeAccessibilityID: "feed-compose-popup-close",
+                showsCloseButton: false
+            ) {
+                ComposePostSheet()
+            }
+            .customPopup(
+                isPresented: $showBlockedUsers,
+                style: .fullCard,
+                accessibilityID: "feed-blocked-popup",
+                closeAccessibilityID: "feed-blocked-close",
+                showsCloseButton: true
+            ) {
+                BlockedUsersView()
+            }
+            .customPopup(
+                item: $reportingPost,
+                style: .fullCard,
+                accessibilityID: "feed-report-popup",
+                closeAccessibilityID: "feed-report-popup-close",
+                showsCloseButton: false
+            ) { post in
                 ReportPostSheet(post: post)
             }
             .confirmationDialog("Post options", isPresented: menuPresented, titleVisibility: .visible) {
@@ -157,7 +173,7 @@ struct FeedView: View {
     private func openThread(from post: FeedPost) {
         let thread = appState.openOrCreateThread(
             for: MessageCollector(post: post),
-            watchContext: MessageWatchContext.from(post: post)
+            watchContext: nil
         )
         path.append(.thread(thread.id))
     }

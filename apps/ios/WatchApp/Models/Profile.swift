@@ -155,7 +155,7 @@ struct UserProfile: Codable, Hashable {
     }
 }
 
-/// One Profile sheet at a time. A single `.sheet(item:)` presenter avoids
+/// One Profile pop-up at a time. A single `customPopup(item:)` presenter avoids
 /// dropped presentations from stacked modifiers on the tab shell.
 enum ProfilePresentedSheet: String, Identifiable, Equatable {
     case editProfile

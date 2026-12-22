@@ -2,7 +2,8 @@ import SwiftUI
 
 struct RedeemInviteSheet: View {
     @EnvironmentObject private var appState: AppState
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) private var systemDismiss
+    @Environment(\.watchPresentedDismiss) private var presentedDismiss
     @State private var code = ""
     @State private var errorMessage: String?
 
@@ -43,7 +44,7 @@ struct RedeemInviteSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    CloseIconButton(accessibilityID: "feed-redeem-close") { dismiss() }
+                    CloseIconButton(accessibilityID: "feed-redeem-close") { close() }
                 }
             }
         }
@@ -52,7 +53,7 @@ struct RedeemInviteSheet: View {
     private func redeem() {
         do {
             try appState.redeemFriendCode(code)
-            dismiss()
+            close()
         } catch InviteRedeemError.emptyCode {
             errorMessage = "Enter a friend's invite code."
         } catch InviteRedeemError.ownCode {
@@ -62,5 +63,9 @@ struct RedeemInviteSheet: View {
         } catch {
             errorMessage = "Could not redeem that code."
         }
+    }
+
+    private func close() {
+        WatchPresentedDismiss.close(presented: presentedDismiss, system: systemDismiss)
     }
 }

@@ -13,15 +13,27 @@ struct RootView: View {
         }
         .watchScreenBackground()
         .preferredColorScheme(appState.preferences.appearance.colorScheme)
-        .sheet(isPresented: notificationBinding) {
+        .customPopup(
+            isPresented: notificationBinding,
+            style: .card,
+            accessibilityID: "notification-popup",
+            closeAccessibilityID: "notification-popup-close",
+            showsCloseButton: false
+        ) {
             NotificationPromptView()
-                .presentationDetents([.medium])
         }
-        .sheet(item: paywallBinding) { placement in
+        .customPopup(
+            item: paywallBinding,
+            style: .fullCard,
+            accessibilityID: "paywall-popup",
+            closeAccessibilityID: "paywall-popup-close",
+            showsCloseButton: false,
+            allowsBackdropDismiss: false,
+            allowsDragDismiss: false
+        ) { placement in
             PaywallView(placement: placement, onFinished: {
                 appState.paywallPlacement = nil
             })
-            .interactiveDismissDisabled(true)
         }
     }
 

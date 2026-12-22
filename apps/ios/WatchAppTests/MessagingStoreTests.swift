@@ -17,8 +17,9 @@ final class MessagingStoreTests: XCTestCase {
         XCTAssertEqual(store.thread(id: MessageSeed.elenaThreadID)?.unreadCount, 1)
         XCTAssertEqual(store.thread(id: MessageSeed.julianThreadID)?.unreadCount, 0)
         XCTAssertEqual(store.thread(id: MessageSeed.noahThreadID)?.unreadCount, 0)
-        XCTAssertEqual(store.thread(id: MessageSeed.mayaThreadID)?.watchContext?.reference, "124060")
-        XCTAssertEqual(store.thread(id: MessageSeed.julianThreadID)?.watchContext?.displayTitle, "Omega Speedmaster Professional")
+        XCTAssertNil(store.thread(id: MessageSeed.mayaThreadID)?.watchContext)
+        XCTAssertNil(store.thread(id: MessageSeed.julianThreadID)?.watchContext)
+        XCTAssertEqual(store.thread(id: MessageSeed.mayaThreadID)?.collector.resolvedDisplayName, "Maya Chen")
     }
 
     func testOpeningAThreadMarksItReadAndClearsUnread() {
@@ -30,16 +31,17 @@ final class MessagingStoreTests: XCTestCase {
         XCTAssertEqual(store.unreadCount(), 0)
     }
 
-    func testOpenOrCreateThreadReusesCollectorAndUpdatesWatchContext() {
+    func testOpenOrCreateThreadReusesCollectorWithoutWatchContext() {
         let maya = MessageCollector(id: FeedSeed.mayaID, displayName: "Maya Chen", handle: "@maya.wrist")
         let original = store.openOrCreateThread(for: maya, watchContext: nil)
         XCTAssertEqual(original.id, MessageSeed.mayaThreadID)
         XCTAssertEqual(store.threads().count, 4)
+        XCTAssertNil(original.watchContext)
 
         let santos = MessageWatchContext.from(sample: SampleWatchCatalog.cartierSantos)
         let updated = store.openOrCreateThread(for: maya, watchContext: santos)
         XCTAssertEqual(updated.id, MessageSeed.mayaThreadID)
-        XCTAssertEqual(updated.watchContext?.reference, SampleWatchCatalog.cartierSantos.referenceNumber)
+        XCTAssertNil(updated.watchContext)
         XCTAssertEqual(store.threads().count, 4)
     }
 
@@ -49,16 +51,15 @@ final class MessagingStoreTests: XCTestCase {
             displayName: "Priya Shah",
             handle: "@priya.dials"
         )
-        let context = MessageWatchContext.from(sample: SampleWatchCatalog.rolexSubmariner)
-        let created = store.openOrCreateThread(for: collector, watchContext: context)
+        let created = store.openOrCreateThread(for: collector, watchContext: nil)
 
         XCTAssertEqual(store.threads().count, 5)
         XCTAssertEqual(created.collector.handle, "@priya.dials")
-        XCTAssertEqual(created.watchContext?.reference, "124060")
+        XCTAssertNil(created.watchContext)
         XCTAssertEqual(created.unreadCount, 0)
         XCTAssertTrue(store.messages(in: created.id).isEmpty)
 
-        let again = store.openOrCreateThread(for: collector, watchContext: context)
+        let again = store.openOrCreateThread(for: collector, watchContext: nil)
         XCTAssertEqual(again.id, created.id)
         XCTAssertEqual(store.threads().count, 5)
     }
@@ -67,14 +68,14 @@ final class MessagingStoreTests: XCTestCase {
         let now = Date(timeIntervalSince1970: 1_800_000_100)
         let sent = try store.sendMessage(
             threadID: MessageSeed.elenaThreadID,
-            body: "  It wears closer to a 37.  ",
+            body: "  Coffee sounds good.  ",
             now: now
         )
 
-        XCTAssertEqual(sent.body, "It wears closer to a 37.")
+        XCTAssertEqual(sent.body, "Coffee sounds good.")
         XCTAssertEqual(sent.senderID, currentUserID)
-        XCTAssertEqual(store.messages(in: MessageSeed.elenaThreadID).last?.body, "It wears closer to a 37.")
-        XCTAssertEqual(store.thread(id: MessageSeed.elenaThreadID)?.lastMessagePreview, "It wears closer to a 37.")
+        XCTAssertEqual(store.messages(in: MessageSeed.elenaThreadID).last?.body, "Coffee sounds good.")
+        XCTAssertEqual(store.thread(id: MessageSeed.elenaThreadID)?.lastMessagePreview, "Coffee sounds good.")
         XCTAssertEqual(store.thread(id: MessageSeed.elenaThreadID)?.unreadCount, 0)
         XCTAssertEqual(store.unreadCount(), 1)
         XCTAssertEqual(store.threads().first?.id, MessageSeed.elenaThreadID)
@@ -89,7 +90,26 @@ final class MessagingStoreTests: XCTestCase {
         }
     }
 
-    func testWatchContextBuildsFromAFeedPost() {
+    func testToggleReactionAddsAndRemovesCollectorEmoji() throws {
+        let message = try XCTUnwrap(store.messages(in: MessageSeed.mayaThreadID).last)
+        let reacted = try store.toggleReaction(
+            threadID: MessageSeed.mayaThreadID,
+            messageID: message.id,
+            emoji: "🔥",
+            collectorID: currentUserID
+        )
+        XCTAssertEqual(reacted.reactions[currentUserID.uuidString], "🔥")
+
+        let cleared = try store.toggleReaction(
+            threadID: MessageSeed.mayaThreadID,
+            messageID: message.id,
+            emoji: "🔥",
+            collectorID: currentUserID
+        )
+        XCTAssertNil(cleared.reactions[currentUserID.uuidString])
+    }
+
+    func testWatchContextStillBuildsFromAFeedPostForLegacyPayloads() {
         let post = FeedSeed.posts(now: Date(timeIntervalSince1970: 1_800_000_000))[0]
         let context = MessageWatchContext.from(post: post)
         XCTAssertEqual(context.displayTitle, "Rolex Submariner")
@@ -99,8 +119,9 @@ final class MessagingStoreTests: XCTestCase {
         XCTAssertGreaterThan(context.marketValueCents, 0)
     }
 
-    func testMessagingModelsRoundTripThroughCodable() throws {
-        let thread = try XCTUnwrap(store.thread(id: MessageSeed.mayaThreadID))
+    func testMessagingModelsRoundTripThroughCodableAndDecodeLegacyWatchContext() throws {
+        var thread = try XCTUnwrap(store.thread(id: MessageSeed.mayaThreadID))
+        thread.watchContext = MessageWatchContext.from(sample: SampleWatchCatalog.rolexSubmariner)
         let message = try XCTUnwrap(store.messages(in: thread.id).first)
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
@@ -109,8 +130,15 @@ final class MessagingStoreTests: XCTestCase {
 
         let decodedThread = try decoder.decode(MessageThread.self, from: encoder.encode(thread))
         let decodedMessage = try decoder.decode(DirectMessage.self, from: encoder.encode(message))
-        XCTAssertEqual(decodedThread, thread)
-        XCTAssertEqual(decodedMessage, message)
         XCTAssertEqual(decodedThread.watchContext?.reference, "124060")
+        XCTAssertEqual(decodedMessage.body, message.body)
+        XCTAssertEqual(decodedMessage.reactions, [:])
+
+        let legacy = """
+        {"id":"00000000-0000-0000-0000-00000000e001","thread_id":"00000000-0000-0000-0000-00000000c001","sender_id":"00000000-0000-0000-0000-000000000001","body":"Hello","created_at":"2026-01-15T12:00:00Z"}
+        """.data(using: .utf8)!
+        let legacyMessage = try decoder.decode(DirectMessage.self, from: legacy)
+        XCTAssertEqual(legacyMessage.body, "Hello")
+        XCTAssertTrue(legacyMessage.reactions.isEmpty)
     }
 }

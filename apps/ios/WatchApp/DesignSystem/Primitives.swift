@@ -363,6 +363,7 @@ struct BottomSearchDock: View {
 /// Two-column catalog line card with a tonal wash, watch visual, and ref-count pill.
 struct CatalogLineCard: View {
     let line: WatchCatalogLine
+    var artworkSize: CGFloat = AppTheme.Layout.catalogLineArtwork
     var action: () -> Void
 
     var body: some View {
@@ -373,7 +374,7 @@ struct CatalogLineCard: View {
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                 artwork
                     .frame(maxWidth: .infinity)
-                    .frame(height: AppTheme.Layout.catalogLineArtwork)
+                    .frame(height: artworkSize)
 
                 Text(line.name)
                     .font(AppTheme.Typography.headline)
@@ -402,7 +403,7 @@ struct CatalogLineCard: View {
     @ViewBuilder
     private var artwork: some View {
         if let sample = line.artworkReference ?? line.references.first {
-            WatchArtworkView(sample: sample, size: AppTheme.Layout.catalogLineArtwork, presentation: .plain)
+            WatchArtworkView(sample: sample, size: artworkSize, presentation: .plain)
         } else {
             Image(systemName: "watch.analog")
                 .font(.system(size: 36, weight: .regular))

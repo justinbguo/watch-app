@@ -2,7 +2,8 @@ import SwiftUI
 
 struct ReportPostSheet: View {
     @EnvironmentObject private var appState: AppState
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) private var systemDismiss
+    @Environment(\.watchPresentedDismiss) private var presentedDismiss
     let post: FeedPost
 
     @State private var reason = ContentReport.postReasons[0]
@@ -22,7 +23,7 @@ struct ReportPostSheet: View {
                         .font(Tokens.Typography.body)
                         .foregroundStyle(Tokens.Color.textSecondary)
                     PrimaryButton(title: "Done", accessibilityID: "feed-report-done") {
-                        dismiss()
+                        close()
                     }
                 } else {
                     Text("Report Post")
@@ -71,7 +72,7 @@ struct ReportPostSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    CloseIconButton(accessibilityID: "feed-report-close") { dismiss() }
+                    CloseIconButton(accessibilityID: "feed-report-close") { close() }
                 }
             }
         }
@@ -84,5 +85,9 @@ struct ReportPostSheet: View {
         } catch {
             errorMessage = "Could not record that report."
         }
+    }
+
+    private func close() {
+        WatchPresentedDismiss.close(presented: presentedDismiss, system: systemDismiss)
     }
 }
