@@ -1,4 +1,4 @@
-# 0024. Wishlist discovery grid
+# 0025. Wishlist discovery grid
 
 Date: 2026-12-22
 

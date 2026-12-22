@@ -40,6 +40,10 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertEqual(AppTheme.Layout.catalogAllArtwork, 132)
         XCTAssertEqual(AppTheme.Layout.wishlistDiscoverArtwork, 120)
         XCTAssertEqual(AppTheme.Layout.wishlistDiscoverCardHeight, 228)
+        XCTAssertEqual(AppTheme.Space.screenHorizontal, 16)
+        XCTAssertEqual(AppTheme.Layout.onboardingHero, 148)
+        XCTAssertEqual(AppTheme.Layout.onboardingShowcaseThumb, 72)
+        XCTAssertEqual(AppTheme.Layout.brandPickerCardHeight, 104)
     }
 
     func testPass5MotionTokensStaySnappyAndInterruptible() {
