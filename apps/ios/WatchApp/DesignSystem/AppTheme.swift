@@ -115,6 +115,8 @@ enum AppTheme {
         static let overline = helvetica(size: 13, weight: .semibold, relativeTo: .caption)
         /// Shared Collection / Wishlist row title: Brand + Model on one line.
         static let watchRowTitle = helvetica(size: 15, weight: .semibold, relativeTo: .subheadline)
+        /// Favorite-brand grid labels. 16 pt so maker names stay crisp on one line.
+        static let brandTileName = helvetica(size: 16, weight: .semibold, relativeTo: .callout)
         /// Shared Collection / Wishlist reference line. Fixed 12 pt mono; never scaled per row.
         static let watchRowReference = mono(size: 12, weight: .medium)
         static let watchRowPrice = mono(size: 15, weight: .medium)
@@ -208,6 +210,8 @@ enum AppTheme {
         static let xl: CGFloat = 32
         static let xxl: CGFloat = 48
         static let xxxl: CGFloat = 64
+        /// Canonical horizontal inset for screen content. Matches DESIGN.md `{spacing.md}`.
+        static let screenHorizontal: CGFloat = md
     }
 
     enum Radius {
@@ -291,6 +295,12 @@ enum AppTheme {
         static let cameraShutter: CGFloat = 72
         static let buildingWatchArtwork: CGFloat = 196
         static let catalogAllArtwork: CGFloat = 132
+        /// Welcome-screen hero watch. Kept below the Dynamic Island with safe-area padding.
+        static let onboardingHero: CGFloat = 148
+        /// Welcome-screen showcase thumbs. The strip shares leftover width across five watches.
+        static let onboardingShowcaseThumb: CGFloat = 72
+        static let brandPickerLogo: CGFloat = 56
+        static let brandPickerCardHeight: CGFloat = 104
     }
 
     static func applyChrome() {

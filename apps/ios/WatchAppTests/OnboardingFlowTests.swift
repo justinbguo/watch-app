@@ -218,4 +218,55 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertNil(decoded.answers.yearlyCollectTarget)
         XCTAssertNil(decoded.answers.collectorGoal)
     }
+
+    func testOnboardingChoiceIconsStayDistinctWithinEachStep() {
+        assertUniqueIcons(OnboardingAnswers.collectorGoals) {
+            OnboardingOptionCatalog.styleIconName(for: .collectorGoal, option: $0)
+        }
+        assertUniqueIcons(OnboardingAnswers.collectionYearOptions) {
+            OnboardingOptionCatalog.styleIconName(for: .collectionYears, option: $0)
+        }
+        assertUniqueIcons(OnboardingAnswers.priceCheckFrequencies) {
+            OnboardingOptionCatalog.styleIconName(for: .priceCheckFrequency, option: $0)
+        }
+        XCTAssertEqual(
+            OnboardingOptionCatalog.styleIconName(for: .collectionYears, option: "1–3 years"),
+            StyleAIconName.clockFrequency
+        )
+        XCTAssertEqual(
+            OnboardingOptionCatalog.styleIconName(for: .collectionYears, option: "3–10 years"),
+            StyleAIconName.calendarYears
+        )
+        XCTAssertNotEqual(
+            OnboardingOptionCatalog.styleIconName(for: .collectionYears, option: "1–3 years"),
+            OnboardingOptionCatalog.styleIconName(for: .collectionYears, option: "3–10 years")
+        )
+    }
+
+    func testWelcomeShowcaseFitsNarrowPhoneWithoutHardcodedScreenWidth() {
+        XCTAssertEqual(SampleWatchCatalog.showcaseSamples.count, 6)
+        XCTAssertEqual(AppTheme.Space.screenHorizontal, AppTheme.Space.md)
+        XCTAssertEqual(AppTheme.Layout.onboardingHero, 148)
+        XCTAssertLessThan(AppTheme.Layout.onboardingHero, AppTheme.Layout.watchDetailHero)
+
+        let thumbs = SampleWatchCatalog.showcaseSamples.dropFirst().count
+        XCTAssertEqual(thumbs, 5)
+        let available = 375 - (AppTheme.Space.screenHorizontal * 2)
+        let minimumThumb: CGFloat = 44
+        let needed = (minimumThumb * CGFloat(thumbs)) + (AppTheme.Space.xs * CGFloat(thumbs - 1))
+        XCTAssertLessThanOrEqual(needed, available)
+    }
+
+    func testFavoriteBrandTilesStayCompactAndLegible() {
+        XCTAssertEqual(AppTheme.Layout.brandPickerLogo, 56)
+        XCTAssertEqual(AppTheme.Layout.brandPickerCardHeight, 104)
+        XCTAssertLessThan(AppTheme.Layout.brandPickerCardHeight, 124)
+        XCTAssertGreaterThan(AppTheme.Layout.brandPickerLogo, 52)
+    }
+
+    private func assertUniqueIcons(_ options: [String], icon: (String) -> String?) {
+        let names = options.compactMap(icon)
+        XCTAssertEqual(names.count, options.count)
+        XCTAssertEqual(Set(names).count, names.count, "Each option needs a distinct icon: \(names)")
+    }
 }

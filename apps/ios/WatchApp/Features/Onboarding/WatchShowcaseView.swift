@@ -2,25 +2,54 @@ import SwiftUI
 
 struct WatchShowcaseView: View {
     var samples: [SampleWatchReference] = SampleWatchCatalog.showcaseSamples
-    var heroSize: CGFloat = 168
+    var heroSize: CGFloat = AppTheme.Layout.onboardingHero
 
     var body: some View {
-        VStack(spacing: AppTheme.Space.md) {
+        VStack(spacing: AppTheme.Space.sm) {
             if let hero = samples.first {
                 WatchArtworkView(sample: hero, size: heroSize, presentation: .hero)
-                    .frame(maxWidth: 220)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: heroSize)
                     .accessibilityIdentifier("onboarding-hero-watch")
             }
 
-            HStack(spacing: AppTheme.Space.sm) {
-                ForEach(samples.dropFirst()) { sample in
-                    WatchArtworkView(sample: sample, size: 72, presentation: .plain)
+            showcaseStrip
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("onboarding-watch-showcase")
+    }
+
+    @ViewBuilder
+    private var showcaseStrip: some View {
+        let thumbs = Array(samples.dropFirst())
+        if !thumbs.isEmpty {
+            HStack(spacing: AppTheme.Space.xs) {
+                ForEach(thumbs) { sample in
+                    showcaseThumb(sample)
                 }
             }
             .frame(maxWidth: .infinity)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("onboarding-watch-showcase")
+    }
+
+    /// Each thumb takes an equal share of the leftover width so five watches
+    /// never force the parent `VStack` wider than the viewport.
+    private func showcaseThumb(_ sample: SampleWatchReference) -> some View {
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                GeometryReader { proxy in
+                    let side = min(proxy.size.width, proxy.size.height)
+                    WatchArtworkView(
+                        sample: sample,
+                        size: max(side, 1),
+                        presentation: .plain
+                    )
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                }
+            }
+            .frame(maxWidth: .infinity)
     }
 }
 
@@ -32,10 +61,13 @@ struct WatchHeroCard: View {
         if let sample = SampleWatchCatalog.reference(id: sampleID) {
             VStack(spacing: AppTheme.Space.sm) {
                 WatchArtworkView(sample: sample, size: size, presentation: .hero)
-                    .frame(maxWidth: 200)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: size)
                 Text(sample.displayName)
                     .font(AppTheme.Typography.captionEmphasis)
                     .foregroundStyle(AppTheme.Color.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity)
         }

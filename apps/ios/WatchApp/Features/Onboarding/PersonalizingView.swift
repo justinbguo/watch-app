@@ -16,6 +16,7 @@ struct PersonalizingView: View {
                 .tracking(AppTheme.Tracking.title)
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Personalizing your experience")
                 .accessibilityIdentifier("personalizing-title")
