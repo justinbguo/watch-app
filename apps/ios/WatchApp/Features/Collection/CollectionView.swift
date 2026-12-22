@@ -74,7 +74,13 @@ struct CollectionView: View {
             .navigationDestination(for: Watch.self) { watch in
                 WatchProfileView(watch: watch)
             }
-            .sheet(isPresented: $showAddWatch) {
+            .customPopup(
+                isPresented: $showAddWatch,
+                style: .fullCard,
+                accessibilityID: "add-watch-overlay",
+                closeAccessibilityID: "add-watch-overlay-close",
+                showsCloseButton: false
+            ) {
                 AddWatchSheet()
             }
             .onAppear {
@@ -110,7 +116,7 @@ struct CollectionView: View {
             )
         }
         .background {
-            if showSharePopup {
+            if showSharePopup || showAddWatch {
                 Color.clear.watchHidesTabBar()
             }
         }

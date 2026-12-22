@@ -77,6 +77,7 @@ struct FeedPostCard: View {
                         systemImage: "bubble.left",
                         accessibilityID: "feed-message-\(post.resolvedHandle)",
                         accessibilityLabel: "Message \(post.resolvedAuthorName)",
+                        kind: .porcelainNeutral,
                         action: onMessage
                     )
                 }

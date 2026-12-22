@@ -17,6 +17,8 @@ enum SoftEnamelKind: Equatable {
     case emerald
     case porcelain
     case porcelainDestructive
+    /// Porcelain geometry with a quiet gray well. Used for Message controls.
+    case porcelainNeutral
 }
 
 enum SoftEnamelShape: Equatable {
@@ -151,7 +153,7 @@ enum SoftEnamelGlyph {
         switch kind {
         case .emerald:
             return AppTheme.Color.buttonLabel
-        case .porcelain:
+        case .porcelain, .porcelainNeutral:
             return AppTheme.Color.textPrimary
         case .porcelainDestructive:
             return AppTheme.Color.enamelDestructive
@@ -164,6 +166,8 @@ enum SoftEnamelGlyph {
             return AppTheme.Color.enamelIconWellEmerald
         case .porcelain:
             return AppTheme.Color.enamelIconWellPorcelain
+        case .porcelainNeutral:
+            return AppTheme.Color.enamelIconWellNeutral
         case .porcelainDestructive:
             return AppTheme.Color.enamelDestructiveWell
         }
@@ -289,7 +293,7 @@ struct SoftEnamelFill: View {
             return isPressed
                 ? [AppTheme.Color.enamelEmeraldPressedTop, AppTheme.Color.enamelEmeraldPressedBottom]
                 : [AppTheme.Color.enamelEmeraldTop, AppTheme.Color.enamelEmeraldBottom]
-        case .porcelain, .porcelainDestructive:
+        case .porcelain, .porcelainDestructive, .porcelainNeutral:
             return isPressed
                 ? [AppTheme.Color.enamelPorcelainPressedTop, AppTheme.Color.enamelPorcelainPressedBottom]
                 : [AppTheme.Color.enamelPorcelainTop, AppTheme.Color.enamelPorcelainBottom]
@@ -301,7 +305,7 @@ struct SoftEnamelFill: View {
         switch kind {
         case .emerald:
             topOpacity = colorScheme == .dark ? 0.42 : 0.38
-        case .porcelain, .porcelainDestructive:
+        case .porcelain, .porcelainDestructive, .porcelainNeutral:
             topOpacity = colorScheme == .dark ? 0.28 : 0.78
         }
         return LinearGradient(
@@ -318,7 +322,7 @@ struct SoftEnamelFill: View {
         switch kind {
         case .emerald:
             return AppTheme.Color.enamelGlow.opacity(colorScheme == .dark ? 0.34 : 0.28)
-        case .porcelain, .porcelainDestructive:
+        case .porcelain, .porcelainDestructive, .porcelainNeutral:
             return Color.black.opacity(colorScheme == .dark ? 0.42 : 0.10)
         }
     }
@@ -327,7 +331,7 @@ struct SoftEnamelFill: View {
         switch kind {
         case .emerald:
             return isPressed ? AppTheme.SoftEnamel.emeraldGlowPressedRadius : AppTheme.SoftEnamel.emeraldGlowRadius
-        case .porcelain, .porcelainDestructive:
+        case .porcelain, .porcelainDestructive, .porcelainNeutral:
             return isPressed ? AppTheme.SoftEnamel.porcelainShadowPressedRadius : AppTheme.SoftEnamel.porcelainShadowRadius
         }
     }
@@ -336,7 +340,7 @@ struct SoftEnamelFill: View {
         switch kind {
         case .emerald:
             return isPressed ? AppTheme.SoftEnamel.emeraldGlowPressedY : AppTheme.SoftEnamel.emeraldGlowY
-        case .porcelain, .porcelainDestructive:
+        case .porcelain, .porcelainDestructive, .porcelainNeutral:
             return isPressed ? AppTheme.SoftEnamel.porcelainShadowPressedY : AppTheme.SoftEnamel.porcelainShadowY
         }
     }
@@ -563,7 +567,7 @@ struct IconActionButton: View {
     let systemImage: String
     var accessibilityID: String
     var accessibilityLabel: String? = nil
-    var tint: Color = AppTheme.Color.accent
+    var kind: SoftEnamelKind = .porcelain
     var action: () -> Void
 
     var body: some View {
@@ -574,15 +578,14 @@ struct IconActionButton: View {
             SoftEnamelLabel(
                 content: .iconAndText(icon: systemImage, title: title),
                 size: .compactPill,
-                kind: .porcelain
+                kind: kind
             )
             .padding(.horizontal, AppTheme.Space.sm)
             .frame(minHeight: AppTheme.TapTarget.minimum)
         }
-        .buttonStyle(SoftEnamelButtonStyle(kind: .porcelain, shape: .capsule))
+        .buttonStyle(SoftEnamelButtonStyle(kind: kind, shape: .capsule))
         .accessibilityLabel(accessibilityLabel ?? title)
         .accessibilityIdentifier(accessibilityID)
-        .tint(tint)
     }
 }
 
@@ -1021,6 +1024,7 @@ struct TabScreenHeader: View {
                 ZStack(alignment: .topTrailing) {
                     CircularIconButton(
                         systemImage: trailingIconSystemImage,
+                        kind: .porcelainNeutral,
                         accessibilityID: trailingIconAccessibilityID ?? "header-trailing-icon",
                         accessibilityLabel: trailingIconAccessibilityLabel ?? "Messages",
                         action: trailingIconAction

@@ -96,7 +96,13 @@ struct FeedUnlockGateView: View {
             .padding(.vertical, AppTheme.Space.sm)
         }
         .watchTabBarClearance()
-        .sheet(isPresented: $showRedeem) {
+        .customPopup(
+            isPresented: $showRedeem,
+            style: .fullCard,
+            accessibilityID: "feed-redeem-popup",
+            closeAccessibilityID: "feed-redeem-popup-close",
+            showsCloseButton: false
+        ) {
             RedeemInviteSheet()
         }
     }

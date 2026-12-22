@@ -2,7 +2,8 @@ import SwiftUI
 
 struct MoveToCollectionSheet: View {
     @EnvironmentObject private var appState: AppState
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) private var systemDismiss
+    @Environment(\.watchPresentedDismiss) private var presentedDismiss
 
     let item: WishlistItem
     var onMoved: () -> Void
@@ -71,7 +72,7 @@ struct MoveToCollectionSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    CloseIconButton(accessibilityID: "move-close") { dismiss() }
+                    CloseIconButton(accessibilityID: "move-close") { close() }
                 }
             }
             .onAppear {
@@ -85,7 +86,7 @@ struct MoveToCollectionSheet: View {
     private func confirm() {
         errorMessage = nil
         guard appState.canAddWatch else {
-            dismiss()
+            close()
             appState.presentPaywall(.featureGate)
             return
         }
@@ -98,13 +99,17 @@ struct MoveToCollectionSheet: View {
         )
         do {
             try appState.moveWishlistItemToCollection(id: item.id, confirmation: confirmation)
-            dismiss()
+            close()
             onMoved()
         } catch LocalStoreError.watchLimitReached {
-            dismiss()
+            close()
             appState.presentPaywall(.featureGate)
         } catch {
             errorMessage = "Could not move this watch into your collection."
         }
+    }
+
+    private func close() {
+        WatchPresentedDismiss.close(presented: presentedDismiss, system: systemDismiss)
     }
 }

@@ -142,6 +142,8 @@ struct DirectMessage: Identifiable, Codable, Hashable {
     var senderID: UUID
     var body: String
     var createdAt: Date
+    /// Emoji reactions keyed by collector id. Missing on older payloads.
+    var reactions: [String: String]
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -149,6 +151,43 @@ struct DirectMessage: Identifiable, Codable, Hashable {
         case senderID = "sender_id"
         case body
         case createdAt = "created_at"
+        case reactions
+    }
+
+    init(
+        id: UUID,
+        threadID: UUID,
+        senderID: UUID,
+        body: String,
+        createdAt: Date,
+        reactions: [String: String] = [:]
+    ) {
+        self.id = id
+        self.threadID = threadID
+        self.senderID = senderID
+        self.body = body
+        self.createdAt = createdAt
+        self.reactions = reactions
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        threadID = try container.decode(UUID.self, forKey: .threadID)
+        senderID = try container.decode(UUID.self, forKey: .senderID)
+        body = try container.decode(String.self, forKey: .body)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        reactions = try container.decodeIfPresent([String: String].self, forKey: .reactions) ?? [:]
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(threadID, forKey: .threadID)
+        try container.encode(senderID, forKey: .senderID)
+        try container.encode(body, forKey: .body)
+        try container.encode(createdAt, forKey: .createdAt)
+        try container.encode(reactions, forKey: .reactions)
     }
 
     func isOutgoing(currentUserID: UUID) -> Bool {
@@ -159,4 +198,14 @@ struct DirectMessage: Identifiable, Codable, Hashable {
 enum MessagingError: Error, Equatable {
     case emptyMessage
     case threadNotFound
+    case messageNotFound
+}
+
+enum MessageConversation {
+    static let reactionChoices = ["❤️", "🔥", "😂", "⌚"]
+    static let starters = [
+        "What are you wearing today?",
+        "Any new pickups this month?",
+        "Want to compare notes on a grail?"
+    ]
 }

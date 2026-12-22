@@ -212,6 +212,25 @@ final class AppState: ObservableObject {
         return message
     }
 
+    @discardableResult
+    func toggleReaction(threadID: UUID, messageID: UUID, emoji: String) throws -> DirectMessage {
+        let message = try messaging.toggleReaction(
+            threadID: threadID,
+            messageID: messageID,
+            emoji: emoji,
+            collectorID: messagingUserID
+        )
+        refreshMessaging()
+        track(
+            "message_reacted",
+            properties: [
+                "thread_id": threadID.uuidString,
+                "emoji": emoji
+            ]
+        )
+        return message
+    }
+
     func resetMessaging() {
         messaging.reset(currentUserID: profile.id, now: Date())
         refreshMessaging()

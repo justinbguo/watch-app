@@ -34,7 +34,18 @@ struct WatchProfileView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
-        .sheet(isPresented: $showEdit) {
+        .background {
+            if showEdit {
+                Color.clear.watchHidesTabBar()
+            }
+        }
+        .customPopup(
+            isPresented: $showEdit,
+            style: .fullCard,
+            accessibilityID: "edit-watch-popup",
+            closeAccessibilityID: "edit-watch-popup-close",
+            showsCloseButton: false
+        ) {
             EditWatchSheet(watch: current)
         }
         .alert("Delete this watch?", isPresented: $showDeleteConfirm) {

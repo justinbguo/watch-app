@@ -40,6 +40,7 @@ enum AppTheme {
         static let enamelSpecular = SoftEnamel.specular
         static let enamelIconWellEmerald = SoftEnamel.iconWellEmerald
         static let enamelIconWellPorcelain = SoftEnamel.iconWellPorcelain
+        static let enamelIconWellNeutral = SoftEnamel.iconWellNeutral
         static let enamelDestructive = SoftEnamel.destructive
         static let enamelDestructiveWell = SoftEnamel.destructiveWell
     }
@@ -77,6 +78,7 @@ enum AppTheme {
         static let specular = SwiftUI.Color.white
         static let iconWellEmerald = SwiftUI.Color.white.opacity(0.18)
         static let iconWellPorcelain = adaptive(light: 0xD5E8DC, dark: 0x1C3A2C)
+        static let iconWellNeutral = adaptive(light: 0xEEF1EF, dark: 0x24302A)
         static let destructive = AppTheme.Color.negative
         static let destructiveWell = adaptive(light: 0xF3D6D3, dark: 0x3A2422)
 
@@ -285,6 +287,10 @@ enum AppTheme {
         static let collectionShareCardWidth: CGFloat = 328
         static let collectionSharePreviewMaxHeight: CGFloat = 360
         static let customPopupMaxWidth: CGFloat = 360
+        static let cameraViewfinder: CGFloat = 280
+        static let cameraShutter: CGFloat = 72
+        static let buildingWatchArtwork: CGFloat = 196
+        static let catalogAllArtwork: CGFloat = 132
     }
 
     static func applyChrome() {

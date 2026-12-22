@@ -23,6 +23,7 @@ struct NotificationPromptView: View {
             }
         }
         .padding(Tokens.Space.lg)
+        .frame(minHeight: 280)
         .watchScreenBackground()
     }
 

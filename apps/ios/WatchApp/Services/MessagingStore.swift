@@ -13,6 +13,8 @@ protocol MessagingServing: AnyObject {
     func markThreadRead(_ threadID: UUID)
     @discardableResult
     func sendMessage(threadID: UUID, body: String, now: Date) throws -> DirectMessage
+    @discardableResult
+    func toggleReaction(threadID: UUID, messageID: UUID, emoji: String, collectorID: UUID) throws -> DirectMessage
     func reset(currentUserID: UUID, now: Date)
 }
 
@@ -49,11 +51,8 @@ final class MockMessagingStore: MessagingServing {
     @discardableResult
     func openOrCreateThread(for collector: MessageCollector, watchContext: MessageWatchContext?) -> MessageThread {
         if let index = threadList.firstIndex(where: { $0.collector.id == collector.id }) {
-            if let watchContext {
-                threadList[index].watchContext = watchContext
-                threadList[index].updatedAt = Date()
-            }
             threadList[index].collector = collector
+            threadList[index].updatedAt = Date()
             return threadList[index]
         }
 
@@ -102,6 +101,25 @@ final class MockMessagingStore: MessagingServing {
         threadList[index].updatedAt = now
         threadList[index].unreadCount = 0
         return message
+    }
+
+    @discardableResult
+    func toggleReaction(threadID: UUID, messageID: UUID, emoji: String, collectorID: UUID) throws -> DirectMessage {
+        guard threadList.contains(where: { $0.id == threadID }) else {
+            throw MessagingError.threadNotFound
+        }
+        var messages = messagesByThread[threadID] ?? []
+        guard let index = messages.firstIndex(where: { $0.id == messageID }) else {
+            throw MessagingError.messageNotFound
+        }
+        let key = collectorID.uuidString
+        if messages[index].reactions[key] == emoji {
+            messages[index].reactions.removeValue(forKey: key)
+        } else {
+            messages[index].reactions[key] = emoji
+        }
+        messagesByThread[threadID] = messages
+        return messages[index]
     }
 
     func reset(currentUserID: UUID, now: Date = Date()) {

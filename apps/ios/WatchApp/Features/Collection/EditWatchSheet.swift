@@ -2,7 +2,8 @@ import SwiftUI
 
 struct EditWatchSheet: View {
     @EnvironmentObject private var appState: AppState
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) private var systemDismiss
+    @Environment(\.watchPresentedDismiss) private var presentedDismiss
 
     let watch: Watch
 
@@ -66,7 +67,7 @@ struct EditWatchSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    CloseIconButton(accessibilityID: "edit-watch-close") { dismiss() }
+                    CloseIconButton(accessibilityID: "edit-watch-close") { close() }
                 }
             }
         }
@@ -86,9 +87,13 @@ struct EditWatchSheet: View {
         updated.monthBought = monthBought
         do {
             try appState.updateWatch(updated)
-            dismiss()
+            close()
         } catch {
             errorMessage = "Could not save those changes."
         }
+    }
+
+    private func close() {
+        WatchPresentedDismiss.close(presented: presentedDismiss, system: systemDismiss)
     }
 }

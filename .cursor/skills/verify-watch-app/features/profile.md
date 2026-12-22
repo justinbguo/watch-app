@@ -2,7 +2,7 @@
 
 ## Sub-features
 
-- Header: circular avatar, display name, handle, plan label (`profile-membership-copy`: `Free plan`, `Monthly plan`, `Annual plan`, or `Annual plan rescue`), and an `Upgrade` pill (`profile-upgrade`) that opens the paywall. There is no `Your Profile` title. `tab-header-profile` stays on this summary row.
+- Header: circular avatar, display name, handle, plan label (`profile-membership-copy`: `Free plan`, `Monthly plan`, `Annual plan`, or `Annual plan rescue`), and an `Upgrade` pill (`profile-upgrade`) that opens the paywall in a custom pop-up. There is no `Your Profile` title. `tab-header-profile` stays on this summary row. Edit Profile opens `profile-edit-popup`.
 - Your account: mock `Continue with Apple` and `Continue with Google` rows with leading marks, plus the Terms and Privacy caption. Scroll clearance keeps tester controls above the floating tab bar.
 - Collection: icon-led rows for watches, a single `Portfolio value` row, and friends invited `X/3`. The Portfolio value subtitle reads `Sample data` only when the collection has at least one watch.
 - Preferences: Haptics toggle, Currency (`USD`), Appearance (`System`), and Restore Purchases.

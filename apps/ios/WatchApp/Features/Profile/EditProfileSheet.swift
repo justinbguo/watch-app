@@ -2,7 +2,8 @@ import SwiftUI
 
 struct EditProfileSheet: View {
     @EnvironmentObject private var appState: AppState
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) private var systemDismiss
+    @Environment(\.watchPresentedDismiss) private var presentedDismiss
     @State private var displayName = ""
     @State private var handle = ""
     @State private var bio = ""
@@ -26,7 +27,7 @@ struct EditProfileSheet: View {
                 }
                 PrimaryButton(title: "Save profile", accessibilityID: "profile-save") {
                     appState.updateProfile(displayName: displayName, handle: handle, bio: bio)
-                    dismiss()
+                    close()
                 }
                 Spacer()
             }
@@ -36,7 +37,7 @@ struct EditProfileSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    CloseIconButton(accessibilityID: "profile-edit-close") { dismiss() }
+                    CloseIconButton(accessibilityID: "profile-edit-close") { close() }
                 }
             }
             .onAppear {
@@ -45,5 +46,9 @@ struct EditProfileSheet: View {
                 bio = appState.profile.bio ?? ""
             }
         }
+    }
+
+    private func close() {
+        WatchPresentedDismiss.close(presented: presentedDismiss, system: systemDismiss)
     }
 }

@@ -25,7 +25,13 @@ struct PaywallView: View {
             }
         }
         .watchScreenBackground()
-        .sheet(item: $legalDocument) { document in
+        .customPopup(
+            item: $legalDocument,
+            style: .card,
+            accessibilityID: "paywall-legal-popup",
+            closeAccessibilityID: "paywall-legal-popup-close",
+            showsCloseButton: false
+        ) { document in
             PaywallLegalDocumentSheet(document: document)
         }
         .onAppear {

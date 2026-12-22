@@ -115,6 +115,14 @@ enum WatchCatalog {
         lines(brand: nil).first { $0.id == id }
     }
 
+    /// All-tab catalog grouped in maker order.
+    static func linesGroupedByBrand() -> [WatchCatalogBrandGroup] {
+        brands.map { brand in
+            WatchCatalogBrandGroup(brand: brand, lines: lines(brand: brand))
+        }
+        .filter { !$0.lines.isEmpty }
+    }
+
     static func search(_ query: String) -> [SampleWatchReference] {
         WishlistAddFlow.filteredCatalog(query: query, catalog: references)
     }
@@ -212,5 +220,43 @@ enum WatchCatalog {
             movement: movement,
             caseSize: caseSize
         )
+    }
+}
+
+// MARK: - Pass 5C Add Watch flow
+/// Camera-first Add Watch stages. Search and catalog stay one tap away.
+enum AddWatchStage: String, Equatable, CaseIterable {
+    case camera
+    case search
+    case catalog
+    case building
+    case confirm
+}
+
+enum AddWatchFlow {
+    static let initialStage: AddWatchStage = .camera
+
+    static func stageAfterOpeningSearch() -> AddWatchStage { .search }
+
+    static func stageAfterOpeningCatalog() -> AddWatchStage { .catalog }
+
+    static func stageAfterCapture() -> AddWatchStage { .building }
+
+    static func stageAfterIdentification() -> AddWatchStage { .confirm }
+
+    static func returnsToCamera(from stage: AddWatchStage) -> Bool {
+        stage == .search || stage == .catalog
+    }
+}
+
+/// Groups catalog lines under a brand for the All tab.
+struct WatchCatalogBrandGroup: Identifiable, Hashable {
+    var brand: String
+    var lines: [WatchCatalogLine]
+
+    var id: String { brand }
+
+    var accessibilityIdentifier: String {
+        "catalog-brand-\(brand.replacingOccurrences(of: " ", with: "-"))"
     }
 }

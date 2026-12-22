@@ -16,19 +16,17 @@ enum MessageSeed {
         let maya = thread(
             id: mayaThreadID,
             collector: MessageCollector(id: FeedSeed.mayaID, displayName: "Maya Chen", handle: "@maya.wrist"),
-            watch: .from(sample: SampleWatchCatalog.rolexSubmariner, feedPostID: FeedSeed.mayaPostID),
             unreadCount: 1,
             now: now,
             lines: [
-                line("00000000-0000-0000-0000-00000000e001", FeedSeed.mayaID, "Saw your note on the 124060. Are you still dailying the no-date?", 30),
+                line("00000000-0000-0000-0000-00000000e001", FeedSeed.mayaID, "Hey, still dailying that no-date?", 30),
                 line("00000000-0000-0000-0000-00000000e002", currentUserID, "Yes. The bracelet finally settled after a week.", 18),
-                line("00000000-0000-0000-0000-00000000e003", FeedSeed.mayaID, "If you ever want to compare clasps, I have the older Oyster next to this one.", 2)
+                line("00000000-0000-0000-0000-00000000e003", FeedSeed.mayaID, "If you ever want to compare notes this weekend, I'm around.", 2)
             ]
         )
         let julian = thread(
             id: julianThreadID,
             collector: MessageCollector(id: FeedSeed.julianID, displayName: "Julian Park", handle: "@julian.collects"),
-            watch: .from(sample: SampleWatchCatalog.omegaSpeedmaster, feedPostID: FeedSeed.julianPostID),
             unreadCount: 0,
             now: now,
             lines: [
@@ -39,21 +37,19 @@ enum MessageSeed {
         let elena = thread(
             id: elenaThreadID,
             collector: MessageCollector(id: FeedSeed.elenaID, displayName: "Elena Rossi", handle: "@elena.daily"),
-            watch: .from(sample: SampleWatchCatalog.tudorBlackBay58, feedPostID: FeedSeed.elenaPostID),
             unreadCount: 1,
             now: now,
             lines: [
-                line("00000000-0000-0000-0000-00000000e021", FeedSeed.elenaID, "Does the 58 still wear small on a 7-inch wrist?", 5)
+                line("00000000-0000-0000-0000-00000000e021", FeedSeed.elenaID, "Coffee this week? I want to hear what you're hunting.", 5)
             ]
         )
         let noah = thread(
             id: noahThreadID,
             collector: MessageCollector(id: FeedSeed.noahID, displayName: "Noah Alvarez", handle: "@noah.keeps"),
-            watch: .from(sample: SampleWatchCatalog.cartierSantos, feedPostID: FeedSeed.noahPostID),
             unreadCount: 0,
             now: now,
             lines: [
-                line("00000000-0000-0000-0000-00000000e031", FeedSeed.noahID, "Medium or large Santos if you already wear a Datejust?", 28),
+                line("00000000-0000-0000-0000-00000000e031", FeedSeed.noahID, "Medium or large if you already wear something dressy?", 28),
                 line("00000000-0000-0000-0000-00000000e032", currentUserID, "Medium. The square case already reads larger.", 26)
             ]
         )
@@ -88,7 +84,6 @@ enum MessageSeed {
     private static func thread(
         id: UUID,
         collector: MessageCollector,
-        watch: MessageWatchContext,
         unreadCount: Int,
         now: Date,
         lines: [SeedLine]
@@ -107,7 +102,7 @@ enum MessageSeed {
         let thread = MessageThread(
             id: id,
             collector: collector,
-            watchContext: watch,
+            watchContext: nil,
             unreadCount: unreadCount,
             lastMessagePreview: last?.body ?? "",
             lastMessageAt: lastAt,

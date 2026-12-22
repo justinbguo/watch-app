@@ -62,8 +62,8 @@ struct ScanIdentifyingView: View {
                 .accessibilityIdentifier("scan-identifying-title")
 
             ZStack {
-                WatchArtworkView(sample: sample, size: 200, presentation: .hero)
-                    .frame(maxWidth: 220)
+                WatchArtworkView(sample: sample, size: 220, presentation: .plain)
+                    .frame(maxWidth: 240)
                 GeometryReader { proxy in
                     LinearGradient(
                         colors: [

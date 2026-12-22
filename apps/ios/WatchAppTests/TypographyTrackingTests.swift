@@ -35,6 +35,9 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertEqual(AppTheme.Layout.collectionThreeColumnCardHeight, 148)
         XCTAssertGreaterThan(AppTheme.Layout.collectionTwoColumnArtwork, AppTheme.Layout.collectionThreeColumnArtwork)
         XCTAssertEqual(AppTheme.Layout.collectionShareCardWidth, 328)
+        XCTAssertEqual(AppTheme.Layout.cameraViewfinder, 280)
+        XCTAssertEqual(AppTheme.Layout.buildingWatchArtwork, 196)
+        XCTAssertEqual(AppTheme.Layout.catalogAllArtwork, 132)
     }
 
     func testPass5MotionTokensStaySnappyAndInterruptible() {
@@ -159,6 +162,8 @@ final class SoftEnamelButtonTests: XCTestCase {
 
     func testDestructiveSecondarySharesPorcelainGeometry() {
         XCTAssertNotEqual(SoftEnamelKind.porcelain, SoftEnamelKind.porcelainDestructive)
+        XCTAssertNotEqual(SoftEnamelKind.porcelain, SoftEnamelKind.porcelainNeutral)
+        XCTAssertEqual(SoftEnamelGlyph.wellFill(kind: .porcelainNeutral), AppTheme.Color.enamelIconWellNeutral)
         XCTAssertEqual(SoftEnamelGlyph.wellFill(kind: .porcelainDestructive), AppTheme.Color.enamelDestructiveWell)
         XCTAssertEqual(SoftEnamelGlyph.labelColor(kind: .porcelainDestructive), AppTheme.Color.enamelDestructive)
         XCTAssertEqual(SoftEnamelGlyph.labelColor(kind: .emerald), AppTheme.Color.buttonLabel)

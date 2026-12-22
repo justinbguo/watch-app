@@ -24,7 +24,8 @@ enum PaywallLegalDocument: String, Identifiable {
 }
 
 struct PaywallLegalDocumentSheet: View {
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) private var systemDismiss
+    @Environment(\.watchPresentedDismiss) private var presentedDismiss
     let document: PaywallLegalDocument
 
     var body: some View {
@@ -36,12 +37,15 @@ struct PaywallLegalDocumentSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(AppTheme.Space.lg)
             }
+            .frame(minHeight: 240)
             .watchScreenBackground()
             .navigationTitle(document.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    CloseIconButton(accessibilityID: "paywall-legal-close") { dismiss() }
+                    CloseIconButton(accessibilityID: "paywall-legal-close") {
+                        WatchPresentedDismiss.close(presented: presentedDismiss, system: systemDismiss)
+                    }
                 }
             }
         }

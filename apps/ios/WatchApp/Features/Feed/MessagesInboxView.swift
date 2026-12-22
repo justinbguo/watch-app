@@ -19,8 +19,8 @@ struct MessagesInboxView: View {
                         ? "No messages yet"
                         : "No matching conversations",
                     message: query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                        ? "Message a collector from a wrist shot to start a thread."
-                        : "Try a collector name, handle, or watch."
+                        ? "Message a collector from Feed to start a conversation."
+                        : "Try a collector name, handle, or a line from the chat."
                 )
             } else {
                 ScrollView {
@@ -59,7 +59,7 @@ struct MessagesInboxView: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(AppTheme.Color.textTertiary)
-            TextField("Search collectors or watches", text: $query)
+            TextField("Search collectors", text: $query)
                 .font(AppTheme.Typography.callout)
                 .textInputAutocapitalization(.never)
                 .disableAutocorrection(true)
@@ -67,7 +67,7 @@ struct MessagesInboxView: View {
         }
         .padding(.horizontal, AppTheme.Space.sm)
         .frame(minHeight: AppTheme.TapTarget.minimum)
-        .watchInputField(cornerRadius: AppTheme.Radius.md)
+        .watchSearchField()
     }
 
     private var filteredThreads: [MessageThread] {
@@ -77,8 +77,6 @@ struct MessagesInboxView: View {
             thread.collector.resolvedDisplayName.localizedCaseInsensitiveContains(trimmed)
                 || thread.collector.resolvedHandle.localizedCaseInsensitiveContains(trimmed)
                 || thread.lastMessagePreview.localizedCaseInsensitiveContains(trimmed)
-                || (thread.watchContext?.displayTitle.localizedCaseInsensitiveContains(trimmed) ?? false)
-                || (thread.watchContext?.reference.localizedCaseInsensitiveContains(trimmed) ?? false)
         }
     }
 }
@@ -105,12 +103,8 @@ struct MessageThreadRow: View {
                             .foregroundStyle(AppTheme.Color.textTertiary)
                     }
 
-                    if let context = thread.watchContext {
-                        WatchContextPill(context: context)
-                    }
-
                     HStack(alignment: .center, spacing: AppTheme.Space.xs) {
-                        Text(thread.lastMessagePreview.isEmpty ? "No messages yet" : thread.lastMessagePreview)
+                        Text(thread.lastMessagePreview.isEmpty ? "Say hello" : thread.lastMessagePreview)
                             .font(AppTheme.Typography.callout)
                             .foregroundStyle(thread.hasUnread ? AppTheme.Color.textPrimary : AppTheme.Color.textSecondary)
                             .lineLimit(1)
@@ -136,9 +130,6 @@ struct MessageThreadRow: View {
 
     private var rowAccessibilityLabel: String {
         var parts = [thread.collector.resolvedDisplayName]
-        if let context = thread.watchContext {
-            parts.append(context.displayTitle)
-        }
         if !thread.lastMessagePreview.isEmpty {
             parts.append(thread.lastMessagePreview)
         }
