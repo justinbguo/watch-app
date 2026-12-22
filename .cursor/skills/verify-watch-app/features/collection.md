@@ -29,6 +29,7 @@ app.buttons["portfolio-range-ALL"].tap()
 app.descendants(matching: .any)["watch-row-Rolex"].tap()
 XCTAssertTrue(app.descendants(matching: .any)["watch-detail-name"].waitForExistence(timeout: 5))
 app.buttons["watch-edit"].tap()
+XCTAssertTrue(app.descendants(matching: .any)["edit-watch-popup"].waitForExistence(timeout: 5))
 ```
 
 Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection`, `testExploreDemoCollectionLandsOnCollection`, `testCollectionAddOpensHeaderlessBrandCatalog`, `testCameraFirstAddWatchSwitchesToSearchAndCatalog`, `testCollectionChartRangeSwitching`, `testCollectionSwitchesToThreeColumnGrid`, `testShareCollectionPopupOpensAndDismisses`, `testWatchDetailAndEdit`, `testConfirmWatchKeepsMatchedIdentityReadOnly`, `testManualConfirmWatchKeepsIdentityEditable`, `testEmptyCollectionAndWishlistShowPrompts`, `testFreeCapOpensPaywallOnAddWatch`, `testPrimaryPaywallDismissShowsRescueThenContinueFree`, and `testRescuePaywallClaimRecordsDiscountedStandard`. The onboarding journey taps `question-continue` through goal, brand, years, price checks, and buy locations, then `scan-watch` (`Identify`), `scan-result-continue`, `social-proof-continue`, and `personalizing-title` (`Personalizing your experience`). After the primary paywall, tests tap `paywall-close` and then `rescue-close`.

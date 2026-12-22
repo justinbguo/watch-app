@@ -253,6 +253,8 @@ final class FeedProfileServiceTests: XCTestCase {
                 dismissedUntilPreviewLeaves: true
             )
         )
+        XCTAssertTrue(FeedPreviewGate.shouldRefreshPreviewTrigger(overlayVisible: false))
+        XCTAssertFalse(FeedPreviewGate.shouldRefreshPreviewTrigger(overlayVisible: true))
     }
 
     func testLockedStoreSeedsPreviewPostsAndKeepsComposeLocked() throws {

@@ -40,6 +40,18 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Invite 3 friends to unlock the feed"].exists)
         XCTAssertTrue(app.buttons["feed-invite-close"].waitForExistence(timeout: 3))
         attachScreenshot(named: "feed-invite-gate")
+        app.buttons["feed-invite-close"].tap()
+        let overlay = app.descendants(matching: .any)["feed-invite-overlay"]
+        let dismissed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"),
+            object: overlay
+        )
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [dismissed], timeout: 5),
+            .completed,
+            "Invite overlay stayed on screen after close"
+        )
+        XCTAssertTrue(app.buttons["tab-feed"].waitForExistence(timeout: 3))
     }
 
     func testOnboardingHookQuestionsAhaPaywallAndCollection() throws {
@@ -175,13 +187,9 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["collection-sort-gain"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["collection-sort-recent"].waitForExistence(timeout: 3))
         let switcher = app.buttons["collection-view-switcher"]
-        if !switcher.waitForExistence(timeout: 3) {
-            app.swipeUp()
-        }
+        scrollUntilHittable(switcher)
         XCTAssertTrue(switcher.waitForExistence(timeout: 5))
-        if !switcher.isHittable {
-            app.swipeUp()
-        }
+        XCTAssertTrue(switcher.isHittable, "Collection view-mode switcher was not hittable")
         attachScreenshot(named: "collection-list")
         switcher.tap()
         XCTAssertTrue(
@@ -247,8 +255,15 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertFalse(app.navigationBars["Watch"].exists)
         attachScreenshot(named: "watch-detail")
 
-        app.buttons["watch-edit"].tap()
-        XCTAssertTrue(app.navigationBars["Edit Watch"].waitForExistence(timeout: 5))
+        let edit = app.buttons["watch-edit"]
+        scrollUntilHittable(edit)
+        XCTAssertTrue(edit.waitForExistence(timeout: 5), "Edit Watch button missing")
+        edit.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["edit-watch-popup"].waitForExistence(timeout: 5)
+                || app.navigationBars["Edit Watch"].waitForExistence(timeout: 2),
+            "Edit Watch pop-up did not appear"
+        )
         let notes = app.textViews["edit-notes"]
         XCTAssertTrue(notes.waitForExistence(timeout: 3))
         notes.tap()
@@ -360,6 +375,10 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["feed-redeem"].exists)
         attachScreenshot(named: "feed-locked")
         app.buttons["feed-invite-close"].tap()
+        XCTAssertFalse(
+            app.staticTexts["Invite 3 friends to unlock the feed"].waitForExistence(timeout: 2),
+            "Invite overlay stayed on screen after close"
+        )
 
         tapTab("Profile")
         XCTAssertTrue(tabHeader("Profile").waitForExistence(timeout: 5))
@@ -700,6 +719,10 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["feed-redeem"].isHittable)
         attachScreenshot(named: "07-feed-locked")
         app.buttons["feed-invite-close"].tap()
+        XCTAssertFalse(
+            app.staticTexts["Invite 3 friends to unlock the feed"].waitForExistence(timeout: 2),
+            "Invite overlay stayed on screen after close"
+        )
 
         unlockFeedFromProfile()
         tapTab("Feed")

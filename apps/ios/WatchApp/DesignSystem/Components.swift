@@ -888,15 +888,41 @@ struct TabBarClearance: ViewModifier {
 }
 
 /// Restores the top safe-area inset when a hidden navigation bar lets tab
-/// content draw under the status bar. If the parent already consumed the
-/// inset, `safeAreaInsets.top` is 0 and this modifier adds no extra padding.
+/// content draw under the status bar. Read the inset from a background
+/// `GeometryReader` so tab roots keep their natural size and the floating
+/// tab bar stays in the hierarchy. If the parent already consumed the inset,
+/// `safeAreaInsets.top` is 0 and this modifier adds no extra padding.
+private struct WatchTabTopSafeAreaInsetKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
 struct WatchTabTopSafeAreaModifier: ViewModifier {
+    @State private var topInset: CGFloat = 0
+
     func body(content: Content) -> some View {
-        GeometryReader { proxy in
-            content
-                .padding(.top, proxy.safeAreaInsets.top)
-                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
-        }
+        content
+            .padding(.top, topInset)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(
+                        key: WatchTabTopSafeAreaInsetKey.self,
+                        value: proxy.safeAreaInsets.top
+                    )
+                }
+                .allowsHitTesting(false)
+            }
+            .onPreferenceChange(WatchTabTopSafeAreaInsetKey.self) { newValue in
+                // Padding can collapse the remaining inset to 0. Keep the
+                // largest value so the tab root does not jump back under
+                // the status bar.
+                if newValue > topInset {
+                    topInset = newValue
+                }
+            }
     }
 }
 

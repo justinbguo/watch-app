@@ -231,6 +231,12 @@ struct FeedView: View {
                 presentInviteOverlayIfNeeded()
             }
             .onDisappear {
+                // Overlay presentation can hide the tab bar and relayout the
+                // trigger. Keep the dismissed flag until the collector actually
+                // leaves the preview while the overlay is closed.
+                guard FeedPreviewGate.shouldRefreshPreviewTrigger(overlayVisible: showInviteOverlay) else {
+                    return
+                }
                 scrolledPastPreview = false
                 inviteOverlayDismissedUntilPreviewLeaves = false
             }
