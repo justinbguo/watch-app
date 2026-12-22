@@ -75,8 +75,9 @@ How to sequence it (Playbook onboarding pattern):
 
 **UI**
 
-- Ranked list of target watches with target price, notes, and a one-tap Move to Collection action
-- Add from the headerless brand-segmented catalog or by entering a custom brand, model, and reference
+- Always-alive discovery grid of catalog watches with `For you`, `All`, brand tabs, and a `Saved` tab
+- One-tap save from a discovery card, then set a target price, remove, or Move to Collection from a compact pop-up
+- Header `plus` still adds a custom brand, model, and reference
 
 **Functionality**
 
@@ -87,11 +88,12 @@ How to sequence it (Playbook onboarding pattern):
 
 **How to build it**
 
-- Empty state: "Collect the watches you want" with one Add a wishlist item CTA. The header `Add` pill appears only after the wishlist has items.
-- Ranked rows: rank, large collectible artwork, single-line Brand + Model, reference, target price, and a short notes preview. Tapping a row opens `WishlistDetailView`, where Move to Collection, Edit, and Delete live with icons. Reorder when the list has more than one item.
-- Add pop-up: tapping Add opens the headerless brand-segmented catalog. Choosing a reference advances in the same custom pop-up to target price and notes. `Add custom watch` stays available for pieces outside the catalog.
+- Wishlist never shows a barren empty state. The default tab is `For you` with 10 unique catalog recommendations. When the onboarding favorite brand is set, up to four of those watches come from that brand, then iconic collector pieces fill the rest.
+- Horizontal discovery tabs: `Saved (N)` when the collector has targets, `For you`, `All` grouped by brand, and one tab per catalog brand.
+- Discovery cards are equal-height 2-column tiles with a 120 pt transparent watch PNG, Brand, Model, JetBrains Mono market value, and a heart that fills emerald when saved. Tapping an unsaved card adds it immediately with a light haptic and a toast that offers `Set target`.
+- Saved cards open a compact custom pop-up for target price, Move to Collection, and Remove. Header search filters the catalog. Header `plus` opens the custom-watch pop-up.
 - Move to Collection is atomic in `LocalWatchAppService`. If the current plan is at its watch cap, the paywall opens and the wishlist item stays put.
-- Seed preferences from onboarding answers for a future recommendation feed. V1 ranking of recommendations can wait.
+- Rank still persists locally for saved order.
 - Price tracking: alert when a wishlisted watch's tracked price drops (needs the price data source).
 - Data: watch profile data needs a licensed or permitted source. Earlier research found Chrono24, auction houses and others bar scraping in their terms.
 

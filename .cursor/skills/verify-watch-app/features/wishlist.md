@@ -2,29 +2,27 @@
 
 ## Sub-features
 
-- Empty state: "Collect the watches you want", with the action "Add a wishlist item" (`wishlist-empty-add`). The header `Add` pill is hidden while the list is empty.
-- Ranked rows: shared `WatchListRow` with rank, 72×72 artwork, single-line Brand + Model, reference, and target price. Move to Collection, Edit, and Delete live on the detail screen. A filled Wishlist shows header `wishlist-add` only.
-- Detail: tapping `wishlist-row-<brand>` opens `WishlistDetailView` (`wishlist-detail-name`). Actions are `move-to-collection-<brand>`, `wishlist-edit-<brand>`, and `wishlist-delete-<brand>`.
-- Add flow: custom pop-up with headerless brand-segmented catalog, `wishlist-catalog-search`, All-tab brand groups, line cards (`catalog-line-grand-seiko-snowflake`), and reference rows (`wishlist-catalog-<id>`). Tapping a reference advances in the same pop-up to target price, notes, and `wishlist-save`. `wishlist-add-custom` is the fallback for watches outside the catalog.
-- Reorder: when more than one item is present, Reorder persist `rank`.
+- Always-alive discovery: header `Wishlist` (`tab-header-wishlist`), saved count, bare search (`wishlist-search-button`) and `plus` (`wishlist-add`). No barren empty state.
+- Tabs (`wishlist-discovery-tabs`): `wishlist-tab-For-you` (default), `wishlist-tab-All`, brand tabs such as `wishlist-tab-Grand-Seiko`, and `wishlist-tab-Saved` after the first save.
+- `For you` shows 10 recommended catalog watches. Discovery cards use `wishlist-discover-<catalog-id>` (for example `wishlist-discover-grand-seiko-snowflake`). Tapping an unsaved card saves it immediately and shows `wishlist-toast` with `wishlist-set-target`.
+- Saved grid: `wishlist-saved-grid` and `wishlist-row-<brand>`. Tapping a saved card opens `wishlist-saved-popup` with `wishlist-detail-name`, `wishlist-price`, `wishlist-target-save`, `move-to-collection-<brand>`, and `wishlist-delete-<brand>`.
+- Custom add: header `wishlist-add` opens the existing catalog / custom pop-up (`wishlist-catalog-search`, `wishlist-save`, `wishlist-add-custom`).
 - Move to Collection: confirmation pop-up prefilled with the target price, box/papers, and purchase date. The move checks the entitlement cap. On success the item leaves Wishlist and appears in Collection.
 
 ## How to get to it (user POV)
 
-Tap the "Wishlist" tab (heart icon).
+Tap the "Wishlist" tab (heart icon). Browse `For you` or a brand, then tap a watch to save it.
 
 ## Driving it with XCUITest
 
 ```swift
 app.buttons["tab-wishlist"].tap()
 XCTAssertTrue(app.descendants(matching: .any)["tab-header-wishlist"].waitForExistence(timeout: 5))
-XCTAssertTrue(app.staticTexts["Collect the watches you want"].exists)
-app.buttons["wishlist-empty-add"].tap()
-// Drag brand-segment-tabs until brand-tab-Grand-Seiko's frame sits inside the strip, then tap.
-app.buttons["brand-tab-Grand-Seiko"].tap()
-app.buttons["catalog-line-grand-seiko-snowflake"].tap()
-app.buttons["wishlist-catalog-grand-seiko-snowflake"].tap()
-app.buttons["wishlist-save"].tap()
+XCTAssertTrue(app.buttons["wishlist-tab-For-you"].waitForExistence(timeout: 5))
+// Drag wishlist-discovery-tabs until wishlist-tab-Grand-Seiko sits inside the strip, then tap.
+app.buttons["wishlist-tab-Grand-Seiko"].tap()
+app.buttons["wishlist-discover-grand-seiko-snowflake"].tap()
+app.buttons["wishlist-tab-Saved"].tap()
 app.descendants(matching: .any)["wishlist-row-Grand Seiko"].tap()
 app.buttons["move-to-collection-Grand Seiko"].tap()
 app.buttons["move-confirm"].tap()
@@ -37,5 +35,5 @@ Covered by `testWishlistAddAndMoveToCollection`, `testEmptyCollectionAndWishlist
 - Adding a wishlist item emits `wishlist_added`. A successful move emits `wishlist_moved_to_collection` and `watch_added`. UI tests do not assert events.
 - If Collection is already at the plan cap, Move to Collection opens the paywall and the wishlist item stays. Dismiss with `paywall-close`, then `rescue-close`.
 - A demo collection is not at the Free cap. Moving a wishlist item onto demo watches replaces the sample collection with that owned watch.
-- `brand-tab-Grand-Seiko` starts off the right edge on iPhone-width screens. Drag `brand-segment-tabs` until the tab frame sits inside the strip. Do not query `isHittable` while the tab is off-screen.
+- `wishlist-tab-Grand-Seiko` starts off the right edge on iPhone-width screens. Drag `wishlist-discovery-tabs` until the tab frame sits inside the strip. Do not query `isHittable` while the tab is off-screen.
 - Rank is a client-only field. `wishlist_items` in `0001_initial_schema.sql` has no rank column.

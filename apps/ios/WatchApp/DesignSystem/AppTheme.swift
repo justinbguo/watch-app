@@ -291,6 +291,9 @@ enum AppTheme {
         static let cameraShutter: CGFloat = 72
         static let buildingWatchArtwork: CGFloat = 196
         static let catalogAllArtwork: CGFloat = 132
+        /// Two-column Wishlist discovery cards with generously scaled watch PNGs.
+        static let wishlistDiscoverArtwork: CGFloat = 120
+        static let wishlistDiscoverCardHeight: CGFloat = 228
     }
 
     static func applyChrome() {
