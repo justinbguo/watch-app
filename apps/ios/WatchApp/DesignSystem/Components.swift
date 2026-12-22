@@ -1061,6 +1061,11 @@ extension View {
         modifier(TabBarClearance())
     }
 
+    /// Permanent TimeBox rule: scroll views never show a visible indicator.
+    func watchHiddenScrollIndicators() -> some View {
+        scrollIndicators(.hidden)
+    }
+
     func watchHeadlineTracking() -> some View {
         tracking(AppTheme.Tracking.headline)
     }

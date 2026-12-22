@@ -77,6 +77,7 @@ struct WatchCatalogBrowser: View {
                 .animation(AppTheme.Motion.reveal, value: selectedLine?.id)
                 .animation(AppTheme.Motion.morph, value: selectedBrand)
             }
+            .scrollIndicators(.hidden)
 
             BottomSearchDock(
                 query: $query,

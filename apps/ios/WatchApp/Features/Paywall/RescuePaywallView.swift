@@ -132,6 +132,7 @@ struct RescuePaywallView: View {
                 .padding(.top, AppTheme.Space.sm)
                 .padding(.bottom, AppTheme.Space.lg)
             }
+            .scrollIndicators(.hidden)
         }
         .watchScreenBackground()
     }

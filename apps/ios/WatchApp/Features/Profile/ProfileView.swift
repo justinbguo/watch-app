@@ -22,6 +22,7 @@ struct ProfileView: View {
                     .padding(.top, AppTheme.Space.sm)
                     .padding(.bottom, AppTheme.Layout.tabBarClearance)
                 }
+                .scrollIndicators(.hidden)
                 .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
             }
             .watchScreenBackground()

@@ -127,6 +127,9 @@ enum AppTheme {
         static let moneyLarge = mono(size: 44, weight: .bold)
         static let moneyPaywall = mono(size: 23, weight: .bold)
         static let moneyCaption = mono(size: 16, weight: .medium)
+        /// Attribute pill values. Helvetica and JetBrains Mono share size and weight.
+        static let scanAttributeValue = helvetica(size: 15, weight: .semibold, relativeTo: .subheadline)
+        static let scanAttributeValueMono = mono(size: 15, weight: .semibold)
 
         static let jetBrainsMonoMediumName = "JetBrainsMono-Medium"
         static let jetBrainsMonoBoldName = "JetBrainsMono-Bold"
@@ -301,6 +304,17 @@ enum AppTheme {
         static let onboardingShowcaseThumb: CGFloat = 72
         static let brandPickerLogo: CGFloat = 56
         static let brandPickerCardHeight: CGFloat = 104
+        /// Onboarding Try Identify hero. Tall enough for rectangular watches such as Reverso.
+        static let scanTryHero: CGFloat = 228
+        /// Result reveal hero. Full watch, scaled to fit, never cropped.
+        static let scanResultHero: CGFloat = 196
+        /// Identifying header thumbnail.
+        static let scanIdentifyThumb: CGFloat = 52
+        /// Shared identifying shimmer and result price-history chart slot.
+        static let scanChartHeight: CGFloat = 168
+        /// Compact attribute pills. Two lines of type, no airy empty card.
+        static let scanAttributePillHeight: CGFloat = 64
+        static let scanAttributeValueSize: CGFloat = 15
     }
 
     static func applyChrome() {
@@ -334,6 +348,8 @@ enum AppTheme {
 
         // The custom floating bar is the only tab chrome. Hide any residual UITabBar.
         UITabBar.appearance().isHidden = true
+        UIScrollView.appearance().showsVerticalScrollIndicator = false
+        UIScrollView.appearance().showsHorizontalScrollIndicator = false
     }
 }
 
