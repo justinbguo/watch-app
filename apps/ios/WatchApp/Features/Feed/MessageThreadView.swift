@@ -72,7 +72,7 @@ struct MessageThreadView: View {
     private func threadBody(_ thread: MessageThread) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+                LazyVStack(alignment: .leading, spacing: AppTheme.Layout.messageTurnSpacing) {
                     if messages.isEmpty {
                         conversationStarters
                     }
@@ -105,9 +105,10 @@ struct MessageThreadView: View {
                     }
                 }
                 .padding(.horizontal, AppTheme.Space.md)
-                .padding(.vertical, AppTheme.Space.sm)
+                .padding(.vertical, AppTheme.Space.xs)
                 .animation(AppTheme.Motion.resolved(AppTheme.Motion.snappy, reduceMotion: reduceMotion), value: messages.count)
             }
+            .watchHiddenScrollIndicators()
             .onAppear {
                 scrollToBottom(proxy)
             }
@@ -175,19 +176,20 @@ struct MessageBubble: View {
 
     var body: some View {
         HStack(alignment: .bottom, spacing: AppTheme.Space.xs) {
-            if isOutgoing { Spacer(minLength: 48) }
-            if !isOutgoing {
+            if isOutgoing {
+                Spacer(minLength: AppTheme.Layout.messageBubbleGutter)
+            } else {
                 CollectorAvatar(name: collectorName, size: 28)
             }
-            VStack(alignment: isOutgoing ? .trailing : .leading, spacing: 4) {
+            VStack(alignment: isOutgoing ? .trailing : .leading, spacing: AppTheme.Layout.messageTimestampSpacing) {
                 Button(action: onToggleReactions) {
                     Text(message.body)
                         .font(AppTheme.Typography.body)
                         .foregroundStyle(isOutgoing ? AppTheme.Color.buttonLabel : AppTheme.Color.textPrimary)
                         .padding(.horizontal, AppTheme.Space.sm)
-                        .padding(.vertical, 10)
+                        .padding(.vertical, 8)
                         .background(bubbleFill)
-                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                         .shadow(color: Color.black.opacity(0.08), radius: 8, y: 2)
                 }
                 .buttonStyle(.plain)
@@ -224,8 +226,11 @@ struct MessageBubble: View {
                     .font(AppTheme.Typography.caption)
                     .foregroundStyle(AppTheme.Color.textTertiary)
             }
-            if isOutgoing { Spacer(minLength: 48) }
+            if !isOutgoing {
+                Spacer(minLength: AppTheme.Layout.messageBubbleGutter)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: isOutgoing ? .trailing : .leading)
         .accessibilityElement(children: .contain)
     }
 

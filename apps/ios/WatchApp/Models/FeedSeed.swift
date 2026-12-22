@@ -103,3 +103,28 @@ enum FeedSeed {
         )
     }
 }
+
+/// Locked Feed shows a short preview of real collector posts, then an invite overlay.
+enum FeedPreviewGate {
+    static let previewPostLimit = 3
+
+    static func isUnlocked(friendsJoined: Int, requiredCount: Int) -> Bool {
+        friendsJoined >= requiredCount
+    }
+
+    static func previewPosts<Post>(_ posts: [Post], unlocked: Bool) -> [Post] {
+        unlocked ? posts : Array(posts.prefix(previewPostLimit))
+    }
+
+    static func teaserPosts<Post>(_ posts: [Post], unlocked: Bool) -> [Post] {
+        unlocked ? [] : Array(posts.dropFirst(previewPostLimit))
+    }
+
+    static func shouldPresentOverlay(
+        unlocked: Bool,
+        scrolledPastPreview: Bool,
+        dismissedUntilPreviewLeaves: Bool
+    ) -> Bool {
+        !unlocked && scrolledPastPreview && !dismissedUntilPreviewLeaves
+    }
+}

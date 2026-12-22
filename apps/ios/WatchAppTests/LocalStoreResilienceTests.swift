@@ -23,7 +23,8 @@ final class LocalStoreResilienceTests: XCTestCase {
 
         XCTAssertTrue(snapshot.watches.isEmpty)
         XCTAssertTrue(snapshot.wishlist.isEmpty)
-        XCTAssertTrue(snapshot.feedPosts.isEmpty)
+        XCTAssertEqual(snapshot.feedPosts.count, FeedSeed.posts().count)
+        XCTAssertFalse(snapshot.inviteGate.isUnlocked)
         XCTAssertFalse(snapshot.onboarding.completed)
         XCTAssertEqual(snapshot.profile.displayName, "Collector")
         XCTAssertEqual(snapshot.entitlementState.plan, .free)

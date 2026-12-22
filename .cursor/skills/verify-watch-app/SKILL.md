@@ -9,7 +9,7 @@ The app runs on `LocalWatchAppService`, so no backend or API keys are needed. Th
 
 The Xcode project is generated from `apps/ios/project.yml`. If a new Swift file is missing from the build, run `apps/ios/scripts/generate-project.sh` and retry. Do not hand-edit `project.pbxproj`.
 
-Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `CatalogBrandMappingTests`, `PricingCatalogTests`, `ProfilePreferencesTests`, `TypographyTrackingTests`, `SoftEnamelButtonTests`, `WatchNameFormattingTests`, `WishlistAddFlowTests`, `WatchCatalogTests`, `AddWatchFlowTests`, `ConfirmWatchPresentationTests`, `MessagingStoreTests`, `CollectionViewModeTests`, `CollectionShareRendererTests`, demo-cap coverage in `CollectionWishlistServiceTests`, and chart formatting coverage in `PortfolioAggregatorTests`, live in `WatchAppTests` (133 tests). `WatchAppUITests` has 23 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
+Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `CatalogBrandMappingTests`, `PricingCatalogTests`, `ProfilePreferencesTests`, `TypographyTrackingTests`, `SoftEnamelButtonTests`, `WatchNameFormattingTests`, `WishlistAddFlowTests`, `WatchCatalogTests`, `AddWatchFlowTests`, `ConfirmWatchPresentationTests`, `MessagingStoreTests`, `CollectionViewModeTests`, `CollectionShareRendererTests`, demo-cap coverage in `CollectionWishlistServiceTests`, chart formatting coverage in `PortfolioAggregatorTests`, and Feed preview-gate coverage in `FeedProfileServiceTests`, live in `WatchAppTests` (138 tests). `WatchAppUITests` has 23 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
 
 ## Launch
 
@@ -40,7 +40,7 @@ The harness is XCUITest (`apps/ios/WatchAppUITests/WatchAppUITests.swift`). Sele
 - Tabs: `app.buttons["tab-collection" | "tab-wishlist" | "tab-feed" | "tab-profile"]` (VoiceOver labels remain Collection, Wishlist, Feed, Profile)
 - Tab headers: Wishlist and Feed keep `tab-header-wishlist` and `tab-header-feed`. Profile keeps `tab-header-profile` on the avatar / name / Upgrade row and has no `Your Profile` title. Collection has no title header; land on `portfolio-value`, `collection-add`, or `collection-empty-add`. Tab roots no longer use a system navigation title. Watch Detail has no `Watch` title; land on `watch-detail-name`. Other pushed screens still use `Compose` and similar task titles.
 - Collection rows: `watch-row-<brand>` (for example `watch-row-Rolex`). Rows show a single-line Brand + Model such as `Omega Speedmaster Professional`.
-- Feed gate: `app.staticTexts["0 of 3 friends joined"]`, `feed-copy-invite`, `feed-redeem`, `feed-messages`
+- Feed gate: locked Feed first shows preview posts such as `Maya Chen`. Scroll until `feed-preview-gate-trigger` / the invite overlay, then `app.staticTexts["0 of 3 friends joined"]`, `feed-copy-invite`, `feed-redeem`, `feed-invite-close`, `feed-messages`
 - Feed unlocked: `feed-compose`, `feed-compose-caption`, `feed-compose-publish`, `feed-post-menu-@maya.wrist`, `feed-message-@maya.wrist`, `feed-report-submit`, `feed-block-confirm`
 - Feed blocked empty: `feed-manage-blocked`, `feed-empty-compose`
 - Messages: `feed-messages`, inbox title `Messages`, `messages-search`, `message-thread-@maya.wrist`, `message-thread-header`, `message-composer-input`, `message-composer-send`, `message-react-🔥`
@@ -94,7 +94,7 @@ xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp -destinati
 
 - Run with full permissions. The sandbox blocks CoreSimulator, and `simctl` and `xcodebuild` fail with `CoreSimulatorService connection became invalid`.
 - The floating tab bar lives in `FloatingIconTabBar.swift`. Tests tap `tab-collection`, `tab-wishlist`, `tab-feed`, and `tab-profile`. Renaming a tab identifier breaks the selectors. `RootTabView` keeps each tab mounted in a `ZStack`; inactive tabs are accessibility-hidden so queries hit the visible screen.
-- `FeedView` shows the gate until `isFeedUnlocked` is true. A fresh local store has zero accepted invites, so the gate shows. Unlock from Profile tester controls (`tester-feed-3`) or by redeeming three friend codes.
+- `FeedView` previews the first three seeded posts until `isFeedUnlocked` is true. A fresh local store has zero accepted invites, so scrolling past the third post presents the invite overlay. Unlock from Profile tester controls (`tester-feed-3`) or by redeeming three friend codes.
 - New `.swift` files under `WatchApp`, `WatchAppTests`, or `WatchAppUITests` are picked up when the project is regenerated from `project.yml`. Do not add them by editing `project.pbxproj`.
 - First launch shows onboarding. Tab tests must pass `-UITestSkipOnboarding`.
 - Delete Account is a two-step alert. Confirm both `Continue` and `Delete Account` before expecting the onboarding hook.

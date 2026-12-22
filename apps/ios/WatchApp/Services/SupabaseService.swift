@@ -62,6 +62,10 @@ protocol SupabaseService: AnyObject {
 final class StubSupabaseService: SupabaseService {
     private var store = LocalStore.fresh()
 
+    init() {
+        LocalStoreMutations.seedFeedIfNeeded(in: &store)
+    }
+
     func loadSnapshot() -> AppSnapshot {
         snapshot(from: store)
     }
@@ -229,6 +233,7 @@ final class StubSupabaseService: SupabaseService {
 
     func resetForTesting() {
         store = LocalStore.fresh()
+        LocalStoreMutations.seedFeedIfNeeded(in: &store)
     }
 }
 
