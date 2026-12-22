@@ -57,42 +57,6 @@ struct FeedView: View {
                     Color.clear.watchHidesTabBar()
                 }
             }
-            .customPopup(
-                isPresented: inviteOverlayPresented,
-                style: .card,
-                accessibilityID: "feed-invite-overlay",
-                closeAccessibilityID: "feed-invite-close",
-                showsCloseButton: true
-            ) {
-                FeedUnlockGateView()
-            }
-            .customPopup(
-                isPresented: $showCompose,
-                style: .fullCard,
-                accessibilityID: "feed-compose-popup",
-                closeAccessibilityID: "feed-compose-popup-close",
-                showsCloseButton: false
-            ) {
-                ComposePostSheet()
-            }
-            .customPopup(
-                isPresented: $showBlockedUsers,
-                style: .fullCard,
-                accessibilityID: "feed-blocked-popup",
-                closeAccessibilityID: "feed-blocked-close",
-                showsCloseButton: true
-            ) {
-                BlockedUsersView()
-            }
-            .customPopup(
-                item: $reportingPost,
-                style: .card,
-                accessibilityID: "feed-report-popup",
-                closeAccessibilityID: "feed-report-popup-close",
-                showsCloseButton: false
-            ) { post in
-                ReportPostSheet(post: post)
-            }
             .confirmationDialog("Post options", isPresented: menuPresented, titleVisibility: .visible) {
                 Button("Report Post") {
                     reportingPost = selectedPost
@@ -133,6 +97,42 @@ struct FeedView: View {
                     scrolledPastPreview = false
                 }
             }
+        }
+        .customPopup(
+            isPresented: inviteOverlayPresented,
+            style: .card,
+            accessibilityID: "feed-invite-overlay",
+            closeAccessibilityID: "feed-invite-close",
+            showsCloseButton: true
+        ) {
+            FeedUnlockGateView()
+        }
+        .customPopup(
+            isPresented: $showCompose,
+            style: .fullCard,
+            accessibilityID: "feed-compose-popup",
+            closeAccessibilityID: "feed-compose-popup-close",
+            showsCloseButton: false
+        ) {
+            ComposePostSheet()
+        }
+        .customPopup(
+            isPresented: $showBlockedUsers,
+            style: .fullCard,
+            accessibilityID: "feed-blocked-popup",
+            closeAccessibilityID: "feed-blocked-close",
+            showsCloseButton: true
+        ) {
+            BlockedUsersView()
+        }
+        .customPopup(
+            item: $reportingPost,
+            style: .card,
+            accessibilityID: "feed-report-popup",
+            closeAccessibilityID: "feed-report-popup-close",
+            showsCloseButton: false
+        ) { post in
+            ReportPostSheet(post: post)
         }
     }
 

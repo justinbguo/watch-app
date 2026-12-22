@@ -134,6 +134,7 @@ struct ComposePostSheet: View {
             .watchScreenBackground()
             .navigationTitle("Compose")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     CloseIconButton(accessibilityID: "feed-compose-close") { close() }

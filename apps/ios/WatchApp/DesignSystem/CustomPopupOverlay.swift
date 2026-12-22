@@ -91,10 +91,11 @@ struct CustomPopupOverlay<Content: View>: View {
         ZStack {
             backdrop
             popupCard
+            Color.clear
+                .frame(width: 1, height: 1)
+                .allowsHitTesting(false)
+                .accessibilityIdentifier(accessibilityID)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(accessibilityID)
-        .accessibilityAddTraits(.isModal)
         .environment(\.watchPresentedDismiss, WatchPresentedDismissAction(handler: dismiss))
     }
 

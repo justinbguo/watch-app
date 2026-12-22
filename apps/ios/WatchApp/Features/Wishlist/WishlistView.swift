@@ -52,46 +52,46 @@ struct WishlistView: View {
                     Color.clear.watchHidesTabBar()
                 }
             }
-            .customPopup(
-                isPresented: $showCustomAdd,
-                style: .fullCard,
-                accessibilityID: "wishlist-add-popup",
-                closeAccessibilityID: "wishlist-add-popup-close",
-                showsCloseButton: false
-            ) {
-                AddWishlistSheet()
+            .onChange(of: appState.wishlist.count) { _, _ in
+                reconcileTabAfterSaveChange()
             }
-            .customPopup(
-                item: $managedItem,
-                style: .card,
-                accessibilityID: "wishlist-saved-popup",
-                closeAccessibilityID: "wishlist-saved-popup-close"
-            ) { item in
-                WishlistSavedPopup(
-                    item: item,
-                    onMove: {
-                        managedItem = nil
-                        movingItem = item
-                    },
-                    onRemoved: {
-                        managedItem = nil
-                        reconcileTabAfterSaveChange()
-                    }
-                )
-            }
-            .customPopup(
-                item: $movingItem,
-                style: .fullCard,
-                accessibilityID: "wishlist-move-popup",
-                closeAccessibilityID: "wishlist-move-popup-close",
-                showsCloseButton: false
-            ) { item in
-                MoveToCollectionSheet(item: item) {
-                    movingItem = nil
+        }
+        .customPopup(
+            isPresented: $showCustomAdd,
+            style: .fullCard,
+            accessibilityID: "wishlist-add-popup",
+            closeAccessibilityID: "wishlist-add-popup-close",
+            showsCloseButton: false
+        ) {
+            AddWishlistSheet()
+        }
+        .customPopup(
+            item: $managedItem,
+            style: .card,
+            accessibilityID: "wishlist-saved-popup",
+            closeAccessibilityID: "wishlist-saved-popup-close"
+        ) { item in
+            WishlistSavedPopup(
+                item: item,
+                onMove: {
+                    managedItem = nil
+                    movingItem = item
+                },
+                onRemoved: {
+                    managedItem = nil
                     reconcileTabAfterSaveChange()
                 }
-            }
-            .onChange(of: appState.wishlist.count) { _, _ in
+            )
+        }
+        .customPopup(
+            item: $movingItem,
+            style: .fullCard,
+            accessibilityID: "wishlist-move-popup",
+            closeAccessibilityID: "wishlist-move-popup-close",
+            showsCloseButton: false
+        ) { item in
+            MoveToCollectionSheet(item: item) {
+                movingItem = nil
                 reconcileTabAfterSaveChange()
             }
         }

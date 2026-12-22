@@ -66,6 +66,7 @@ struct EditWatchSheet: View {
             .watchScreenBackground()
             .navigationTitle("Edit Watch")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     CloseIconButton(accessibilityID: "edit-watch-close") { close() }

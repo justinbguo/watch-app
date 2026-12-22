@@ -76,15 +76,6 @@ struct CollectionView: View {
             .navigationDestination(for: Watch.self) { watch in
                 WatchProfileView(watch: watch)
             }
-            .customPopup(
-                isPresented: $showAddWatch,
-                style: .fullCard,
-                accessibilityID: "add-watch-overlay",
-                closeAccessibilityID: "add-watch-overlay-close",
-                showsCloseButton: false
-            ) {
-                AddWatchSheet()
-            }
             .onAppear {
                 Haptics.prepareSelection()
             }
@@ -102,6 +93,15 @@ struct CollectionView: View {
                 refreshShareImage()
             }
             .accessibilityIdentifier("collection-root")
+        }
+        .customPopup(
+            isPresented: $showAddWatch,
+            style: .fullCard,
+            accessibilityID: "add-watch-overlay",
+            closeAccessibilityID: "add-watch-overlay-close",
+            showsCloseButton: false
+        ) {
+            AddWatchSheet()
         }
         .customPopup(
             isPresented: $showSharePopup,
