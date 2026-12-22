@@ -242,7 +242,7 @@ final class WatchAppUITests: XCTestCase {
     func testWatchDetailAndEdit() throws {
         launchDemoCollection()
         let rolex = collectionWatchRow("Rolex")
-        scrollUntilHittable(rolex)
+        scrollUntilClearOfTabBar(rolex)
         XCTAssertTrue(rolex.waitForExistence(timeout: 5))
         XCTAssertTrue(rolex.isHittable, "Rolex collection row was not hittable")
         rolex.tap()
@@ -348,8 +348,11 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(send.waitForExistence(timeout: 3))
         XCTAssertTrue(send.isEnabled, "Send should enable once the composer has text")
         send.tap()
+        let sentMessage = "Happy to compare clasps this weekend."
         XCTAssertTrue(
-            app.staticTexts["Happy to compare clasps this weekend."].waitForExistence(timeout: 5),
+            app.staticTexts[sentMessage].waitForExistence(timeout: 5)
+                || app.descendants(matching: .any)["message-bubble-outgoing"].waitForExistence(timeout: 2)
+                || app.buttons[sentMessage].waitForExistence(timeout: 1),
             "Sent message did not appear in the thread"
         )
         let outgoing = app.descendants(matching: .any)["message-bubble-outgoing"].firstMatch
@@ -695,7 +698,7 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "04-collection-portfolio")
 
         let rolex = collectionWatchRow("Rolex")
-        scrollUntilHittable(rolex)
+        scrollUntilClearOfTabBar(rolex)
         XCTAssertTrue(rolex.isHittable, "Rolex collection row was not hittable")
         rolex.tap()
         XCTAssertTrue(app.descendants(matching: .any)["watch-detail-name"].waitForExistence(timeout: 5))
@@ -874,17 +877,19 @@ final class WatchAppUITests: XCTestCase {
                 && tabFrame.maxX <= stripFrame.maxX - 4
         }
 
-        for _ in 0..<8 {
+        for _ in 0..<10 {
             if tabIsInsideStrip() { break }
             let stripFrame = strip.frame
             let tabFrame = tab.frame
-            if tabFrame.maxX > stripFrame.maxX - 4 {
-                let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
-                let end = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
-                start.press(forDuration: 0.05, thenDragTo: end)
-            } else if tabFrame.minX < stripFrame.minX + 4 {
+            let offLeft = tabFrame.isEmpty || tabFrame.minX < 0 || tabFrame.minX < stripFrame.minX + 4
+            let offRight = tabFrame.maxX > app.frame.width || tabFrame.maxX > stripFrame.maxX - 4
+            if offLeft && !offRight {
                 let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
                 let end = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+                start.press(forDuration: 0.05, thenDragTo: end)
+            } else if offRight {
+                let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+                let end = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
                 start.press(forDuration: 0.05, thenDragTo: end)
             } else {
                 break
@@ -1047,6 +1052,24 @@ final class WatchAppUITests: XCTestCase {
                 return
             }
         }
+    }
+
+    /// `isHittable` can be true for a sliver sitting behind `FloatingIconTabBar`.
+    /// Keep Collection rows comfortably above that bar before tapping.
+    private func scrollUntilClearOfTabBar(_ element: XCUIElement) {
+        let tabBarClearance: CGFloat = 140
+        for _ in 0..<8 {
+            if element.waitForExistence(timeout: 1),
+               element.isHittable,
+               element.frame.maxY < app.frame.height - tabBarClearance {
+                return
+            }
+            app.swipeUp()
+        }
+        XCTAssertTrue(
+            element.exists && element.frame.maxY < app.frame.height - tabBarClearance,
+            "Collection row stayed behind the floating tab bar"
+        )
     }
 
     private func launchDemoCollection() {

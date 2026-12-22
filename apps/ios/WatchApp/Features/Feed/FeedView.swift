@@ -206,29 +206,42 @@ struct FeedView: View {
     }
 
     private var feedScroll: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: AppTheme.Space.md) {
-                Text("Wrist shots from people you follow")
-                    .font(AppTheme.Typography.title)
-                    .tracking(AppTheme.Tracking.title)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                ForEach(previewPosts) { post in
-                    postCard(post)
-                }
-                if !appState.isFeedUnlocked {
-                    if isTabActive {
-                        previewGateTrigger
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: AppTheme.Space.md) {
+                    Text("Wrist shots from people you follow")
+                        .font(AppTheme.Typography.title)
+                        .tracking(AppTheme.Tracking.title)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                        .id(Self.feedScrollTopID)
+                    ForEach(previewPosts) { post in
+                        postCard(post)
                     }
-                    teaserStack
+                    if !appState.isFeedUnlocked {
+                        if isTabActive {
+                            previewGateTrigger
+                        }
+                        teaserStack
+                    }
                 }
+                .padding(.horizontal, AppTheme.Space.md)
+                .padding(.bottom, AppTheme.Space.md)
             }
-            .padding(.horizontal, AppTheme.Space.md)
-            .padding(.bottom, AppTheme.Space.md)
+            .scrollIndicators(.hidden)
+            .watchTabBarClearance()
+            .accessibilityIdentifier("feed-scroll")
+            .onChange(of: appState.isFeedUnlocked) { _, unlocked in
+                guard unlocked else { return }
+                proxy.scrollTo(Self.feedScrollTopID, anchor: .top)
+            }
+            .onChange(of: isTabActive) { _, active in
+                guard active, appState.isFeedUnlocked else { return }
+                proxy.scrollTo(Self.feedScrollTopID, anchor: .top)
+            }
         }
-        .scrollIndicators(.hidden)
-        .watchTabBarClearance()
-        .accessibilityIdentifier("feed-scroll")
     }
+
+    private static let feedScrollTopID = "feed-scroll-top"
 
     private var previewGateTrigger: some View {
         Color.clear

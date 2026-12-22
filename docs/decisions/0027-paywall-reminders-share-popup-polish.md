@@ -13,7 +13,7 @@ A physical iPhone 17 walkthrough found three surfaces that failed the TimeBox cr
 ## Decision
 
 - Pin the primary paywall `X` below the safe area, fan a larger Speedmaster / Submariner / Santos hero, keep billed annual copy on one line, and make `Start 7-day free trial` the bottom CTA. Renewal text and `Restore Purchases · Terms · Privacy` sit underneath as compact 11 pt footer copy. `PaywallCopy` is the source of truth and no longer mentions wear history.
-- Make compact `CustomPopupOverlay` cards hug their content. Full cards stay full-height for multi-step flows and inset below the status bar. Reminders, legal, redeem, report, and Share your collection stay compact.
+- Make compact `CustomPopupOverlay` cards hug their content. Full cards stay full-height for multi-step flows and inset below the status bar. Reminders, legal, redeem, report, and Share your collection stay compact. Keep the overlay as a `ZStack` of backdrop plus card; do not wrap it in a `GeometryReader` or outer `ignoresSafeArea()`, which collapses child accessibility identifiers and full-card navigation bars.
 - Redesign the reminders card around a mini TimeBox alert preview, a one-sentence subtitle, `Enable reminders`, and `Not now`.
 - Redesign `CollectionShareCardView` with a clean TimeBox / value / count header, generously scaled watches, centered names and values, a subtle emerald tint, and no `Collection` footer. Hide values and Share sit tightly under the preview.
 - Render a bare SF Symbol on every icon-plus-label Soft Enamel button. Circular icon wells are gone.
