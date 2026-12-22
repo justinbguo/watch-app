@@ -62,7 +62,10 @@ struct WatchArtworkView: View {
     }
 
     private var frameHeight: CGFloat {
-        presentation == .hero ? max(size, AppTheme.Layout.watchDetailHero) : size
+        // Honor the caller's size. Watch Detail and Wishlist Detail pass
+        // `watchDetailHero`; onboarding heroes pass a compact size so the
+        // welcome watch stays below the status bar.
+        size
     }
 
     private var placeholder: some View {

@@ -95,14 +95,14 @@ enum OnboardingOptionCatalog {
 
     private static let collectionYearIcons: [String: String] = [
         "Just getting started": StyleAIconName.sparkAI,
-        "1–3 years": StyleAIconName.calendarYears,
+        "1–3 years": StyleAIconName.clockFrequency,
         "3–10 years": StyleAIconName.calendarYears,
-        "10+ years": StyleAIconName.collectionWatch
+        "10+ years": StyleAIconName.grailTrophy
     ]
 
     private static let priceCheckIcons: [String: String] = [
         "Daily": StyleAIconName.clockFrequency,
-        "A few times a week": StyleAIconName.clockFrequency,
+        "A few times a week": StyleAIconName.calendarYears,
         "Monthly": StyleAIconName.priceChart,
         "Only when buying or selling": StyleAIconName.priceTag
     ]

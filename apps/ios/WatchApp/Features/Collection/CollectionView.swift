@@ -248,6 +248,7 @@ struct CollectionView: View {
                         title: { $0.rawValue },
                         accessibilityID: { $0.accessibilityIdentifier }
                     )
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
 
                     if appState.watches.count > 1 {
                         CircularIconButton(
@@ -265,6 +266,7 @@ struct CollectionView: View {
                         .layoutPriority(1)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .animation(AppTheme.Motion.morph, value: searchExpanded)
     }

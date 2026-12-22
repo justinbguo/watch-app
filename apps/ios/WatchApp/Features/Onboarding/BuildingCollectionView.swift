@@ -27,6 +27,8 @@ struct BuildingCollectionView: View {
                     .tracking(AppTheme.Tracking.title)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
                     .accessibilityIdentifier("building-title")
                 Text("Hang tight. TimeBox is matching this watch and lining up a sample value.")
                     .font(AppTheme.Typography.callout)
