@@ -97,6 +97,7 @@ struct WatchProfileView: View {
                         ConfidenceBadge(confidence: confidence)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

@@ -2,8 +2,8 @@
 
 ## Sub-features
 
-- Onboarding hook: collectible watch showcase, "See what your collection is worth", "Get Started", and "Explore Demo Collection".
-- Data-driven questions from `OnboardingFlow`: collector goal, favorite brand, collecting years, price-check frequency, and buy locations, with a progress bar and inline back button after welcome.
+- Onboarding hook: collectible watch showcase, "See what your collection is worth", "Get Started", and "Explore Demo Collection". The hero stays below the status bar, and the five-watch strip fits the viewport.
+- Data-driven questions from `OnboardingFlow`: collector goal, favorite brand, collecting years, price-check frequency, and buy locations, with a progress bar and inline back button after welcome. Titles stay pinned above the scrolling options.
 - Mock scan demo keyed to the favorite brand: Try this watch, Identifying, scan result, social proof, then "Personalizing your experience", Monthly vs Annual `$/mo` paywall, optional 35%-off Annual rescue paywall, then Collection.
 - Empty state: "See what your collection is worth", with an "Add a watch" action. Collection has no title header.
 - Add a watch: the full-width `Add Watch` bar (`collection-add`, accessibility label "Add a watch") sits under the chart range pills and opens a camera-first custom pop-up (`add-watch-camera-stage`). Search (`add-watch-open-search`) and Scroll catalog (`add-watch-open-catalog`) stay one tap away. The All catalog tab groups watches by brand (`catalog-brand-Rolex`). Demo collections do not count toward the Free cap. If the collector already owns the plan cap (Free 3, Monthly or Annual 10), the paywall opens with that limit. The first owned watch replaces a demo collection.

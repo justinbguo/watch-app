@@ -7,13 +7,18 @@ struct HookView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-                WatchShowcaseView(samples: SampleWatchCatalog.showcaseSamples, heroSize: 148)
-                    .padding(.top, AppTheme.Space.xs)
+                WatchShowcaseView(
+                    samples: SampleWatchCatalog.showcaseSamples,
+                    heroSize: AppTheme.Layout.onboardingHero
+                )
+                .padding(.top, AppTheme.Space.xs)
+
                 Text("See what your collection is worth")
                     .font(AppTheme.Typography.display)
                     .tracking(AppTheme.Tracking.title)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
                     .accessibilityIdentifier("hook-title")
                 Text("Photograph a watch, confirm the reference, and start a private portfolio in under a minute.")
                     .font(AppTheme.Typography.body)
@@ -38,21 +43,24 @@ struct HookView: View {
                     )
                 }
             }
-            .padding(.horizontal, AppTheme.Space.lg)
-            .padding(.top, AppTheme.Space.sm)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, AppTheme.Space.screenHorizontal)
+            .padding(.top, AppTheme.Space.md)
             .padding(.bottom, AppTheme.Space.md)
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
+        .safeAreaPadding(.top, AppTheme.Space.sm)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: AppTheme.Space.xs) {
                 PrimaryButton(title: "Get Started", accessibilityID: "hook-get-started", action: onGetStarted)
                 TextLinkButton(title: "Explore Demo Collection", accessibilityID: "hook-explore-demo", action: onExploreDemo)
                     .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, AppTheme.Space.lg)
+            .padding(.horizontal, AppTheme.Space.screenHorizontal)
             .padding(.top, AppTheme.Space.sm)
             .padding(.bottom, AppTheme.Space.md)
+            .frame(maxWidth: .infinity)
             .background(AppTheme.Color.canvas)
         }
     }
@@ -65,6 +73,7 @@ struct HookView: View {
                     .font(AppTheme.Typography.headline)
                     .tracking(AppTheme.Tracking.headline)
                     .foregroundStyle(AppTheme.Color.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(detail)
                     .font(AppTheme.Typography.callout)
                     .foregroundStyle(AppTheme.Color.textSecondary)

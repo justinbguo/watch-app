@@ -19,18 +19,20 @@ struct SocialProofView: View {
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+        VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+            OnboardingStepHeader(
+                title: "Collectors keep the whole box in one place",
+                titleID: "social-proof-title",
+                alignment: .center,
+                textAlignment: .center
+            )
+            .padding(.horizontal, AppTheme.Space.lg)
+            .padding(.top, AppTheme.Space.lg)
+
             ScrollView {
                 VStack(spacing: AppTheme.Space.lg) {
                     ratingBadge
                     avatarStack
-                    Text("Collectors keep the whole box in one place")
-                        .font(AppTheme.Typography.title)
-                        .tracking(AppTheme.Tracking.title)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("social-proof-title")
 
                     VStack(spacing: AppTheme.Space.sm) {
                         ForEach(reviews) { review in
@@ -39,12 +41,18 @@ struct SocialProofView: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
+                .padding(.horizontal, AppTheme.Space.lg)
+                .padding(.bottom, AppTheme.Space.md)
             }
             .scrollIndicators(.hidden)
-
-            PrimaryButton(title: "Continue", accessibilityID: "social-proof-continue", action: onContinue)
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .padding(AppTheme.Space.lg)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            OnboardingContinueFooter {
+                PrimaryButton(title: "Continue", accessibilityID: "social-proof-continue", action: onContinue)
+            }
+        }
     }
 
     private var ratingBadge: some View {
@@ -92,6 +100,7 @@ struct SocialProofView: View {
                     .font(AppTheme.Typography.headline)
                     .tracking(AppTheme.Tracking.headline)
                     .foregroundStyle(AppTheme.Color.textPrimary)
+                    .lineLimit(1)
                 Spacer()
                 Text("★★★★★")
                     .font(AppTheme.Typography.caption)

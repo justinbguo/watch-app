@@ -1,5 +1,51 @@
 import SwiftUI
 
+/// Pinned onboarding title block. Lives outside the options `ScrollView` so a
+/// long list can never crush the header down to a sliver.
+struct OnboardingStepHeader: View {
+    let title: String
+    var subtitle: String? = nil
+    var titleID: String
+    var alignment: HorizontalAlignment = .leading
+    var textAlignment: TextAlignment = .leading
+
+    var body: some View {
+        VStack(alignment: alignment, spacing: AppTheme.Space.sm) {
+            Text(title)
+                .font(AppTheme.Typography.title)
+                .tracking(AppTheme.Tracking.title)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .multilineTextAlignment(textAlignment)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
+                .accessibilityIdentifier(titleID)
+            if let subtitle, !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(AppTheme.Typography.body)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .multilineTextAlignment(textAlignment)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: alignment == .center ? .center : .leading)
+        .layoutPriority(1)
+    }
+}
+
+/// Opaque Continue dock so scrolled rows never peek below the CTA.
+struct OnboardingContinueFooter<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        content
+            .padding(.horizontal, AppTheme.Space.lg)
+            .padding(.top, AppTheme.Space.sm)
+            .padding(.bottom, AppTheme.Space.md)
+            .frame(maxWidth: .infinity)
+            .background(AppTheme.Color.canvas)
+    }
+}
+
 struct QuestionView: View {
     let question: OnboardingQuestion
     let selected: Set<String>
@@ -7,49 +53,48 @@ struct QuestionView: View {
     var onContinue: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-                    VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-                        Text(question.title)
-                            .font(AppTheme.Typography.title)
-                            .tracking(AppTheme.Tracking.title)
-                            .foregroundStyle(AppTheme.Color.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("question-title")
-                        Text(question.subtitle)
-                            .font(AppTheme.Typography.body)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+        VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+            OnboardingStepHeader(
+                title: question.title,
+                subtitle: question.subtitle,
+                titleID: "question-title"
+            )
+            .padding(.horizontal, AppTheme.Space.lg)
+            .padding(.top, AppTheme.Space.lg)
 
-                    VStack(spacing: AppTheme.Space.sm) {
-                        ForEach(question.options, id: \.self) { option in
-                            OptionCard(
-                                title: option,
-                                isSelected: selected.contains(option),
-                                selectionMode: question.mode,
-                                symbolName: OnboardingOptionCatalog.symbolName(for: question.id, option: option),
-                                styleIconName: OnboardingOptionCatalog.styleIconName(for: question.id, option: option),
-                                marketplace: OnboardingOptionCatalog.marketplace(for: option),
-                                accessibilityID: "\(question.optionAccessibilityPrefix)-\(option)"
-                            ) {
-                                onSelect(option)
-                            }
+            ScrollView {
+                VStack(spacing: AppTheme.Space.sm) {
+                    ForEach(question.options, id: \.self) { option in
+                        OptionCard(
+                            title: option,
+                            isSelected: selected.contains(option),
+                            selectionMode: question.mode,
+                            symbolName: OnboardingOptionCatalog.symbolName(for: question.id, option: option),
+                            styleIconName: OnboardingOptionCatalog.styleIconName(for: question.id, option: option),
+                            marketplace: OnboardingOptionCatalog.marketplace(for: option),
+                            accessibilityID: "\(question.optionAccessibilityPrefix)-\(option)"
+                        ) {
+                            onSelect(option)
                         }
                     }
                 }
+                .padding(.horizontal, AppTheme.Space.lg)
+                .padding(.bottom, AppTheme.Space.md)
             }
             .scrollIndicators(.hidden)
-
-            PrimaryButton(
-                title: "Continue",
-                accessibilityID: "question-continue",
-                isEnabled: !selected.isEmpty,
-                action: onContinue
-            )
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .padding(AppTheme.Space.lg)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            OnboardingContinueFooter {
+                PrimaryButton(
+                    title: "Continue",
+                    accessibilityID: "question-continue",
+                    isEnabled: !selected.isEmpty,
+                    action: onContinue
+                )
+            }
+        }
     }
 }
 
@@ -93,7 +138,7 @@ struct OptionCard: View {
     @ViewBuilder
     private var optionIcon: some View {
         if let marketplace {
-            BrandLogoView(assetName: marketplace.logoAssetName, size: 32)
+            MarketplaceBrandMark(brand: marketplace, size: 32)
         } else if let styleIconName {
             StyleAIcon(name: styleIconName, size: 36)
         } else if let symbolName {

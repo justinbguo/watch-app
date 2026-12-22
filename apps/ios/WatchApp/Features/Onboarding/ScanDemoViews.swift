@@ -11,6 +11,8 @@ struct ScanTryView: View {
                     .font(AppTheme.Typography.title)
                     .tracking(AppTheme.Tracking.title)
                     .foregroundStyle(AppTheme.Color.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
                     .accessibilityIdentifier("scan-try-title")
                 Text("Hold the \(sample.displayName) in the frame, then scan it the way you would a watch on the wrist.")
                     .font(AppTheme.Typography.body)
@@ -36,6 +38,7 @@ struct ScanTryView: View {
             PrimaryButton(title: "Scan watch", accessibilityID: "scan-watch", action: onScan)
         }
         .padding(AppTheme.Space.lg)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
 
@@ -59,6 +62,8 @@ struct ScanIdentifyingView: View {
                 .font(AppTheme.Typography.title)
                 .tracking(AppTheme.Tracking.title)
                 .foregroundStyle(AppTheme.Color.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
                 .accessibilityIdentifier("scan-identifying-title")
 
             ZStack {
@@ -123,6 +128,7 @@ struct ScanIdentifyingView: View {
             )
         }
         .padding(AppTheme.Space.lg)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .task {
             await animate()
         }
@@ -191,11 +197,14 @@ struct ScanResultView: View {
 
                     HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.sm) {
                         MoneyText(cents: sample.estimatedMarketValueCents, font: AppTheme.Typography.money)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                         GainLossPill(cents: sample.change30dCents)
                         Text("30d")
                             .font(AppTheme.Typography.caption)
                             .foregroundStyle(AppTheme.Color.textSecondary)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                     SparklineView(values: identification.historicalSeries.map(\.valueCents))
                         .frame(height: 72)

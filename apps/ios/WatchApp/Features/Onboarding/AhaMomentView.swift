@@ -65,6 +65,7 @@ struct AhaMomentView: View {
                                 .font(AppTheme.Typography.title3)
                                 .tracking(AppTheme.Tracking.headline)
                                 .foregroundStyle(AppTheme.Color.textPrimary)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("aha-title")
                             if !reference.isEmpty {
                                 Text(reference)
