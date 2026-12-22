@@ -26,9 +26,9 @@ Questions:
 
 How to sequence it (Playbook onboarding pattern):
 
-- Hook: one promise ("See what your collection is worth"), a showcase of the bundled collectible watch PNGs, Style A value icons, and one button.
-- Personal questions with a progress bar and inline back button, driven by the declarative `OnboardingFlow` / `OnboardingStep` sequence.
-- Favorite brand is an 18-maker grid with square watchmaker marks. Buy-location rows are multi-select and show square marketplace marks for Chrono24, eBay, Bezel, Grailzee, The 1916 Company, Whatnot, Reddit, and Authorized Dealer.
+- Hook: one promise ("See what your collection is worth"), a showcase of the bundled collectible watch PNGs, Style A value icons, and one button. The hero watch stays below the status bar, and the five-watch strip shares leftover width so the welcome screen never overflows the viewport.
+- Personal questions with a progress bar and inline back button, driven by the declarative `OnboardingFlow` / `OnboardingStep` sequence. Titles stay pinned above the scrolling options so a long list cannot crush the header. Collecting-years and price-check rows each use a distinct Style A icon.
+- Favorite brand is an 18-maker grid with square watchmaker marks, 16 pt names, and compact equal-height cards. Buy-location rows are multi-select and show square marketplace marks for Chrono24, eBay, Bezel, Grailzee, The 1916 Company, Whatnot, Reddit, and Authorized Dealer. The eBay mark is the official multicolor wordmark.
 - A three-screen mock scanner uses the favorite brand's bundled iconic watch: Try this watch, Identifying with a scan sweep, then a result with value, 30-day change, sparkline, and spec tiles.
 - Social proof shows a 4.7 rating, collector avatars, and three review cards.
 - Before the paywall, play a "Personalizing your experience" slide with Style A `icon-spark-ai` and staged checkmarks tailored to the answers. Normal launches hold it for about 3.8 seconds. `-UITestMode` keeps that animation deterministic and visible for about 1.6 seconds. The welcome hook keeps its three feature cards scrollable above a pinned Get Started button.

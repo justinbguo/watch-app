@@ -1,4 +1,4 @@
-# 0024. Feed preview before the invite gate
+# 0025. Feed preview before the invite gate
 
 Date: 2026-12-22
 
@@ -20,6 +20,6 @@ Locked Feed used to replace the collector timeline with a full-screen invite car
 
 ## Consequences
 
-- `WatchAppTests` grows to 132 with preview-limit and unlock-state coverage.
+- `WatchAppTests` grows to 135 with preview-limit and unlock-state coverage.
 - UI journeys open locked Feed on Maya Chen's post, then scroll to reveal the invite pop-up.
 - Sample posts on a locked Feed are a preview, not an unlock. Posting still requires `feedLocked` to clear.
