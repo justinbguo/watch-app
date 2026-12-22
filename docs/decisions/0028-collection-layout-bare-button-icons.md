@@ -14,7 +14,7 @@ A physical iPhone walkthrough found three Collection defects and one standing bu
 
 - Replace the three Collection view-mode buttons with one circular Soft Enamel button (`collection-view-switcher`) that cycles list → two-column → three-column → list, swaps its icon to the current mode, and announces the current and next mode.
 - Keep `Value`, `Gain/Loss`, and `Recently Added` fully visible. Sort pills use a plain row when they fit and a non-clipping horizontal fallback on ultra-narrow widths. Compact pills use a tighter glow that hugs the capsule.
-- Restore the top safe area on Collection, Wishlist, Feed, and Profile so tab content sits below the status bar and Dynamic Island. Read that inset from a background reader and pad the tab root; do not wrap tab roots in a layout `GeometryReader`, which pushes `FloatingIconTabBar` out of the hierarchy.
+- Keep Collection, Wishlist, Feed, and Profile on the system top safe area used by `main`. Do not wrap tab roots in a `GeometryReader` or extra safe-area padding modifier; those wrappers push content down and remove `FloatingIconTabBar` from the hierarchy.
 - Remove circular wells from every labeled button. `SoftEnamelLabel` always draws a bare SF Symbol beside the label.
 - Hide scroll indicators on `ScrollView` and `List` containers.
 

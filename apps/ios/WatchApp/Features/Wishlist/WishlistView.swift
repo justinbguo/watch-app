@@ -45,7 +45,6 @@ struct WishlistView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .watchTabTopSafeArea()
             .watchScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .background {

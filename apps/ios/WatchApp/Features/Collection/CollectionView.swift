@@ -71,7 +71,6 @@ struct CollectionView: View {
                     .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
                 }
             }
-            .watchTabTopSafeArea()
             .watchScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Watch.self) { watch in

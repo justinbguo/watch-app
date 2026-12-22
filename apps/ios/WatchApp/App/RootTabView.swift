@@ -33,7 +33,6 @@ struct RootTabView: View {
         .overlay(alignment: .bottom) {
             if !tabBarVisibility.isHidden {
                 FloatingIconTabBar(selection: $selection)
-                    .zIndex(100)
             }
         }
     }
