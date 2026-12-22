@@ -14,7 +14,7 @@ struct WatchShowcaseView: View {
 
             HStack(spacing: AppTheme.Space.sm) {
                 ForEach(samples.dropFirst()) { sample in
-                    WatchArtworkView(sample: sample, size: 52, presentation: .plain)
+                    WatchArtworkView(sample: sample, size: 72, presentation: .plain)
                 }
             }
             .frame(maxWidth: .infinity)

@@ -2,10 +2,10 @@
 
 ## Sub-features
 
-- Header: two-tone `Your Profile` title, circular avatar, display name, handle, plan label (`profile-membership-copy`: `Free plan`, `Monthly plan`, `Annual plan`, or `Annual plan rescue`), and an `Upgrade` pill (`profile-upgrade`) that opens the paywall.
-- Your account: mock `Continue with Apple` and `Continue with Google` rows with leading marks, plus the Terms and Privacy caption. Scroll clearance keeps Notifications and tester controls above the floating tab bar.
-- Collection: icon-led rows for watches, a single `Portfolio value` row, total wears, and friends invited `X/3`. The Portfolio value subtitle reads `Sample data` only when the collection has at least one watch.
-- Preferences: Haptics toggle, Currency (`USD`), Appearance (`System`), Notifications, and Restore Purchases.
+- Header: circular avatar, display name, handle, plan label (`profile-membership-copy`: `Free plan`, `Monthly plan`, `Annual plan`, or `Annual plan rescue`), and an `Upgrade` pill (`profile-upgrade`) that opens the paywall. There is no `Your Profile` title. `tab-header-profile` stays on this summary row.
+- Your account: mock `Continue with Apple` and `Continue with Google` rows with leading marks, plus the Terms and Privacy caption. Scroll clearance keeps tester controls above the floating tab bar.
+- Collection: icon-led rows for watches, a single `Portfolio value` row, and friends invited `X/3`. The Portfolio value subtitle reads `Sample data` only when the collection has at least one watch.
+- Preferences: Haptics toggle, Currency (`USD`), Appearance (`System`), and Restore Purchases.
 - Account: Edit Profile, Blocked Users, and Delete Account with a two-step confirmation that wipes local state and returns to the onboarding hook.
 - Tester controls: feed lock switcher, Monthly / Annual / rescue tier switcher, Load Demo Collection, Reset to Onboarding. Identifiers stay on each button (`tester-load-demo`, `tester-feed-3`).
 

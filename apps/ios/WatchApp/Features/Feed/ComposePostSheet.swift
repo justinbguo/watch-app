@@ -66,10 +66,10 @@ struct ComposePostSheet: View {
                             .foregroundStyle(Tokens.Color.textSecondary)
                         TextEditor(text: $caption)
                             .font(Tokens.Typography.body)
+                            .scrollContentBackground(.hidden)
                             .frame(minHeight: 96)
                             .padding(Tokens.Space.xs)
-                            .background(Tokens.Color.surfaceSecondary)
-                            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous))
+                            .watchInputField()
                             .accessibilityIdentifier("feed-compose-caption")
                     }
 
@@ -87,7 +87,7 @@ struct ComposePostSheet: View {
                                 selectedWatchID = watch.id
                             } label: {
                                 HStack(spacing: Tokens.Space.sm) {
-                                    WatchArtworkView(watch: watch, size: 44, presentation: .plain)
+                                    WatchArtworkView(watch: watch, size: AppTheme.Layout.watchRowArtwork, presentation: .plain)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(watch.displayName)
                                             .font(Tokens.Typography.headline)

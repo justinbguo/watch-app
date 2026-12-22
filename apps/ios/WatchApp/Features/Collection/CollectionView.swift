@@ -164,16 +164,17 @@ struct CollectionView: View {
                     }
                     .padding(.horizontal, AppTheme.Space.sm)
                     .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
-                    .background(AppTheme.Color.surfaceSecondary)
-                    .clipShape(Capsule())
+                    .watchSearchField()
 
                     CircularIconButton(
                         systemImage: "xmark",
                         accessibilityID: "collection-search-close",
                         accessibilityLabel: "Close search"
                     ) {
-                        query = ""
-                        searchExpanded = false
+                        withAnimation(AppTheme.Motion.morph) {
+                            query = ""
+                            searchExpanded = false
+                        }
                     }
                 } else {
                     PillSelectorRow(
@@ -189,12 +190,15 @@ struct CollectionView: View {
                             accessibilityID: "collection-search-button",
                             accessibilityLabel: "Search collection"
                         ) {
-                            searchExpanded = true
+                            withAnimation(AppTheme.Motion.morph) {
+                                searchExpanded = true
+                            }
                         }
                     }
                 }
             }
         }
+        .animation(AppTheme.Motion.morph, value: searchExpanded)
     }
 
     private var watchList: some View {
@@ -221,6 +225,7 @@ struct CollectionView: View {
             }
         }
         .padding(.top, AppTheme.Space.sm)
+        .animation(AppTheme.Motion.morph, value: visibleWatches.map(\.id))
     }
 
     private func addWatch() {

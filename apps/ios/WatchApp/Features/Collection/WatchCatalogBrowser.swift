@@ -55,6 +55,8 @@ struct WatchCatalogBrowser: View {
                 }
                 .padding(.horizontal, AppTheme.Space.md)
                 .padding(.top, AppTheme.Space.md)
+                .animation(AppTheme.Motion.reveal, value: selectedLine?.id)
+                .animation(AppTheme.Motion.morph, value: selectedBrand)
             }
 
             BottomSearchDock(

@@ -18,6 +18,8 @@ enum AppTheme {
         /// Light: `#006039`. Dark: high-contrast emerald for icons, links, and highlights.
         static let accent = SwiftUI.Color("Accent")
         static let accentMuted = SwiftUI.Color("AccentMuted")
+        /// White input surface in Light mode; elevated card surface in Dark mode.
+        static let inputSurface = surface
         static let emerald = SwiftUI.Color("Emerald")
         /// Filled primary buttons stay `#006039` in both appearances.
         static let buttonFill = SwiftUI.Color("ButtonFill")
@@ -222,6 +224,16 @@ enum AppTheme {
         static let standard = Animation.easeInOut(duration: 0.22)
         static let editorial = Animation.easeInOut(duration: 0.38)
         static let press = Animation.spring(response: 0.28, dampingFraction: 0.72)
+        /// Snappy tactile controls: pills, tabs, and button settle.
+        static let snappy = Animation.spring(response: 0.28, dampingFraction: 0.86)
+        /// Smooth layout and view-morph: sort, search expand, list updates.
+        static let morph = Animation.spring(response: 0.38, dampingFraction: 0.90)
+        /// Gentle sheet and card reveal.
+        static let reveal = Animation.spring(response: 0.46, dampingFraction: 0.92)
+
+        static func resolved(_ animation: Animation, reduceMotion: Bool) -> Animation? {
+            reduceMotion ? .easeOut(duration: 0.12) : animation
+        }
     }
 
     enum TapTarget {
@@ -235,8 +247,8 @@ enum AppTheme {
         static let tabBarHeight: CGFloat = 58
         static let buttonHorizontalPadding: CGFloat = 22
         static let portfolioChartHeight: CGFloat = 228
-        static let sampleWatchImageSlot: CGFloat = 108
-        static let sampleWatchCardHeight: CGFloat = 214
+        static let sampleWatchImageSlot: CGFloat = 132
+        static let sampleWatchCardHeight: CGFloat = 228
         /// Compact filter / range pill visual height. Hit area stays 44 pt.
         static let filterPillHeight: CGFloat = 28
         static let filterPillHorizontalPadding: CGFloat = 10
@@ -247,16 +259,23 @@ enum AppTheme {
         static let iconWellFilter: CGFloat = 18
         static let tabSelectedWidth: CGFloat = 52
         static let tabSelectedHeight: CGFloat = 44
-        static let watchRowArtwork: CGFloat = 52
-        static let watchRowVerticalPadding: CGFloat = 12
+        static let watchRowArtwork: CGFloat = 72
+        static let watchRowVerticalPadding: CGFloat = 10
+        static let catalogLineArtwork: CGFloat = 120
+        static let confirmWatchArtwork: CGFloat = 108
+        static let watchDetailHero: CGFloat = 248
+        static let wishlistHeaderArtwork: CGFloat = 96
+        static let moveWatchArtwork: CGFloat = 88
         static let brandTabUnderline: CGFloat = 2
         static let bottomDockButton: CGFloat = 44
         static let splashLogo: CGFloat = 168
-        static let catalogLineCardHeight: CGFloat = 168
+        static let catalogLineCardHeight: CGFloat = 204
         static let messageAvatar: CGFloat = 44
         static let messageComposerMinHeight: CGFloat = 44
         static let unreadBadge: CGFloat = 8
-        static let watchContextArtwork: CGFloat = 52
+        static let watchContextArtwork: CGFloat = 72
+        static let inputShadowRadius: CGFloat = 8
+        static let inputShadowY: CGFloat = 2
     }
 
     static func applyChrome() {

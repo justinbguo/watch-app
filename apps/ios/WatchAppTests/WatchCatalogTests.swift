@@ -42,3 +42,37 @@ final class WatchCatalogTests: XCTestCase {
         XCTAssertGreaterThan(WatchCatalog.references.count, SampleWatchCatalog.all.count)
     }
 }
+
+final class ConfirmWatchPresentationTests: XCTestCase {
+    func testMatchedIdentificationKeepsIdentityReadOnly() {
+        let identification = SampleWatchCatalog.cartierSantos.identification(confidence: 0.92)
+        XCTAssertFalse(ConfirmWatchPresentation.allowsIdentityEditing(identification: identification))
+        XCTAssertEqual(
+            ConfirmWatchPresentation.watchValueCents(estimatedValue: "7200", identification: identification),
+            720_000
+        )
+        XCTAssertEqual(SampleWatchCatalog.cartierSantos.estimatedMarketValueCents, 720_000)
+    }
+
+    func testManualEntryKeepsIdentityEditable() {
+        let identification = PlaceholderWatchIdentifier.identify(sampleID: nil, photoData: nil)
+        XCTAssertTrue(ConfirmWatchPresentation.allowsIdentityEditing(identification: identification))
+        XCTAssertTrue(ConfirmWatchPresentation.allowsIdentityEditing(identification: nil))
+        XCTAssertEqual(
+            ConfirmWatchPresentation.watchValueCents(estimatedValue: "", identification: identification),
+            0
+        )
+    }
+
+    func testWatchValueStaysDistinctFromCollectionTotal() {
+        let identification = SampleWatchCatalog.cartierSantos.identification(confidence: 0.92)
+        let watchValue = ConfirmWatchPresentation.watchValueCents(
+            estimatedValue: "7200",
+            identification: identification
+        )
+        let collectionTotal = 2_810_000 + watchValue
+        XCTAssertEqual(watchValue, 720_000)
+        XCTAssertNotEqual(watchValue, collectionTotal)
+        XCTAssertEqual(collectionTotal, 3_530_000)
+    }
+}

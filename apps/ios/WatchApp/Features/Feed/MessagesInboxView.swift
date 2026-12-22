@@ -67,8 +67,7 @@ struct MessagesInboxView: View {
         }
         .padding(.horizontal, AppTheme.Space.sm)
         .frame(minHeight: AppTheme.TapTarget.minimum)
-        .background(AppTheme.Color.surfaceSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+        .watchInputField(cornerRadius: AppTheme.Radius.md)
     }
 
     private var filteredThreads: [MessageThread] {

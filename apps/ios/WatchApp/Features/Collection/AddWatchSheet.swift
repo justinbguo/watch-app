@@ -14,10 +14,11 @@ struct AddWatchSheet: View {
     @State private var reference = ""
     @State private var purchasePrice = ""
     @State private var estimatedValue = ""
+    @State private var notes = ""
     @State private var buildingIndex = 0
     @State private var errorMessage: String?
 
-    private enum Phase {
+    private enum Phase: Equatable {
         case pick
         case building
         case confirm
@@ -42,6 +43,12 @@ struct AddWatchSheet: View {
                     },
                     onCustom: {
                         identification = PlaceholderWatchIdentifier.identify(sampleID: nil, photoData: nil)
+                        brand = ""
+                        model = ""
+                        reference = ""
+                        purchasePrice = ""
+                        estimatedValue = ""
+                        notes = ""
                         phase = .confirm
                     },
                     onPhoto: { data in
@@ -67,7 +74,11 @@ struct AddWatchSheet: View {
                     reference: $reference,
                     purchasePrice: $purchasePrice,
                     estimatedValue: $estimatedValue,
-                    collectionTotalCents: appState.collectionValueCents + (CurrencyMath.cents(fromDollarString: estimatedValue) ?? 0),
+                    notes: $notes,
+                    collectionTotalCents: appState.collectionValueCents + ConfirmWatchPresentation.watchValueCents(
+                        estimatedValue: estimatedValue,
+                        identification: identification
+                    ),
                     errorMessage: errorMessage,
                     onConfirm: save
                 )
@@ -80,6 +91,7 @@ struct AddWatchSheet: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.hidden)
+        .animation(AppTheme.Motion.reveal, value: phase)
     }
 
     private func identify() {
@@ -98,6 +110,7 @@ struct AddWatchSheet: View {
                 model = result.model
                 reference = result.referenceNumber
                 estimatedValue = String(result.estimatedMarketValueCents / 100)
+                notes = ""
                 phase = .confirm
             }
         }
@@ -125,7 +138,10 @@ struct AddWatchSheet: View {
             artworkStyle: identification?.artworkStyle ?? .generic,
             photoPath: photoPath,
             estimatedMarketValueCents: valueCents,
-            historicalSeries: identification?.historicalSeries ?? []
+            historicalSeries: identification?.historicalSeries ?? [],
+            personalNotes: notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? nil
+                : notes.trimmingCharacters(in: .whitespacesAndNewlines)
         )
         do {
             try appState.addWatch(draft)

@@ -1,5 +1,26 @@
 import SwiftUI
 
+enum ConfirmWatchPresentation {
+    /// Matched catalog or photo identifications stay read-only. Manual entry
+    /// with no catalog match keeps Brand, Model, Reference, and value editable.
+    static func allowsIdentityEditing(identification: WatchIdentificationResult?) -> Bool {
+        guard let identification else { return true }
+        if identification.confidence <= 0 { return true }
+        let brand = identification.brand.trimmingCharacters(in: .whitespacesAndNewlines)
+        let model = identification.model.trimmingCharacters(in: .whitespacesAndNewlines)
+        return brand.isEmpty || model.isEmpty
+    }
+
+    static func watchValueCents(
+        estimatedValue: String,
+        identification: WatchIdentificationResult?
+    ) -> Int {
+        CurrencyMath.cents(fromDollarString: estimatedValue)
+            ?? identification?.estimatedMarketValueCents
+            ?? 0
+    }
+}
+
 struct AhaMomentView: View {
     let identification: WatchIdentificationResult?
     let artwork: WatchArtworkStyle
@@ -8,21 +29,27 @@ struct AhaMomentView: View {
     @Binding var reference: String
     @Binding var purchasePrice: String
     @Binding var estimatedValue: String
+    @Binding var notes: String
     let collectionTotalCents: Int
     var errorMessage: String?
     var onConfirm: () -> Void
 
+    private var allowsIdentityEditing: Bool {
+        ConfirmWatchPresentation.allowsIdentityEditing(identification: identification)
+    }
+
+    private var watchValueCents: Int {
+        ConfirmWatchPresentation.watchValueCents(
+            estimatedValue: estimatedValue,
+            identification: identification
+        )
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-                Text("Your first watch")
-                    .font(AppTheme.Typography.title)
-                    .tracking(AppTheme.Tracking.title)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .accessibilityIdentifier("aha-title")
-
                 VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-                    HStack(alignment: .top, spacing: AppTheme.Space.md) {
+                    HStack(alignment: .center, spacing: AppTheme.Space.md) {
                         WatchArtworkView(
                             style: artwork,
                             reference: reference,
@@ -30,7 +57,7 @@ struct AhaMomentView: View {
                             brand: brand,
                             model: model,
                             watchName: displayName,
-                            size: 72,
+                            size: AppTheme.Layout.confirmWatchArtwork,
                             presentation: .plain
                         )
                         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
@@ -38,6 +65,7 @@ struct AhaMomentView: View {
                                 .font(AppTheme.Typography.title3)
                                 .tracking(AppTheme.Tracking.headline)
                                 .foregroundStyle(AppTheme.Color.textPrimary)
+                                .accessibilityIdentifier("aha-title")
                             if !reference.isEmpty {
                                 Text(reference)
                                     .font(AppTheme.Typography.mono(size: 13, weight: .medium))
@@ -59,22 +87,23 @@ struct AhaMomentView: View {
                             Text("Estimated value")
                                 .font(AppTheme.Typography.caption)
                                 .foregroundStyle(AppTheme.Color.textSecondary)
-                            MoneyText(cents: collectionTotalCents, font: AppTheme.Typography.money)
+                            MoneyText(cents: watchValueCents, font: AppTheme.Typography.money)
+                                .accessibilityIdentifier("aha-watch-value")
                         }
                         Spacer()
-                        SparklineView(values: identification?.historicalSeries.map(\.valueCents) ?? [collectionTotalCents])
+                        SparklineView(values: sparklineValues)
                             .frame(width: 112, height: 44)
                     }
 
-                    Text("This estimate is a starting point. You can edit it before you save.")
+                    Text("This estimate is a starting point.")
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(AppTheme.Color.textSecondary)
                 }
                 .accessibilityIdentifier("aha-result")
 
-                VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                     HStack {
-                        Text("Confirm or edit")
+                        Text(allowsIdentityEditing ? "Enter the watch" : "Confirm")
                             .font(AppTheme.Typography.headline)
                             .tracking(AppTheme.Tracking.headline)
                         Spacer()
@@ -82,12 +111,28 @@ struct AhaMomentView: View {
                             .font(AppTheme.Typography.caption)
                             .foregroundStyle(AppTheme.Color.textSecondary)
                         MoneyText(cents: collectionTotalCents, font: AppTheme.Typography.moneyCaption)
+                            .accessibilityIdentifier("aha-collection-total")
                     }
-                    LabeledField(title: "Brand", text: $brand, accessibilityID: "field-brand")
-                    LabeledField(title: "Model", text: $model, accessibilityID: "field-model")
-                    LabeledField(title: "Reference", text: $reference, accessibilityID: "field-reference")
+
+                    if allowsIdentityEditing {
+                        LabeledField(title: "Brand", text: $brand, accessibilityID: "field-brand")
+                        LabeledField(title: "Model", text: $model, accessibilityID: "field-model")
+                        LabeledField(title: "Reference", text: $reference, accessibilityID: "field-reference")
+                        LabeledField(title: "Estimated value", text: $estimatedValue, keyboard: .decimalPad, accessibilityID: "field-value")
+                    } else {
+                        WatchDisplayFact(title: "Brand", value: brand, accessibilityID: "field-brand")
+                        WatchDisplayFact(title: "Model", value: model, accessibilityID: "field-model")
+                        WatchDisplayFact(title: "Reference", value: reference, monospaced: true, accessibilityID: "field-reference")
+                        WatchDisplayFact(
+                            title: "Estimated value",
+                            value: CurrencyMath.formatUSD(cents: watchValueCents),
+                            monospaced: true,
+                            accessibilityID: "field-value"
+                        )
+                    }
+
                     LabeledField(title: "Purchase price", text: $purchasePrice, keyboard: .decimalPad, accessibilityID: "field-cost")
-                    LabeledField(title: "Estimated value", text: $estimatedValue, keyboard: .decimalPad, accessibilityID: "field-value")
+                    WatchNotesEditor(text: $notes, accessibilityID: "field-notes", minHeight: 88)
                 }
 
                 if let errorMessage {
@@ -109,5 +154,10 @@ struct AhaMomentView: View {
     private var displayName: String {
         let name = [brand, model].filter { !$0.isEmpty }.joined(separator: " ")
         return name.isEmpty ? "Confirm the watch" : name
+    }
+
+    private var sparklineValues: [Int] {
+        let series = identification?.historicalSeries.map(\.valueCents) ?? []
+        return series.isEmpty ? [watchValueCents] : series
     }
 }

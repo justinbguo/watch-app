@@ -89,8 +89,14 @@ enum SoftEnamelContent: Equatable {
     }
 
     var usesIconWell: Bool {
-        if case .iconAndText = self { return true }
+        if case .iconAndText(let icon, _) = self {
+            return !Self.isBareAddGlyph(icon)
+        }
         return false
+    }
+
+    static func isBareAddGlyph(_ icon: String) -> Bool {
+        icon == "plus" || icon == "plus.circle" || icon == "plus.circle.fill"
     }
 }
 
@@ -218,7 +224,11 @@ struct SoftEnamelLabel: View {
             SoftEnamelGlyphView(systemImage: systemImage, size: size, kind: kind)
         case .iconAndText(let systemImage, let title):
             HStack(spacing: size.iconLabelSpacing) {
-                SoftEnamelIconWell(systemImage: systemImage, size: size, kind: kind)
+                if content.usesIconWell {
+                    SoftEnamelIconWell(systemImage: systemImage, size: size, kind: kind)
+                } else {
+                    SoftEnamelGlyphView(systemImage: systemImage, size: size, kind: kind)
+                }
                 Text(title)
                     .font(size.labelFont)
                     .tracking(AppTheme.Tracking.headline)
@@ -1063,6 +1073,82 @@ extension View {
     func tactileOption(isSelected: Bool) -> some View {
         modifier(TactileOptionModifier(isSelected: isSelected))
     }
+
+    func watchInputField(cornerRadius: CGFloat = AppTheme.Radius.sm) -> some View {
+        modifier(WatchInputFieldModifier(cornerRadius: cornerRadius, isCapsule: false))
+    }
+
+    func watchSearchField() -> some View {
+        modifier(WatchInputFieldModifier(cornerRadius: AppTheme.Radius.pill, isCapsule: true))
+    }
+}
+
+/// Read-only identity or value row used on Confirm Watch.
+struct WatchDisplayFact: View {
+    let title: String
+    let value: String
+    var monospaced: Bool = false
+    var accessibilityID: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
+            Text(title)
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(AppTheme.Color.textSecondary)
+            Text(value.isEmpty ? "—" : value)
+                .font(monospaced ? AppTheme.Typography.mono(size: 17, weight: .medium) : AppTheme.Typography.body)
+                .tracking(monospaced ? AppTheme.Tracking.numeric : 0)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier(accessibilityID)
+        }
+    }
+}
+
+struct WatchNotesEditor: View {
+    @Binding var text: String
+    var accessibilityID: String
+    var minHeight: CGFloat = 96
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
+            Text("Notes")
+                .font(Tokens.Typography.caption)
+                .foregroundStyle(Tokens.Color.textSecondary)
+            TextEditor(text: $text)
+                .font(Tokens.Typography.body)
+                .scrollContentBackground(.hidden)
+                .frame(minHeight: minHeight)
+                .padding(Tokens.Space.xs)
+                .watchInputField()
+                .accessibilityIdentifier(accessibilityID)
+        }
+    }
+}
+
+struct WatchInputFieldModifier: ViewModifier {
+    var cornerRadius: CGFloat
+    var isCapsule: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content
+            .background(AppTheme.Color.inputSurface)
+            .clipShape(shape)
+            .shadow(
+                color: Color.black.opacity(colorScheme == .dark ? 0.38 : 0.08),
+                radius: AppTheme.Layout.inputShadowRadius,
+                y: AppTheme.Layout.inputShadowY
+            )
+    }
+
+    private var shape: AnyShape {
+        if isCapsule {
+            AnyShape(Capsule(style: .continuous))
+        } else {
+            AnyShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        }
+    }
 }
 
 struct LabeledField: View {
@@ -1081,8 +1167,7 @@ struct LabeledField: View {
                 .keyboardType(keyboard)
                 .padding(.horizontal, Tokens.Space.sm)
                 .frame(minHeight: Tokens.TapTarget.minimum)
-                .background(Tokens.Color.surfaceSecondary)
-                .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.sm, style: .continuous))
+                .watchInputField()
                 .accessibilityIdentifier(accessibilityID ?? title)
         }
     }

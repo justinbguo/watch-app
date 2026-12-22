@@ -24,9 +24,22 @@ final class TypographyTrackingTests: XCTestCase {
 
     func testPass4LayoutTokensStayCompactAndUniform() {
         XCTAssertEqual(AppTheme.Layout.filterPillHeight, 28)
-        XCTAssertEqual(AppTheme.Layout.watchRowArtwork, 52)
-        XCTAssertEqual(AppTheme.Layout.watchRowVerticalPadding, 12)
+        XCTAssertEqual(AppTheme.Layout.watchRowArtwork, 72)
+        XCTAssertEqual(AppTheme.Layout.watchRowVerticalPadding, 10)
+        XCTAssertEqual(AppTheme.Layout.catalogLineArtwork, 120)
+        XCTAssertEqual(AppTheme.Layout.confirmWatchArtwork, 108)
+        XCTAssertEqual(AppTheme.Layout.watchDetailHero, 248)
+        XCTAssertGreaterThan(AppTheme.Layout.watchRowArtwork, 52)
         XCTAssertEqual(AppTheme.Layout.bottomDockButton, 44)
+    }
+
+    func testPass5MotionTokensStaySnappyAndInterruptible() {
+        XCTAssertNotNil(AppTheme.Motion.snappy)
+        XCTAssertNotNil(AppTheme.Motion.morph)
+        XCTAssertNotNil(AppTheme.Motion.reveal)
+        XCTAssertNotNil(AppTheme.Motion.press)
+        XCTAssertNotNil(AppTheme.Motion.resolved(AppTheme.Motion.morph, reduceMotion: true))
+        XCTAssertNotNil(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: false))
     }
 
     func testMonoFontNamesMatchBundledJetBrainsCuts() {
@@ -118,7 +131,12 @@ final class SoftEnamelButtonTests: XCTestCase {
         let pair = SoftEnamelContent.iconAndText(icon: "plus", title: "Add Watch")
         XCTAssertEqual(pair.systemImage, "plus")
         XCTAssertEqual(pair.title, "Add Watch")
-        XCTAssertTrue(pair.usesIconWell)
+        XCTAssertFalse(pair.usesIconWell)
+        XCTAssertTrue(SoftEnamelContent.isBareAddGlyph("plus"))
+
+        let edit = SoftEnamelContent.iconAndText(icon: "pencil", title: "Edit Watch")
+        XCTAssertTrue(edit.usesIconWell)
+        XCTAssertFalse(SoftEnamelContent.isBareAddGlyph("pencil"))
     }
 
     func testOpticalOffsetsNudgeAsymmetricGlyphsWithoutMovingHitTargets() {

@@ -41,7 +41,7 @@ struct WatchArtworkView: View {
                 Image(assetName)
                     .resizable()
                     .scaledToFit()
-                    .padding(presentation == .hero ? size * 0.04 : size * 0.04)
+                    .padding(artworkPadding)
             } else {
                 placeholder
             }
@@ -62,7 +62,7 @@ struct WatchArtworkView: View {
     }
 
     private var frameHeight: CGFloat {
-        presentation == .hero ? max(size, 196) : size
+        presentation == .hero ? max(size, AppTheme.Layout.watchDetailHero) : size
     }
 
     private var placeholder: some View {
@@ -74,6 +74,15 @@ struct WatchArtworkView: View {
 
     private var placeholderGlyphSize: CGFloat {
         presentation == .hero ? min(size * 0.42, 64) : size * 0.42
+    }
+
+    private var artworkPadding: CGFloat {
+        switch presentation {
+        case .hero:
+            return max(2, size * 0.02)
+        case .thumbnail, .plain:
+            return max(1, size * 0.015)
+        }
     }
 }
 
