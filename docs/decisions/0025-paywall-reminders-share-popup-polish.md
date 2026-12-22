@@ -1,4 +1,4 @@
-# 0024. Paywall, reminders, and Share your collection polish
+# 0025. Paywall, reminders, and Share your collection polish
 
 Date: 2026-12-22
 
@@ -20,6 +20,6 @@ A physical iPhone 17 walkthrough found three surfaces that failed the TimeBox cr
 
 ## Consequences
 
-- `WatchAppTests` grows to 133 with paywall / reminder copy coverage in `PricingCatalogTests` plus layout-token and bare-icon coverage.
+- `WatchAppTests` grows to 136 with paywall / reminder copy coverage in `PricingCatalogTests` plus layout-token and bare-icon coverage, on top of the 133 tests already on `main`.
 - `WatchAppUITests` still walks the paywall, reminders dismiss, and share pop-up through the existing identifiers.
 - Later paywall or share work should keep compact cards content-hugging and keep button icons bare.

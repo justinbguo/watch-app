@@ -12,38 +12,37 @@ struct BrandPickerView: View {
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-                    VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-                        Text(question.title)
-                            .font(AppTheme.Typography.title)
-                            .tracking(AppTheme.Tracking.title)
-                            .foregroundStyle(AppTheme.Color.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("question-title")
-                        Text(question.subtitle)
-                            .font(AppTheme.Typography.body)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+        VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+            OnboardingStepHeader(
+                title: question.title,
+                subtitle: question.subtitle,
+                titleID: "question-title"
+            )
+            .padding(.horizontal, AppTheme.Space.lg)
+            .padding(.top, AppTheme.Space.lg)
 
-                    LazyVGrid(columns: columns, spacing: AppTheme.Space.sm) {
-                        ForEach(WatchmakerBrand.allCases) { brand in
-                            brandTile(brand)
-                        }
+            ScrollView {
+                LazyVGrid(columns: columns, spacing: AppTheme.Space.sm) {
+                    ForEach(WatchmakerBrand.allCases) { brand in
+                        brandTile(brand)
                     }
                 }
+                .padding(.horizontal, AppTheme.Space.lg)
+                .padding(.bottom, AppTheme.Space.md)
             }
-
-            PrimaryButton(
-                title: "Continue",
-                accessibilityID: "question-continue",
-                isEnabled: !selected.isEmpty,
-                action: onContinue
-            )
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .padding(AppTheme.Space.lg)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            OnboardingContinueFooter {
+                PrimaryButton(
+                    title: "Continue",
+                    accessibilityID: "question-continue",
+                    isEnabled: !selected.isEmpty,
+                    action: onContinue
+                )
+            }
+        }
     }
 
     private func brandTile(_ brand: WatchmakerBrand) -> some View {
@@ -52,19 +51,20 @@ struct BrandPickerView: View {
             Haptics.selection()
             onSelect(brand.displayName)
         } label: {
-            VStack(spacing: AppTheme.Space.sm) {
-                BrandLogoView(assetName: brand.logoAssetName, size: 52)
+            VStack(spacing: AppTheme.Space.xs) {
+                BrandLogoView(assetName: brand.logoAssetName, size: AppTheme.Layout.brandPickerLogo)
                 Text(brand.displayName)
-                    .font(AppTheme.Typography.captionEmphasis)
+                    .font(AppTheme.Typography.brandTileName)
                     .tracking(AppTheme.Tracking.tight)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .frame(maxWidth: .infinity, minHeight: 32)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .frame(maxWidth: .infinity)
             }
-            .padding(AppTheme.Space.sm)
-            .frame(maxWidth: .infinity, minHeight: 124, maxHeight: 124)
+            .padding(.horizontal, AppTheme.Space.xs)
+            .padding(.vertical, AppTheme.Space.sm)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.brandPickerCardHeight, maxHeight: AppTheme.Layout.brandPickerCardHeight)
             .background(isSelected ? AppTheme.Color.accentMuted : Color.clear)
             .tactileOption(isSelected: isSelected)
         }

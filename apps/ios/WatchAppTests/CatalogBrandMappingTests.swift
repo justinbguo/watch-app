@@ -91,6 +91,10 @@ final class CatalogBrandMappingTests: XCTestCase {
         for marketplace in MarketplaceBrand.allCases {
             XCTAssertNotNil(UIImage(named: marketplace.logoAssetName), marketplace.logoAssetName)
         }
+        XCTAssertNotNil(UIImage(named: "logo-ebay"))
+        if let ebay = UIImage(named: "logo-ebay") {
+            XCTAssertEqual(ebay.size.width, ebay.size.height)
+        }
         XCTAssertNotNil(UIImage(named: "brand-casio"))
     }
 }
