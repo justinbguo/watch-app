@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct WatchProfileView: View {
     @EnvironmentObject private var appState: AppState
@@ -9,33 +10,50 @@ struct WatchProfileView: View {
     @State private var showDeleteConfirm = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-                hero
-                    .padding(.horizontal, AppTheme.Space.md)
-                valuationSection
-                    .padding(.horizontal, AppTheme.Space.md)
-                detailsSection
-                SecondaryButton(title: "Edit Watch", systemImage: "pencil", accessibilityID: "watch-edit") {
-                    showEdit = true
+        VStack(spacing: 0) {
+            HStack {
+                BareHeaderIconButton(
+                    systemImage: "chevron.left",
+                    accessibilityID: "watch-detail-back",
+                    accessibilityLabel: "Back"
+                ) {
+                    dismiss()
                 }
-                .padding(.horizontal, AppTheme.Space.md)
-                SecondaryButton(title: "Delete Watch", systemImage: "trash", accessibilityID: "watch-delete", isDestructive: true) {
-                    showDeleteConfirm = true
-                }
-                .padding(.horizontal, AppTheme.Space.md)
+                Spacer(minLength: 0)
             }
-            .padding(.top, AppTheme.Space.sm)
-            .padding(.bottom, AppTheme.Space.xl)
+            .padding(.horizontal, AppTheme.Space.xs)
+            .padding(.top, AppTheme.Space.xs)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+                    hero
+                        .padding(.horizontal, AppTheme.Space.md)
+                    valuationSection
+                        .padding(.horizontal, AppTheme.Space.md)
+                    detailsSection
+                    SecondaryButton(title: "Edit Watch", systemImage: "pencil", accessibilityID: "watch-edit") {
+                        showEdit = true
+                    }
+                    .padding(.horizontal, AppTheme.Space.md)
+                    SecondaryButton(title: "Delete Watch", systemImage: "trash", accessibilityID: "watch-delete", isDestructive: true) {
+                        showDeleteConfirm = true
+                    }
+                    .padding(.horizontal, AppTheme.Space.md)
+                }
+                .padding(.top, AppTheme.Space.sm)
+                .padding(.bottom, AppTheme.Space.xl)
+            }
+            .scrollIndicators(.hidden)
         }
-        .scrollIndicators(.hidden)
         .watchScreenBackground()
         .watchHidesTabBar()
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
+        .navigationBarBackButtonHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .background {
+            WatchDetailInteractivePopEnabler()
             if showEdit {
                 Color.clear.watchHidesTabBar()
             }
@@ -176,6 +194,57 @@ struct WatchProfileView: View {
                 .tracking(AppTheme.Tracking.numeric)
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .multilineTextAlignment(.trailing)
+        }
+    }
+}
+
+/// Restores the edge-swipe back gesture after the system back button is hidden
+/// in favor of a bare chevron.
+private struct WatchDetailInteractivePopEnabler: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> UIViewController {
+        Controller()
+    }
+
+    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
+
+    private final class Controller: UIViewController, UIGestureRecognizerDelegate {
+        private weak var previousDelegate: UIGestureRecognizerDelegate?
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            view.backgroundColor = .clear
+            view.isUserInteractionEnabled = false
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            guard let gesture = resolvedNavigationController?.interactivePopGestureRecognizer else { return }
+            previousDelegate = gesture.delegate
+            gesture.isEnabled = true
+            gesture.delegate = self
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            guard let gesture = resolvedNavigationController?.interactivePopGestureRecognizer else { return }
+            if gesture.delegate === self {
+                gesture.delegate = previousDelegate
+            }
+        }
+
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            (resolvedNavigationController?.viewControllers.count ?? 0) > 1
+        }
+
+        private var resolvedNavigationController: UINavigationController? {
+            var current: UIViewController? = self
+            while let controller = current {
+                if let navigationController = controller.navigationController {
+                    return navigationController
+                }
+                current = controller.parent
+            }
+            return nil
         }
     }
 }

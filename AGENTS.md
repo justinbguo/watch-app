@@ -131,4 +131,6 @@ Wishlist is an always-alive discovery screen. `WishlistDiscovery` builds `For yo
 
 UI audit polish keeps Annual selected with a quiet Monthly `$19.99/mo` anchor, compact onboarding benefit rows, a Collection Add + Share action row, camera `Browse`, quiet Watch Detail metadata, left-aligned Wishlist cards, editorial Feed watch framing, and a compact Edit Profile pop-up. Container accessibility identifiers live on 1×1 `AccessibilityStageMarker` siblings so iOS 26 cannot overwrite child identifiers.
 
+Simulator polish keeps Collection sort pills in a clipped leading strip beside sibling Search and view-mode icons, drops the Feed subtitle under the `Feed` header, renders Watch Detail back as a bare chevron, and wraps Wishlist card titles onto two lines with no ellipsis.
+
 Current verification: `WatchAppTests` 160 tests, `WatchAppUITests` 23 tests.

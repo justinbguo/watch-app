@@ -396,7 +396,7 @@ final class WatchAppUITests: XCTestCase {
 
         tapTab("Feed")
         XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Wrist shots from people you follow"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["tab-header-feed"].waitForExistence(timeout: 3))
         attachScreenshot(named: "feed-unlocked")
 
         app.buttons["feed-compose"].tap()
@@ -718,7 +718,7 @@ final class WatchAppUITests: XCTestCase {
         rolex.tap()
         XCTAssertTrue(app.descendants(matching: .any)["watch-detail-name"].waitForExistence(timeout: 5))
         attachScreenshot(named: "05-watch-detail")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["watch-detail-back"].tap()
 
         tapTab("Wishlist")
         XCTAssertTrue(app.buttons["wishlist-tab-For-you"].waitForExistence(timeout: 5))

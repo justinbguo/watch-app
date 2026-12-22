@@ -356,13 +356,9 @@ struct WishlistDiscoverCard: View {
                         .accessibilityHidden(true)
                 }
 
-                Text(WatchNameFormatting.discoveryCardTitle(brand: sample.brand, model: sample.model, omitBrand: omitBrand))
-                    .font(AppTheme.Typography.watchRowTitle)
-                    .tracking(AppTheme.Tracking.headline)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                WishlistCardTitle(
+                    text: WatchNameFormatting.discoveryCardTitle(brand: sample.brand, model: sample.model, omitBrand: omitBrand)
+                )
 
                 Text(CurrencyMath.formatUSD(cents: valueCents))
                     .font(AppTheme.Typography.mono(size: 13, weight: .medium))
@@ -415,13 +411,9 @@ struct WishlistSavedCard: View {
                         .accessibilityHidden(true)
                 }
 
-                Text(WatchNameFormatting.displayTitle(brand: item.brand, model: item.model))
-                    .font(AppTheme.Typography.watchRowTitle)
-                    .tracking(AppTheme.Tracking.headline)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                WishlistCardTitle(
+                    text: WatchNameFormatting.displayTitle(brand: item.brand, model: item.model)
+                )
 
                 if let cents = item.estimatedPriceCents {
                     Text(CurrencyMath.formatUSD(cents: cents))
@@ -447,6 +439,28 @@ struct WishlistSavedCard: View {
         .buttonStyle(TactileButtonStyle())
         .accessibilityLabel("\(item.displayName), saved")
         .accessibilityIdentifier("wishlist-row-\(item.brand ?? "watch")")
+    }
+}
+
+/// Two-line left-aligned Wishlist card title in a fixed slot so equal-height
+/// cards stay aligned and long Brand + Model names wrap without ellipsis.
+private struct WishlistCardTitle: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(AppTheme.Typography.wishlistCardTitle)
+            .tracking(AppTheme.Tracking.tight)
+            .foregroundStyle(AppTheme.Color.textPrimary)
+            .lineLimit(2)
+            .lineSpacing(0)
+            .multilineTextAlignment(.leading)
+            .frame(
+                maxWidth: .infinity,
+                minHeight: AppTheme.Layout.wishlistCardTitleHeight,
+                maxHeight: AppTheme.Layout.wishlistCardTitleHeight,
+                alignment: .topLeading
+            )
     }
 }
 
