@@ -32,7 +32,21 @@ struct EditWatchSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: AppTheme.Space.sm) {
+                Text("Edit Watch")
+                    .font(AppTheme.Typography.title)
+                    .tracking(AppTheme.Tracking.title)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("edit-watch-title")
+                Spacer(minLength: AppTheme.Space.sm)
+                CloseIconButton(accessibilityID: "edit-watch-close") { close() }
+            }
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.top, AppTheme.Space.sm)
+            .padding(.bottom, AppTheme.Space.xs)
+
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Space.md) {
                     LabeledField(title: "Brand", text: $brand, accessibilityID: "edit-brand")
@@ -64,15 +78,8 @@ struct EditWatchSheet: View {
             }
             .scrollIndicators(.hidden)
             .watchScreenBackground()
-            .navigationTitle("Edit Watch")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.visible, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    CloseIconButton(accessibilityID: "edit-watch-close") { close() }
-                }
-            }
         }
+        .watchScreenBackground()
     }
 
     private func save() {

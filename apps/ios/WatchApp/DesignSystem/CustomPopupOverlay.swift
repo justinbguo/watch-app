@@ -94,6 +94,7 @@ struct CustomPopupOverlay<Content: View>: View {
             Color.clear
                 .frame(width: 1, height: 1)
                 .allowsHitTesting(false)
+                .accessibilityElement()
                 .accessibilityIdentifier(accessibilityID)
         }
         .environment(\.watchPresentedDismiss, WatchPresentedDismissAction(handler: dismiss))

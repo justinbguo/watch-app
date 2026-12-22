@@ -125,7 +125,6 @@ struct AddWatchSheet: View {
             }
         }
         .animation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion), value: stage)
-        .accessibilityIdentifier("add-watch-popup")
     }
 
     private func move(to next: AddWatchStage) {

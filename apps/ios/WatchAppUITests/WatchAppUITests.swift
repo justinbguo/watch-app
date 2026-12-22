@@ -259,10 +259,16 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(edit.waitForExistence(timeout: 5), "Edit Watch button missing")
         edit.tap()
         XCTAssertTrue(
-            app.descendants(matching: .any)["edit-watch-popup"].waitForExistence(timeout: 5)
-                || app.navigationBars["Edit Watch"].waitForExistence(timeout: 2),
+            app.descendants(matching: .any)["edit-watch-popup"].waitForExistence(timeout: 5),
             "Edit Watch pop-up did not appear"
         )
+        XCTAssertTrue(
+            app.descendants(matching: .any)["edit-watch-title"].waitForExistence(timeout: 3)
+                || app.staticTexts["Edit Watch"].waitForExistence(timeout: 2)
+                || app.navigationBars["Edit Watch"].waitForExistence(timeout: 1),
+            "Edit Watch title missing"
+        )
+        XCTAssertTrue(app.buttons["edit-watch-save"].waitForExistence(timeout: 3))
         let notes = app.textViews["edit-notes"]
         XCTAssertTrue(notes.waitForExistence(timeout: 3))
         notes.tap()
@@ -609,7 +615,12 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(manageBlocked.waitForExistence(timeout: 3))
         attachScreenshot(named: "feed-empty-blocked")
         manageBlocked.tap()
-        XCTAssertTrue(app.navigationBars["Blocked Users"].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.descendants(matching: .any)["feed-blocked-popup"].waitForExistence(timeout: 5)
+                || app.navigationBars["Blocked Users"].waitForExistence(timeout: 2)
+                || app.staticTexts["Blocked Users"].waitForExistence(timeout: 2),
+            "Blocked Users pop-up did not appear"
+        )
         XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 3))
         attachScreenshot(named: "feed-blocked-users-sheet")
     }
@@ -877,19 +888,19 @@ final class WatchAppUITests: XCTestCase {
                 && tabFrame.maxX <= stripFrame.maxX - 4
         }
 
-        for _ in 0..<10 {
+        for _ in 0..<16 {
             if tabIsInsideStrip() { break }
             let stripFrame = strip.frame
             let tabFrame = tab.frame
             let offLeft = !tabFrame.isEmpty && (tabFrame.minX < 0 || tabFrame.minX < stripFrame.minX + 4)
             let offRight = tabFrame.isEmpty || tabFrame.maxX > app.frame.width || tabFrame.maxX > stripFrame.maxX - 4
             if offLeft && !offRight {
-                let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
-                let end = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+                let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+                let end = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.5))
                 start.press(forDuration: 0.05, thenDragTo: end)
             } else if offRight {
-                let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
-                let end = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+                let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5))
+                let end = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5))
                 start.press(forDuration: 0.05, thenDragTo: end)
             } else {
                 break

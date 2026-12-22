@@ -123,7 +123,9 @@ struct FeedView: View {
             closeAccessibilityID: "feed-blocked-close",
             showsCloseButton: true
         ) {
-            BlockedUsersView()
+            NavigationStack {
+                BlockedUsersView()
+            }
         }
         .customPopup(
             item: $reportingPost,
