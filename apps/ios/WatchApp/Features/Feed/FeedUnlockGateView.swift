@@ -21,7 +21,7 @@ struct FeedUnlockGateView: View {
         .watchHiddenScrollIndicators()
         .customPopup(
             isPresented: $showRedeem,
-            style: .fullCard,
+            style: .card,
             accessibilityID: "feed-redeem-popup",
             closeAccessibilityID: "feed-redeem-popup-close",
             showsCloseButton: false

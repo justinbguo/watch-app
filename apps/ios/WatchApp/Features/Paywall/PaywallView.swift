@@ -43,95 +43,107 @@ struct PaywallView: View {
     }
 
     private var primaryPaywall: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-                HStack {
-                    Spacer()
-                    CloseIconButton(accessibilityID: "paywall-close") {
-                        presentRescueOrFinish()
-                    }
+        VStack(spacing: 0) {
+            HStack {
+                Spacer()
+                CloseIconButton(accessibilityID: "paywall-close") {
+                    presentRescueOrFinish()
                 }
+            }
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.top, AppTheme.Space.md)
+            .padding(.bottom, AppTheme.Space.xs)
 
-                PaywallWatchHero()
+            ScrollView {
+                VStack(alignment: .center, spacing: AppTheme.Space.sm) {
+                    PaywallWatchHero()
 
-                Text("Keep the full collection in view")
-                    .font(AppTheme.Typography.title)
-                    .tracking(AppTheme.Tracking.title)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("paywall-title")
-
-                if placement == .featureGate {
-                    Text(featureGateCopy)
-                        .font(AppTheme.Typography.body)
+                    Text(PaywallCopy.title)
+                        .font(AppTheme.Typography.title)
+                        .tracking(AppTheme.Tracking.title)
                         .foregroundStyle(AppTheme.Color.textPrimary)
-                        .accessibilityIdentifier("paywall-limit-context")
-                }
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("paywall-title")
 
-                if let goalCopy {
-                    Text(goalCopy)
+                    Text(PaywallCopy.subtitle)
                         .font(AppTheme.Typography.callout)
                         .foregroundStyle(AppTheme.Color.textSecondary)
+                        .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("paywall-goal-copy")
-                }
+                        .accessibilityIdentifier("paywall-subtitle")
 
-                VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                    ForEach(valueBullets, id: \.self) { bullet in
-                        HStack(alignment: .top, spacing: AppTheme.Space.sm) {
-                            Image(systemName: "checkmark")
-                                .font(AppTheme.Typography.captionEmphasis)
-                                .foregroundStyle(AppTheme.Color.accent)
-                                .padding(.top, 3)
-                            Text(bullet)
-                                .font(AppTheme.Typography.callout)
-                                .foregroundStyle(AppTheme.Color.textPrimary)
-                                .fixedSize(horizontal: false, vertical: true)
+                    if placement == .featureGate {
+                        Text(featureGateCopy)
+                            .font(AppTheme.Typography.callout)
+                            .foregroundStyle(AppTheme.Color.textPrimary)
+                            .multilineTextAlignment(.center)
+                            .accessibilityIdentifier("paywall-limit-context")
+                    }
+
+                    if let goalCopy {
+                        Text(goalCopy)
+                            .font(AppTheme.Typography.callout)
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("paywall-goal-copy")
+                    }
+
+                    VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                        ForEach(PaywallCopy.valueBullets, id: \.self) { bullet in
+                            HStack(alignment: .top, spacing: AppTheme.Space.sm) {
+                                Image(systemName: "checkmark")
+                                    .font(AppTheme.Typography.captionEmphasis)
+                                    .foregroundStyle(AppTheme.Color.accent)
+                                    .padding(.top, 3)
+                                Text(bullet)
+                                    .font(AppTheme.Typography.callout)
+                                    .foregroundStyle(AppTheme.Color.textPrimary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("paywall-value-bullets")
+
+                    ForEach(PricingCatalog.paidPlans, id: \.plan) { pricing in
+                        PaywallPlanCard(
+                            pricing: pricing,
+                            offer: .listPrice,
+                            isSelected: selectedPlan == pricing.plan,
+                            accessibilityID: pricing.plan == .standardAnnual ? "paywall-annual" : "paywall-monthly"
+                        ) {
+                            selectedPlan = pricing.plan
                         }
                     }
                 }
-                .accessibilityIdentifier("paywall-value-bullets")
+                .padding(.horizontal, AppTheme.Space.md)
+                .padding(.bottom, AppTheme.Space.md)
+            }
+            .scrollIndicators(.hidden)
 
-                Text("Start with a \(EntitlementState.trialLengthDays)-day free trial. We will remind you before it ends. Cancel anytime.")
-                    .font(AppTheme.Typography.callout)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-
-                ForEach(PricingCatalog.paidPlans, id: \.plan) { pricing in
-                    PaywallPlanCard(
-                        pricing: pricing,
-                        offer: .listPrice,
-                        isSelected: selectedPlan == pricing.plan,
-                        accessibilityID: pricing.plan == .standardAnnual ? "paywall-annual" : "paywall-monthly"
-                    ) {
-                        selectedPlan = pricing.plan
-                    }
-                }
-
-                PrimaryButton(title: "Start \(EntitlementState.trialLengthDays)-day free trial", accessibilityID: "paywall-start-trial") {
+            VStack(spacing: AppTheme.Space.xs) {
+                PrimaryButton(
+                    title: PaywallCopy.startTrialTitle(trialDays: EntitlementState.trialLengthDays),
+                    accessibilityID: "paywall-start-trial"
+                ) {
                     appState.startTrial(plan: selectedPlan, offer: .listPrice)
                     onFinished()
                 }
 
                 Text(billingDisclosure)
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .font(AppTheme.Typography.paywallFooter)
+                    .foregroundStyle(AppTheme.Color.textTertiary)
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("paywall-billing-disclosure")
 
-                TextLinkButton(title: "Restore Purchases", accessibilityID: "paywall-restore") {
-                    restore()
-                }
-                .frame(maxWidth: .infinity)
-
-                Text("Payment is charged to your Apple ID. Subscriptions auto-renew until cancelled.")
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-
-                PaywallLegalLinks(legalDocument: $legalDocument)
+                PaywallFooterLinks(legalDocument: $legalDocument, onRestore: restore)
             }
-            .padding(.horizontal, AppTheme.Space.lg)
+            .padding(.horizontal, AppTheme.Space.md)
             .padding(.top, AppTheme.Space.sm)
-            .padding(.bottom, AppTheme.Space.lg)
+            .padding(.bottom, AppTheme.Space.md)
         }
         .scrollIndicators(.hidden)
     }
@@ -142,42 +154,28 @@ struct PaywallView: View {
 
     private var billingDisclosure: String {
         let priced = selectedPricing.list
-        if selectedPricing.period == .monthly {
-            return "\(EntitlementState.trialLengthDays)-day free trial, then \(priced.monthlyDisplay). Auto-renews until cancelled."
-        }
-        return "\(EntitlementState.trialLengthDays)-day free trial, then \(priced.annualDisplay) (\(priced.monthlyDisplay)). Auto-renews until cancelled."
+        return PaywallCopy.billingDisclosure(
+            trialDays: EntitlementState.trialLengthDays,
+            isMonthly: selectedPricing.period == .monthly,
+            monthlyDisplay: priced.monthlyDisplay,
+            annualDisplay: priced.annualDisplay
+        )
     }
 
     private var featureGateCopy: String {
-        let plan = appState.entitlementState.plan.displayName
-        if let limit = appState.entitlementState.watchLimit {
-            return "\(plan) holds \(limit) watches. Upgrade to add another watch to your collection."
-        }
-        return "Upgrade to keep adding watches to your collection."
+        PaywallCopy.featureGateCopy(
+            planName: appState.entitlementState.plan.displayName,
+            watchLimit: appState.entitlementState.watchLimit
+        )
     }
 
     private var goalCopy: String? {
-        if let brand = appState.onboarding.answers.resolvedFavoriteBrand, !brand.isEmpty {
-            return "Built around \(brand). Keep value, cost, and wear history together as the collection grows."
-        }
-        if let goal = appState.onboarding.answers.collectorGoal, !goal.isEmpty {
-            return "Built around what you told us: \(goal.lowercased())."
-        }
-        if let target = appState.onboarding.answers.yearlyCollectTarget, !target.isEmpty {
-            return "You set a goal of \(target) this year. Keep value, cost, and wear history together as the collection grows."
-        }
-        if let frustration = appState.onboarding.answers.primaryFrustration, !frustration.isEmpty {
-            return "Built around what you told us: \(frustration.lowercased())."
-        }
-        return nil
-    }
-
-    private var valueBullets: [String] {
-        [
-            "Private portfolio value over time.",
-            "Monthly and Annual both hold 10 watches.",
-            "Collection value stays private by default."
-        ]
+        PaywallCopy.goalCopy(
+            favoriteBrand: appState.onboarding.answers.resolvedFavoriteBrand,
+            collectorGoal: appState.onboarding.answers.collectorGoal,
+            yearlyCollectTarget: appState.onboarding.answers.yearlyCollectTarget,
+            primaryFrustration: appState.onboarding.answers.primaryFrustration
+        )
     }
 
     private func presentRescueOrFinish() {

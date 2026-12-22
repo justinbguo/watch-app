@@ -1,10 +1,16 @@
 import SwiftUI
+import UIKit
 
 /// Compact cards sit in the middle of the screen. Full cards host multi-step
 /// flows such as Add Watch, Compose, and Edit.
 enum CustomPopupStyle: String, Equatable {
     case card
     case fullCard
+
+    /// Compact cards hug their content. Full cards fill the overlay on purpose.
+    var hugsContent: Bool {
+        self == .card
+    }
 }
 
 /// Closes a custom pop-up. Former sheet views read this instead of relying on
@@ -82,10 +88,17 @@ struct CustomPopupOverlay<Content: View>: View {
     }
 
     var body: some View {
-        ZStack {
-            backdrop
-            popupCard
+        GeometryReader { proxy in
+            let safeArea = windowSafeArea
+            ZStack {
+                backdrop
+                popupCard(in: proxy.size, safeArea: safeArea)
+            }
+            .padding(.top, safeArea.top)
+            .padding(.bottom, safeArea.bottom)
+            .frame(width: proxy.size.width, height: proxy.size.height)
         }
+        .ignoresSafeArea()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(accessibilityID)
         .accessibilityAddTraits(.isModal)
@@ -106,28 +119,52 @@ struct CustomPopupOverlay<Content: View>: View {
     }
 
     @ViewBuilder
-    private var popupCard: some View {
+    private func popupCard(in size: CGSize, safeArea: EdgeInsets) -> some View {
         switch style {
         case .card:
-            cardBody
-                .frame(maxWidth: AppTheme.Layout.customPopupMaxWidth)
-                .tactileCard(cornerRadius: AppTheme.Radius.lg)
-                .padding(.horizontal, AppTheme.Space.md)
-                .offset(y: max(0, dragOffset))
-                .gesture(dragGesture)
-                .transition(popupTransition)
+            compactCard(in: size, safeArea: safeArea)
         case .fullCard:
-            cardBody
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .background(AppTheme.Color.canvas)
-                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
-                .padding(.horizontal, AppTheme.Space.xs)
-                .padding(.top, AppTheme.Space.lg)
-                .padding(.bottom, AppTheme.Space.xs)
-                .offset(y: max(0, dragOffset))
-                .gesture(dragGesture)
-                .transition(fullCardTransition)
+            fullCard
         }
+    }
+
+    private func compactCard(in size: CGSize, safeArea: EdgeInsets) -> some View {
+        let maxHeight = max(
+            0,
+            size.height
+                - safeArea.top
+                - safeArea.bottom
+                - (AppTheme.Layout.customPopupCardInset * 2)
+        )
+        return ViewThatFits(in: .vertical) {
+            cardBody
+                .fixedSize(horizontal: false, vertical: true)
+            ScrollView {
+                cardBody
+            }
+            .scrollIndicators(.hidden)
+            .frame(height: maxHeight)
+        }
+        .frame(maxWidth: AppTheme.Layout.customPopupMaxWidth)
+        .tactileCard(cornerRadius: AppTheme.Radius.lg)
+        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.vertical, AppTheme.Space.sm)
+        .offset(y: max(0, dragOffset))
+        .gesture(dragGesture)
+        .transition(popupTransition)
+    }
+
+    private var fullCard: some View {
+        cardBody
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(AppTheme.Color.canvas)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
+            .padding(.horizontal, AppTheme.Space.xs)
+            .padding(.top, AppTheme.Space.sm)
+            .padding(.bottom, AppTheme.Space.xs)
+            .offset(y: max(0, dragOffset))
+            .gesture(dragGesture)
+            .transition(fullCardTransition)
     }
 
     private var cardBody: some View {
@@ -156,7 +193,11 @@ struct CustomPopupOverlay<Content: View>: View {
             content()
                 .padding(.horizontal, style == .card ? AppTheme.Space.md : 0)
                 .padding(.bottom, style == .card ? AppTheme.Space.md : 0)
-                .frame(maxWidth: .infinity, maxHeight: style == .fullCard ? .infinity : nil, alignment: .top)
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: style == .fullCard ? .infinity : nil,
+                    alignment: .top
+                )
         }
     }
 
@@ -206,6 +247,21 @@ struct CustomPopupOverlay<Content: View>: View {
         withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion) ?? AppTheme.Motion.quick) {
             isPresented = false
         }
+    }
+
+    /// Overlay layout ignores safe area so the backdrop can cover the status
+    /// bar. Cards still inset by the window safe area so close controls never
+    /// collide with the battery or Dynamic Island.
+    private var windowSafeArea: EdgeInsets {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow) ?? scenes.first?.windows.first
+        let insets = window?.safeAreaInsets ?? .zero
+        return EdgeInsets(
+            top: insets.top,
+            leading: insets.left,
+            bottom: insets.bottom,
+            trailing: insets.right
+        )
     }
 }
 

@@ -86,6 +86,10 @@ typography:
     fontSize: 23px
     fontWeight: 700
     letterSpacing: -0.017em
+  paywall-footer:
+    fontFamily: Helvetica
+    fontSize: 11px
+    fontWeight: 400
   mono:
     fontFamily: JetBrains Mono
     fontSize: 16px
@@ -230,7 +234,7 @@ components:
 
 Canonical visual, motion, and UI-critique source of truth for the SwiftUI client. Runtime values live in `AppTheme` (`apps/ios/WatchApp/DesignSystem/AppTheme.swift`) and `Assets.xcassets`. If this file and `AppTheme` drift, update both in the same change. Token dimensions use `px` as the DESIGN.md interchange unit; in SwiftUI those values are points.
 
-TimeBox Pass 1–5C rules win whenever a general design reference disagrees. Additive SwiftUI craft in `.cursor/skills/swiftui-design-craft/SKILL.md` is subordinate to this file. Helvetica stays. Compact same-row tab headers stay on Wishlist and Feed. Collection starts on the portfolio value with no `Collection` title. Profile starts on the collector avatar, name, handle, and Upgrade pill with no `Your Profile` title. `FloatingIconTabBar` stays. Resting cards stay borderless. Soft Enamel Bevel is the canonical button and interactive-control language: emerald enamel for primary actions, porcelain enamel for secondary and unselected controls, and no harsh resting container borders. Add buttons render a bare `plus` with no circular well. Text inputs use a white surface and a soft shadow, never a green-tinted fill.
+TimeBox Pass 1–5C rules win whenever a general design reference disagrees. Additive SwiftUI craft in `.cursor/skills/swiftui-design-craft/SKILL.md` is subordinate to this file. Helvetica stays. Compact same-row tab headers stay on Wishlist and Feed. Collection starts on the portfolio value with no `Collection` title. Profile starts on the collector avatar, name, handle, and Upgrade pill with no `Your Profile` title. `FloatingIconTabBar` stays. Resting cards stay borderless. Soft Enamel Bevel is the canonical button and interactive-control language: emerald enamel for primary actions, porcelain enamel for secondary and unselected controls, and no harsh resting container borders. Every icon-plus-label button renders a bare SF Symbol next to the label, with no circular well around the icon. Text inputs use a white surface and a soft shadow, never a green-tinted fill.
 
 ## Overview
 
@@ -310,7 +314,7 @@ Optical alignment beats mathematical centering. Center the hit area first. If an
 
 Button content follows three configurations from `SoftEnamelLabel`:
 
-- Icon + text: a translucent circular well behind the leading SF Symbol, then the label. Center the well-and-label pair as one unit. Do not pin the icon to the leading edge of a full-width button. Add buttons are the exception: `plus` sits as a crisp bare glyph next to the label, with no circular well. Edit, Delete, Upgrade, and other non-Add icons keep the well.
+- Icon + text: a bare SF Symbol, then the label. Center the icon-and-label pair as one unit. Do not pin the icon to the leading edge of a full-width button. Never wrap a button icon in a circular well or badge.
 - Text-only: no phantom icon slot. The label sits dead center.
 - Icon-only: optically center the SF Symbol in the circle or capsule. `SoftEnamelGlyph.opticalOffset(for:)` nudges asymmetric marks such as `chevron.left`, `arrow.up`, `magnifyingglass`, `camera`, `pencil`, and `trash`.
 
@@ -362,7 +366,7 @@ Remove stiff placeholder disclaimers from onboarding and paywall surfaces. Keep 
 
 Implement from `apps/ios/WatchApp/DesignSystem/` and `@apps/ios/WatchApp/DesignSystem/Components.swift`. Do not restyle a screen with one-off chrome when a shared component already exists.
 
-- **Buttons:** Soft Enamel Bevel is the single source of truth in `Components.swift` (`SoftEnamelButtonStyle`, `SoftEnamelFill`, `SoftEnamelLabel`, `PrimaryButton`, `SecondaryButton`, `CompactHeaderPillButton`, `CircularIconButton`, `CloseIconButton`, `IconActionButton`, `TextLinkButton`) and `Primitives.swift` (`CompactFilterPill`, `AddWatchActionBar`, `BottomSearchDock`, `MessageComposerBar`). Emerald enamel marks primary CTAs, compact header pills, selected filter pills, the send circle, and the selected tab capsule. Porcelain enamel marks secondary buttons, unselected pills, and circular icon buttons. Destructive secondary actions keep porcelain geometry with a crimson well and label. Icon-first: a crisp SF Symbol, or an icon well plus a short label when the icon alone is unclear. Close is `xmark`. Add is a bare `plus` or a `plus` + `Add` pill with no circular well around the plus. Minimum height 54 pt, press-scale, disabled and loading states with a centered `ProgressView`.
+- **Buttons:** Soft Enamel Bevel is the single source of truth in `Components.swift` (`SoftEnamelButtonStyle`, `SoftEnamelFill`, `SoftEnamelLabel`, `PrimaryButton`, `SecondaryButton`, `CompactHeaderPillButton`, `CircularIconButton`, `CloseIconButton`, `IconActionButton`, `TextLinkButton`) and `Primitives.swift` (`CompactFilterPill`, `AddWatchActionBar`, `BottomSearchDock`, `MessageComposerBar`). Emerald enamel marks primary CTAs, compact header pills, selected filter pills, the send circle, and the selected tab capsule. Porcelain enamel marks secondary buttons, unselected pills, and circular icon buttons. Destructive secondary actions keep porcelain geometry with a crimson label. Icon-first: a crisp bare SF Symbol plus a short label when the icon alone is unclear. Close is `xmark`. Add is a bare `plus` or a `plus` + `Add` pill. Minimum height 54 pt, press-scale, disabled and loading states with a centered `ProgressView`.
 - **Inputs:** `LabeledField`, search fields, notes editors, and the message composer use `watchInputField()` / `watchSearchField()`. Light mode is a white surface with a soft shadow. Dark mode is an elevated card surface with a soft shadow. No green-tinted fill and no harsh resting border.
 - **Confirm Watch:** matched catalog or photo identifications show Brand, Model, Reference, and Estimated value as read-only facts. Only Purchase price and Notes stay editable. The hero value is the watch's own estimate, distinct from the resulting collection total. `Enter manually` with no catalog match keeps Brand, Model, Reference, and Estimated value editable.
 - **Cards and options:** `Card`, `tactileCard`, `tactileOption`. Resting state has no stroke. Selected state draws the accent border.
@@ -371,12 +375,14 @@ Implement from `apps/ios/WatchApp/DesignSystem/` and `@apps/ios/WatchApp/DesignS
 - **Chrome:** `TabScreenHeader`, `FloatingIconTabBar`, `PortfolioChartView`, `SplashOverlay`.
 - **Pass 4 primitives:** `CompactFilterPill`, `PillSelectorRow`, `WatchListRow`, `BrandSegmentTabs`, `BottomSearchDock`, `CatalogLineCard`, `DemoPill`, `AddWatchActionBar`. Live in `apps/ios/WatchApp/DesignSystem/Primitives.swift`. Selected filter pills use emerald enamel; unselected pills use porcelain enamel and real press feedback.
 - **Pass 5B primitives:** `CustomPopupOverlay` in `DesignSystem/CustomPopupOverlay.swift` is the reusable in-app pop-up: spring scale + fade backdrop, tap-outside dismiss, and a close `×`. Collection uses it for `Share your collection`. `CollectionViewModeSwitcher` and `CollectionWatchCard` live with Collection. `CollectionShareCardView` is the TimeBox share card; `CollectionShareRenderer` writes a `@3x` PNG through `ImageRenderer`.
-- **Pass 5C pop-ups:** every former sheet and full-screen cover uses `CustomPopupOverlay`. Compact cards host short prompts. Full cards host Add Watch, Wishlist add, Compose, Edit, paywall, and other multi-step flows. Full cards add drag-down dismiss. Paywall ignores backdrop and drag dismiss.
+- **Pass 5C pop-ups:** every former sheet and full-screen cover uses `CustomPopupOverlay`. Compact cards hug their content and never stretch into a full-screen void. Full cards host Add Watch, Wishlist add, Compose, Edit, paywall, and other multi-step flows. Full cards add drag-down dismiss and inset below the status bar. Paywall ignores backdrop and drag dismiss. Short prompts such as reminders, redeem, report, legal, and Share your collection stay compact cards.
+- **Share your collection:** the compact pop-up hugs a premium share card. The card uses a clean top row (`TimeBox`, total value, watch count), generously scaled watches, centered names and values, and a subtle emerald ambient tint. One-watch collections read as a hero showcase. The stray `Collection` footer is gone. `Hide values` and `Share` sit tightly under the preview with bare icons.
 - **Pass 5C Add Watch:** camera-first viewfinder, Simulator sample-watch shutter, Search, and Scroll catalog. Identifying uses the shared scan shimmer and step rows, then Result Reveal, then Confirm Watch. Building your collection shows a large watch or photo, one current-step headline, and a compact progress track.
 - **Scan identify:** `WatchScanTryView`, `WatchScanIdentifyingView`, and `WatchScanResultView` in `Features/Onboarding/ScanDemoViews.swift` own the Try Identify, Identifying, and Result Reveal stages. Onboarding and Add Watch share the identifying shimmer, three step rows, odometer value, chart slot, and compact attribute pills. Scan result heroes use `.scaledToFit()` so tall watches such as Reverso keep the full dial, case, and strap. Attribute pill values share one 15 pt semibold size across Helvetica and JetBrains Mono.
 - **Pass 4B / 5C messaging:** `UnreadBadgeDot`, `CollectorAvatar`, and `MessageComposerBar` live in `Primitives.swift`. Feed keeps a messages icon with a compact `#006039` unread dot. Message buttons use a neutral Soft Enamel well. Inbox rows use collector avatars, a single-line preview, and hairline separators. Threads are collector-to-collector: avatar, name, handle, rounded bubbles, conversation starters, tap-to-react emoji, and a white-with-shadow composer. Incoming bubbles stay left-aligned beside the avatar; outgoing bubbles stay right-aligned on the trailing edge. Turns sit 8 pt apart, and each timestamp tucks 4 pt under its bubble. Message lists hide the scroll indicator. The composer sits on the keyboard with no extra gap. Do not pin a watch context card.
 - **Selection:** single-select onboarding rows use a visible radio circle in Light and Dark mode. Multi-select rows use a visible checkbox.
-- **Paywall:** Annual pre-selected, `Annual` and the Save 50% pill untruncated, compact JetBrains Mono prices, top-right `X` into the once-per-session rescue offer. Rescue pins its dismiss header so the gift title never scrolls under the status bar.
+- **Paywall:** Annual pre-selected, `Annual` and the Save 50% pill untruncated, `Billed $119.88/year` on one line, compact JetBrains Mono prices, a fanned three-watch hero, and a pinned top-right `X` below the status bar into the once-per-session rescue offer. `Start 7-day free trial` is the bottom CTA. Renewal copy and `Restore Purchases · Terms · Privacy` sit under that CTA as compact 11 pt footer text. Copy talks about value, cost, and market tracking. Rescue pins its dismiss header so the gift title never scrolls under the status bar.
+- **Reminders pop-up:** `A quiet note when values move` is a compact content-hugging card with a mini TimeBox alert preview, a one-sentence subtitle, `Enable reminders`, and `Not now`.
 
 Style A icons are tactile 3D enamel and brushed metal. Keep their natural colors. Do not template-tint them into a flat SF Symbol.
 
@@ -398,7 +404,7 @@ Style A icons are tactile 3D enamel and brushed metal. Keep their natural colors
 - Don't leave compact pills or circular icons on `.plain` with no press feedback.
 - Don't use all-caps headers or eyebrow labels.
 - Don't restore redundant chrome titles such as `Your first watch`, `Watch`, `Value over time`, or `Your Profile`.
-- Don't put a circular well around `plus` on Add buttons.
+- Don't wrap button icons in a circular well or badge. Icon-plus-label pairs use a bare glyph.
 - Don't tint input fields with the green secondary surface.
 - Don't ship wear logging (`Log wear today`, Wear log, Total wears, daily wear reminder).
 - Don't show two Add buttons on the same Wishlist state.

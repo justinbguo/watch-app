@@ -7,50 +7,71 @@ struct CollectionShareCardView: View {
     var canvasWidth: CGFloat = AppTheme.Layout.collectionShareCardWidth
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+        VStack(alignment: .center, spacing: AppTheme.Space.sm) {
             header
             watchGrid
-            footer
         }
-        .padding(AppTheme.Space.md)
-        .frame(width: canvasWidth, alignment: .leading)
-        .background(AppTheme.Color.surface)
+        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.vertical, AppTheme.Space.sm)
+        .frame(width: canvasWidth, alignment: .center)
+        .background(cardBackground)
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("collection-share-card")
     }
 
+    private var cardBackground: some View {
+        ZStack {
+            AppTheme.Color.surface
+            RadialGradient(
+                colors: [
+                    AppTheme.Color.accent.opacity(0.16),
+                    AppTheme.Color.emerald.opacity(0.06),
+                    Color.clear
+                ],
+                center: .top,
+                startRadius: 8,
+                endRadius: 220
+            )
+        }
+    }
+
     private var header: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+        HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.sm) {
             Text("TimeBox")
                 .font(AppTheme.Typography.headline)
                 .tracking(AppTheme.Tracking.headline)
                 .foregroundStyle(AppTheme.Color.accent)
                 .accessibilityIdentifier("collection-share-brand")
 
+            Spacer(minLength: AppTheme.Space.xs)
+
             if snapshot.hidesValues {
                 Text(snapshot.watchCountLabel)
-                    .font(AppTheme.Typography.money)
+                    .font(AppTheme.Typography.mono(size: 15, weight: .medium))
                     .tracking(AppTheme.Tracking.numeric)
                     .foregroundStyle(AppTheme.Color.textPrimary)
+                    .lineLimit(1)
                     .accessibilityIdentifier("collection-share-count")
             } else {
-                Text(CurrencyMath.formatUSD(cents: snapshot.totalValueCents))
-                    .font(AppTheme.Typography.money)
-                    .monospacedDigit()
-                    .tracking(AppTheme.Tracking.hero)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .accessibilityIdentifier("collection-share-value")
+                VStack(alignment: .trailing, spacing: 1) {
+                    Text(CurrencyMath.formatUSD(cents: snapshot.totalValueCents))
+                        .font(AppTheme.Typography.moneyPaywall)
+                        .monospacedDigit()
+                        .tracking(AppTheme.Tracking.numeric)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .accessibilityIdentifier("collection-share-value")
 
-                Text(snapshot.watchCountLabel)
-                    .font(AppTheme.Typography.callout)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-                    .accessibilityIdentifier("collection-share-count")
+                    Text(snapshot.watchCountLabel)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
+                        .accessibilityIdentifier("collection-share-count")
+                }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
@@ -59,11 +80,11 @@ struct CollectionShareCardView: View {
             Text("Add a watch to share your collection.")
                 .font(AppTheme.Typography.callout)
                 .foregroundStyle(AppTheme.Color.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, AppTheme.Space.md)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.vertical, AppTheme.Space.sm)
         } else {
             let columns = CollectionShareGrid.columnCount(for: snapshot.watchCount)
-            let artwork = artworkSize(columns: columns)
+            let artwork = artworkSize(for: snapshot.watchCount)
             // ImageRenderer skips lazy grids, so the share card uses an eager stack.
             VStack(spacing: AppTheme.Space.sm) {
                 ForEach(Array(watchRows(columns: columns).enumerated()), id: \.offset) { _, row in
@@ -82,18 +103,18 @@ struct CollectionShareCardView: View {
         }
     }
 
-    private var footer: some View {
-        Text("Collection")
-            .font(AppTheme.Typography.caption)
-            .foregroundStyle(AppTheme.Color.textTertiary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func artworkSize(columns: Int) -> CGFloat {
-        switch columns {
-        case 1: return 148
-        case 2: return 108
-        default: return snapshot.watchCount > 6 ? 72 : 84
+    private func artworkSize(for watchCount: Int) -> CGFloat {
+        switch watchCount {
+        case 0, 1:
+            return AppTheme.Layout.collectionShareHeroArtwork
+        case 2:
+            return AppTheme.Layout.collectionSharePairArtwork
+        case 3:
+            return AppTheme.Layout.collectionShareTrioArtwork
+        default:
+            return watchCount > 6
+                ? AppTheme.Layout.collectionShareGridArtwork - 12
+                : AppTheme.Layout.collectionShareGridArtwork
         }
     }
 
@@ -120,9 +141,10 @@ struct CollectionShareCardView: View {
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .multilineTextAlignment(.center)
             if !snapshot.hidesValues {
                 Text(CurrencyMath.formatUSD(cents: watch.valueCents))
-                    .font(AppTheme.Typography.mono(size: 11, weight: .medium))
+                    .font(AppTheme.Typography.mono(size: 12, weight: .medium))
                     .monospacedDigit()
                     .tracking(AppTheme.Tracking.numeric)
                     .foregroundStyle(AppTheme.Color.textSecondary)
@@ -142,16 +164,14 @@ struct CollectionSharePopupContent: View {
     var onShare: () -> Void
 
     var body: some View {
-        VStack(spacing: AppTheme.Space.md) {
-            ScrollView {
-                CollectionShareCardView(snapshot: snapshot, canvasWidth: AppTheme.Layout.collectionShareCardWidth - 8)
-                    .frame(maxWidth: .infinity)
-            }
-            .scrollIndicators(.hidden)
-            .frame(maxHeight: AppTheme.Layout.collectionSharePreviewMaxHeight)
+        VStack(spacing: AppTheme.Space.sm) {
+            CollectionShareCardView(
+                snapshot: snapshot,
+                canvasWidth: AppTheme.Layout.collectionShareCardWidth - 8
+            )
+            .frame(maxWidth: .infinity)
 
             privacyToggle
-
             shareAction
         }
     }

@@ -29,7 +29,6 @@ struct EditProfileSheet: View {
                     appState.updateProfile(displayName: displayName, handle: handle, bio: bio)
                     close()
                 }
-                Spacer()
             }
             .padding(Tokens.Space.lg)
             .watchScreenBackground()

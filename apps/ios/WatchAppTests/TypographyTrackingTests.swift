@@ -38,6 +38,14 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertEqual(AppTheme.Layout.cameraViewfinder, 280)
         XCTAssertEqual(AppTheme.Layout.buildingWatchArtwork, 196)
         XCTAssertEqual(AppTheme.Layout.catalogAllArtwork, 132)
+        XCTAssertEqual(AppTheme.Layout.paywallHeroCenter, 160)
+        XCTAssertEqual(AppTheme.Layout.paywallHeroFlank, 124)
+        XCTAssertGreaterThan(AppTheme.Layout.paywallHeroCenter, AppTheme.Layout.paywallHeroFlank)
+        XCTAssertEqual(AppTheme.Layout.paywallFooterSize, 11)
+        XCTAssertEqual(AppTheme.Layout.customPopupCardInset, 24)
+        XCTAssertEqual(AppTheme.Layout.collectionShareHeroArtwork, 196)
+        XCTAssertGreaterThan(AppTheme.Layout.collectionShareHeroArtwork, AppTheme.Layout.collectionSharePairArtwork)
+        XCTAssertGreaterThan(AppTheme.Layout.collectionSharePairArtwork, AppTheme.Layout.collectionShareTrioArtwork)
         XCTAssertEqual(AppTheme.Space.screenHorizontal, 16)
         XCTAssertEqual(AppTheme.Layout.onboardingHero, 148)
         XCTAssertEqual(AppTheme.Layout.onboardingShowcaseThumb, 72)
@@ -149,8 +157,13 @@ final class SoftEnamelButtonTests: XCTestCase {
         XCTAssertTrue(SoftEnamelContent.isBareAddGlyph("plus"))
 
         let edit = SoftEnamelContent.iconAndText(icon: "pencil", title: "Edit Watch")
-        XCTAssertTrue(edit.usesIconWell)
+        XCTAssertFalse(edit.usesIconWell)
         XCTAssertFalse(SoftEnamelContent.isBareAddGlyph("pencil"))
+
+        let share = SoftEnamelContent.iconAndText(icon: "square.and.arrow.up", title: "Share")
+        XCTAssertFalse(share.usesIconWell)
+        let hide = SoftEnamelContent.iconAndText(icon: "eye.slash", title: "Hide values")
+        XCTAssertFalse(hide.usesIconWell)
     }
 
     func testOpticalOffsetsNudgeAsymmetricGlyphsWithoutMovingHitTargets() {
