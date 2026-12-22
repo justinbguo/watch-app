@@ -48,6 +48,14 @@ enum WatchNameFormatting {
         return trimmedModel
     }
 
+    /// Wishlist discovery title. Brand tabs omit the redundant maker prefix.
+    static func discoveryCardTitle(brand: String?, model: String?, omitBrand: Bool) -> String {
+        if omitBrand {
+            return displayModel(brand: brand, model: model)
+        }
+        return displayTitle(brand: brand, model: model)
+    }
+
     /// Single-line Brand + Model title, for example `Rolex Submariner`.
     static func displayTitle(brand: String?, model: String?) -> String {
         let brandLine = displayBrand(brand: brand, model: model)

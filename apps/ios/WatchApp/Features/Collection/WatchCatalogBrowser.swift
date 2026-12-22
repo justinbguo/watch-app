@@ -149,8 +149,9 @@ struct WatchCatalogBrowser: View {
                 }
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("watch-catalog-browser")
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "watch-catalog-browser")
+        }
     }
 
     private var isSearching: Bool {

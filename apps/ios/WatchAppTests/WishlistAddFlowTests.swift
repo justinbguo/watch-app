@@ -146,6 +146,14 @@ final class WishlistDiscoveryTests: XCTestCase {
         XCTAssertEqual(grouped.flatMap(\.watches).count, WatchCatalog.references.count)
     }
 
+    func testBrandTabsOmitTheRedundantMakerPrefixOnDiscoveryCards() {
+        XCTAssertTrue(WishlistDiscovery.omitsBrandPrefix(for: "Rolex"))
+        XCTAssertTrue(WishlistDiscovery.omitsBrandPrefix(for: "Grand Seiko"))
+        XCTAssertFalse(WishlistDiscovery.omitsBrandPrefix(for: WishlistDiscovery.forYouTab))
+        XCTAssertFalse(WishlistDiscovery.omitsBrandPrefix(for: WishlistDiscovery.allTab))
+        XCTAssertFalse(WishlistDiscovery.omitsBrandPrefix(for: WishlistDiscovery.savedTab))
+    }
+
     func testDiscoveryTabsPutSavedBesideForYouAndDefaultToForYou() {
         XCTAssertEqual(WishlistDiscovery.defaultTab(savedCount: 0), "For you")
         XCTAssertEqual(WishlistDiscovery.tabs(savedCount: 0).first, "For you")

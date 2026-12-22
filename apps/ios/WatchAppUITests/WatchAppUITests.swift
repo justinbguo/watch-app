@@ -460,7 +460,11 @@ final class WatchAppUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons["profile-edit"].waitForExistence(timeout: 5))
         app.buttons["profile-edit"].tap()
-        XCTAssertTrue(app.navigationBars["Edit Profile"].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.staticTexts["Edit Profile"].waitForExistence(timeout: 5)
+                || app.descendants(matching: .any)["profile-edit-title"].waitForExistence(timeout: 2)
+        )
+        XCTAssertTrue(app.buttons["profile-edit-close"].waitForExistence(timeout: 3))
         let name = app.textFields["profile-edit-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 3))
         name.tap()
@@ -880,35 +884,31 @@ final class WatchAppUITests: XCTestCase {
         let strip = app.descendants(matching: .any)["wishlist-discovery-tabs"]
         XCTAssertTrue(strip.waitForExistence(timeout: 3), "Wishlist discovery tabs missing")
 
-        func tabIsInsideStrip() -> Bool {
-            let stripFrame = strip.frame
+        func tabIsOnScreen() -> Bool {
             let tabFrame = tab.frame
             return !tabFrame.isEmpty
-                && tabFrame.minX >= stripFrame.minX + 4
-                && tabFrame.maxX <= stripFrame.maxX - 4
+                && tabFrame.minX >= 8
+                && tabFrame.maxX <= app.frame.width - 8
         }
 
         for _ in 0..<16 {
-            if tabIsInsideStrip() { break }
-            let stripFrame = strip.frame
+            if tabIsOnScreen() { break }
             let tabFrame = tab.frame
-            let offLeft = !tabFrame.isEmpty && (tabFrame.minX < 0 || tabFrame.minX < stripFrame.minX + 4)
-            let offRight = tabFrame.isEmpty || tabFrame.maxX > app.frame.width || tabFrame.maxX > stripFrame.maxX - 4
-            if offLeft && !offRight {
-                let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
-                let end = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.5))
-                start.press(forDuration: 0.05, thenDragTo: end)
-            } else if offRight {
-                let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5))
-                let end = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5))
+            let y = max(tabFrame.midY, 80) / max(app.frame.height, 1)
+            let offLeft = !tabFrame.isEmpty && tabFrame.minX < 8
+            if offLeft {
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: y))
+                let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: y))
                 start.press(forDuration: 0.05, thenDragTo: end)
             } else {
-                break
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: y))
+                let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: y))
+                start.press(forDuration: 0.05, thenDragTo: end)
             }
         }
 
         XCTAssertTrue(tab.exists, "Wishlist tab \(identifier) disappeared")
-        XCTAssertTrue(tabIsInsideStrip(), "Wishlist tab \(identifier) stayed off-screen")
+        XCTAssertTrue(tabIsOnScreen(), "Wishlist tab \(identifier) stayed off-screen")
         tab.tap()
     }
 
@@ -935,27 +935,26 @@ final class WatchAppUITests: XCTestCase {
         let strip = app.descendants(matching: .any)["brand-segment-tabs"]
         XCTAssertTrue(strip.waitForExistence(timeout: 3), "Brand segment tabs missing")
 
-        func tabIsInsideStrip() -> Bool {
-            let stripFrame = strip.frame
+        func tabIsOnScreen() -> Bool {
             let tabFrame = tab.frame
             return !tabFrame.isEmpty
-                && tabFrame.minX >= stripFrame.minX + 4
-                && tabFrame.maxX <= stripFrame.maxX - 4
+                && tabFrame.minX >= 8
+                && tabFrame.maxX <= app.frame.width - 8
         }
 
         // Querying isHittable on an off-screen ScrollView child throws
         // "Activation point invalid" before any swipe can run.
         for _ in 0..<6 {
-            if tabIsInsideStrip() { break }
-            let stripFrame = strip.frame
+            if tabIsOnScreen() { break }
             let tabFrame = tab.frame
-            if tabFrame.maxX > stripFrame.maxX - 4 {
-                let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
-                let end = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+            let y = max(tabFrame.midY, 80) / max(app.frame.height, 1)
+            if tabFrame.maxX > app.frame.width - 8 {
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: y))
+                let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: y))
                 start.press(forDuration: 0.05, thenDragTo: end)
-            } else if tabFrame.minX < stripFrame.minX + 4 {
-                let start = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
-                let end = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+            } else if tabFrame.minX < 8 {
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: y))
+                let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: y))
                 start.press(forDuration: 0.05, thenDragTo: end)
             } else {
                 break
@@ -963,7 +962,7 @@ final class WatchAppUITests: XCTestCase {
         }
 
         XCTAssertTrue(tab.exists, "Brand tab \(identifier) disappeared")
-        XCTAssertTrue(tabIsInsideStrip(), "Brand tab \(identifier) stayed off-screen")
+        XCTAssertTrue(tabIsOnScreen(), "Brand tab \(identifier) stayed off-screen")
         tab.tap()
     }
 

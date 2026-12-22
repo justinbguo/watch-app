@@ -45,8 +45,9 @@ struct FloatingIconTabBar: View {
         }
         .padding(.horizontal, AppTheme.Space.xl)
         .padding(.bottom, AppTheme.Space.xs)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("floating-icon-tab-bar")
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "floating-icon-tab-bar")
+        }
     }
 
     private func tabButton(_ tab: AppTab) -> some View {

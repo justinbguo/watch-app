@@ -8,34 +8,43 @@ struct WristShotArtworkView: View {
     var brand: String? = nil
     var model: String? = nil
     var reference: String? = nil
-    var height: CGFloat = 220
+    var height: CGFloat = AppTheme.Layout.feedPostArtworkHeight
 
     var body: some View {
         ZStack {
+            RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous)
+                .fill(AppTheme.Color.surface)
+
+            RadialGradient(
+                colors: [
+                    AppTheme.Color.accentMuted.opacity(0.55),
+                    AppTheme.Color.surface.opacity(0.2),
+                    Color.clear
+                ],
+                center: .center,
+                startRadius: 12,
+                endRadius: height * 0.62
+            )
+
             if let photoData, let image = UIImage(data: photoData) {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
             } else {
-                VStack(spacing: Tokens.Space.sm) {
-                    WatchArtworkView(
-                        style: style,
-                        reference: reference,
-                        brand: brand,
-                        model: model,
-                        watchName: watchName,
-                        size: min(height * 0.62, 148),
-                        presentation: .plain
-                    )
-                    Text("Wrist shot")
-                        .font(Tokens.Typography.caption)
-                        .foregroundStyle(Tokens.Color.textSecondary)
-                }
+                WatchArtworkView(
+                    style: style,
+                    reference: reference,
+                    brand: brand,
+                    model: model,
+                    watchName: watchName,
+                    size: min(height * 0.82, AppTheme.Layout.feedPostWatchArtwork),
+                    presentation: .plain
+                )
             }
         }
         .frame(maxWidth: .infinity)
         .frame(height: height)
-        .clipped()
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
         .accessibilityHidden(true)
     }
 }

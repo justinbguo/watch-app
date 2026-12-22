@@ -75,4 +75,19 @@ final class WatchNameFormattingTests: XCTestCase {
             "Untitled watch"
         )
     }
+
+    func testDiscoveryCardTitleOmitsBrandOnlyOnBrandTabs() {
+        XCTAssertEqual(
+            WatchNameFormatting.discoveryCardTitle(brand: "Grand Seiko", model: "Snowflake", omitBrand: false),
+            "Grand Seiko Snowflake"
+        )
+        XCTAssertEqual(
+            WatchNameFormatting.discoveryCardTitle(brand: "Grand Seiko", model: "Snowflake", omitBrand: true),
+            "Snowflake"
+        )
+        XCTAssertEqual(
+            WatchNameFormatting.discoveryCardTitle(brand: "Rolex", model: "Submariner", omitBrand: true),
+            "Submariner"
+        )
+    }
 }

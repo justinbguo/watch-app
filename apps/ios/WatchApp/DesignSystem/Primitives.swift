@@ -299,8 +299,9 @@ struct BrandSegmentTabs: View {
                 }
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("brand-segment-tabs")
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "brand-segment-tabs")
+        }
     }
 
     private func tabID(_ brand: String) -> String {
@@ -357,8 +358,9 @@ struct BottomSearchDock: View {
         .padding(.top, AppTheme.Space.sm)
         .padding(.bottom, AppTheme.Space.sm)
         .background(AppTheme.Color.canvas.opacity(0.96))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("bottom-search-dock")
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "bottom-search-dock")
+        }
     }
 
     private func dockCircleButton(
@@ -424,7 +426,7 @@ struct CatalogLineCard: View {
         } else {
             Image(systemName: "watch.analog")
                 .font(.system(size: 36, weight: .regular))
-                .foregroundStyle(AppTheme.Color.accent)
+                .foregroundStyle(AppTheme.Color.textTertiary)
         }
     }
 
@@ -522,18 +524,48 @@ struct AddWatchActionBar: View {
     }
 }
 
-/// Secondary Collection share action. Hidden when the collection is empty.
+/// Collection Add + Share sit on one row under the timeframe strip.
+struct CollectionActionRow: View {
+    var onAdd: () -> Void
+    var onShare: () -> Void
+
+    var body: some View {
+        GeometryReader { proxy in
+            let spacing = AppTheme.Space.xs
+            let shareWidth = max(
+                AppTheme.TapTarget.button,
+                (proxy.size.width - spacing) * AppTheme.Layout.collectionShareActionWidthRatio
+            )
+            HStack(spacing: spacing) {
+                AddWatchActionBar(action: onAdd)
+                    .frame(maxWidth: .infinity)
+                ShareCollectionActionBar(action: onShare)
+                    .frame(width: shareWidth)
+            }
+        }
+        .frame(height: AppTheme.TapTarget.button)
+    }
+}
+
+/// Compact Collection share action. Hidden when the collection is empty.
 struct ShareCollectionActionBar: View {
     var accessibilityID: String = "collection-share"
     var action: () -> Void
 
     var body: some View {
-        SecondaryButton(
-            title: "Share your collection",
-            systemImage: "square.and.arrow.up",
-            accessibilityID: accessibilityID,
-            action: action
-        )
+        Button {
+            Haptics.lightImpact()
+            action()
+        } label: {
+            Image(systemName: "square.and.arrow.up")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .offset(SoftEnamelGlyph.opticalOffset(for: "square.and.arrow.up"))
+                .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button)
+        }
+        .buttonStyle(SoftEnamelButtonStyle(kind: .porcelainNeutral, shape: .roundedRect(AppTheme.Radius.md)))
+        .accessibilityLabel("Share your collection")
+        .accessibilityIdentifier(accessibilityID)
     }
 }
 
@@ -684,6 +716,7 @@ struct MessageComposerBar: View {
                 accessibilityID: sendAccessibilityID,
                 accessibilityLabel: "Send",
                 isEnabled: canSend,
+                filled: true,
                 action: onSend
             )
         }

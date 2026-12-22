@@ -16,8 +16,9 @@ struct CollectionShareCardView: View {
         .frame(width: canvasWidth, alignment: .center)
         .background(cardBackground)
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("collection-share-card")
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "collection-share-card")
+        }
     }
 
     private var cardBackground: some View {

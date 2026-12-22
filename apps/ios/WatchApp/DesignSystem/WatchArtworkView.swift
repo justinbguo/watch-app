@@ -71,8 +71,9 @@ struct WatchArtworkView: View {
     private var placeholder: some View {
         Image(systemName: "watch.analog")
             .font(.system(size: placeholderGlyphSize, weight: .regular))
-            .foregroundStyle(AppTheme.Color.accent)
+            .foregroundStyle(AppTheme.Color.textTertiary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityHidden(true)
     }
 
     private var placeholderGlyphSize: CGFloat {

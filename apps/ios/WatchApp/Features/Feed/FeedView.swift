@@ -184,7 +184,9 @@ struct FeedView: View {
                     secondaryAccessibilityID: "feed-empty-compose",
                     secondaryAction: { showCompose = true }
                 )
-                .accessibilityIdentifier("feed-empty-blocked")
+                .background(alignment: .topLeading) {
+                    AccessibilityStageMarker(identifier: "feed-empty-blocked")
+                }
                 .watchTabBarClearance()
             }
         } else {
@@ -231,7 +233,9 @@ struct FeedView: View {
             }
             .scrollIndicators(.hidden)
             .watchTabBarClearance()
-            .accessibilityIdentifier("feed-scroll")
+            .background(alignment: .topLeading) {
+                AccessibilityStageMarker(identifier: "feed-scroll")
+            }
             .onChange(of: appState.isFeedUnlocked) { _, unlocked in
                 guard unlocked else { return }
                 proxy.scrollTo(Self.feedScrollTopID, anchor: .top)
@@ -291,7 +295,9 @@ struct FeedView: View {
                 )
                 .allowsHitTesting(false)
             }
-            .accessibilityIdentifier("feed-preview-teaser")
+            .background(alignment: .topLeading) {
+                AccessibilityStageMarker(identifier: "feed-preview-teaser")
+            }
         }
     }
 

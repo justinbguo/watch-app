@@ -90,43 +90,32 @@ struct WatchProfileView: View {
                         .tracking(AppTheme.Tracking.numeric)
                         .foregroundStyle(AppTheme.Color.textSecondary)
                 }
-                HStack(spacing: AppTheme.Space.xs) {
-                    SpecBadge(title: "Box", isOn: current.hasBox)
-                    SpecBadge(title: "Papers", isOn: current.hasPapers)
-                    if let confidence = current.identificationConfidence, confidence > 0 {
-                        ConfidenceBadge(confidence: confidence)
-                    }
+                if let value = appState.latestValuation(for: current.id) {
+                    MoneyText(cents: value.estimatedValueCents, font: AppTheme.Typography.moneyLarge)
+                        .tracking(AppTheme.Tracking.hero)
+                        .accessibilityIdentifier("watch-detail-value")
+                    let gain = PortfolioAggregator.gainLossCents(for: current, valuations: appState.valuations)
+                    let percent = PortfolioAggregator.gainLossTenthsOfPercent(for: current, valuations: appState.valuations)
+                    Text(PortfolioChartFormatting.deltaLine(cents: gain, tenthsOfPercent: percent))
+                        .font(AppTheme.Typography.mono(size: 13, weight: .medium))
+                        .monospacedDigit()
+                        .tracking(AppTheme.Tracking.numeric)
+                        .foregroundStyle(gain >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
 
     private var valuationSection: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-            HStack {
-                Spacer()
-                Text("Sample data")
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-            }
-            if let value = appState.latestValuation(for: current.id) {
-                MoneyText(cents: value.estimatedValueCents, font: AppTheme.Typography.moneyLarge)
-                    .tracking(AppTheme.Tracking.hero)
-                    .accessibilityIdentifier("watch-detail-value")
-                let gain = PortfolioAggregator.gainLossCents(for: current, valuations: appState.valuations)
-                let percent = PortfolioAggregator.gainLossTenthsOfPercent(for: current, valuations: appState.valuations)
-                Text(PortfolioChartFormatting.deltaLine(cents: gain, tenthsOfPercent: percent))
-                    .font(AppTheme.Typography.mono(size: 13, weight: .medium))
-                    .monospacedDigit()
-                    .tracking(AppTheme.Tracking.numeric)
-                    .foregroundStyle(gain >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative)
+            if appState.latestValuation(for: current.id) != nil {
                 SparklineView(values: appState.series(for: current.id).map(\.estimatedValueCents))
                     .frame(height: 72)
                     .accessibilityIdentifier("watch-valuation-chart")
-                Text("Estimate only. Not a guaranteed sale price.")
+                Text("Estimated market value")
                     .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .foregroundStyle(AppTheme.Color.textTertiary)
+                    .accessibilityIdentifier("watch-detail-estimate-caption")
             }
         }
     }
@@ -141,6 +130,9 @@ struct WatchProfileView: View {
                 }
             }
             detailRow("Purchased", purchaseDateLabel)
+            detailRow("Box", boxLabel)
+            detailRow("Papers", papersLabel)
+            detailRow("Reference match", referenceMatchLabel)
             detailRow("Condition", current.condition ?? "—", showsDivider: current.personalNotes?.isEmpty == false)
             if let notes = current.personalNotes, !notes.isEmpty {
                 detailRow("Notes", notes, showsDivider: false)
@@ -151,6 +143,29 @@ struct WatchProfileView: View {
     private var purchaseDateLabel: String {
         guard let date = current.monthBought else { return "—" }
         return date.formatted(Date.FormatStyle().month(.abbreviated).day().year())
+    }
+
+    private var boxLabel: String {
+        switch current.hasBox {
+        case true: return "Yes"
+        case false: return "No"
+        case nil: return "Unknown"
+        }
+    }
+
+    private var papersLabel: String {
+        switch current.hasPapers {
+        case true: return "Yes"
+        case false: return "No"
+        case nil: return "Unknown"
+        }
+    }
+
+    private var referenceMatchLabel: String {
+        guard let confidence = current.identificationConfidence, confidence > 0 else {
+            return "—"
+        }
+        return "\(Int((confidence * 100).rounded()))%"
     }
 
     private func detailRow(_ title: String, _ value: String, showsDivider: Bool = true) -> some View {

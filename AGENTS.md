@@ -129,4 +129,6 @@ Collection uses one bare view-mode icon that cycles list, two-column, and three-
 
 Wishlist is an always-alive discovery screen. `WishlistDiscovery` builds `For you` as 10 unique catalog watches, prioritizing the onboarding favorite brand, then iconic collector pieces. Horizontal tabs cover `Saved (N)`, `For you`, `All` grouped by brand, and each catalog brand. The 2-column grid uses 120 pt transparent PNGs; one tap saves a watch, and a saved card opens a compact pop-up for target price, Move to Collection, and Remove. Header `plus` still adds a custom watch.
 
-Current verification: `WatchAppTests` 157 tests, `WatchAppUITests` 23 tests.
+UI audit polish keeps Annual selected with a quiet Monthly `$19.99/mo` anchor, compact onboarding benefit rows, a Collection Add + Share action row, camera `Browse`, quiet Watch Detail metadata, left-aligned Wishlist cards, editorial Feed watch framing, and a compact Edit Profile pop-up. Container accessibility identifiers live on 1×1 `AccessibilityStageMarker` siblings so iOS 26 cannot overwrite child identifiers.
+
+Current verification: `WatchAppTests` 160 tests, `WatchAppUITests` 23 tests.
