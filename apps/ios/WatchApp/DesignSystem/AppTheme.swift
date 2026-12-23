@@ -417,7 +417,8 @@ enum AppTheme {
         static let collectionShareGridArtwork: CGFloat = 128
         static let collectionShareMark: CGFloat = 22
         static let collectionSharePosterInset: CGFloat = 16
-        static let collectionSharePosterRadius: CGFloat = 24
+        static let collectionSharePosterRadius: CGFloat = 28
+        static let collectionSharePosterPadding: CGFloat = 22
         static let collectionShareCTARadius: CGFloat = 14
         static let customPopupMaxWidth: CGFloat = 360
         /// Compact pop-up cards hug content and never stretch past this inset

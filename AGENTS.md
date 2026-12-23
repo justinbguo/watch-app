@@ -139,4 +139,4 @@ Typography is Inter for headings, titles, labels, captions, buttons, and Feed te
 
 Hairline Ghost is the canonical secondary button style. Two-column Collection and Wishlist cards use a portrait-square studio tile so the watch PNG fills most of the stage.
 
-Current verification: `WatchAppTests` 175 tests, `WatchAppUITests` 23 tests.
+Current verification: `WatchAppTests` 176 tests, `WatchAppUITests` 23 tests.

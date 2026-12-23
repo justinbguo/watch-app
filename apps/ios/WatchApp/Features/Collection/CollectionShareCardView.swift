@@ -10,31 +10,35 @@ struct CollectionShareCardView: View {
     var showsBackground: Bool = true
 
     private var scale: CGFloat { canvasWidth / AppTheme.Layout.collectionShareCardWidth }
+    private var contentWidth: CGFloat {
+        CollectionSharePosterLayout.contentWidth(cardWidth: canvasWidth, scale: scale)
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
-            hero
-                .padding(.top, 18 * scale)
-            hairline
-                .padding(.top, 16 * scale)
-            specList
-                .padding(.top, 2 * scale)
-            hairline
-                .padding(.top, 2 * scale)
-            footer
-                .padding(.top, 18 * scale)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 22 * scale)
-        .padding(.top, 22 * scale)
-        .padding(.bottom, 20 * scale)
-        .frame(width: canvasWidth, height: canvasHeight, alignment: .top)
-        .background {
+        ZStack(alignment: .top) {
             if showsBackground {
                 SharePosterBackdrop(background: snapshot.background)
             }
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                hero
+                    .padding(.top, 18 * scale)
+                Spacer(minLength: 12 * scale)
+                hairline
+                specList
+                    .padding(.top, 2 * scale)
+                hairline
+                    .padding(.top, 2 * scale)
+                footer
+                    .padding(.top, 18 * scale)
+            }
+            .padding(.horizontal, CollectionSharePosterLayout.horizontalPadding * scale)
+            .padding(.top, 22 * scale)
+            .padding(.bottom, 24 * scale)
+            .frame(width: canvasWidth, height: canvasHeight, alignment: .top)
         }
+        .frame(width: canvasWidth, height: canvasHeight)
+        .clipped()
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.Layout.collectionSharePosterRadius * scale, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: AppTheme.Layout.collectionSharePosterRadius * scale, style: .continuous)
@@ -58,6 +62,7 @@ struct CollectionShareCardView: View {
                 .foregroundStyle(snapshot.background.muted)
                 .accessibilityIdentifier("collection-share-stamp")
         }
+        .frame(width: contentWidth, alignment: .leading)
     }
 
     @ViewBuilder
@@ -66,10 +71,11 @@ struct CollectionShareCardView: View {
             Text("Add a watch to share your collection.")
                 .font(AppTheme.Typography.callout)
                 .foregroundStyle(snapshot.background.muted)
-                .frame(maxWidth: .infinity, minHeight: 180 * scale, alignment: .center)
+                .frame(width: contentWidth, alignment: .center)
+                .frame(minHeight: 180 * scale)
         } else if snapshot.watchCount == 1, let watch = snapshot.watches.first {
             shareArtwork(watch, size: AppTheme.Layout.collectionShareHeroArtwork * scale, featured: true)
-                .frame(maxWidth: .infinity)
+                .frame(width: contentWidth)
                 .frame(height: AppTheme.Layout.collectionShareHeroArtwork * scale)
         } else if CollectionShareGrid.usesFan(for: snapshot.watchCount) {
             fanHero
@@ -85,23 +91,28 @@ struct CollectionShareCardView: View {
             : AppTheme.Layout.collectionShareTrioArtwork) * scale
         let flank = center * AppTheme.Layout.collectionShareFlankScale
         let overlap = flank * (watches.count == 2 ? 0.28 : 0.34)
-        return HStack(alignment: .bottom, spacing: -overlap) {
+        let fit = CollectionSharePosterLayout.fanFitScale(
+            watchCount: watches.count,
+            cardWidth: canvasWidth,
+            scale: scale
+        )
+        return HStack(alignment: .bottom, spacing: -overlap * fit) {
             if watches.count == 2 {
-                shareArtwork(watches[0], size: flank, featured: false)
+                shareArtwork(watches[0], size: flank * fit, featured: false)
                     .offset(y: 10 * scale)
-                shareArtwork(watches[1], size: center, featured: true)
+                shareArtwork(watches[1], size: center * fit, featured: true)
                     .zIndex(1)
             } else {
-                shareArtwork(watches[0], size: flank, featured: false)
+                shareArtwork(watches[0], size: flank * fit, featured: false)
                     .offset(y: 10 * scale)
-                shareArtwork(watches[1], size: center, featured: true)
+                shareArtwork(watches[1], size: center * fit, featured: true)
                     .zIndex(1)
-                shareArtwork(watches[2], size: flank, featured: false)
+                shareArtwork(watches[2], size: flank * fit, featured: false)
                     .offset(y: 10 * scale)
             }
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: center + 8 * scale)
+        .frame(width: contentWidth)
+        .frame(height: (center * fit) + 8 * scale)
     }
 
     private var twoRowHero: some View {
@@ -122,7 +133,7 @@ struct CollectionShareCardView: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity)
+        .frame(width: contentWidth)
         .frame(height: 210 * scale)
     }
 
@@ -156,11 +167,13 @@ struct CollectionShareCardView: View {
                     }
                 }
                 .padding(.vertical, 9 * scale)
+                .frame(width: contentWidth, alignment: .leading)
                 if index < snapshot.watches.count - 1 {
                     hairline
                 }
             }
         }
+        .frame(width: contentWidth, alignment: .leading)
     }
 
     private var footer: some View {
@@ -191,12 +204,13 @@ struct CollectionShareCardView: View {
                     .accessibilityIdentifier("collection-share-value")
             }
         }
+        .frame(width: contentWidth, alignment: .leading)
     }
 
     private var hairline: some View {
         Rectangle()
             .fill(snapshot.background.hairline)
-            .frame(height: 1)
+            .frame(width: contentWidth, height: 1)
     }
 
     private func shareArtwork(_ watch: CollectionShareWatch, size: CGFloat, featured: Bool) -> some View {

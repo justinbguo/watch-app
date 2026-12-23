@@ -13,9 +13,10 @@ Share Collection already opened as a full-screen studio with a 6-watch cap, back
 ## Decision
 
 - Keep the outer share canvas pure matte black, with a bare close `×` on that canvas.
-- Float the 9:16 poster with a 16 pt inset, 24 pt continuous corners, and a 1 pt inner rim.
-- Light every backdrop with a radial studio spotlight behind the watch cluster and a vertical studio gradient. Black stays the default.
-- Scale the three-watch hero to a ~202 pt center watch with flanking watches tucked behind at 0.88×, and keep hairline rules around a tight spec list and total.
+- Float the 9:16 poster with a 16 pt inset, 28 pt continuous corners, 22 pt inner padding, and a 1 pt inner rim.
+- Lock the poster card width before laying out children, and fit the hero cluster inside that inner width so watch names and prices cannot clip.
+- Light Obsidian Black with a graphite studio halo (`#242827`) fading into `#090A0A`. Other backdrops keep a radial spotlight and vertical studio gradient. Black stays the default.
+- Scale the three-watch hero to fit the card, keep flanking watches tucked behind at 0.88×, and push the hairline-ruled spec list and total toward the lower portion of the card.
 - Keep Hide values, Edit, the five existing backdrop identifiers, and the white Share CTA.
 
 ## Consequences
