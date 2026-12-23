@@ -103,6 +103,7 @@ struct CustomPopupOverlay<Content: View>: View {
                 .accessibilityIdentifier(accessibilityID)
         }
         .environment(\.watchPresentedDismiss, WatchPresentedDismissAction(handler: dismiss))
+        .ignoresSafeArea(edges: style == .tray ? .bottom : [])
     }
 
     private var backdrop: some View {
@@ -387,6 +388,7 @@ private struct CustomPopupPresenter<PopupContent: View>: ViewModifier {
                     ) {
                         popupContent()
                     }
+                    .ignoresSafeArea(edges: style == .tray ? .bottom : [])
                     .transition(.opacity)
                     .zIndex(20)
                 }

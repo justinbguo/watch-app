@@ -41,8 +41,7 @@ struct FeedUnlockGateView: View {
         }
         .padding(.horizontal, AppTheme.Space.lg)
         .padding(.top, AppTheme.Space.md)
-        .padding(.bottom, AppTheme.Space.md)
-        .safeAreaPadding(.bottom)
+        .padding(.bottom, AppTheme.Space.md + homeIndicatorInset)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .topLeading) {
             AccessibilityStageMarker(identifier: "feed-invite-tray")
@@ -50,23 +49,25 @@ struct FeedUnlockGateView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .top, spacing: AppTheme.Space.sm) {
-            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+            HStack(alignment: .center, spacing: AppTheme.Space.sm) {
                 Text(CollectorPassTray.title)
                     .font(AppTheme.Typography.title3)
                     .tracking(AppTheme.Tracking.title)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text(CollectorPassTray.subtitle)
-                    .font(AppTheme.Typography.callout)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                CloseIconButton(accessibilityID: "feed-invite-close") {
+                    close()
+                }
             }
-            Spacer(minLength: 0)
-            CloseIconButton(accessibilityID: "feed-invite-close") {
-                close()
-            }
+            Text(CollectorPassTray.subtitle)
+                .font(AppTheme.Typography.callout)
+                .foregroundStyle(AppTheme.Color.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.9)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -224,5 +225,16 @@ struct FeedUnlockGateView: View {
 
     private func close() {
         WatchPresentedDismiss.close(presented: presentedDismiss, system: systemDismiss)
+    }
+
+    /// Overlay ignores the bottom safe area so the tray can sit flush with the
+    /// physical screen edge. Read the home-indicator inset from the key window
+    /// so Redeem stays above that region.
+    private var homeIndicatorInset: CGFloat {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let windows = scenes.flatMap(\.windows)
+        return windows.first(where: \.isKeyWindow)?.safeAreaInsets.bottom
+            ?? windows.first?.safeAreaInsets.bottom
+            ?? 0
     }
 }
