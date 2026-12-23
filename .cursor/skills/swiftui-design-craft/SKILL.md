@@ -17,7 +17,7 @@ This skill adds native craft that TimeBox has not already locked. It does not re
 
 ## Before you edit
 
-1. Read `DESIGN.md` and the always-applied design rule. Confirm the screen's locked chrome: Collection has no title, Profile has no `Your Profile` title, modals use `CustomPopupOverlay`, compact cards hug their content, Share Collection uses the full-screen overlay, Collection filters use Editorial Rail, Wishlist tabs use Matte Chalk, primary buttons use Soft Enamel Bevel, secondary buttons use Hairline Ghost, and every button icon stays bare.
+1. Read `DESIGN.md` and the always-applied design rule. Confirm the screen's locked chrome: Collection has no title, Profile has no `Your Profile` title, modals use `CustomPopupOverlay`, compact cards hug their content, Share Collection and the Add Watch camera HUD use the full-screen overlay, Collection filters use Editorial Rail, Wishlist tabs use Matte Chalk, primary buttons use Soft Enamel Bevel, secondary buttons use Hairline Ghost, and every button icon stays bare.
 2. Open the neighboring screen or shared primitive that already works. Reuse its tokens and components. A different preference is a poor reason to restyle a consistent surface.
 3. Name the primary action, the states the screen can reach, and whether motion is feedback, continuity, or a rare delight moment.
 4. If a source principle below conflicts with TimeBox, use the Resolved conflicts table. Do not "split the difference."

@@ -7,6 +7,7 @@ struct CollectionView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(CollectionViewMode.storageKey) private var viewModeRaw = CollectionViewMode.default.rawValue
     @State private var showAddWatch = false
+    @State private var addWatchStage: AddWatchStage = AddWatchFlow.initialStage
     @State private var showSharePopup = false
     @State private var shareConfig = SharePosterConfig.make(watches: [CollectionShareWatch]())
     @State private var shareImage: UIImage?
@@ -97,12 +98,14 @@ struct CollectionView: View {
         }
         .customPopup(
             isPresented: $showAddWatch,
-            style: .fullCard,
+            style: AddWatchFlow.usesFullScreenChrome(for: addWatchStage) ? .fullScreen : .fullCard,
             accessibilityID: "add-watch-overlay",
             closeAccessibilityID: "add-watch-overlay-close",
-            showsCloseButton: false
+            showsCloseButton: false,
+            allowsBackdropDismiss: !AddWatchFlow.usesFullScreenChrome(for: addWatchStage),
+            allowsDragDismiss: !AddWatchFlow.usesFullScreenChrome(for: addWatchStage)
         ) {
-            AddWatchSheet()
+            AddWatchSheet(onStageChange: { addWatchStage = $0 })
         }
         .customPopup(
             isPresented: $showSharePopup,
@@ -353,6 +356,7 @@ struct CollectionView: View {
 
     private func addWatch() {
         if appState.canAddWatch {
+            addWatchStage = AddWatchFlow.initialStage
             showAddWatch = true
         } else {
             appState.presentPaywall(.featureGate)

@@ -117,7 +117,7 @@ Pass 5A removes the circular well around `plus` on every Add button, restyles in
 
 Pass 5B adds a persisted `CollectionViewMode` switcher (`list`, `twoColumn`, `threeColumn`) on the Collection watch-list header, equal-height two- and three-column watch cards, a celebratory Soft Enamel `Add Watch` bar with a bare `plus` and a restrained shimmer, and `Share your collection` under that bar. Sharing opens `CustomPopupOverlay` with `CollectionShareCardView`, a hide-values toggle, and a `@3x` `CollectionShareRenderer` PNG handed to `ShareLink`. Empty collections hide the share action. The Collection header now uses one bare view-mode icon that cycles those three layouts, keeps sort pills unclipped, and sits the portfolio value below the top safe area.
 
-Pass 5C replaces every in-app `.sheet` and `.fullScreenCover` with `CustomPopupOverlay` compact or full cards. Add Watch opens camera-first, with Search and Scroll catalog one tap away. The catalog All tab groups watches by brand. Identifying uses the shared scan shimmer and step rows, then Result Reveal, then Confirm Watch. Messaging is collector-to-collector, with conversation starters, tap-to-react emoji, and neutral Message buttons. `watch_context` still decodes on older payloads.
+Pass 5C replaces every in-app `.sheet` and `.fullScreenCover` with `CustomPopupOverlay` compact or full cards. Add Watch opens camera-first as Option 3 Minimalist Halide HUD: full-bleed preview, bare close and flash, `Align watch dial` reticle, white shutter, and a `Camera` · `Search` · `Browse` · `Manual` mode rail. Search and Scroll catalog stay one tap away. The catalog All tab groups watches by brand. Identifying uses the shared scan shimmer and step rows, then Result Reveal, then Confirm Watch. Messaging is collector-to-collector, with conversation starters, tap-to-react emoji, and neutral Message buttons. `watch_context` still decodes on older payloads.
 
 Locked Feed previews the first three seeded collector posts, then fades in a compact invite overlay after the collector scrolls past post 3. A hidden Feed tab never presents that overlay and never hides `FloatingIconTabBar`. Message threads keep outgoing bubbles on the trailing edge and tighten turn and timestamp spacing.
 
@@ -139,4 +139,6 @@ Typography is Inter for headings, titles, labels, captions, buttons, and Feed te
 
 Hairline Ghost is the canonical secondary button style. Two-column Collection and Wishlist cards use a portrait-square studio tile so the watch PNG fills most of the stage.
 
-Current verification: `WatchAppTests` 175 tests, `WatchAppUITests` 23 tests.
+Add Watch camera uses Option 3 Minimalist Halide HUD: full-screen preview, white shutter, and a quiet mode rail into Search, Browse, and Manual.
+
+Current verification: `WatchAppTests` 177 tests, `WatchAppUITests` 23 tests.

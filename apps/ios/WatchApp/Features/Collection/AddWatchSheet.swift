@@ -4,6 +4,8 @@ import UIKit
 import SwiftUI
 
 struct AddWatchSheet: View {
+    var onStageChange: (AddWatchStage) -> Void = { _ in }
+
     @EnvironmentObject private var appState: AppState
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.watchPresentedDismiss) private var presentedDismiss
@@ -125,6 +127,10 @@ struct AddWatchSheet: View {
             }
         }
         .animation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion), value: stage)
+        .onAppear { onStageChange(stage) }
+        .onChange(of: stage) { _, newStage in
+            onStageChange(newStage)
+        }
     }
 
     private func move(to next: AddWatchStage) {
@@ -331,8 +337,8 @@ struct AddWatchSearchView: View {
 }
 
 
-/// Camera-first Add Watch stage. Device builds show a live preview; Simulator
-/// uses a sample-watch viewfinder with a shutter and photo-library path.
+/// Camera-first Add Watch stage. Option 3 Halide HUD: full-bleed preview,
+/// bare close / torch, centered reticle, white shutter, and a quiet mode rail.
 struct AddWatchCaptureView: View {
     var onSample: (SampleWatchReference) -> Void
     var onPhoto: (Data) -> Void
@@ -346,6 +352,8 @@ struct AddWatchCaptureView: View {
     @State private var showPhotoPicker = false
     @State private var cameraAuthorized = false
     @State private var capturedPreview: UIImage?
+    @State private var torchOn = false
+    @State private var libraryThumbnail: UIImage?
 
     private var samples: [SampleWatchReference] { SampleWatchCatalog.all }
 
@@ -362,23 +370,37 @@ struct AddWatchCaptureView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            Spacer(minLength: AppTheme.Space.sm)
-            viewfinder
-            Spacer(minLength: AppTheme.Space.sm)
-            secondaryPaths
-            shutterRow
+        ZStack {
+            livePreview
+                .ignoresSafeArea()
+
+            bottomScrim
+                .ignoresSafeArea(edges: .bottom)
+
+            VStack(spacing: 0) {
+                topBar
+                Spacer(minLength: AppTheme.Space.md)
+                reticle
+                Spacer(minLength: AppTheme.Space.md)
+                shutterRow
+                modeRail
+            }
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.top, AppTheme.Space.xs)
+            .padding(.bottom, AppTheme.Space.sm)
         }
-        .padding(.bottom, AppTheme.Space.md)
-        .watchScreenBackground()
+        .background(Color.black.ignoresSafeArea())
+        .preferredColorScheme(.dark)
         .photosPicker(isPresented: $showPhotoPicker, selection: $pickerItem, matching: .images)
         .onAppear(perform: prepareCamera)
         .onChange(of: pickerItem) { _, newItem in
             guard let newItem else { return }
             Task {
                 if let data = try? await newItem.loadTransferable(type: Data.self) {
-                    await MainActor.run { onPhoto(data) }
+                    await MainActor.run {
+                        libraryThumbnail = UIImage(data: data)
+                        onPhoto(data)
+                    }
                 }
             }
         }
@@ -387,29 +409,9 @@ struct AddWatchCaptureView: View {
         }
     }
 
-    private var header: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Photograph the watch")
-                    .font(AppTheme.Typography.title)
-                    .tracking(AppTheme.Tracking.title)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                Text("Fill the frame with the dial, then tap the shutter.")
-                    .font(AppTheme.Typography.callout)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-            }
-            Spacer(minLength: AppTheme.Space.sm)
-            CloseIconButton(accessibilityID: "add-watch-close", action: onDismiss)
-        }
-        .padding(.horizontal, AppTheme.Space.md)
-        .padding(.top, AppTheme.Space.sm)
-    }
-
-    private var viewfinder: some View {
+    private var livePreview: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous)
-                .fill(Color.black.opacity(0.88))
-
+            Color.black
             if let capturedPreview {
                 Image(uiImage: capturedPreview)
                     .resizable()
@@ -417,7 +419,7 @@ struct AddWatchCaptureView: View {
             } else if usesSimulatorCapture {
                 simulatorPreview
             } else if cameraAuthorized {
-                CameraPreviewView { data in
+                CameraPreviewView(torchOn: torchOn) { data in
                     if let data {
                         onPhoto(data)
                     }
@@ -425,31 +427,86 @@ struct AddWatchCaptureView: View {
             } else {
                 cameraDenied
             }
-
-            ViewfinderCorners()
-                .stroke(Color.white.opacity(0.88), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                .padding(28)
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: AppTheme.Layout.cameraViewfinder)
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
-        .padding(.horizontal, AppTheme.Space.md)
-        .accessibilityIdentifier("add-watch-viewfinder")
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "add-watch-viewfinder")
+        }
+    }
+
+    private var bottomScrim: some View {
+        VStack {
+            Spacer()
+            LinearGradient(
+                colors: [Color.black.opacity(0), Color.black.opacity(0.72)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: AppTheme.Layout.cameraHUDScrimHeight)
+        }
+        .allowsHitTesting(false)
+    }
+
+    private var topBar: some View {
+        HStack {
+            CameraHUDIconButton(
+                systemImage: "xmark",
+                accessibilityID: "add-watch-close",
+                accessibilityLabel: "Close",
+                action: onDismiss
+            )
+            Spacer()
+            CameraHUDIconButton(
+                systemImage: torchOn ? "bolt.fill" : "bolt.slash",
+                accessibilityID: "add-watch-torch",
+                accessibilityLabel: torchOn ? "Turn flash off" : "Turn flash on",
+                isActive: torchOn
+            ) {
+                torchOn.toggle()
+            }
+        }
+    }
+
+    private var reticle: some View {
+        VStack(spacing: AppTheme.Space.sm) {
+            RoundedRectangle(cornerRadius: AppTheme.Layout.cameraReticleRadius, style: .continuous)
+                .stroke(Color.white.opacity(0.42), lineWidth: AppTheme.Layout.cameraReticleStroke)
+                .frame(width: AppTheme.Layout.cameraReticle, height: AppTheme.Layout.cameraReticle)
+                .accessibilityHidden(true)
+            Text(AddWatchFlow.cameraAlignCaption)
+                .font(AppTheme.Typography.inter(size: 13, weight: .regular, relativeTo: .caption))
+                .foregroundStyle(Color.white.opacity(0.62))
+        }
     }
 
     private var simulatorPreview: some View {
-        VStack(spacing: AppTheme.Space.sm) {
-            WatchArtworkView(sample: currentSample, size: AppTheme.Layout.cameraSimulatorArtwork, presentation: .plain)
-            Text(currentSample.displayName)
-                .font(AppTheme.Typography.headline)
-                .tracking(AppTheme.Tracking.headline)
-                .foregroundStyle(.white)
-            Text(currentSample.referenceNumber)
-                .font(AppTheme.Typography.watchRowReference)
-                .tracking(AppTheme.Tracking.numeric)
-                .foregroundStyle(.white.opacity(0.72))
+        Button {
+            sampleIndex = (sampleIndex + 1) % max(samples.count, 1)
+            Haptics.selection()
+        } label: {
+            ZStack {
+                LinearGradient(
+                    colors: [Color(white: 0.16), Color.black],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                WatchArtworkView(
+                    sample: currentSample,
+                    size: AppTheme.Layout.cameraSimulatorArtwork,
+                    presentation: .plain
+                )
+            }
         }
+        .buttonStyle(SoftEnamelTextButtonStyle())
         .accessibilityIdentifier("add-watch-simulator-preview")
+        .accessibilityLabel("Next sample watch")
+        .overlay(alignment: .topLeading) {
+            Color.clear
+                .frame(width: 1, height: 1)
+                .accessibilityElement()
+                .accessibilityIdentifier("add-watch-next-sample")
+        }
     }
 
     private var cameraDenied: some View {
@@ -465,72 +522,141 @@ struct AddWatchCaptureView: View {
         }
     }
 
-    private var secondaryPaths: some View {
-        HStack(spacing: AppTheme.Space.sm) {
-            SecondaryButton(
-                title: "Search",
+    private var shutterRow: some View {
+        HStack {
+            Button {
+                Haptics.lightImpact()
+                showPhotoPicker = true
+            } label: {
+                libraryThumb
+            }
+            .buttonStyle(SoftEnamelTextButtonStyle())
+            .accessibilityLabel("Choose from library")
+            .accessibilityIdentifier("add-watch-library")
+
+            Spacer()
+
+            Button(action: fireShutter) {
+                ZStack {
+                    Circle()
+                        .stroke(Color.white, lineWidth: 3.5)
+                        .frame(width: AppTheme.Layout.cameraShutter, height: AppTheme.Layout.cameraShutter)
+                    Circle()
+                        .fill(Color.white)
+                        .frame(
+                            width: AppTheme.Layout.cameraShutterInner,
+                            height: AppTheme.Layout.cameraShutterInner
+                        )
+                }
+                .frame(width: AppTheme.TapTarget.button, height: AppTheme.TapTarget.button)
+            }
+            .buttonStyle(TactileButtonStyle())
+            .accessibilityLabel("Capture watch")
+            .accessibilityIdentifier("add-watch-shutter")
+
+            Spacer()
+
+            CameraHUDIconButton(
                 systemImage: "magnifyingglass",
                 accessibilityID: "add-watch-open-search",
+                accessibilityLabel: "Search",
                 action: onSearch
             )
-            SecondaryButton(
+        }
+        .padding(.horizontal, AppTheme.Space.sm)
+        .padding(.bottom, AppTheme.Space.sm)
+    }
+
+    private var libraryThumb: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Color.white.opacity(0.12))
+            if let libraryThumbnail {
+                Image(uiImage: libraryThumbnail)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Image(systemName: "photo.on.rectangle")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Color.white)
+            }
+        }
+        .frame(width: AppTheme.Layout.cameraLibraryThumb, height: AppTheme.Layout.cameraLibraryThumb)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .stroke(Color.white.opacity(0.55), lineWidth: 1)
+        }
+        .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
+        .contentShape(Rectangle())
+    }
+
+    private var modeRail: some View {
+        HStack(spacing: AppTheme.Space.sm) {
+            modeItem(
+                title: "Camera",
+                selected: true,
+                accessibilityID: "add-watch-mode-camera",
+                action: {}
+            )
+            modeDot
+            modeItem(
+                title: "Search",
+                selected: false,
+                accessibilityID: "add-watch-mode-search",
+                action: onSearch
+            )
+            modeDot
+            modeItem(
                 title: "Browse",
-                systemImage: "square.grid.2x2",
+                selected: false,
                 accessibilityID: "add-watch-open-catalog",
                 action: onCatalog
             )
+            modeDot
+            modeItem(
+                title: "Manual",
+                selected: false,
+                accessibilityID: "enter-manually",
+                action: onManual
+            )
         }
-        .padding(.horizontal, AppTheme.Space.md)
-        .padding(.bottom, AppTheme.Space.md)
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, AppTheme.Space.xs)
     }
 
-    private var shutterRow: some View {
-        VStack(spacing: AppTheme.Space.xs) {
-            HStack {
-                BareHeaderIconButton(
-                    systemImage: "photo.on.rectangle",
-                    accessibilityID: "add-watch-library",
-                    accessibilityLabel: "Choose from library"
-                ) {
-                    showPhotoPicker = true
-                }
+    private var modeDot: some View {
+        Text("·")
+            .font(AppTheme.Typography.inter(size: 13, weight: .medium, relativeTo: .caption))
+            .foregroundStyle(Color.white.opacity(0.38))
+            .accessibilityHidden(true)
+    }
 
-                Spacer()
-
-                Button(action: fireShutter) {
-                    ZStack {
-                        Circle()
-                            .fill(Color.white)
-                            .frame(width: AppTheme.Layout.cameraShutter, height: AppTheme.Layout.cameraShutter)
-                        Circle()
-                            .stroke(AppTheme.Color.accent, lineWidth: 4)
-                            .frame(width: AppTheme.Layout.cameraShutter - 10, height: AppTheme.Layout.cameraShutter - 10)
-                    }
-                    .frame(width: AppTheme.TapTarget.button, height: AppTheme.TapTarget.button)
-                }
-                .buttonStyle(TactileButtonStyle())
-                .accessibilityLabel("Capture watch")
-                .accessibilityIdentifier("add-watch-shutter")
-
-                Spacer()
-
-                if usesSimulatorCapture {
-                    BareHeaderIconButton(
-                        systemImage: "arrow.triangle.2.circlepath",
-                        accessibilityID: "add-watch-next-sample",
-                        accessibilityLabel: "Next sample watch"
-                    ) {
-                        sampleIndex = (sampleIndex + 1) % samples.count
-                        Haptics.selection()
-                    }
-                } else {
-                    Color.clear.frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
-                }
+    private func modeItem(
+        title: String,
+        selected: Bool,
+        accessibilityID: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            VStack(spacing: 4) {
+                Text(title)
+                    .font(AppTheme.Typography.inter(size: 13, weight: .medium, relativeTo: .caption))
+                    .foregroundStyle(selected ? Color.white : Color.white.opacity(0.48))
+                Circle()
+                    .fill(selected ? Color.white : Color.clear)
+                    .frame(width: AppTheme.Layout.cameraModeDot, height: AppTheme.Layout.cameraModeDot)
             }
-            .padding(.horizontal, AppTheme.Space.lg)
-
-            TextLinkButton(title: "Enter manually", accessibilityID: "enter-manually", action: onManual)
+            .frame(minWidth: AppTheme.TapTarget.minimum, minHeight: AppTheme.TapTarget.minimum)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(SoftEnamelTextButtonStyle())
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(accessibilityID)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func fireShutter() {
@@ -557,23 +683,52 @@ struct AddWatchCaptureView: View {
     }
 }
 
+/// Bare white HUD glyph with a 44 pt hit target and no circular well.
+private struct CameraHUDIconButton: View {
+    let systemImage: String
+    var accessibilityID: String
+    var accessibilityLabel: String
+    var isActive: Bool = false
+    var action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptics.lightImpact()
+            action()
+        } label: {
+            Image(systemName: systemImage)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Color.white.opacity(isActive ? 1 : 0.92))
+                .offset(SoftEnamelGlyph.opticalOffset(for: systemImage))
+                .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(SoftEnamelTextButtonStyle())
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityIdentifier(accessibilityID)
+    }
+}
+
 extension Notification.Name {
     static let timeboxCaptureWatchPhoto = Notification.Name("timeboxCaptureWatchPhoto")
 }
 
 /// Live camera preview for device capture. One session owns preview and stills.
 struct CameraPreviewView: UIViewRepresentable {
+    var torchOn: Bool = false
     var onPhoto: ((Data?) -> Void)? = nil
 
     func makeUIView(context: Context) -> PreviewView {
         let view = PreviewView()
         context.coordinator.onPhoto = onPhoto
         context.coordinator.attach(to: view)
+        context.coordinator.setTorch(torchOn)
         return view
     }
 
     func updateUIView(_ uiView: PreviewView, context: Context) {
         context.coordinator.onPhoto = onPhoto
+        context.coordinator.setTorch(torchOn)
     }
 
     static func dismantleUIView(_ uiView: PreviewView, coordinator: Coordinator) {
@@ -590,6 +745,7 @@ struct CameraPreviewView: UIViewRepresentable {
         private let output = AVCapturePhotoOutput()
         private let sessionQueue = DispatchQueue(label: "timebox.camera.session")
         private var observer: NSObjectProtocol?
+        private var device: AVCaptureDevice?
 
         func attach(to view: PreviewView) {
             view.previewLayer.session = session
@@ -601,13 +757,14 @@ struct CameraPreviewView: UIViewRepresentable {
             ) { [weak self] _ in
                 self?.capture()
             }
-            sessionQueue.async { [session, output] in
+            sessionQueue.async { [weak self, session, output] in
                 session.beginConfiguration()
                 session.sessionPreset = .photo
                 if let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
                    let input = try? AVCaptureDeviceInput(device: device),
                    session.canAddInput(input) {
                     session.addInput(input)
+                    self?.device = device
                 }
                 if session.canAddOutput(output) {
                     session.addOutput(output)
@@ -615,6 +772,19 @@ struct CameraPreviewView: UIViewRepresentable {
                 session.commitConfiguration()
                 if !session.isRunning {
                     session.startRunning()
+                }
+            }
+        }
+
+        func setTorch(_ on: Bool) {
+            sessionQueue.async { [weak self] in
+                guard let device = self?.device, device.hasTorch else { return }
+                do {
+                    try device.lockForConfiguration()
+                    device.torchMode = on ? .on : .off
+                    device.unlockForConfiguration()
+                } catch {
+                    return
                 }
             }
         }
@@ -630,6 +800,7 @@ struct CameraPreviewView: UIViewRepresentable {
             if let observer {
                 NotificationCenter.default.removeObserver(observer)
             }
+            setTorch(false)
             sessionQueue.async { [session] in
                 if session.isRunning {
                     session.stopRunning()
@@ -655,22 +826,3 @@ struct CameraPreviewView: UIViewRepresentable {
     }
 }
 
-private struct ViewfinderCorners: Shape {
-    func path(in rect: CGRect) -> Path {
-        let length: CGFloat = 34
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY + length))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.minX + length, y: rect.minY))
-        path.move(to: CGPoint(x: rect.maxX - length, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + length))
-        path.move(to: CGPoint(x: rect.maxX, y: rect.maxY - length))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.maxX - length, y: rect.maxY))
-        path.move(to: CGPoint(x: rect.minX + length, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY - length))
-        return path
-    }
-}

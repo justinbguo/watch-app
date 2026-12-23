@@ -426,6 +426,15 @@ enum AppTheme {
         static let cameraViewfinder: CGFloat = 348
         static let cameraSimulatorArtwork: CGFloat = 196
         static let cameraShutter: CGFloat = 72
+        /// Inner white disc inside the Halide shutter ring.
+        static let cameraShutterInner: CGFloat = 58
+        /// Centered translucent viewfinder frame on the full-bleed camera.
+        static let cameraReticle: CGFloat = 236
+        static let cameraReticleStroke: CGFloat = 1
+        static let cameraReticleRadius: CGFloat = 22
+        static let cameraModeDot: CGFloat = 4
+        static let cameraLibraryThumb: CGFloat = 36
+        static let cameraHUDScrimHeight: CGFloat = 240
         static let buildingWatchArtwork: CGFloat = 196
         static let catalogAllArtwork: CGFloat = 156
         /// Two-column Wishlist discovery cards with generously scaled watch PNGs.

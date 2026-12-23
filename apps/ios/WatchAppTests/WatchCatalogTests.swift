@@ -111,6 +111,43 @@ final class AddWatchFlowTests: XCTestCase {
         XCTAssertFalse(AddWatchFlow.returnsToCamera(from: .camera))
     }
 
+    func testAddWatchCameraUsesFullScreenHalideChrome() {
+        XCTAssertTrue(AddWatchFlow.usesFullScreenChrome(for: .camera))
+        XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .search))
+        XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .catalog))
+        XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .building))
+        XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .result))
+        XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .confirm))
+        XCTAssertEqual(AddWatchFlow.cameraAlignCaption, "Align watch dial")
+        XCTAssertEqual(AddWatchFlow.cameraModeTitles, ["Camera", "Search", "Browse", "Manual"])
+    }
+
+    func testAddWatchCameraSourceKeepsHalideHUDAndExistingIdentifiers() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        var capture: URL?
+        while root.path != "/" {
+            let candidate = root.appendingPathComponent("apps/ios/WatchApp/Features/Collection/AddWatchSheet.swift")
+            if FileManager.default.fileExists(atPath: candidate.path) {
+                capture = candidate
+                break
+            }
+            root.deleteLastPathComponent()
+        }
+        let source = try String(contentsOf: try XCTUnwrap(capture), encoding: .utf8)
+        XCTAssertTrue(source.contains("Align watch dial") || source.contains("cameraAlignCaption"))
+        XCTAssertTrue(source.contains("add-watch-camera-stage"))
+        XCTAssertTrue(source.contains("add-watch-shutter"))
+        XCTAssertTrue(source.contains("add-watch-open-search"))
+        XCTAssertTrue(source.contains("add-watch-open-catalog"))
+        XCTAssertTrue(source.contains("enter-manually"))
+        XCTAssertTrue(source.contains("add-watch-close"))
+        XCTAssertTrue(source.contains("add-watch-torch"))
+        XCTAssertTrue(source.contains("add-watch-library"))
+        XCTAssertFalse(source.contains("Photograph the watch"))
+        XCTAssertFalse(source.contains("Fill the frame with the dial"))
+        XCTAssertFalse(source.contains("AppTheme.Color.accent, lineWidth: 4"))
+    }
+
     func testCustomPopupStylesCoverCardAndFullCardFlows() {
         XCTAssertEqual(CustomPopupStyle.card.rawValue, "card")
         XCTAssertEqual(CustomPopupStyle.fullCard.rawValue, "fullCard")
