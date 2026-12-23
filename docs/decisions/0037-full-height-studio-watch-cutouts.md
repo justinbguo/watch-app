@@ -1,4 +1,4 @@
-# 0036. Full-height studio watch cutouts
+# 0037. Full-height studio watch cutouts
 
 Date: 2026-12-23
 
@@ -22,4 +22,4 @@ Portrait-square studio tiles left noticeable empty bands above and below each wa
 - Collection 2-column, Collection 3-column, and Wishlist 2-column cards show the watch as the subject of the tile, filling about 94–96% of the 2-column tile height.
 - List rows, catalog drills, detail heroes, onboarding, paywall, and Share also pick up the tighter cutouts because they share the same `watch-<slug>` assets.
 - `StudioWatchTileProportionTests` lock the 3 pt vertical padding and 0.94–0.96 fill ratio. `WatchArtworkAssetTests` checks that every bundled cutout fills at least 94% of its image height.
-- `WatchAppTests` grows from 175 to 177.
+- `WatchAppTests` grows from 176 to 178.

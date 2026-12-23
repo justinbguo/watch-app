@@ -412,11 +412,16 @@ enum AppTheme {
         static let collectionShareCardWidth: CGFloat = 390
         static let collectionSharePosterHeight: CGFloat = 693
         static let collectionSharePreviewMaxHeight: CGFloat = 693
-        static let collectionShareHeroArtwork: CGFloat = 248
-        static let collectionSharePairArtwork: CGFloat = 168
-        static let collectionShareTrioArtwork: CGFloat = 156
-        static let collectionShareGridArtwork: CGFloat = 112
-        static let collectionShareMark: CGFloat = 28
+        static let collectionShareHeroArtwork: CGFloat = 220
+        static let collectionSharePairArtwork: CGFloat = 196
+        static let collectionShareTrioArtwork: CGFloat = 202
+        static let collectionShareFlankScale: CGFloat = 0.88
+        static let collectionShareGridArtwork: CGFloat = 128
+        static let collectionShareMark: CGFloat = 22
+        static let collectionSharePosterInset: CGFloat = 16
+        static let collectionSharePosterRadius: CGFloat = 28
+        static let collectionSharePosterPadding: CGFloat = 22
+        static let collectionShareCTARadius: CGFloat = 14
         static let customPopupMaxWidth: CGFloat = 360
         /// Compact pop-up cards hug content and never stretch past this inset
         /// from the overlay edges.

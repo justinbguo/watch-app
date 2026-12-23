@@ -133,10 +133,10 @@ UI audit polish keeps Annual selected with a quiet Monthly `$19.99/mo` anchor, c
 
 Simulator polish keeps Collection sort pills in a clipped leading strip beside sibling Search and view-mode icons, drops the Feed subtitle under the `Feed` header, renders Watch Detail back as a bare chevron, and wraps Wishlist card titles onto two lines with no ellipsis.
 
-Editorial UI polish restyles Collection and Wishlist grids as studio tiles with floating captions, switches Collection timeframes and sort to Editorial Rail, switches Wishlist tabs to Matte Chalk, slims Collection CTAs to 45 pt, moves the view-mode toggle left of `Value`, compacts Feed Message, and opens Share Collection as a full-screen poster capped at 6 watches with backdrop, reorder, and hide-values editing.
+Editorial UI polish restyles Collection and Wishlist grids as studio tiles with floating captions, switches Collection timeframes and sort to Editorial Rail, switches Wishlist tabs to Matte Chalk, slims Collection CTAs to 45 pt, moves the view-mode toggle left of `Value`, compacts Feed Message, and opens Share Collection as a full-screen poster capped at 6 watches with backdrop, reorder, and hide-values editing. Share Collection now floats a studio-lit 9:16 Story Poster on pure black, with a tight overlapped hero cluster and hairline-ruled rows.
 
 Typography is Inter for headings, titles, labels, captions, buttons, and Feed text, with JetBrains Mono reserved for prices, references, and numeric metrics. Bundled cuts live in `apps/ios/WatchApp/Resources/Fonts/` and register in `UIAppFonts`.
 
 Hairline Ghost is the canonical secondary button style. Two-column Collection and Wishlist cards use a portrait-square studio tile with 3 pt vertical and 8 pt horizontal padding so the trimmed watch PNG fills about 94–96% of the tile height.
 
-Current verification: `WatchAppTests` 177 tests, `WatchAppUITests` 23 tests.
+Current verification: `WatchAppTests` 178 tests, `WatchAppUITests` 23 tests.
