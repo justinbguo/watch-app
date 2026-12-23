@@ -379,6 +379,7 @@ final class WatchScanFlowTests: XCTestCase {
         let containerIDs = [
             "collection-root",
             "add-watch-camera-stage",
+            "add-watch-viewfinder",
             "wishlist-discovery-tabs",
             "wishlist-saved-grid",
             "wishlist-all-grouped",

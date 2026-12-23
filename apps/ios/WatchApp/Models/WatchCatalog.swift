@@ -236,6 +236,10 @@ enum AddWatchStage: String, Equatable, CaseIterable {
 
 enum AddWatchFlow {
     static let initialStage: AddWatchStage = .camera
+    /// Option 3 Halide HUD caption under the viewfinder reticle.
+    static let cameraAlignCaption = "Align watch dial"
+    /// Bottom mode rail labels. Camera stays selected on the capture stage.
+    static let cameraModeTitles = ["Camera", "Search", "Browse", "Manual"]
 
     static func stageAfterOpeningSearch() -> AddWatchStage { .search }
 
@@ -249,6 +253,11 @@ enum AddWatchFlow {
 
     static func returnsToCamera(from stage: AddWatchStage) -> Bool {
         stage == .search || stage == .catalog
+    }
+
+    /// Camera capture fills the screen. Later Add Watch stages keep the full card.
+    static func usesFullScreenChrome(for stage: AddWatchStage) -> Bool {
+        stage == .camera
     }
 }
 
