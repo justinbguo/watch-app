@@ -222,12 +222,18 @@ final class WatchAppUITests: XCTestCase {
         )
         XCTAssertTrue(app.descendants(matching: .any)["collection-share-card"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["TimeBox"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.descendants(matching: .any)["collection-share-value"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["collection-share-privacy"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["collection-share-edit"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["collection-share-swatch-obsidian"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["collection-share-action"].waitForExistence(timeout: 3))
         attachScreenshot(named: "collection-share-popup")
         app.buttons["collection-share-privacy"].tap()
         XCTAssertTrue(app.buttons["collection-share-privacy"].waitForExistence(timeout: 3))
         attachScreenshot(named: "collection-share-hidden-values")
+        app.buttons["collection-share-swatch-emerald"].tap()
+        XCTAssertTrue(app.buttons["collection-share-swatch-emerald"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "collection-share-emerald")
         app.buttons["collection-share-close"].tap()
         let popup = app.descendants(matching: .any)["collection-share-popup"]
         let dismissed = XCTNSPredicateExpectation(

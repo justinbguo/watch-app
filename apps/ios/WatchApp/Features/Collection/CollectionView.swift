@@ -1,15 +1,11 @@
 import SwiftUI
-import UIKit
 
 struct CollectionView: View {
     @EnvironmentObject private var appState: AppState
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(CollectionViewMode.storageKey) private var viewModeRaw = CollectionViewMode.default.rawValue
     @State private var showAddWatch = false
     @State private var showSharePopup = false
-    @State private var hidesShareValues = false
-    @State private var shareImage: UIImage?
     @State private var range: PortfolioRange = .oneYear
     @State private var sort: CollectionSort = .recentlyAdded
     @State private var query = ""
@@ -88,9 +84,6 @@ struct CollectionView: View {
             .onChange(of: viewModeRaw) { _, newValue in
                 appState.track("collection_view_mode", properties: ["mode": newValue])
             }
-            .onChange(of: hidesShareValues) { _, _ in
-                refreshShareImage()
-            }
             .background(alignment: .topLeading) {
                 AccessibilityStageMarker(identifier: "collection-root")
             }
@@ -106,13 +99,16 @@ struct CollectionView: View {
         }
         .customPopup(
             isPresented: $showSharePopup,
+            style: .fullBleed,
             accessibilityID: "collection-share-popup",
-            closeAccessibilityID: "collection-share-close"
+            closeAccessibilityID: "collection-share-close",
+            showsCloseButton: false,
+            allowsBackdropDismiss: false,
+            allowsDragDismiss: false
         ) {
-            CollectionSharePopupContent(
-                snapshot: shareSnapshot,
-                hidesValues: $hidesShareValues,
-                shareImage: shareImage,
+            ShareCollectionView(
+                watches: appState.watches,
+                valuations: appState.valuations,
                 onShare: {
                     appState.track("share_tapped", properties: ["surface": "collection"])
                 }
@@ -171,14 +167,6 @@ struct CollectionView: View {
 
     private var showsDemoPill: Bool {
         appState.isDemoCollection
-    }
-
-    private var shareSnapshot: CollectionShareSnapshot {
-        CollectionShareSnapshot.make(
-            watches: appState.watches,
-            valuations: appState.valuations,
-            hidesValues: hidesShareValues
-        )
     }
 
     private var portfolioHeader: some View {
@@ -355,15 +343,9 @@ struct CollectionView: View {
     }
 
     private func openSharePopup() {
-        hidesShareValues = false
-        refreshShareImage()
         appState.track("collection_share_opened")
         withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion) ?? AppTheme.Motion.reveal) {
             showSharePopup = true
         }
-    }
-
-    private func refreshShareImage() {
-        shareImage = CollectionShareRenderer.render(shareSnapshot, colorScheme: colorScheme)
     }
 }

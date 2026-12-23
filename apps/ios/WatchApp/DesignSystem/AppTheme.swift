@@ -103,6 +103,41 @@ enum AppTheme {
         }
     }
 
+    /// Story Poster colorways and studio-lighting stops. Hex values stay here
+    /// so the share screen, renderer, and `DESIGN.md` share one source of truth.
+    enum SharePoster {
+        static let canvasHex: UInt32 = 0x000000
+        static let ivoryInkHex: UInt32 = 0x111312
+
+        static let obsidianTopHex: UInt32 = 0x080909
+        static let obsidianBottomHex: UInt32 = 0x040505
+        static let obsidianSpotCoreHex: UInt32 = 0xFFFFFF
+        static let obsidianSpotMidHex: UInt32 = 0xB4C3BC
+
+        static let emeraldTopHex: UInt32 = 0x0D2B20
+        static let emeraldMidHex: UInt32 = 0x081C15
+        static let emeraldBottomHex: UInt32 = 0x040F0B
+
+        static let espressoTopHex: UInt32 = 0x2B2119
+        static let espressoMidHex: UInt32 = 0x140F0C
+        static let espressoBottomHex: UInt32 = 0x090706
+
+        static let navyTopHex: UInt32 = 0x13223A
+        static let navyMidHex: UInt32 = 0x0A1221
+        static let navyBottomHex: UInt32 = 0x050912
+
+        static let ivoryTopHex: UInt32 = 0xFAF8F4
+        static let ivoryMidHex: UInt32 = 0xEFECE4
+        static let ivoryBottomHex: UInt32 = 0xE5E0D5
+
+        static let canvas = SwiftUI.Color(uiColor: UIColor(hex: canvasHex))
+        static let ivoryInk = SwiftUI.Color(uiColor: UIColor(hex: ivoryInkHex))
+
+        static func hex(_ value: UInt32, opacity: Double = 1) -> SwiftUI.Color {
+            SwiftUI.Color(uiColor: UIColor(hex: value, alpha: CGFloat(opacity)))
+        }
+    }
+
     enum Typography {
         static let display = helvetica(size: 34, weight: .bold, relativeTo: .largeTitle)
         static let largeTitle = helvetica(size: 34, weight: .bold, relativeTo: .largeTitle)
@@ -301,12 +336,20 @@ enum AppTheme {
         /// Three-column Collection cards: jewel-like equal-height tiles.
         static let collectionThreeColumnArtwork: CGFloat = 82
         static let collectionThreeColumnCardHeight: CGFloat = 148
-        static let collectionShareCardWidth: CGFloat = 328
-        static let collectionSharePreviewMaxHeight: CGFloat = 360
-        static let collectionShareHeroArtwork: CGFloat = 196
-        static let collectionSharePairArtwork: CGFloat = 132
-        static let collectionShareTrioArtwork: CGFloat = 108
-        static let collectionShareGridArtwork: CGFloat = 84
+        /// 9:16 Story Poster export size. On-screen preview scales this card to fit.
+        static let collectionShareCardWidth: CGFloat = 360
+        static let collectionSharePosterHeight: CGFloat = 640
+        static let collectionSharePosterInset: CGFloat = 16
+        static let collectionSharePosterRadius: CGFloat = 24
+        static let collectionSharePreviewMaxHeight: CGFloat = 640
+        static let collectionShareHeroArtwork: CGFloat = 220
+        static let collectionSharePairArtwork: CGFloat = 196
+        static let collectionShareTrioArtwork: CGFloat = 202
+        static let collectionShareFlankScale: CGFloat = 0.88
+        static let collectionShareGridArtwork: CGFloat = 120
+        static let collectionShareMaxWatches: Int = 6
+        static let collectionShareCTAHeight: CGFloat = 50
+        static let collectionShareCTARadius: CGFloat = 14
         static let customPopupMaxWidth: CGFloat = 360
         /// Compact pop-up cards hug content and never stretch past this inset
         /// from the overlay edges.

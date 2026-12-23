@@ -6,6 +6,8 @@ import UIKit
 enum CustomPopupStyle: String, Equatable {
     case card
     case fullCard
+    /// Edge-to-edge canvas used by the Collection Story Poster share screen.
+    case fullBleed
 
     /// Compact cards hug their content. Full cards fill the overlay on purpose.
     var hugsContent: Bool {
@@ -120,6 +122,8 @@ struct CustomPopupOverlay<Content: View>: View {
             compactCard
         case .fullCard:
             fullCard
+        case .fullBleed:
+            fullBleed
         }
     }
 
@@ -156,6 +160,13 @@ struct CustomPopupOverlay<Content: View>: View {
             .padding(.bottom, AppTheme.Space.xs)
             .offset(y: max(0, dragOffset))
             .gesture(dragGesture)
+            .transition(fullCardTransition)
+    }
+
+    private var fullBleed: some View {
+        content()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(AppTheme.SharePoster.canvas.ignoresSafeArea())
             .transition(fullCardTransition)
     }
 
@@ -331,7 +342,7 @@ private struct CustomPopupPresenter<PopupContent: View>: ViewModifier {
             }
             .animation(
                 AppTheme.Motion.resolved(
-                    style == .fullCard ? AppTheme.Motion.reveal : AppTheme.Motion.snappy,
+                    style == .card ? AppTheme.Motion.snappy : AppTheme.Motion.reveal,
                     reduceMotion: reduceMotion
                 ),
                 value: isPresented
