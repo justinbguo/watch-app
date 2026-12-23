@@ -88,6 +88,32 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertNotNil(UIFont(name: "JetBrainsMono-Bold", size: 16))
     }
 
+    func testInterFontNamesMatchBundledCuts() {
+        XCTAssertEqual(AppTheme.Typography.interRegularName, "Inter-Regular")
+        XCTAssertEqual(AppTheme.Typography.interMediumName, "Inter-Medium")
+        XCTAssertEqual(AppTheme.Typography.interSemiBoldName, "Inter-SemiBold")
+        XCTAssertEqual(AppTheme.Typography.interBoldName, "Inter-Bold")
+        XCTAssertEqual(AppTheme.Typography.interName(for: .regular), "Inter-Regular")
+        XCTAssertEqual(AppTheme.Typography.interName(for: .medium), "Inter-Medium")
+        XCTAssertEqual(AppTheme.Typography.interName(for: .semibold), "Inter-SemiBold")
+        XCTAssertEqual(AppTheme.Typography.interName(for: .bold), "Inter-Bold")
+        for weight: AppTheme.Typography.Weight in [.regular, .medium, .semibold, .bold] {
+            XCTAssertTrue(AppTheme.Typography.isCustomInterAvailable(weight: weight))
+            XCTAssertNotNil(UIFont(name: AppTheme.Typography.interName(for: weight), size: 16))
+        }
+    }
+
+    func testInterHelperReturnsAFontForEveryWeight() {
+        for weight: AppTheme.Typography.Weight in [.regular, .medium, .semibold, .bold] {
+            let font = AppTheme.Typography.inter(size: 18, weight: weight, relativeTo: .body)
+            XCTAssertNotNil(font)
+        }
+        XCTAssertNotNil(AppTheme.Typography.display)
+        XCTAssertNotNil(AppTheme.Typography.body)
+        XCTAssertNotNil(AppTheme.Typography.editorialCardTitle)
+        XCTAssertNotNil(AppTheme.Typography.feedCaption)
+    }
+
     func testMonoHelperReturnsAFontForEveryWeight() {
         for weight: AppTheme.Typography.Weight in [.regular, .medium, .semibold, .bold] {
             let font = AppTheme.Typography.mono(size: 18, weight: weight)
@@ -104,9 +130,44 @@ final class TypographyTrackingTests: XCTestCase {
             .appendingPathComponent("WatchApp/Resources/Fonts")
         XCTAssertTrue(FileManager.default.fileExists(atPath: fonts.appendingPathComponent("JetBrainsMono-Medium.ttf").path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: fonts.appendingPathComponent("JetBrainsMono-Bold.ttf").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fonts.appendingPathComponent("Inter-Regular.ttf").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fonts.appendingPathComponent("Inter-Medium.ttf").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fonts.appendingPathComponent("Inter-SemiBold.ttf").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fonts.appendingPathComponent("Inter-Bold.ttf").path))
         let license = try String(contentsOf: fonts.appendingPathComponent("OFL.txt"), encoding: .utf8)
         XCTAssertTrue(license.contains("SIL OPEN FONT LICENSE"))
         XCTAssertTrue(license.contains("JetBrains Mono"))
+        let interLicense = try String(contentsOf: fonts.appendingPathComponent("Inter-OFL.txt"), encoding: .utf8)
+        XCTAssertTrue(interLicense.contains("SIL OPEN FONT LICENSE"))
+        XCTAssertTrue(interLicense.contains("The Inter Project Authors"))
+    }
+
+    func testInfoPlistRegistersInterAndJetBrainsCutsUsedByAppTheme() throws {
+        let plistURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("WatchApp/Resources/Info.plist")
+        let plist = try XCTUnwrap(NSDictionary(contentsOf: plistURL))
+        let fonts = try XCTUnwrap(plist["UIAppFonts"] as? [String])
+        let expected = [
+            "Inter-Regular.ttf",
+            "Inter-Medium.ttf",
+            "Inter-SemiBold.ttf",
+            "Inter-Bold.ttf",
+            "JetBrainsMono-Medium.ttf",
+            "JetBrainsMono-Bold.ttf"
+        ]
+        XCTAssertEqual(Set(fonts), Set(expected))
+        XCTAssertEqual(AppTheme.Typography.interRegularName, "Inter-Regular")
+        XCTAssertEqual(AppTheme.Typography.interMediumName, "Inter-Medium")
+        XCTAssertEqual(AppTheme.Typography.interSemiBoldName, "Inter-SemiBold")
+        XCTAssertEqual(AppTheme.Typography.interBoldName, "Inter-Bold")
+        XCTAssertTrue(fonts.contains("\(AppTheme.Typography.interRegularName).ttf"))
+        XCTAssertTrue(fonts.contains("\(AppTheme.Typography.interMediumName).ttf"))
+        XCTAssertTrue(fonts.contains("\(AppTheme.Typography.interSemiBoldName).ttf"))
+        XCTAssertTrue(fonts.contains("\(AppTheme.Typography.interBoldName).ttf"))
+        XCTAssertTrue(fonts.contains("\(AppTheme.Typography.jetBrainsMonoMediumName).ttf"))
+        XCTAssertTrue(fonts.contains("\(AppTheme.Typography.jetBrainsMonoBoldName).ttf"))
     }
 }
 

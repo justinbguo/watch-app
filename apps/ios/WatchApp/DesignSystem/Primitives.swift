@@ -400,7 +400,7 @@ struct EditorialFloatingCaption: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
             Text(title)
-                .font(compact ? AppTheme.Typography.caption : AppTheme.Typography.editorialCardTitle)
+                .font(compact ? AppTheme.Typography.editorialCardTitleCompact : AppTheme.Typography.editorialCardTitle)
                 .tracking(AppTheme.Tracking.tight)
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .lineLimit(1)

@@ -32,45 +32,45 @@ colors:
     negative: "#E08A82"
 typography:
   display:
-    fontFamily: Helvetica-Bold
+    fontFamily: Inter-Bold
     fontSize: 34px
     fontWeight: 700
     letterSpacing: -0.018em
   title:
-    fontFamily: Helvetica-Bold
+    fontFamily: Inter-Bold
     fontSize: 22px
     fontWeight: 700
     letterSpacing: -0.027em
   title3:
-    fontFamily: Helvetica-Bold
+    fontFamily: Inter-SemiBold
     fontSize: 20px
-    fontWeight: 700
+    fontWeight: 600
     letterSpacing: -0.018em
   headline:
-    fontFamily: Helvetica-Bold
+    fontFamily: Inter-SemiBold
     fontSize: 17px
-    fontWeight: 700
+    fontWeight: 600
     letterSpacing: -0.018em
   body:
-    fontFamily: Helvetica
+    fontFamily: Inter-Regular
     fontSize: 17px
     fontWeight: 400
   callout:
-    fontFamily: Helvetica
+    fontFamily: Inter-Regular
     fontSize: 16px
     fontWeight: 400
   caption:
-    fontFamily: Helvetica
+    fontFamily: Inter-Regular
     fontSize: 12px
     fontWeight: 400
   caption-emphasis:
-    fontFamily: Helvetica-Bold
+    fontFamily: Inter-SemiBold
     fontSize: 12px
-    fontWeight: 700
+    fontWeight: 600
   overline:
-    fontFamily: Helvetica-Bold
+    fontFamily: Inter-SemiBold
     fontSize: 13px
-    fontWeight: 700
+    fontWeight: 600
   money-hero:
     fontFamily: JetBrains Mono
     fontSize: 44px
@@ -87,7 +87,7 @@ typography:
     fontWeight: 700
     letterSpacing: -0.017em
   paywall-footer:
-    fontFamily: Helvetica
+    fontFamily: Inter-Regular
     fontSize: 11px
     fontWeight: 400
   mono:
@@ -234,7 +234,7 @@ components:
 
 Canonical visual, motion, and UI-critique source of truth for the SwiftUI client. Runtime values live in `AppTheme` (`apps/ios/WatchApp/DesignSystem/AppTheme.swift`) and `Assets.xcassets`. If this file and `AppTheme` drift, update both in the same change. Token dimensions use `px` as the DESIGN.md interchange unit; in SwiftUI those values are points.
 
-TimeBox Pass 1–5C rules win whenever a general design reference disagrees. Additive SwiftUI craft in `.cursor/skills/swiftui-design-craft/SKILL.md` is subordinate to this file. Helvetica stays. Compact same-row tab headers stay on Wishlist and Feed. Collection starts on the portfolio value with no `Collection` title. Profile starts on the collector avatar, name, handle, and Upgrade pill with no `Your Profile` title. `FloatingIconTabBar` stays. Resting cards stay borderless. Soft Enamel Bevel is the canonical button and interactive-control language: emerald enamel for primary actions, porcelain enamel for secondary and unselected controls, and no harsh resting container borders. Every labeled button shows a bare icon beside the label, with no circular well around the glyph. Text inputs use a white surface and a soft shadow, never a green-tinted fill. Tab roots keep content below the status bar and Dynamic Island. `ScrollView` and `List` containers hide scroll indicators.
+TimeBox Pass 1–5C rules win whenever a general design reference disagrees. Additive SwiftUI craft in `.cursor/skills/swiftui-design-craft/SKILL.md` is subordinate to this file. Inter stays. Compact same-row tab headers stay on Wishlist and Feed. Collection starts on the portfolio value with no `Collection` title. Profile starts on the collector avatar, name, handle, and Upgrade pill with no `Your Profile` title. `FloatingIconTabBar` stays. Resting cards stay borderless. Soft Enamel Bevel is the canonical button and interactive-control language: emerald enamel for primary actions, porcelain enamel for secondary and unselected controls, and no harsh resting container borders. Every labeled button shows a bare icon beside the label, with no circular well around the glyph. Text inputs use a white surface and a soft shadow, never a green-tinted fill. Tab roots keep content below the status bar and Dynamic Island. `ScrollView` and `List` containers hide scroll indicators.
 
 ## Overview
 
@@ -248,7 +248,7 @@ Key characteristics:
 - Soft Enamel Bevel buttons: vertical emerald or porcelain sheen, a fine top specular rim, and tactile press settle.
 - Borderless tactile cards: contrast plus a soft bottom lip, never a resting stroke.
 - Transparent collectible watch PNGs and Style A enamel / brushed-metal icons.
-- Helvetica for language, JetBrains Mono for money and references.
+- Inter for language, JetBrains Mono for money and references.
 - Press, spring, and haptic feedback that confirm touch without decorating the session.
 - Home-screen icon: white isometric `TB` cube on `#006039`, Soft Tuck top and `B` faces, three straight-line cuts on the `B` right edge.
 - Cold start: full-bleed `#006039` launch screen and a brief Soft Tuck splash overlay, then the app. No white flash. Launch and overlay share one 168 pt `LaunchLogo`, both centered on the full screen.
@@ -272,14 +272,14 @@ Secondary surfaces (`surface-secondary`) hold close chips, fields, and quiet fil
 
 ## Typography
 
-Headlines and body copy stay Helvetica. Medium, semibold, and bold tokens use `Helvetica-Bold`; regular tokens use `Helvetica`. Prices, deltas, references, and hero balances use bundled JetBrains Mono through `AppTheme.Typography.mono(size:weight:)`. Helvetica tokens use `relativeTo:` so they follow Dynamic Type; keep that mapping when adding sizes.
+Headlines and body copy use bundled Inter through `AppTheme.Typography.inter(size:weight:relativeTo:)`. Regular tokens use `Inter-Regular`, medium tokens use `Inter-Medium`, semibold tokens use `Inter-SemiBold`, and bold tokens use `Inter-Bold`. Prices, deltas, references, and hero balances use bundled JetBrains Mono through `AppTheme.Typography.mono(size:weight:)`. Inter tokens use `relativeTo:` so they follow Dynamic Type; keep that mapping when adding sizes. Watch listing card titles stay unbolded `Inter-Regular` at 13–14 pt, single-line with tail truncation. Social Feed captions stay regular Inter with generous line spacing and softened secondary weights.
 
 Tracking is size-specific and lives on `AppTheme.Tracking`:
 
 - Hero balances: `-1.1` pt (`hero`).
 - Screen titles and section headers: `-0.6` pt (`title`). Keep header tracking in the `-0.5` to `-0.8` pt range.
 - Prices, deltas, and references: `-0.4` pt (`numeric`).
-- Helvetica headlines: `-0.3` pt (`headline`).
+- Inter headlines: `-0.3` pt (`headline`).
 - Compact labels: `-0.2` pt (`tight`).
 
 Do not apply display tracking to body copy. Changing numbers use the mono face so digits do not jitter. Watch Detail and Wishlist Detail titles stay one line with `lineLimit(1)` and `minimumScaleFactor(0.8)`.
@@ -294,7 +294,7 @@ Do not nest containers. Grouped rows share one rounded tactile surface with hair
 
 Touch targets are at least 44 pt. Primary and secondary buttons use a 54 pt minimum height. Collection `Add Watch` and `Share` use a slim 45 pt height. If a glyph is smaller than 44 pt, expand the hit area; do not grow the mark just to fill the target.
 
-Collection and Wishlist share `WatchListRow` on Collection list mode: a `72×72` watch cutout, single-line Brand + Model at 15 pt semibold, a fixed JetBrains Mono 12 pt reference, and right-aligned values that never truncate. Vertical padding is 10 pt with hairline separators. Collection two-column and Wishlist discovery / saved cards use Editorial Floating Caption: a softly spotlit studio tile (~140 pt, 16 pt corners, zero border; dark `#161D19` with a radial highlight, warm matte in Light mode), a generous transparent watch PNG, then a single-line unbolded Regular Helvetica title with tail truncation and a 14 pt JetBrains Mono price tucked 4 pt below the title text. Three-column Collection cards keep the same studio tile and floating caption at a compact scale. Catalog reference rows use the same 72 pt artwork. Catalog line cards use 120 pt artwork. Confirm Watch uses 108 pt artwork. Watch Detail heroes use 248 pt. Wishlist is an always-alive discovery screen: a tight `Wishlist` header with saved count and bare search / `plus` icons, horizontal Matte Chalk `Saved` / `For you` / `All` / brand tabs, and a 2-column equal-height grid. Discovery and saved captions use a single-line left-aligned `Brand Model` title with tail truncation. Brand-filtered tabs omit the maker and show the model only. Missing studio photos use a restrained titanium `watch.analog` silhouette, never a neon-green placeholder. Hearts sit bare in the top-right of the tile: muted outline when unsaved, filled `#006039` when saved, with no circular well and no card border. `For you` shows 10 unique recommended watches, prioritized around the onboarding favorite brand. Tapping an unsaved card adds it immediately; tapping a saved card opens a compact `CustomPopupOverlay` for target price, Move to Collection, and Remove. The header `plus` still opens the custom-watch pop-up. Add Watch opens camera-first: a viewfinder with shutter, photo library, Search, and Browse. The catalog All tab groups line cards by brand with Helvetica Bold section headers. Scrollable Collection, Wishlist, and Profile content keep `AppTheme.Layout.tabBarClearance` above `FloatingIconTabBar`. Do not pin a collapsing portfolio header on Collection scroll.
+Collection and Wishlist share `WatchListRow` on Collection list mode: a `72×72` watch cutout, single-line Brand + Model at 15 pt semibold, a fixed JetBrains Mono 12 pt reference, and right-aligned values that never truncate. Vertical padding is 10 pt with hairline separators. Collection two-column and Wishlist discovery / saved cards use Editorial Floating Caption: a softly spotlit studio tile (~140 pt, 16 pt corners, zero border; dark `#161D19` with a radial highlight, warm matte in Light mode), a generous transparent watch PNG, then a single-line unbolded Regular Inter title with tail truncation and a 14 pt JetBrains Mono price tucked 4 pt below the title text. Three-column Collection cards keep the same studio tile and floating caption at a compact scale. Catalog reference rows use the same 72 pt artwork. Catalog line cards use 120 pt artwork. Confirm Watch uses 108 pt artwork. Watch Detail heroes use 248 pt. Wishlist is an always-alive discovery screen: a tight `Wishlist` header with saved count and bare search / `plus` icons, horizontal Matte Chalk `Saved` / `For you` / `All` / brand tabs, and a 2-column equal-height grid. Discovery and saved captions use a single-line left-aligned `Brand Model` title with tail truncation. Brand-filtered tabs omit the maker and show the model only. Missing studio photos use a restrained titanium `watch.analog` silhouette, never a neon-green placeholder. Hearts sit bare in the top-right of the tile: muted outline when unsaved, filled `#006039` when saved, with no circular well and no card border. `For you` shows 10 unique recommended watches, prioritized around the onboarding favorite brand. Tapping an unsaved card adds it immediately; tapping a saved card opens a compact `CustomPopupOverlay` for target price, Move to Collection, and Remove. The header `plus` still opens the custom-watch pop-up. Add Watch opens camera-first: a viewfinder with shutter, photo library, Search, and Browse. The catalog All tab groups line cards by brand with Inter Bold section headers. Scrollable Collection, Wishlist, and Profile content keep `AppTheme.Layout.tabBarClearance` above `FloatingIconTabBar`. Do not pin a collapsing portfolio header on Collection scroll.
 
 ## Elevation & Depth
 
@@ -310,7 +310,7 @@ Corners use continuous squircles from `AppTheme.Radius`: 10 pt small, 16 pt card
 
 When two rounded shapes sit close with an even inset, keep them concentric: outer radius ≈ inner radius + padding. If the inset is large or uneven, choose each radius on its own. Prefer `RoundedRectangle(..., style: .continuous)`.
 
-Optical alignment beats mathematical centering. Center the hit area first. If an SF Symbol still looks heavy or off-axis next to its label, nudge the glyph 1–2 pt and leave the target still. A triangular or directional mark may sit toward its point. Icon weight should match adjacent Helvetica: regular labels take a lighter symbol, headlines take semibold.
+Optical alignment beats mathematical centering. Center the hit area first. If an SF Symbol still looks heavy or off-axis next to its label, nudge the glyph 1–2 pt and leave the target still. A triangular or directional mark may sit toward its point. Icon weight should match adjacent Inter: regular labels take a lighter symbol, headlines take semibold.
 
 Button content follows three configurations from `SoftEnamelLabel`:
 
@@ -379,7 +379,7 @@ Implement from `apps/ios/WatchApp/DesignSystem/` and `@apps/ios/WatchApp/DesignS
 - **Share your collection:** a full-screen story poster, not a card-in-card pop-up. Top-left is the TimeBox cube mark plus `TimeBox` wordmark; top-right shows a muted month/year stamp. The close `X` and editor chrome stay off the exported image. Featured watches cap at `SharePosterConfig.maxWatches = 6`: one watch is a solo hero, two or three fan, four to six use a two-row studio showcase. Spec rows list unbolded names, muted references, and right-aligned mono values. The footer shows watch count, optional `+M more`, and the total value. The live studio fills the screen with the selected backdrop so the preview has no inner card seam. Collectors can hide values, pick a studio backdrop (`Black`, `Deep Forest`, `Warm Charcoal`, `Midnight Navy`, `Champagne Ivory`; Black is the default), and open a compact custom editor to reorder and choose up to 6 watches. The primary Share CTA is a white pill with black type and a bare black share icon.
 - **Wishlist discovery:** `WishlistDiscovery` owns `For you` recommendations, brand-tab filtering, and saved matching. Discovery cards live with Wishlist. Compact saved pop-ups use `CustomPopupOverlay`.
 - **Pass 5C Add Watch:** camera-first viewfinder with refined corner reticles, Simulator sample-watch shutter, Search, and Browse. Photos and flip stay bare icons. Identifying uses the shared scan shimmer and step rows, then Result Reveal, then Confirm Watch. Building your collection shows a large watch or photo, one current-step headline, and a compact progress track.
-- **Scan identify:** `WatchScanTryView`, `WatchScanIdentifyingView`, and `WatchScanResultView` in `Features/Onboarding/ScanDemoViews.swift` own the Try Identify, Identifying, and Result Reveal stages. Onboarding and Add Watch share the identifying shimmer, three step rows, odometer value, chart slot, and compact attribute pills. Scan result heroes use `.scaledToFit()` so tall watches such as Reverso keep the full dial, case, and strap. Attribute pill values share one 15 pt semibold size across Helvetica and JetBrains Mono.
+- **Scan identify:** `WatchScanTryView`, `WatchScanIdentifyingView`, and `WatchScanResultView` in `Features/Onboarding/ScanDemoViews.swift` own the Try Identify, Identifying, and Result Reveal stages. Onboarding and Add Watch share the identifying shimmer, three step rows, odometer value, chart slot, and compact attribute pills. Scan result heroes use `.scaledToFit()` so tall watches such as Reverso keep the full dial, case, and strap. Attribute pill values share one 15 pt semibold size across Inter and JetBrains Mono.
 - **Pass 4B / 5C messaging:** `UnreadBadgeDot`, `CollectorAvatar`, and `MessageComposerBar` live in `Primitives.swift`. Feed keeps a messages icon with a compact `#006039` unread dot. Message buttons stay compact (~35 pt) with a quiet surface, a bare `bubble.left` icon, and a `Message` label, never a green tint. Inbox rows use collector avatars, a single-line preview, and hairline separators. Threads are collector-to-collector: avatar, name, handle, rounded bubbles, conversation starters, tap-to-react emoji, and a white-with-shadow composer. Incoming bubbles stay left-aligned beside the avatar; outgoing bubbles stay right-aligned on the trailing edge. Turns sit 8 pt apart, and each timestamp tucks 4 pt under its bubble. Message lists hide the scroll indicator. The composer sits on the keyboard with no extra gap. Do not pin a watch context card.
 - **Selection:** single-select onboarding rows use a visible radio circle in Light and Dark mode. Multi-select rows use a visible checkbox.
 - **Paywall:** Annual pre-selected on a recessed emerald wash with no loud neon border, Monthly shown beside it as a quiet `$19.99/mo` anchor, `Annual` and the Save 50% pill untruncated, `Billed $119.88/year` on one line, compact JetBrains Mono prices, a fanned three-watch hero, one single-line subtitle, and a bare top-right `xmark` below the status bar into the once-per-session rescue offer. `Start 7-day free trial` is the bottom CTA. Renewal copy and `Restore Purchases · Terms · Privacy` sit under that CTA as compact 11 pt footer text. Copy talks about value, cost, and market tracking. Rescue pins its dismiss header so the gift title never scrolls under the status bar.
@@ -413,7 +413,7 @@ Style A icons are tactile 3D enamel and brushed metal. Keep their natural colors
 - Don't tint input fields with the green secondary surface.
 - Don't ship wear logging (`Log wear today`, Wear log, Total wears, daily wear reminder).
 - Don't show two Add buttons on the same Wishlist state.
-- Don't replace Helvetica with SF Pro, or JetBrains Mono with a proportional face, for money.
+- Don't replace Inter with SF Pro or Helvetica, or JetBrains Mono with a proportional face, for money.
 - Don't animate tab switches, keyboard appearance, or other high-frequency actions.
 - Don't use haptics on every frame or as a substitute for visible state.
 - Don't import web, CSS, Tailwind, or hover patterns into this client.
@@ -427,7 +427,7 @@ Run this pass on every UI PR before merge. It is a native design review: inspect
 2. **Hierarchy.** Squint at the screenshot. The primary action, the hero value or watch, and the supporting group should still read in that order. One primary action per screen.
 3. **Spacing rhythm.** Tight groups, generous separation. Same-role gaps use the spacing scale. Equal-height cells in a grid. No nested containers compensating for weak proximity.
 4. **Contrast and appearance.** Check Light and Dark. Body text stays readable on canvas and surface. Accent green and emerald keep their roles. Selected borders remain the only card strokes.
-5. **Type and copy.** Helvetica for language, mono for numbers. Sentence case. Questions end with `?`. No eyebrows, no all-caps headers, no placeholder disclaimers. Long names truncate or scale instead of colliding with actions.
+5. **Type and copy.** Inter for language, mono for numbers. Sentence case. Questions end with `?`. No eyebrows, no all-caps headers, no placeholder disclaimers. Long names truncate or scale instead of colliding with actions.
 6. **Artwork and icons.** Transparent watches, Style A original rendering, square brand marks, SF Symbols aligned to their labels. No generic placeholder marks on marketplace or maker rows.
 7. **States.** Empty, loading, error, disabled, selected, and capped-paywall states exist and keep the layout still. Loading labels must not shove neighboring controls.
 8. **Touch feel.** Press feedback on pressables, 44 pt targets, interruptible transitions, Reduce Motion considered, haptics paired and restrained.

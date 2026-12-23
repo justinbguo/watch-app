@@ -21,6 +21,6 @@ Collection, Wishlist, Feed, and Share still carried loud emerald pills, tall dis
 
 ## Consequences
 
-- `WatchAppTests` grows from 160 to 164 with `SharePosterConfig` coverage for the 6-watch cap, reorder, selection limits, background theme, and hide-values.
+- `WatchAppTests` grows from 160 to 164 with `SharePosterConfig` coverage for the 6-watch cap, reorder, selection limits, background theme, and hide-values. Inter typography coverage later brings the suite to 167; see `0033-inter-typography.md`.
 - `WatchAppUITests` stays at 23. The share journey opens the full-screen studio, the watch editor, hide-values, and close.
 - Later Collection work must keep Editorial Rail, the left view-mode toggle, and trailing Search. Share must stay a custom full-screen overlay, never a native `.fullScreenCover`.

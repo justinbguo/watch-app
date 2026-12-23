@@ -123,44 +123,51 @@ enum AppTheme {
     }
 
     enum Typography {
-        static let display = helvetica(size: 34, weight: .bold, relativeTo: .largeTitle)
-        static let largeTitle = helvetica(size: 34, weight: .bold, relativeTo: .largeTitle)
-        static let title = helvetica(size: 22, weight: .bold, relativeTo: .title2)
-        static let title3 = helvetica(size: 20, weight: .semibold, relativeTo: .title3)
-        static let headline = helvetica(size: 17, weight: .semibold, relativeTo: .headline)
-        static let body = helvetica(size: 17, weight: .regular, relativeTo: .body)
-        static let callout = helvetica(size: 16, weight: .regular, relativeTo: .callout)
-        static let caption = helvetica(size: 12, weight: .regular, relativeTo: .caption)
-        static let captionEmphasis = helvetica(size: 12, weight: .semibold, relativeTo: .caption)
-        static let overline = helvetica(size: 13, weight: .semibold, relativeTo: .caption)
+        static let display = inter(size: 34, weight: .bold, relativeTo: .largeTitle)
+        static let largeTitle = inter(size: 34, weight: .bold, relativeTo: .largeTitle)
+        static let title = inter(size: 22, weight: .bold, relativeTo: .title2)
+        static let title3 = inter(size: 20, weight: .semibold, relativeTo: .title3)
+        static let headline = inter(size: 17, weight: .semibold, relativeTo: .headline)
+        static let body = inter(size: 17, weight: .regular, relativeTo: .body)
+        static let callout = inter(size: 16, weight: .regular, relativeTo: .callout)
+        static let caption = inter(size: 12, weight: .regular, relativeTo: .caption)
+        static let captionEmphasis = inter(size: 12, weight: .semibold, relativeTo: .caption)
+        static let overline = inter(size: 13, weight: .semibold, relativeTo: .caption)
         /// Shared Collection / Wishlist row title: Brand + Model on one line.
-        static let watchRowTitle = helvetica(size: 15, weight: .semibold, relativeTo: .subheadline)
-        /// Two-column Wishlist discovery and saved card titles. Compact enough
-        /// for long Brand + Model names to wrap onto two lines without ellipsis.
-        /// Regular Helvetica keeps the editorial caption quiet under the studio tile.
-        static let wishlistCardTitle = helvetica(size: 14, weight: .regular, relativeTo: .subheadline)
+        static let watchRowTitle = inter(size: 15, weight: .semibold, relativeTo: .subheadline)
+        /// Two-column Wishlist discovery and saved card titles.
+        /// Regular Inter keeps the editorial caption quiet under the studio tile.
+        static let wishlistCardTitle = inter(size: 14, weight: .regular, relativeTo: .subheadline)
         static let editorialCardTitle = wishlistCardTitle
-        static let editorialRail = helvetica(size: 14, weight: .regular, relativeTo: .subheadline)
-        static let editorialRailSelected = helvetica(size: 14, weight: .semibold, relativeTo: .subheadline)
+        static let editorialCardTitleCompact = inter(size: 13, weight: .regular, relativeTo: .caption)
+        static let editorialRail = inter(size: 14, weight: .regular, relativeTo: .subheadline)
+        static let editorialRailSelected = inter(size: 14, weight: .semibold, relativeTo: .subheadline)
         /// Favorite-brand grid labels. 16 pt so maker names stay crisp on one line.
-        static let brandTileName = helvetica(size: 16, weight: .semibold, relativeTo: .callout)
+        static let brandTileName = inter(size: 16, weight: .semibold, relativeTo: .callout)
         /// Shared Collection / Wishlist reference line. Fixed 12 pt mono; never scaled per row.
         static let watchRowReference = mono(size: 12, weight: .medium)
         static let watchRowPrice = mono(size: 15, weight: .medium)
         static let watchRowMetric = mono(size: 12, weight: .medium)
-        static let filterPill = helvetica(size: 13, weight: .semibold, relativeTo: .caption)
+        static let filterPill = inter(size: 13, weight: .semibold, relativeTo: .caption)
         static let mono = mono(size: 16, weight: .medium)
         static let money = mono(size: 28, weight: .bold)
         static let moneyLarge = mono(size: 44, weight: .bold)
         static let moneyPaywall = mono(size: 23, weight: .bold)
         static let moneyCaption = mono(size: 16, weight: .medium)
-        /// Attribute pill values. Helvetica and JetBrains Mono share size and weight.
-        static let scanAttributeValue = helvetica(size: 15, weight: .semibold, relativeTo: .subheadline)
+        /// Attribute pill values. Inter and JetBrains Mono share size and weight.
+        static let scanAttributeValue = inter(size: 15, weight: .semibold, relativeTo: .subheadline)
         static let scanAttributeValueMono = mono(size: 15, weight: .semibold)
         /// Compact paywall footer under the trial CTA. Visual size stays 11 pt;
         /// hit targets still expand to 44 pt.
-        static let paywallFooter = helvetica(size: 11, weight: .regular, relativeTo: .caption2)
+        static let paywallFooter = inter(size: 11, weight: .regular, relativeTo: .caption2)
+        /// Social Feed captions stay regular and airy under the post body.
+        static let feedCaption = inter(size: 16, weight: .regular, relativeTo: .callout)
+        static let feedMeta = inter(size: 13, weight: .regular, relativeTo: .caption)
 
+        static let interRegularName = "Inter-Regular"
+        static let interMediumName = "Inter-Medium"
+        static let interSemiBoldName = "Inter-SemiBold"
+        static let interBoldName = "Inter-Bold"
         static let jetBrainsMonoMediumName = "JetBrainsMono-Medium"
         static let jetBrainsMonoBoldName = "JetBrainsMono-Bold"
 
@@ -171,17 +178,27 @@ enum AppTheme {
             case bold
         }
 
-        /// Helvetica has Regular and Bold cuts. Medium and semibold tokens use
-        /// Helvetica-Bold so hierarchy stays on the Helvetica family.
-        static func helvetica(size: CGFloat, weight: Weight, relativeTo textStyle: Font.TextStyle) -> Font {
-            let name: String
+        static func interName(for weight: Weight) -> String {
             switch weight {
-            case .regular:
-                name = "Helvetica"
-            case .medium, .semibold, .bold:
-                name = "Helvetica-Bold"
+            case .regular: return interRegularName
+            case .medium: return interMediumName
+            case .semibold: return interSemiBoldName
+            case .bold: return interBoldName
             }
-            return .custom(name, size: size, relativeTo: textStyle)
+        }
+
+        /// Inter for headings, titles, labels, captions, buttons, and Feed text.
+        /// Falls back to the system face when a bundled cut is missing.
+        static func inter(size: CGFloat, weight: Weight, relativeTo textStyle: Font.TextStyle) -> Font {
+            let name = interName(for: weight)
+            if UIFont(name: name, size: size) != nil {
+                return .custom(name, size: size, relativeTo: textStyle)
+            }
+            return .system(size: size, weight: fallbackWeight(weight))
+        }
+
+        static func isCustomInterAvailable(weight: Weight = .regular) -> Bool {
+            UIFont(name: interName(for: weight), size: 16) != nil
         }
 
         /// JetBrains Mono for prices, deltas, references, and hero balances.
@@ -228,7 +245,7 @@ enum AppTheme {
         static let title: CGFloat = -0.6
         /// Prices, deltas, and watch references.
         static let numeric: CGFloat = -0.4
-        /// Helvetica headlines and titles.
+        /// Inter headlines and titles.
         static let headline: CGFloat = -0.3
         /// Compact labels that still need a slightly tighter fit.
         static let tight: CGFloat = -0.2
@@ -387,9 +404,9 @@ enum AppTheme {
     }
 
     static func applyChrome() {
-        let titleFont = UIFont(name: "Helvetica-Bold", size: 17) ?? .boldSystemFont(ofSize: 17)
-        let largeTitleFont = UIFont(name: "Helvetica-Bold", size: 34) ?? .boldSystemFont(ofSize: 34)
-        let bodyFont = UIFont(name: "Helvetica", size: 17) ?? .systemFont(ofSize: 17)
+        let titleFont = UIFont(name: Typography.interSemiBoldName, size: 17) ?? .boldSystemFont(ofSize: 17)
+        let largeTitleFont = UIFont(name: Typography.interBoldName, size: 34) ?? .boldSystemFont(ofSize: 34)
+        let bodyFont = UIFont(name: Typography.interRegularName, size: 17) ?? .systemFont(ofSize: 17)
 
         let navigation = UINavigationBarAppearance()
         navigation.configureWithDefaultBackground()

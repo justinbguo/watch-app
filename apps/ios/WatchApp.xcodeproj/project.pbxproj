@@ -111,6 +111,11 @@
 		F7C0547CCC6E75680222B9AC /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F52F3D31BCA7FE41AC3AB555 /* Haptics.swift */; };
 		F8B1FC953E7BA17EC8928FB3 /* WatchCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 768006E5F192410BC9B13913 /* WatchCatalog.swift */; };
 		FE8ECBC327626AFFAB9ED74D /* JetBrainsMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B4917D534E39ED89A09F91DC /* JetBrainsMono-Bold.ttf */; };
+		A1B2C3D4E5F60718293A4B5C /* Inter-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B5C6D /* Inter-Regular.ttf */; };
+		C3D4E5F60718293A4B5C6D7E /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D4E5F60718293A4B5C6D7E8F /* Inter-Medium.ttf */; };
+		E5F60718293A4B5C6D7E8F90 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F60718293A4B5C6D7E8F9012 /* Inter-SemiBold.ttf */; };
+		0718293A4B5C6D7E8F901234 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 18293A4B5C6D7E8F90123456 /* Inter-Bold.ttf */; };
+		293A4B5C6D7E8F9012345678 /* Inter-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 3A4B5C6D7E8F90123456789A /* Inter-OFL.txt */; };
 		FF3B376A0C0D6322FF8697AD /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6D67E630D75E6477859D6CA /* PaywallView.swift */; };
 		6E4EBD6B4F9FE5B05135030E /* Messaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D39DD67A8014BC1C718FC2 /* Messaging.swift */; };
 		9F2F92BBBD1A6C9F7843D644 /* MessageSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 610FE8883780CADFCEAAD0D2 /* MessageSeed.swift */; };
@@ -226,6 +231,11 @@
 		B0214407581F06890F187E5B /* Watch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Watch.swift; sourceTree = "<group>"; };
 		B0465C3A7A8C2B6CD995E6BE /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		B4917D534E39ED89A09F91DC /* JetBrainsMono-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "JetBrainsMono-Bold.ttf"; sourceTree = "<group>"; };
+		B2C3D4E5F60718293A4B5C6D /* Inter-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Regular.ttf"; sourceTree = "<group>"; };
+		D4E5F60718293A4B5C6D7E8F /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Medium.ttf"; sourceTree = "<group>"; };
+		F60718293A4B5C6D7E8F9012 /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-SemiBold.ttf"; sourceTree = "<group>"; };
+		18293A4B5C6D7E8F90123456 /* Inter-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Bold.ttf"; sourceTree = "<group>"; };
+		3A4B5C6D7E8F90123456789A /* Inter-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Inter-OFL.txt"; sourceTree = "<group>"; };
 		BD38A7713008D68C3197D82C /* EventLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventLogger.swift; sourceTree = "<group>"; };
 		BE52BBBCBC9E112229E20788 /* WatchmakerBrand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchmakerBrand.swift; sourceTree = "<group>"; };
 		BE6AFB9A28273D7F4E1F0133 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
@@ -381,6 +391,11 @@
 		92E5DA524D1440739232896A /* Fonts */ = {
 			isa = PBXGroup;
 			children = (
+				0718293A4B5C6D7E8F901234 /* Inter-Bold.ttf */,
+				C3D4E5F60718293A4B5C6D7E /* Inter-Medium.ttf */,
+				293A4B5C6D7E8F9012345678 /* Inter-OFL.txt */,
+				A1B2C3D4E5F60718293A4B5C /* Inter-Regular.ttf */,
+				E5F60718293A4B5C6D7E8F90 /* Inter-SemiBold.ttf */,
 				B4917D534E39ED89A09F91DC /* JetBrainsMono-Bold.ttf */,
 				91BA6A971A9A666614ABF52D /* JetBrainsMono-Medium.ttf */,
 				98178BD449D09DD8E030E444 /* OFL.txt */,
@@ -648,6 +663,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				ECD4BF4DBCFEA3BAAE07992D /* Assets.xcassets in Resources */,
+				18293A4B5C6D7E8F90123456 /* Inter-Bold.ttf in Resources */,
+				D4E5F60718293A4B5C6D7E8F /* Inter-Medium.ttf in Resources */,
+				3A4B5C6D7E8F90123456789A /* Inter-OFL.txt in Resources */,
+				B2C3D4E5F60718293A4B5C6D /* Inter-Regular.ttf in Resources */,
+				F60718293A4B5C6D7E8F9012 /* Inter-SemiBold.ttf in Resources */,
 				FE8ECBC327626AFFAB9ED74D /* JetBrainsMono-Bold.ttf in Resources */,
 				EB78B0D47BF7424A43B520F2 /* JetBrainsMono-Medium.ttf in Resources */,
 				55E80FA07F7F67CD5B64D533 /* OFL.txt in Resources */,

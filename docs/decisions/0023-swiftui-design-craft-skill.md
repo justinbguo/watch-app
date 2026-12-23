@@ -17,7 +17,7 @@ Agents polishing TimeBox SwiftUI needed one native craft skill. Three public ref
 - Keep TimeBox winners where the sources disagree:
   - In-app modals stay on `CustomPopupOverlay`. Keep `ShareLink`, `PhotosPicker`, alerts, and confirmation dialogs only where iOS requires the system surface.
   - Chrome stays on `FloatingIconTabBar`, tight headers, no Collection or Profile title, and no collapsing portfolio header.
-  - Type and color stay Helvetica, JetBrains Mono for numbers and refs, and `AppTheme` adaptive tokens.
+  - Type and color stay Inter, JetBrains Mono for numbers and refs, and `AppTheme` adaptive tokens.
   - Resting cards stay borderless. Inputs stay white-with-shadow `watchInputField()`. Transparent watch PNGs stay unoutlined.
   - Motion stays on shipped `AppTheme.Motion` springs. Press scale is `0.97`. Scale-in starts at `0.95`–`0.97`. Stagger is `30`–`80` ms and only for rare first-run or success moments.
   - Equal-height Collection watch cards, the onboarding brand grid, and the Collection portfolio hero stay. Generic feature-card grids stay out.

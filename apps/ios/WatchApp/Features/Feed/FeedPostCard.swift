@@ -17,7 +17,7 @@ struct FeedPostCard: View {
                         .foregroundStyle(AppTheme.Color.textPrimary)
                         .lineLimit(1)
                     Text(post.resolvedHandle)
-                        .font(AppTheme.Typography.caption)
+                        .font(AppTheme.Typography.feedMeta)
                         .foregroundStyle(AppTheme.Color.textSecondary)
                         .lineLimit(1)
                 }
@@ -47,8 +47,9 @@ struct FeedPostCard: View {
                 .tracking(AppTheme.Tracking.title)
                 .foregroundStyle(AppTheme.Color.textPrimary)
             Text(post.description ?? "")
-                .font(AppTheme.Typography.body)
+                .font(AppTheme.Typography.feedCaption)
                 .foregroundStyle(AppTheme.Color.textPrimary)
+                .lineSpacing(5)
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack {
@@ -81,7 +82,7 @@ struct FeedPostCard: View {
 
                 Spacer()
                 Text(relativeTime(post.createdAt))
-                    .font(AppTheme.Typography.caption)
+                    .font(AppTheme.Typography.feedMeta)
                     .foregroundStyle(AppTheme.Color.textSecondary)
             }
 
