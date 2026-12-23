@@ -44,6 +44,10 @@ struct WatchArtworkView: View {
                     .resizable()
                     .scaledToFit()
                     .padding(artworkPadding)
+                    .frame(
+                        maxWidth: presentation == .studio ? .infinity : nil,
+                        maxHeight: presentation == .studio ? .infinity : nil
+                    )
             } else {
                 placeholder
             }

@@ -334,15 +334,39 @@ final class StudioWatchTileProportionTests: XCTestCase {
     }
 
     func testStudioArtworkFillsMostOfTheTileWithTightPadding() {
-        XCTAssertGreaterThanOrEqual(AppTheme.Layout.studioTilePadding, 6)
-        XCTAssertLessThanOrEqual(AppTheme.Layout.studioTilePadding, 10)
-        XCTAssertGreaterThanOrEqual(AppTheme.Layout.studioTileArtworkFill, 0.86)
-        XCTAssertLessThanOrEqual(AppTheme.Layout.studioTileArtworkFill, 0.90)
+        XCTAssertEqual(AppTheme.Layout.studioTileVerticalPadding, 3)
+        XCTAssertGreaterThanOrEqual(AppTheme.Layout.studioTileVerticalPadding, 3)
+        XCTAssertLessThanOrEqual(AppTheme.Layout.studioTileVerticalPadding, 4)
+        XCTAssertEqual(AppTheme.Layout.studioTileHorizontalPadding, 8)
+        XCTAssertGreaterThanOrEqual(AppTheme.Layout.studioTileArtworkFill, 0.94)
+        XCTAssertLessThanOrEqual(AppTheme.Layout.studioTileArtworkFill, 0.96)
         XCTAssertEqual(AppTheme.Layout.studioTileHeartPadding, 10)
         let filled = AppTheme.Layout.collectionTwoColumnTileHeight * AppTheme.Layout.studioTileArtworkFill
-        XCTAssertGreaterThan(filled, AppTheme.Layout.collectionTwoColumnTileHeight - (AppTheme.Layout.studioTilePadding * 2) - 8)
+        XCTAssertGreaterThan(
+            filled,
+            AppTheme.Layout.collectionTwoColumnTileHeight - (AppTheme.Layout.studioTileVerticalPadding * 2) - 4
+        )
         XCTAssertGreaterThan(AppTheme.Layout.collectionTwoColumnArtwork, 140)
         XCTAssertGreaterThan(AppTheme.Layout.wishlistDiscoverArtwork, 140)
+    }
+
+    func testStudioTilesKeepMinimalVerticalPaddingForHighFill() {
+        let twoColumnAvailable = AppTheme.Layout.collectionTwoColumnTileHeight
+            - (AppTheme.Layout.studioTileVerticalPadding * 2)
+        XCTAssertGreaterThanOrEqual(
+            twoColumnAvailable / AppTheme.Layout.collectionTwoColumnTileHeight,
+            0.96
+        )
+        let threeColumnAvailable = AppTheme.Layout.collectionThreeColumnTileHeight
+            - (AppTheme.Layout.studioTileVerticalPadding * 2)
+        XCTAssertGreaterThanOrEqual(
+            threeColumnAvailable / AppTheme.Layout.collectionThreeColumnTileHeight,
+            0.94
+        )
+        XCTAssertGreaterThan(
+            AppTheme.Layout.studioTileHorizontalPadding,
+            AppTheme.Layout.studioTileVerticalPadding
+        )
     }
 
     func testThreeColumnAndCatalogThumbnailsScaleUpWithTheGrid() {
