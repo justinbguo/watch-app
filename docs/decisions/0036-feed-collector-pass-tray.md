@@ -22,6 +22,6 @@ Locked Feed used a centered compact invite card with a muddy surface, a neon `N 
 
 ## Consequences
 
-- `WatchAppTests` grows from 178 to 181 with pyramid order, fill progression, and tray token coverage.
+- `WatchAppTests` grows from 180 to 183 with pyramid order, fill progression, and tray token coverage.
 - `WatchAppUITests` stays at 23. Gate journeys now land on `Unlock the Feed` and the Friend 1 / 2 / 3 labels.
 - Later Feed work must keep the tray bottom-anchored and the Friend 1 apex centered.
