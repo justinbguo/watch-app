@@ -46,40 +46,83 @@ enum SharePosterBackground: String, CaseIterable, Identifiable, Hashable {
 
     var canvasHex: UInt32 {
         switch self {
-        case .obsidian: return 0x080A09
-        case .deepForest: return 0x0C1612
-        case .warmCharcoal: return 0x2A2420
-        case .midnightNavy: return 0x10182A
-        case .champagneIvory: return 0xF3EDE2
+        case .obsidian: return 0x080909
+        case .deepForest: return 0x0D2B20
+        case .warmCharcoal: return 0x2B2119
+        case .midnightNavy: return 0x13223A
+        case .champagneIvory: return 0xFAF8F4
+        }
+    }
+
+    var midHex: UInt32 {
+        switch self {
+        case .obsidian: return 0x060707
+        case .deepForest: return 0x081C15
+        case .warmCharcoal: return 0x140F0C
+        case .midnightNavy: return 0x0A1221
+        case .champagneIvory: return 0xEFECE4
+        }
+    }
+
+    var bottomHex: UInt32 {
+        switch self {
+        case .obsidian: return 0x040505
+        case .deepForest: return 0x040F0B
+        case .warmCharcoal: return 0x090706
+        case .midnightNavy: return 0x050912
+        case .champagneIvory: return 0xE5E0D5
         }
     }
 
     var highlightHex: UInt32 {
         switch self {
-        case .obsidian: return 0x1C1F1D
-        case .deepForest: return 0x1A2820
-        case .warmCharcoal: return 0x3A322C
-        case .midnightNavy: return 0x1C2A44
-        case .champagneIvory: return 0xFFF9F0
+        case .obsidian: return 0xFFFFFF
+        case .deepForest: return 0x1F6A4A
+        case .warmCharcoal: return 0xC4A07A
+        case .midnightNavy: return 0x8FB4E8
+        case .champagneIvory: return 0xFFFFFF
         }
     }
 
     var inkHex: UInt32 {
-        self == .champagneIvory ? 0x1A1612 : 0xF4F7F5
+        self == .champagneIvory ? 0x111312 : 0xF4F7F5
     }
 
     var mutedHex: UInt32 {
-        self == .champagneIvory ? 0x6B6258 : 0xC5CDC8
+        self == .champagneIvory ? 0x5C615E : 0xC5CDC8
     }
 
     var swatchHex: UInt32 { canvasHex }
 
     var canvas: Color { Color(uiColor: UIColor(hex: canvasHex)) }
+    var mid: Color { Color(uiColor: UIColor(hex: midHex)) }
+    var bottom: Color { Color(uiColor: UIColor(hex: bottomHex)) }
     var highlight: Color { Color(uiColor: UIColor(hex: highlightHex)) }
     var ink: Color { Color(uiColor: UIColor(hex: inkHex)) }
     var muted: Color { Color(uiColor: UIColor(hex: mutedHex)) }
     var swatch: Color { Color(uiColor: UIColor(hex: swatchHex)) }
     var usesDarkInk: Bool { self == .champagneIvory }
+    var hairline: Color { usesDarkInk ? Color.black.opacity(0.08) : Color.white.opacity(0.08) }
+
+    var spotlightCore: Color {
+        switch self {
+        case .obsidian: return Color.white.opacity(0.13)
+        case .deepForest: return highlight.opacity(0.55)
+        case .warmCharcoal: return highlight.opacity(0.22)
+        case .midnightNavy: return highlight.opacity(0.20)
+        case .champagneIvory: return Color.white.opacity(0.72)
+        }
+    }
+
+    var spotlightMid: Color {
+        switch self {
+        case .obsidian: return Color(uiColor: UIColor(hex: 0xB4C3BC, alpha: 0.05))
+        case .deepForest: return canvas.opacity(0.28)
+        case .warmCharcoal: return canvas.opacity(0.18)
+        case .midnightNavy: return canvas.opacity(0.22)
+        case .champagneIvory: return mid.opacity(0.35)
+        }
+    }
 }
 
 /// Pre-share editor state: featured watches, order, backdrop, and hide-values.
