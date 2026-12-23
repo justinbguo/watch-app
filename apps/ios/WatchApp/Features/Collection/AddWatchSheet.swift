@@ -592,7 +592,7 @@ struct AddWatchCaptureView: View {
     }
 
     private var modeRail: some View {
-        HStack(spacing: AppTheme.Space.sm) {
+        HStack(spacing: AppTheme.Space.xs) {
             modeItem(
                 title: "Camera",
                 selected: true,
@@ -646,6 +646,8 @@ struct AddWatchCaptureView: View {
                 Text(title)
                     .font(AppTheme.Typography.inter(size: 13, weight: .medium, relativeTo: .caption))
                     .foregroundStyle(selected ? Color.white : Color.white.opacity(0.48))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 Circle()
                     .fill(selected ? Color.white : Color.clear)
                     .frame(width: AppTheme.Layout.cameraModeDot, height: AppTheme.Layout.cameraModeDot)

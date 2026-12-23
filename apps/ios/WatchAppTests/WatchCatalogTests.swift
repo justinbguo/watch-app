@@ -120,6 +120,7 @@ final class AddWatchFlowTests: XCTestCase {
         XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .confirm))
         XCTAssertEqual(AddWatchFlow.cameraAlignCaption, "Align watch dial")
         XCTAssertEqual(AddWatchFlow.cameraModeTitles, ["Camera", "Search", "Browse", "Manual"])
+        XCTAssertTrue(AddWatchFlow.cameraModeTitles.allSatisfy { !$0.contains("\n") && $0.count <= 6 })
     }
 
     func testAddWatchCameraSourceKeepsHalideHUDAndExistingIdentifiers() throws {
@@ -146,6 +147,8 @@ final class AddWatchFlowTests: XCTestCase {
         XCTAssertFalse(source.contains("Photograph the watch"))
         XCTAssertFalse(source.contains("Fill the frame with the dial"))
         XCTAssertFalse(source.contains("AppTheme.Color.accent, lineWidth: 4"))
+        XCTAssertTrue(source.contains(".lineLimit(1)"))
+        XCTAssertTrue(source.contains(".fixedSize(horizontal: true, vertical: false)"))
     }
 
     func testCustomPopupStylesCoverCardAndFullCardFlows() {
