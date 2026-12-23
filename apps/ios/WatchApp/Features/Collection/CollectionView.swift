@@ -8,7 +8,7 @@ struct CollectionView: View {
     @AppStorage(CollectionViewMode.storageKey) private var viewModeRaw = CollectionViewMode.default.rawValue
     @State private var showAddWatch = false
     @State private var showSharePopup = false
-    @State private var shareConfig = SharePosterConfig.make(watches: [])
+    @State private var shareConfig = SharePosterConfig.make(watches: [CollectionShareWatch]())
     @State private var shareImage: UIImage?
     @State private var range: PortfolioRange = .oneYear
     @State private var sort: CollectionSort = .recentlyAdded

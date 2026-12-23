@@ -165,17 +165,17 @@ struct WatchProfileView: View {
 
     private var boxLabel: String {
         switch current.hasBox {
-        case true: return "Yes"
-        case false: return "No"
-        case nil: return "Unknown"
+        case .some(true): return "Yes"
+        case .some(false): return "No"
+        case .none: return "Unknown"
         }
     }
 
     private var papersLabel: String {
         switch current.hasPapers {
-        case true: return "Yes"
-        case false: return "No"
-        case nil: return "Unknown"
+        case .some(true): return "Yes"
+        case .some(false): return "No"
+        case .none: return "Unknown"
         }
     }
 
