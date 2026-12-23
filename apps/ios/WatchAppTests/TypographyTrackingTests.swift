@@ -31,12 +31,15 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertEqual(AppTheme.Layout.watchDetailHero, 248)
         XCTAssertGreaterThan(AppTheme.Layout.watchRowArtwork, 52)
         XCTAssertEqual(AppTheme.Layout.bottomDockButton, 44)
-        XCTAssertEqual(AppTheme.Layout.collectionThreeColumnArtwork, 82)
-        XCTAssertEqual(AppTheme.Layout.collectionThreeColumnCardHeight, 148)
+        XCTAssertEqual(AppTheme.Layout.collectionThreeColumnArtwork, 78)
+        XCTAssertEqual(AppTheme.Layout.collectionThreeColumnCardHeight, 156)
+        XCTAssertEqual(AppTheme.Layout.collectionTwoColumnTileHeight, 140)
         XCTAssertGreaterThan(AppTheme.Layout.collectionTwoColumnArtwork, AppTheme.Layout.collectionThreeColumnArtwork)
-        XCTAssertEqual(AppTheme.Layout.collectionShareCardWidth, 360)
-        XCTAssertEqual(AppTheme.Layout.collectionSharePosterHeight, 640)
-        XCTAssertEqual(AppTheme.Layout.collectionSharePosterRadius, 24)
+        XCTAssertEqual(AppTheme.Layout.collectionShareCardWidth, 390)
+        XCTAssertEqual(AppTheme.Layout.collectionSharePosterHeight, 693)
+        XCTAssertEqual(AppTheme.TapTarget.collectionAction, 45)
+        XCTAssertEqual(AppTheme.TapTarget.feedMessage, 35)
+        XCTAssertEqual(AppTheme.TapTarget.sharePosterAction, 49)
         XCTAssertEqual(AppTheme.Layout.cameraViewfinder, 348)
         XCTAssertEqual(AppTheme.Layout.cameraSimulatorArtwork, 196)
         XCTAssertEqual(AppTheme.Layout.feedPostWatchArtwork, 220)
@@ -51,13 +54,13 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertGreaterThan(AppTheme.Layout.paywallHeroCenter, AppTheme.Layout.paywallHeroFlank)
         XCTAssertEqual(AppTheme.Layout.paywallFooterSize, 11)
         XCTAssertEqual(AppTheme.Layout.customPopupCardInset, 24)
-        XCTAssertEqual(AppTheme.Layout.collectionShareHeroArtwork, 220)
-        XCTAssertEqual(AppTheme.Layout.collectionShareTrioArtwork, 202)
-        XCTAssertGreaterThan(AppTheme.Layout.collectionShareHeroArtwork, AppTheme.Layout.collectionShareTrioArtwork)
-        XCTAssertGreaterThan(AppTheme.Layout.collectionShareTrioArtwork, AppTheme.Layout.collectionShareGridArtwork)
-        XCTAssertEqual(AppTheme.Layout.wishlistDiscoverArtwork, 120)
+        XCTAssertEqual(AppTheme.Layout.collectionShareHeroArtwork, 248)
+        XCTAssertGreaterThan(AppTheme.Layout.collectionShareHeroArtwork, AppTheme.Layout.collectionSharePairArtwork)
+        XCTAssertGreaterThan(AppTheme.Layout.collectionSharePairArtwork, AppTheme.Layout.collectionShareTrioArtwork)
+        XCTAssertEqual(AppTheme.Layout.wishlistDiscoverArtwork, 112)
+        XCTAssertEqual(AppTheme.Layout.wishlistDiscoverTileHeight, 140)
         XCTAssertEqual(AppTheme.Layout.wishlistCardTitleHeight, 36)
-        XCTAssertEqual(AppTheme.Layout.wishlistDiscoverCardHeight, 232)
+        XCTAssertEqual(AppTheme.Layout.wishlistDiscoverCardHeight, 196)
         XCTAssertEqual(AppTheme.Space.screenHorizontal, 16)
         XCTAssertEqual(AppTheme.Layout.onboardingHero, 132)
         XCTAssertEqual(AppTheme.Layout.onboardingShowcaseThumb, 72)
@@ -85,6 +88,32 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertNotNil(UIFont(name: "JetBrainsMono-Bold", size: 16))
     }
 
+    func testInterFontNamesMatchBundledCuts() {
+        XCTAssertEqual(AppTheme.Typography.interRegularName, "Inter-Regular")
+        XCTAssertEqual(AppTheme.Typography.interMediumName, "Inter-Medium")
+        XCTAssertEqual(AppTheme.Typography.interSemiBoldName, "Inter-SemiBold")
+        XCTAssertEqual(AppTheme.Typography.interBoldName, "Inter-Bold")
+        XCTAssertEqual(AppTheme.Typography.interName(for: .regular), "Inter-Regular")
+        XCTAssertEqual(AppTheme.Typography.interName(for: .medium), "Inter-Medium")
+        XCTAssertEqual(AppTheme.Typography.interName(for: .semibold), "Inter-SemiBold")
+        XCTAssertEqual(AppTheme.Typography.interName(for: .bold), "Inter-Bold")
+        for weight: AppTheme.Typography.Weight in [.regular, .medium, .semibold, .bold] {
+            XCTAssertTrue(AppTheme.Typography.isCustomInterAvailable(weight: weight))
+            XCTAssertNotNil(UIFont(name: AppTheme.Typography.interName(for: weight), size: 16))
+        }
+    }
+
+    func testInterHelperReturnsAFontForEveryWeight() {
+        for weight: AppTheme.Typography.Weight in [.regular, .medium, .semibold, .bold] {
+            let font = AppTheme.Typography.inter(size: 18, weight: weight, relativeTo: .body)
+            XCTAssertNotNil(font)
+        }
+        XCTAssertNotNil(AppTheme.Typography.display)
+        XCTAssertNotNil(AppTheme.Typography.body)
+        XCTAssertNotNil(AppTheme.Typography.editorialCardTitle)
+        XCTAssertNotNil(AppTheme.Typography.feedCaption)
+    }
+
     func testMonoHelperReturnsAFontForEveryWeight() {
         for weight: AppTheme.Typography.Weight in [.regular, .medium, .semibold, .bold] {
             let font = AppTheme.Typography.mono(size: 18, weight: weight)
@@ -101,9 +130,44 @@ final class TypographyTrackingTests: XCTestCase {
             .appendingPathComponent("WatchApp/Resources/Fonts")
         XCTAssertTrue(FileManager.default.fileExists(atPath: fonts.appendingPathComponent("JetBrainsMono-Medium.ttf").path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: fonts.appendingPathComponent("JetBrainsMono-Bold.ttf").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fonts.appendingPathComponent("Inter-Regular.ttf").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fonts.appendingPathComponent("Inter-Medium.ttf").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fonts.appendingPathComponent("Inter-SemiBold.ttf").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fonts.appendingPathComponent("Inter-Bold.ttf").path))
         let license = try String(contentsOf: fonts.appendingPathComponent("OFL.txt"), encoding: .utf8)
         XCTAssertTrue(license.contains("SIL OPEN FONT LICENSE"))
         XCTAssertTrue(license.contains("JetBrains Mono"))
+        let interLicense = try String(contentsOf: fonts.appendingPathComponent("Inter-OFL.txt"), encoding: .utf8)
+        XCTAssertTrue(interLicense.contains("SIL OPEN FONT LICENSE"))
+        XCTAssertTrue(interLicense.contains("The Inter Project Authors"))
+    }
+
+    func testInfoPlistRegistersInterAndJetBrainsCutsUsedByAppTheme() throws {
+        let plistURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("WatchApp/Resources/Info.plist")
+        let plist = try XCTUnwrap(NSDictionary(contentsOf: plistURL))
+        let fonts = try XCTUnwrap(plist["UIAppFonts"] as? [String])
+        let expected = [
+            "Inter-Regular.ttf",
+            "Inter-Medium.ttf",
+            "Inter-SemiBold.ttf",
+            "Inter-Bold.ttf",
+            "JetBrainsMono-Medium.ttf",
+            "JetBrainsMono-Bold.ttf"
+        ]
+        XCTAssertEqual(Set(fonts), Set(expected))
+        XCTAssertEqual(AppTheme.Typography.interRegularName, "Inter-Regular")
+        XCTAssertEqual(AppTheme.Typography.interMediumName, "Inter-Medium")
+        XCTAssertEqual(AppTheme.Typography.interSemiBoldName, "Inter-SemiBold")
+        XCTAssertEqual(AppTheme.Typography.interBoldName, "Inter-Bold")
+        XCTAssertTrue(fonts.contains("\(AppTheme.Typography.interRegularName).ttf"))
+        XCTAssertTrue(fonts.contains("\(AppTheme.Typography.interMediumName).ttf"))
+        XCTAssertTrue(fonts.contains("\(AppTheme.Typography.interSemiBoldName).ttf"))
+        XCTAssertTrue(fonts.contains("\(AppTheme.Typography.interBoldName).ttf"))
+        XCTAssertTrue(fonts.contains("\(AppTheme.Typography.jetBrainsMonoMediumName).ttf"))
+        XCTAssertTrue(fonts.contains("\(AppTheme.Typography.jetBrainsMonoBoldName).ttf"))
     }
 }
 

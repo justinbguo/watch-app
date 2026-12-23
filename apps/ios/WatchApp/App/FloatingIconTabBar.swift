@@ -41,7 +41,9 @@ struct FloatingIconTabBar: View {
         .padding(.horizontal, AppTheme.Space.sm)
         .padding(.vertical, AppTheme.Space.xs)
         .background {
-            SoftEnamelFill(kind: .porcelain, shape: .capsule, isPressed: false)
+            Capsule(style: .continuous)
+                .fill(AppTheme.Color.tabBarFill)
+                .shadow(color: Color.black.opacity(0.18), radius: 16, y: 6)
         }
         .padding(.horizontal, AppTheme.Space.xl)
         .padding(.bottom, AppTheme.Space.xs)
@@ -59,13 +61,11 @@ struct FloatingIconTabBar: View {
                 selection = tab
             }
         } label: {
-            SoftEnamelLabel(
-                content: .icon(tab.systemImage),
-                size: .tab,
-                kind: isSelected ? .emerald : .porcelain,
-                foreground: isSelected ? AppTheme.Color.buttonLabel : AppTheme.Color.textTertiary
-            )
-            .frame(width: AppTheme.Layout.tabSelectedWidth, height: AppTheme.Layout.tabSelectedHeight)
+            Image(systemName: tab.systemImage)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(isSelected ? AppTheme.Color.tabBarSelectedIcon : AppTheme.Color.tabBarInactiveIcon)
+                .offset(SoftEnamelGlyph.opticalOffset(for: tab.systemImage))
+                .frame(width: AppTheme.Layout.tabSelectedWidth, height: AppTheme.Layout.tabSelectedHeight)
         }
         .buttonStyle(SoftEnamelTabButtonStyle(isSelected: isSelected))
         .accessibilityLabel(tab.title)
@@ -74,7 +74,7 @@ struct FloatingIconTabBar: View {
     }
 }
 
-/// Press feedback for tab icons. Selected tabs keep the emerald enamel capsule.
+/// Press feedback for tab icons. Selected tabs use a neutral elevated capsule.
 struct SoftEnamelTabButtonStyle: ButtonStyle {
     var isSelected: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -83,7 +83,8 @@ struct SoftEnamelTabButtonStyle: ButtonStyle {
         configuration.label
             .background {
                 if isSelected {
-                    SoftEnamelFill(kind: .emerald, shape: .capsule, isPressed: configuration.isPressed)
+                    Capsule(style: .continuous)
+                        .fill(AppTheme.Color.tabBarSelectedFill)
                 }
             }
             .scaleEffect(configuration.isPressed && !reduceMotion ? AppTheme.SoftEnamel.pressedScale : 1)
@@ -130,4 +131,3 @@ extension View {
         modifier(HideFloatingTabBarModifier())
     }
 }
-

@@ -1,11 +1,15 @@
 import SwiftUI
+import UIKit
 
 struct CollectionView: View {
     @EnvironmentObject private var appState: AppState
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(CollectionViewMode.storageKey) private var viewModeRaw = CollectionViewMode.default.rawValue
     @State private var showAddWatch = false
     @State private var showSharePopup = false
+    @State private var shareConfig = SharePosterConfig.make(watches: [CollectionShareWatch]())
+    @State private var shareImage: UIImage?
     @State private var range: PortfolioRange = .oneYear
     @State private var sort: CollectionSort = .recentlyAdded
     @State private var query = ""
@@ -36,7 +40,7 @@ struct CollectionView: View {
                             )
                             .padding(.top, AppTheme.Space.sm)
 
-                            PillSelectorRow(
+                            EditorialRailRow(
                                 options: Array(PortfolioRange.allCases),
                                 selection: $range,
                                 title: { $0.rawValue },
@@ -84,6 +88,9 @@ struct CollectionView: View {
             .onChange(of: viewModeRaw) { _, newValue in
                 appState.track("collection_view_mode", properties: ["mode": newValue])
             }
+            .onChange(of: shareConfig) { _, _ in
+                refreshShareImage()
+            }
             .background(alignment: .topLeading) {
                 AccessibilityStageMarker(identifier: "collection-root")
             }
@@ -99,18 +106,22 @@ struct CollectionView: View {
         }
         .customPopup(
             isPresented: $showSharePopup,
-            style: .fullBleed,
+            style: .fullScreen,
             accessibilityID: "collection-share-popup",
             closeAccessibilityID: "collection-share-close",
             showsCloseButton: false,
             allowsBackdropDismiss: false,
             allowsDragDismiss: false
         ) {
-            ShareCollectionView(
-                watches: appState.watches,
-                valuations: appState.valuations,
+            CollectionShareStudioView(
+                collectionWatches: collectionShareWatches,
+                config: $shareConfig,
+                shareImage: shareImage,
                 onShare: {
                     appState.track("share_tapped", properties: ["surface": "collection"])
+                },
+                onClose: {
+                    showSharePopup = false
                 }
             )
         }
@@ -167,6 +178,19 @@ struct CollectionView: View {
 
     private var showsDemoPill: Bool {
         appState.isDemoCollection
+    }
+
+    private var collectionShareWatches: [CollectionShareWatch] {
+        CollectionShareSnapshot.watches(from: appState.watches, valuations: appState.valuations)
+    }
+
+    private var shareSnapshot: CollectionShareSnapshot {
+        CollectionShareSnapshot.make(
+            watches: appState.watches,
+            valuations: appState.valuations,
+            hidesValues: shareConfig.hidesValues,
+            config: shareConfig
+        )
     }
 
     private var portfolioHeader: some View {
@@ -233,11 +257,13 @@ struct CollectionView: View {
                         }
                     }
                 } else {
+                    CollectionViewModeSwitcher(mode: viewModeBinding)
+
                     ScrollView(.horizontal) {
-                        HStack(spacing: AppTheme.Space.xs) {
+                        HStack(spacing: AppTheme.Space.sm) {
                             ForEach(CollectionSort.allCases) { option in
-                                CompactFilterPill(
-                                    title: option.rawValue,
+                                EditorialRailTab(
+                                    title: option.title,
                                     isSelected: sort == option,
                                     accessibilityID: option.accessibilityIdentifier
                                 ) {
@@ -245,31 +271,22 @@ struct CollectionView: View {
                                 }
                             }
                         }
-                        .padding(.vertical, AppTheme.Space.xs)
                     }
                     .scrollIndicators(.hidden)
-                    .clipped()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, -AppTheme.Space.xs)
                     .animation(AppTheme.Motion.snappy, value: sort)
 
-                    HStack(spacing: AppTheme.Space.xs) {
-                        if appState.watches.count > 1 {
-                            BareHeaderIconButton(
-                                systemImage: "magnifyingglass",
-                                accessibilityID: "collection-search-button",
-                                accessibilityLabel: "Search collection"
-                            ) {
-                                withAnimation(AppTheme.Motion.morph) {
-                                    searchExpanded = true
-                                }
+                    if appState.watches.count > 1 {
+                        BareHeaderIconButton(
+                            systemImage: "magnifyingglass",
+                            accessibilityID: "collection-search-button",
+                            accessibilityLabel: "Search collection"
+                        ) {
+                            withAnimation(AppTheme.Motion.morph) {
+                                searchExpanded = true
                             }
                         }
-
-                        CollectionViewModeSwitcher(mode: viewModeBinding)
                     }
-                    .layoutPriority(1)
-                    .fixedSize()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -317,7 +334,7 @@ struct CollectionView: View {
 
     private func watchGrid(columns: Int) -> some View {
         LazyVGrid(
-            columns: Array(repeating: GridItem(.flexible(), spacing: AppTheme.Space.xs), count: columns),
+            columns: Array(repeating: GridItem(.flexible(), spacing: AppTheme.Space.xs, alignment: .top), count: columns),
             spacing: AppTheme.Space.xs
         ) {
             ForEach(visibleWatches) { watch in
@@ -343,9 +360,15 @@ struct CollectionView: View {
     }
 
     private func openSharePopup() {
+        shareConfig = SharePosterConfig.make(watches: collectionShareWatches)
+        refreshShareImage()
         appState.track("collection_share_opened")
         withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion) ?? AppTheme.Motion.reveal) {
             showSharePopup = true
         }
+    }
+
+    private func refreshShareImage() {
+        shareImage = CollectionShareRenderer.render(shareSnapshot, colorScheme: colorScheme)
     }
 }

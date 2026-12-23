@@ -1,383 +1,449 @@
 import SwiftUI
 import UIKit
 
-/// 9:16 Story Poster card. Used on-screen and by `CollectionShareRenderer`.
-struct SharePosterCard: View {
+/// Full-bleed TimeBox story poster. Editor chrome stays off this view so
+/// `ImageRenderer` exports a clean share image.
+struct CollectionShareCardView: View {
     let snapshot: CollectionShareSnapshot
-    var canvasSize: CGSize = CGSize(
-        width: AppTheme.Layout.collectionShareCardWidth,
-        height: AppTheme.Layout.collectionSharePosterHeight
-    )
-
-    private var colorway: CollectionShareColorway { snapshot.colorway }
-    private var scale: CGFloat { canvasSize.width / AppTheme.Layout.collectionShareCardWidth }
+    var canvasWidth: CGFloat = AppTheme.Layout.collectionShareCardWidth
+    var canvasHeight: CGFloat = AppTheme.Layout.collectionSharePosterHeight
+    /// Live full-screen preview sits on the studio backdrop. Export keeps the poster fill.
+    var showsBackground: Bool = true
 
     var body: some View {
-        ZStack {
-            studioBackground
-            VStack(alignment: .leading, spacing: 0) {
-                header
-                heroCluster
-                    .padding(.top, 18 * scale)
-                    .frame(maxWidth: .infinity)
-                hairline
-                    .padding(.top, 16 * scale)
-                watchList
-                    .padding(.top, 2 * scale)
-                hairline
-                    .padding(.top, 2 * scale)
-                footer
-                    .padding(.top, 18 * scale)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 22 * scale)
-            .padding(.top, 22 * scale)
-            .padding(.bottom, 20 * scale)
+        VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+            header
+            hero
+            specList
+            Spacer(minLength: AppTheme.Space.md)
+            footer
         }
-        .frame(width: canvasSize.width, height: canvasSize.height)
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Layout.collectionSharePosterRadius * scale, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: AppTheme.Layout.collectionSharePosterRadius * scale, style: .continuous)
-                .strokeBorder(colorway.hairline, lineWidth: 1)
+        .padding(.horizontal, AppTheme.Space.lg)
+        .padding(.top, AppTheme.Space.xl)
+        .padding(.bottom, AppTheme.Space.xl)
+        .frame(width: canvasWidth, height: canvasHeight, alignment: .top)
+        .background {
+            if showsBackground {
+                posterBackground
+            }
         }
         .background(alignment: .topLeading) {
             AccessibilityStageMarker(identifier: "collection-share-card")
         }
     }
 
-    private var studioBackground: some View {
-        ZStack {
-            LinearGradient(
-                colors: [colorway.studioTop, colorway.studioMid, colorway.studioBottom],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            RadialGradient(
-                colors: [
-                    colorway.spotlightCore,
-                    colorway.spotlightMid,
-                    Color.clear
-                ],
-                center: UnitPoint(x: 0.5, y: 0.30),
-                startRadius: 8 * scale,
-                endRadius: 250 * scale
-            )
-            LinearGradient(
-                colors: [
-                    Color.clear,
-                    colorway.studioBottom.opacity(colorway.isLight ? 0.18 : 0.55)
-                ],
-                startPoint: UnitPoint(x: 0.5, y: 0.48),
-                endPoint: .bottom
-            )
-        }
+    private var posterBackground: some View {
+        SharePosterBackdrop(background: snapshot.background)
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 8 * scale) {
-            Image("LaunchLogo")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 22 * scale, height: 22 * scale)
-                .accessibilityHidden(true)
-
-            Text("TimeBox")
-                .font(AppTheme.Typography.helvetica(size: 17 * scale, weight: .semibold, relativeTo: .headline))
-                .tracking(AppTheme.Tracking.headline)
-                .foregroundStyle(colorway.ink)
+        HStack(alignment: .center, spacing: AppTheme.Space.sm) {
+            TimeBoxLockup(ink: snapshot.background.ink, markSize: AppTheme.Layout.collectionShareMark)
                 .accessibilityIdentifier("collection-share-brand")
 
-            Spacer(minLength: 8 * scale)
+            Spacer(minLength: AppTheme.Space.xs)
 
-            Text(snapshot.monthYearLabel)
-                .font(AppTheme.Typography.mono(size: 12 * scale, weight: .regular))
-                .tracking(AppTheme.Tracking.numeric)
-                .foregroundStyle(colorway.mutedInk)
-                .accessibilityIdentifier("collection-share-date")
+            Text(snapshot.stamp)
+                .font(AppTheme.Typography.caption)
+                .tracking(AppTheme.Tracking.tight)
+                .foregroundStyle(snapshot.background.muted)
+                .padding(.trailing, 28)
+                .accessibilityIdentifier("collection-share-stamp")
         }
     }
 
     @ViewBuilder
-    private var heroCluster: some View {
+    private var hero: some View {
         if snapshot.watches.isEmpty {
             Text("Add a watch to share your collection.")
                 .font(AppTheme.Typography.callout)
-                .foregroundStyle(colorway.mutedInk)
-                .frame(maxWidth: .infinity, minHeight: 180 * scale)
-        } else {
-            let count = snapshot.watchCount
-            let center = CollectionSharePosterLayout.centerArtwork(for: count, canvasWidth: canvasSize.width)
-            let flank = CollectionSharePosterLayout.flankArtwork(for: count, canvasWidth: canvasSize.width)
-            let overlap = CollectionSharePosterLayout.overlap(for: count, canvasWidth: canvasSize.width)
-            let featured = Array(snapshot.watches.prefix(min(count, 6)))
-
-            let rawWidth = clusterWidth(count: featured.count, center: center, flank: flank, overlap: overlap)
-            let available = canvasSize.width - (44 * scale)
-            let fit = rawWidth > 0 ? min(1, available / rawWidth) : 1
-
-            HStack(alignment: .bottom, spacing: -overlap * fit) {
-                ForEach(Array(featured.enumerated()), id: \.element.id) { index, watch in
-                    let isCenter = featured.count == 1 || index == featured.count / 2
-                    let size = (isCenter ? center : flank) * fit
-                    WatchArtworkView(
-                        style: watch.artworkStyle,
-                        reference: watch.reference,
-                        brand: watch.brand,
-                        model: watch.model,
-                        watchName: watch.displayTitle,
-                        size: size,
-                        presentation: .plain
-                    )
-                    .shadow(
-                        color: Color.black.opacity(colorway.isLight ? 0.16 : 0.46),
-                        radius: (isCenter ? 18 : 12) * scale,
-                        y: (isCenter ? 10 : 7) * scale
-                    )
-                    .offset(y: isCenter ? 0 : 10 * scale)
-                    .zIndex(isCenter ? 2 : 1)
-                }
-            }
+                .foregroundStyle(snapshot.background.muted)
+                .frame(maxWidth: .infinity, minHeight: 180, alignment: .center)
+        } else if snapshot.watchCount == 1, let watch = snapshot.watches.first {
+            WatchArtworkView(
+                style: watch.artworkStyle,
+                reference: watch.reference,
+                brand: watch.brand,
+                model: watch.model,
+                watchName: watch.displayTitle,
+                size: AppTheme.Layout.collectionShareHeroArtwork,
+                presentation: .plain
+            )
             .frame(maxWidth: .infinity)
-            .frame(height: (center * fit) + 8 * scale)
+            .frame(height: AppTheme.Layout.collectionShareHeroArtwork)
+        } else if CollectionShareGrid.usesFan(for: snapshot.watchCount) {
+            fanHero
+        } else {
+            twoRowHero
         }
     }
 
-    private func clusterWidth(count: Int, center: CGFloat, flank: CGFloat, overlap: CGFloat) -> CGFloat {
-        guard count > 1 else { return center }
-        let flankCount = CGFloat(count - 1)
-        return center + (flankCount * flank) - (flankCount * overlap)
+    private var fanHero: some View {
+        let watches = snapshot.watches
+        return ZStack {
+            if watches.count == 2 {
+                shareArtwork(watches[0], size: AppTheme.Layout.collectionSharePairArtwork)
+                    .offset(x: -52, y: 10)
+                    .opacity(0.92)
+                shareArtwork(watches[1], size: AppTheme.Layout.collectionSharePairArtwork)
+                    .offset(x: 52, y: 10)
+                    .opacity(0.92)
+            } else if watches.count >= 3 {
+                shareArtwork(watches[0], size: AppTheme.Layout.collectionShareTrioArtwork - 12)
+                    .offset(x: -78, y: 16)
+                    .opacity(0.88)
+                shareArtwork(watches[2], size: AppTheme.Layout.collectionShareTrioArtwork - 12)
+                    .offset(x: 78, y: 16)
+                    .opacity(0.88)
+                shareArtwork(watches[1], size: AppTheme.Layout.collectionShareTrioArtwork)
+                    .offset(y: -4)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 208)
     }
 
-    private var hairline: some View {
-        Rectangle()
-            .fill(colorway.hairline)
-            .frame(height: 1)
-    }
-
-    private var watchList: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(snapshot.watches.enumerated()), id: \.element.id) { index, watch in
-                shareWatchRow(watch)
-                if index < snapshot.watches.count - 1 {
-                    hairline
+    private var twoRowHero: some View {
+        let columns = CollectionShareGrid.columnCount(for: snapshot.watchCount)
+        let artwork = AppTheme.Layout.collectionShareGridArtwork
+        return VStack(spacing: AppTheme.Space.xs) {
+            ForEach(Array(watchRows(columns: columns).enumerated()), id: \.offset) { _, row in
+                HStack(spacing: AppTheme.Space.xs) {
+                    ForEach(row) { watch in
+                        shareArtwork(watch, size: artwork)
+                            .frame(maxWidth: .infinity)
+                    }
+                    if row.count < columns {
+                        ForEach(0..<(columns - row.count), id: \.self) { _ in
+                            Color.clear.frame(maxWidth: .infinity)
+                        }
+                    }
                 }
             }
         }
+        .frame(maxWidth: .infinity)
+        .frame(height: 196)
     }
 
-    private func shareWatchRow(_ watch: CollectionShareWatch) -> some View {
-        HStack(alignment: .center, spacing: 10 * scale) {
-            VStack(alignment: .leading, spacing: 2 * scale) {
-                Text(watch.displayTitle)
-                    .font(AppTheme.Typography.helvetica(size: 14 * scale, weight: .semibold, relativeTo: .subheadline))
-                    .tracking(AppTheme.Tracking.tight)
-                    .foregroundStyle(colorway.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                if let reference = watch.reference, !reference.isEmpty {
-                    Text(reference)
-                        .font(AppTheme.Typography.mono(size: 11 * scale, weight: .regular))
-                        .tracking(AppTheme.Tracking.numeric)
-                        .foregroundStyle(colorway.mutedInk)
-                        .lineLimit(1)
+    private var specList: some View {
+        VStack(spacing: 12) {
+            ForEach(snapshot.watches) { watch in
+                HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.sm) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(watch.displayTitle)
+                            .font(AppTheme.Typography.callout)
+                            .tracking(AppTheme.Tracking.tight)
+                            .foregroundStyle(snapshot.background.ink)
+                            .lineLimit(1)
+                        if let reference = watch.reference, !reference.isEmpty {
+                            Text(reference)
+                                .font(AppTheme.Typography.watchRowReference)
+                                .monospacedDigit()
+                                .tracking(AppTheme.Tracking.numeric)
+                                .foregroundStyle(snapshot.background.muted)
+                                .lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: AppTheme.Space.xs)
+                    if !snapshot.hidesValues {
+                        Text(CurrencyMath.formatUSD(cents: watch.valueCents))
+                            .font(AppTheme.Typography.mono(size: 14, weight: .medium))
+                            .monospacedDigit()
+                            .tracking(AppTheme.Tracking.numeric)
+                            .foregroundStyle(snapshot.background.ink)
+                            .lineLimit(1)
+                    }
                 }
             }
-            Spacer(minLength: 8 * scale)
-            if !snapshot.hidesValues {
-                Text(CurrencyMath.formatUSD(cents: watch.valueCents))
-                    .font(AppTheme.Typography.mono(size: 13 * scale, weight: .medium))
-                    .monospacedDigit()
-                    .tracking(AppTheme.Tracking.numeric)
-                    .foregroundStyle(colorway.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
         }
-        .padding(.vertical, 9 * scale)
     }
 
     private var footer: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8 * scale) {
-            Text(snapshot.watchCountLabel)
-                .font(AppTheme.Typography.helvetica(size: 13 * scale, weight: .regular, relativeTo: .caption))
-                .foregroundStyle(colorway.mutedInk)
-                .accessibilityIdentifier("collection-share-count")
+        HStack(alignment: .lastTextBaseline, spacing: AppTheme.Space.sm) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(snapshot.watchCountLabel)
+                    .font(AppTheme.Typography.callout)
+                    .foregroundStyle(snapshot.background.ink)
+                    .accessibilityIdentifier("collection-share-count")
+                if let more = snapshot.moreLabel {
+                    Text(more)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(snapshot.background.muted)
+                        .accessibilityIdentifier("collection-share-more")
+                }
+            }
 
-            Spacer(minLength: 8 * scale)
+            Spacer(minLength: AppTheme.Space.xs)
 
-            if snapshot.hidesValues {
-                Color.clear
-                    .frame(width: 1, height: 1)
-                    .accessibilityHidden(true)
-            } else {
+            if !snapshot.hidesValues {
                 Text(CurrencyMath.formatUSD(cents: snapshot.totalValueCents))
-                    .font(AppTheme.Typography.mono(size: 22 * scale, weight: .semibold))
+                    .font(AppTheme.Typography.money)
                     .monospacedDigit()
                     .tracking(AppTheme.Tracking.numeric)
-                    .foregroundStyle(colorway.ink)
+                    .foregroundStyle(snapshot.background.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .accessibilityIdentifier("collection-share-value")
             }
         }
     }
-}
 
-/// Compatibility alias used by older share-card call sites.
-struct CollectionShareCardView: View {
-    let snapshot: CollectionShareSnapshot
-    var canvasWidth: CGFloat = AppTheme.Layout.collectionShareCardWidth
-
-    var body: some View {
-        SharePosterCard(
-            snapshot: snapshot,
-            canvasSize: CGSize(
-                width: canvasWidth,
-                height: canvasWidth * (AppTheme.Layout.collectionSharePosterHeight / AppTheme.Layout.collectionShareCardWidth)
-            )
+    private func shareArtwork(_ watch: CollectionShareWatch, size: CGFloat) -> some View {
+        WatchArtworkView(
+            style: watch.artworkStyle,
+            reference: watch.reference,
+            brand: watch.brand,
+            model: watch.model,
+            watchName: watch.displayTitle,
+            size: size,
+            presentation: .plain
         )
+    }
+
+    private func watchRows(columns: Int) -> [[CollectionShareWatch]] {
+        stride(from: 0, to: snapshot.watches.count, by: columns).map { start in
+            Array(snapshot.watches[start..<min(start + columns, snapshot.watches.count)])
+        }
     }
 }
 
-/// Full-screen Story Poster share canvas. Pure black stage, floating 9:16 card,
-/// and compact Hairline Ghost controls under the poster.
-struct ShareCollectionView: View {
-    let watches: [Watch]
-    let valuations: [WatchValuation]
-    var onShare: () -> Void
-
-    @Environment(\.watchPresentedDismiss) private var presentedDismiss
-    @Environment(\.dismiss) private var systemDismiss
-    @Environment(\.colorScheme) private var colorScheme
-
-    @State private var hidesValues = false
-    @State private var colorway: CollectionShareColorway = .obsidian
-    @State private var selectedIDs: [UUID] = []
-    @State private var shareImage: UIImage?
-    @State private var showEditor = false
-    @State private var capturedAt = Date()
+/// Full-screen studio wash used by the live share preview and matching export fill.
+struct SharePosterBackdrop: View {
+    let background: SharePosterBackground
 
     var body: some View {
-        GeometryReader { proxy in
-            let posterSize = posterSize(in: proxy.size)
+        ZStack {
+            background.canvas
+            RadialGradient(
+                colors: [
+                    background.highlight.opacity(0.55),
+                    background.canvas.opacity(0.08),
+                    Color.clear
+                ],
+                center: UnitPoint(x: 0.5, y: 0.34),
+                startRadius: 18,
+                endRadius: 240
+            )
+        }
+    }
+}
+
+/// TimeBox cube mark plus wordmark. Uses the bundled Soft Tuck cube.
+struct TimeBoxLockup: View {
+    var ink: Color
+    var markSize: CGFloat = 28
+
+    var body: some View {
+        HStack(spacing: 8) {
+            TimeBoxMark(ink: ink, size: markSize)
+            Text("TimeBox")
+                .font(AppTheme.Typography.headline)
+                .tracking(AppTheme.Tracking.headline)
+                .foregroundStyle(ink)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("TimeBox")
+    }
+}
+
+struct TimeBoxMark: View {
+    var ink: Color
+    var size: CGFloat
+
+    var body: some View {
+        Image("LaunchLogo")
+            .resizable()
+            .renderingMode(.template)
+            .scaledToFit()
+            .foregroundStyle(ink)
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Full-screen share studio: live poster, hide-values, editor, and Share CTA.
+struct CollectionShareStudioView: View {
+    let collectionWatches: [CollectionShareWatch]
+    @Binding var config: SharePosterConfig
+    var shareImage: UIImage?
+    var onShare: () -> Void
+    var onClose: () -> Void
+
+    @State private var showEditor = false
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            SharePosterBackdrop(background: config.background)
+                .ignoresSafeArea()
+
             VStack(spacing: 0) {
-                topBar
-                Spacer(minLength: AppTheme.Space.sm)
-                SharePosterCard(snapshot: snapshot, canvasSize: posterSize)
-                    .shadow(color: Color.black.opacity(0.45), radius: 28, y: 16)
-                Spacer(minLength: AppTheme.Space.md)
-                controls
+                posterPreview
+                editorBar
+                    .zIndex(2)
+                shareAction
+                    .padding(.horizontal, AppTheme.Space.md)
+                    .padding(.bottom, AppTheme.Space.md)
+                    .zIndex(2)
             }
-            .padding(.horizontal, AppTheme.Layout.collectionSharePosterInset)
-            .padding(.bottom, AppTheme.Space.sm)
-            .frame(width: proxy.size.width, height: proxy.size.height)
-        }
-        .background(AppTheme.SharePoster.canvas.ignoresSafeArea())
-        .preferredColorScheme(.dark)
-        .onAppear {
-            if selectedIDs.isEmpty {
-                selectedIDs = Array(watches.prefix(AppTheme.Layout.collectionShareMaxWatches).map(\.id))
+
+            Button {
+                Haptics.lightImpact()
+                onClose()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(chromeInk)
+                    .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
+                    .contentShape(Rectangle())
             }
-            refreshShareImage()
+            .buttonStyle(SoftEnamelTextButtonStyle())
+            .accessibilityLabel("Close")
+            .accessibilityIdentifier("collection-share-close")
+            .padding(.top, AppTheme.Space.xs)
+            .padding(.trailing, AppTheme.Space.xs)
         }
-        .onChange(of: hidesValues) { _, _ in refreshShareImage() }
-        .onChange(of: colorway) { _, _ in refreshShareImage() }
-        .onChange(of: selectedIDs) { _, _ in refreshShareImage() }
         .customPopup(
             isPresented: $showEditor,
-            accessibilityID: "collection-share-edit-popup",
-            closeAccessibilityID: "collection-share-edit-close"
+            style: .card,
+            accessibilityID: "collection-share-editor",
+            closeAccessibilityID: "collection-share-editor-close"
         ) {
-            SharePosterEditView(
-                watches: watches,
-                selectedIDs: $selectedIDs
-            )
+            CollectionShareWatchEditor(watches: collectionWatches, config: $config)
+        }
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "collection-share-studio")
         }
     }
 
-    private var snapshot: CollectionShareSnapshot {
-        CollectionShareSnapshot.make(
-            watches: watches,
-            valuations: valuations,
-            hidesValues: hidesValues,
-            colorway: colorway,
-            capturedAt: capturedAt,
-            selectedIDs: selectedIDs.isEmpty ? nil : selectedIDs
+    private var liveSnapshot: CollectionShareSnapshot {
+        let featured = config.featuredWatches(from: collectionWatches)
+        return CollectionShareSnapshot(
+            watches: featured,
+            collectionWatchCount: collectionWatches.count,
+            totalValueCents: featured.reduce(0) { $0 + $1.valueCents },
+            hidesValues: config.hidesValues,
+            background: config.background,
+            stamp: CollectionShareSnapshot.stampLabel()
         )
     }
 
-    private var topBar: some View {
-        HStack {
-            Spacer(minLength: 0)
-            CloseIconButton(
-                accessibilityID: "collection-share-close",
-                foreground: .white
-            ) {
-                WatchPresentedDismiss.close(presented: presentedDismiss, system: systemDismiss)
-            }
-        }
-        .padding(.top, AppTheme.Space.xs)
+    private var chromeInk: Color {
+        config.background.usesDarkInk ? Color.black : Color.white
     }
 
-    private var controls: some View {
+    private var posterPreview: some View {
+        GeometryReader { proxy in
+            let scale = min(
+                proxy.size.width / AppTheme.Layout.collectionShareCardWidth,
+                proxy.size.height / AppTheme.Layout.collectionSharePosterHeight
+            )
+            CollectionShareCardView(
+                snapshot: liveSnapshot,
+                canvasWidth: AppTheme.Layout.collectionShareCardWidth,
+                canvasHeight: AppTheme.Layout.collectionSharePosterHeight,
+                showsBackground: false
+            )
+            .scaleEffect(scale, anchor: .top)
+            .frame(
+                width: AppTheme.Layout.collectionShareCardWidth * scale,
+                height: AppTheme.Layout.collectionSharePosterHeight * scale,
+                alignment: .top
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .clipped()
+            .allowsHitTesting(false)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .allowsHitTesting(false)
+    }
+
+    private var editorBar: some View {
         VStack(spacing: AppTheme.Space.sm) {
             HStack(spacing: AppTheme.Space.xs) {
-                ShareHairlineGhostButton(
-                    icon: hidesValues ? "eye" : "eye.slash",
-                    title: hidesValues ? "Show values" : "Hide values",
-                    accessibilityID: "collection-share-privacy",
-                    accessibilityLabel: hidesValues ? "Show values" : "Hide values"
-                ) {
-                    Haptics.selection()
-                    hidesValues.toggle()
-                }
-
-                ShareHairlineGhostButton(
-                    icon: "pencil",
-                    title: "Edit",
-                    accessibilityID: "collection-share-edit",
-                    accessibilityLabel: "Edit"
-                ) {
-                    Haptics.lightImpact()
-                    showEditor = true
-                }
+                hideValuesPill
+                editWatchesButton
+                Spacer(minLength: 0)
             }
 
-            HStack(spacing: AppTheme.Space.sm) {
-                ForEach(CollectionShareColorway.allCases) { option in
+            HStack(spacing: AppTheme.Space.xs) {
+                ForEach(SharePosterBackground.allCases) { theme in
                     Button {
                         Haptics.selection()
-                        colorway = option
+                        config.background = theme
                     } label: {
                         Circle()
-                            .fill(option.swatchFill)
-                            .frame(width: 28, height: 28)
+                            .fill(theme.swatch)
+                            .frame(width: 22, height: 22)
                             .overlay {
                                 Circle()
                                     .strokeBorder(
-                                        option == .ivory ? Color.black.opacity(0.18) : Color.white.opacity(0.18),
-                                        lineWidth: 1
+                                        config.background == theme ? chromeInk : chromeInk.opacity(0.28),
+                                        lineWidth: config.background == theme ? 2 : 1
                                     )
                             }
-                            .overlay {
-                                if colorway == option {
-                                    Circle()
-                                        .strokeBorder(Color.white, lineWidth: 2)
-                                        .padding(-4)
-                                }
-                            }
-                            .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
-                            .contentShape(Circle())
+                            .frame(width: AppTheme.TapTarget.minimum, height: 36)
                     }
                     .buttonStyle(SoftEnamelTextButtonStyle())
-                    .accessibilityLabel(option.accessibilityLabel)
-                    .accessibilityIdentifier(option.accessibilityID)
-                    .accessibilityAddTraits(colorway == option ? [.isSelected] : [])
+                    .accessibilityLabel(theme.title)
+                    .accessibilityIdentifier(theme.accessibilityID)
+                    .accessibilityAddTraits(config.background == theme ? [.isSelected] : [])
                 }
+                Spacer(minLength: 0)
             }
-
-            shareAction
         }
+        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.top, AppTheme.Space.sm)
+        .padding(.bottom, AppTheme.Space.xs)
+    }
+
+    private var hideValuesPill: some View {
+        Button {
+            Haptics.selection()
+            var next = config
+            next.hidesValues.toggle()
+            config = next
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: config.hidesValues ? "eye" : "eye.slash")
+                    .font(.system(size: 13, weight: .semibold))
+                    .offset(SoftEnamelGlyph.opticalOffset(for: config.hidesValues ? "eye" : "eye.slash"))
+                Text(config.hidesValues ? "Show values" : "Hide values")
+                    .font(AppTheme.Typography.captionEmphasis)
+            }
+            .foregroundStyle(chromeInk)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 34)
+            .background(chromeInk.opacity(0.16))
+            .clipShape(Capsule())
+            .frame(minHeight: AppTheme.TapTarget.minimum)
+        }
+        .buttonStyle(SoftEnamelTextButtonStyle())
+        .accessibilityIdentifier("collection-share-privacy")
+        .accessibilityLabel(config.hidesValues ? "Show values" : "Hide values")
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private var editWatchesButton: some View {
+        Button {
+            Haptics.lightImpact()
+            showEditor = true
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.up.arrow.down")
+                    .font(.system(size: 13, weight: .semibold))
+                Text("Edit")
+                    .font(AppTheme.Typography.captionEmphasis)
+            }
+            .foregroundStyle(chromeInk)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 34)
+            .background(chromeInk.opacity(0.16))
+            .clipShape(Capsule())
+            .frame(minHeight: AppTheme.TapTarget.minimum)
+        }
+        .buttonStyle(SoftEnamelTextButtonStyle())
+        .accessibilityIdentifier("collection-share-edit")
+        .accessibilityLabel("Edit watches")
     }
 
     @ViewBuilder
@@ -387,9 +453,9 @@ struct ShareCollectionView: View {
                 item: Image(uiImage: shareImage),
                 preview: SharePreview("TimeBox collection", image: Image(uiImage: shareImage))
             ) {
-                SharePosterCTALabel()
+                shareCTALabel
             }
-            .buttonStyle(SharePosterCTAButtonStyle())
+            .buttonStyle(SoftEnamelTextButtonStyle())
             .simultaneousGesture(TapGesture().onEnded {
                 Haptics.mediumImpact()
                 onShare()
@@ -397,217 +463,121 @@ struct ShareCollectionView: View {
             .accessibilityIdentifier("collection-share-action")
             .accessibilityLabel("Share")
         } else {
-            Button(action: {}) {
-                SharePosterCTALabel()
-            }
-            .buttonStyle(SharePosterCTAButtonStyle())
-            .disabled(true)
-            .opacity(AppTheme.SoftEnamel.disabledOpacity)
-            .accessibilityIdentifier("collection-share-action")
-            .accessibilityLabel("Share")
+            shareCTALabel
+                .opacity(0.45)
+                .accessibilityIdentifier("collection-share-action")
         }
     }
 
-    private func posterSize(in canvas: CGSize) -> CGSize {
-        let maxWidth = max(0, canvas.width - (AppTheme.Layout.collectionSharePosterInset * 2))
-        let reservedChrome: CGFloat = 44 + 50 + 44 + 50 + 40
-        let maxHeight = max(0, canvas.height - reservedChrome)
-        let widthFromHeight = maxHeight * (9.0 / 16.0)
-        let width = min(maxWidth, widthFromHeight)
-        let height = width * (16.0 / 9.0)
-        return CGSize(width: width, height: height)
-    }
-
-    private func refreshShareImage() {
-        shareImage = CollectionShareRenderer.render(snapshot, colorScheme: colorScheme)
-    }
-}
-
-/// Kept so Collection can present the rebuilt Story Poster through the old name.
-struct CollectionSharePopupContent: View {
-    let watches: [Watch]
-    let valuations: [WatchValuation]
-    var onShare: () -> Void
-
-    var body: some View {
-        ShareCollectionView(watches: watches, valuations: valuations, onShare: onShare)
-    }
-}
-
-private struct ShareHairlineGhostButton: View {
-    var icon: String
-    var title: String
-    var accessibilityID: String
-    var accessibilityLabel: String
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: icon)
-                    .font(.system(size: 13, weight: .semibold))
-                    .offset(SoftEnamelGlyph.opticalOffset(for: icon))
-                Text(title)
-                    .font(AppTheme.Typography.helvetica(size: 14, weight: .semibold, relativeTo: .subheadline))
-                    .tracking(AppTheme.Tracking.tight)
-            }
-            .foregroundStyle(Color.white)
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
-            .background {
-                Capsule()
-                    .fill(Color.white.opacity(0.04))
-            }
-            .overlay {
-                Capsule()
-                    .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
-            }
-        }
-        .buttonStyle(SharePosterCTAButtonStyle())
-        .accessibilityIdentifier(accessibilityID)
-        .accessibilityLabel(accessibilityLabel)
-    }
-}
-
-private struct SharePosterCTALabel: View {
-    var body: some View {
-        HStack(spacing: AppTheme.Space.xs) {
+    private var shareCTALabel: some View {
+        HStack(spacing: 8) {
             Image(systemName: "square.and.arrow.up")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 16, weight: .semibold))
                 .offset(SoftEnamelGlyph.opticalOffset(for: "square.and.arrow.up"))
             Text("Share")
                 .font(AppTheme.Typography.headline)
                 .tracking(AppTheme.Tracking.headline)
         }
         .foregroundStyle(Color.black)
-        .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.collectionShareCTAHeight)
-        .background {
-            RoundedRectangle(cornerRadius: AppTheme.Layout.collectionShareCTARadius, style: .continuous)
-                .fill(Color.white)
-        }
+        .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.sharePosterAction)
+        .background(Color.white)
+        .clipShape(Capsule())
     }
 }
 
-private struct SharePosterCTAButtonStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? AppTheme.SoftEnamel.pressedScale : 1)
-            .opacity(configuration.isPressed ? 0.92 : 1)
-            .animation(AppTheme.Motion.press, value: configuration.isPressed)
-    }
-}
-
-/// Compact editor for Story Poster watch selection and order. Caps at 6 watches.
-struct SharePosterEditView: View {
-    let watches: [Watch]
-    @Binding var selectedIDs: [UUID]
+/// Compact editor for poster order and the 6-watch feature cap.
+struct CollectionShareWatchEditor: View {
+    let watches: [CollectionShareWatch]
+    @Binding var config: SharePosterConfig
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-            Text("Edit poster")
-                .font(AppTheme.Typography.title3)
-                .tracking(AppTheme.Tracking.title)
-                .foregroundStyle(AppTheme.Color.textPrimary)
-                .accessibilityIdentifier("collection-share-edit-title")
-
-            Text("Choose up to 6 watches and set their order.")
-                .font(AppTheme.Typography.callout)
-                .foregroundStyle(AppTheme.Color.textSecondary)
+            HStack {
+                Text("Edit watches")
+                    .font(AppTheme.Typography.headline)
+                    .tracking(AppTheme.Tracking.headline)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                Spacer()
+                Text(config.selectionLabel)
+                    .font(AppTheme.Typography.mono(size: 13, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .accessibilityIdentifier("collection-share-selection-count")
+            }
 
             ScrollView {
                 VStack(spacing: 0) {
-                    ForEach(orderedWatches) { watch in
-                        editRow(watch)
+                    ForEach(Array(config.orderedWatches(from: watches).enumerated()), id: \.element.id) { index, watch in
+                        editorRow(watch, index: index)
+                        if index < watches.count - 1 {
+                            HairlineDivider()
+                        }
                     }
                 }
             }
             .scrollIndicators(.hidden)
-            .frame(maxHeight: 320)
+            .frame(maxHeight: 360)
         }
     }
 
-    private var orderedWatches: [Watch] {
-        let selected = selectedIDs.compactMap { id in watches.first(where: { $0.id == id }) }
-        let remainder = watches.filter { watch in !selectedIDs.contains(watch.id) }
-        return selected + remainder
-    }
-
-    private func editRow(_ watch: Watch) -> some View {
-        let isSelected = selectedIDs.contains(watch.id)
+    private func editorRow(_ watch: CollectionShareWatch, index: Int) -> some View {
+        let featured = config.isFeatured(watch.id)
         return HStack(spacing: AppTheme.Space.sm) {
             Button {
-                toggle(watch.id)
+                Haptics.selection()
+                config.toggleFeatured(watch.id)
             } label: {
-                HStack(spacing: AppTheme.Space.sm) {
-                    WatchArtworkView(
-                        style: watch.artworkStyle,
-                        reference: watch.reference,
-                        brand: watch.brand,
-                        model: watch.model,
-                        size: 44,
-                        presentation: .plain
-                    )
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(WatchNameFormatting.displayTitle(brand: watch.brand, model: watch.model))
-                            .font(AppTheme.Typography.watchRowTitle)
-                            .foregroundStyle(AppTheme.Color.textPrimary)
-                            .lineLimit(1)
-                        if let reference = watch.reference {
-                            Text(reference)
-                                .font(AppTheme.Typography.watchRowReference)
-                                .foregroundStyle(AppTheme.Color.textSecondary)
-                                .lineLimit(1)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(isSelected ? AppTheme.Color.accent : AppTheme.Color.textTertiary)
-                }
+                Image(systemName: featured ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(featured ? AppTheme.Color.buttonFill : AppTheme.Color.textTertiary)
+                    .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
             }
             .buttonStyle(SoftEnamelTextButtonStyle())
-            .accessibilityIdentifier("collection-share-edit-\(watch.brand ?? "watch")")
+            .disabled(!featured && !config.canFeature(watch.id))
+            .accessibilityLabel(featured ? "Remove \(watch.displayTitle) from poster" : "Feature \(watch.displayTitle)")
+            .accessibilityIdentifier("collection-share-feature-\(watch.brand ?? "watch")")
 
-            if isSelected {
-                VStack(spacing: 0) {
-                    Button {
-                        move(watch.id, by: -1)
-                    } label: {
-                        Image(systemName: "chevron.up")
-                            .frame(width: 44, height: 28)
-                    }
-                    .disabled(selectedIDs.first == watch.id)
-                    Button {
-                        move(watch.id, by: 1)
-                    } label: {
-                        Image(systemName: "chevron.down")
-                            .frame(width: 44, height: 28)
-                    }
-                    .disabled(selectedIDs.last == watch.id)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(watch.displayTitle)
+                    .font(AppTheme.Typography.callout)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .lineLimit(1)
+                if let reference = watch.reference, !reference.isEmpty {
+                    Text(reference)
+                        .font(AppTheme.Typography.watchRowReference)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
                 }
-                .foregroundStyle(AppTheme.Color.textPrimary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            VStack(spacing: 0) {
+                Button {
+                    Haptics.selection()
+                    config.moveUp(watch.id)
+                } label: {
+                    Image(systemName: "chevron.up")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(index == 0 ? AppTheme.Color.textTertiary : AppTheme.Color.textPrimary)
+                        .frame(width: AppTheme.TapTarget.minimum, height: 28)
+                }
                 .buttonStyle(SoftEnamelTextButtonStyle())
+                .disabled(index == 0)
+                .accessibilityLabel("Move \(watch.displayTitle) up")
+
+                Button {
+                    Haptics.selection()
+                    config.moveDown(watch.id)
+                } label: {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(index == watches.count - 1 ? AppTheme.Color.textTertiary : AppTheme.Color.textPrimary)
+                        .frame(width: AppTheme.TapTarget.minimum, height: 28)
+                }
+                .buttonStyle(SoftEnamelTextButtonStyle())
+                .disabled(index == watches.count - 1)
+                .accessibilityLabel("Move \(watch.displayTitle) down")
             }
         }
-        .padding(.vertical, AppTheme.Space.xs)
-    }
-
-    private func toggle(_ id: UUID) {
-        Haptics.selection()
-        if let index = selectedIDs.firstIndex(of: id) {
-            guard selectedIDs.count > 1 else { return }
-            selectedIDs.remove(at: index)
-        } else if selectedIDs.count < AppTheme.Layout.collectionShareMaxWatches {
-            selectedIDs.append(id)
-        }
-    }
-
-    private func move(_ id: UUID, by offset: Int) {
-        guard let index = selectedIDs.firstIndex(of: id) else { return }
-        let destination = index + offset
-        guard selectedIDs.indices.contains(destination) else { return }
-        Haptics.selection()
-        selectedIDs.swapAt(index, destination)
+        .padding(.vertical, 4)
     }
 }

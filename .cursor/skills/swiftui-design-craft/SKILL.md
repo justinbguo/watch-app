@@ -17,7 +17,7 @@ This skill adds native craft that TimeBox has not already locked. It does not re
 
 ## Before you edit
 
-1. Read `DESIGN.md` and the always-applied design rule. Confirm the screen's locked chrome: Collection has no title, Profile has no `Your Profile` title, modals use `CustomPopupOverlay`, compact cards hug their content, buttons use Soft Enamel Bevel with bare icons.
+1. Read `DESIGN.md` and the always-applied design rule. Confirm the screen's locked chrome: Collection has no title, Profile has no `Your Profile` title, modals use `CustomPopupOverlay`, compact cards hug their content, Share Collection uses the full-screen overlay, Collection filters use Editorial Rail, Wishlist tabs use Matte Chalk, and buttons use Soft Enamel Bevel with bare icons.
 2. Open the neighboring screen or shared primitive that already works. Reuse its tokens and components. A different preference is a poor reason to restyle a consistent surface.
 3. Name the primary action, the states the screen can reach, and whether motion is feedback, continuity, or a rare delight moment.
 4. If a source principle below conflicts with TimeBox, use the Resolved conflicts table. Do not "split the difference."
@@ -90,7 +90,7 @@ This skill adds native craft that TimeBox has not already locked. It does not re
 | --- | --- |
 | Native `.sheet` / `.fullScreenCover` (Impeccable iOS) | `CustomPopupOverlay` only. Keep `ShareLink`, `PhotosPicker`, alerts, and confirmation dialogs only where iOS requires the system surface. |
 | System tab bar / large collapsing titles (Impeccable iOS) | `FloatingIconTabBar`, tight headers, no Collection or Profile title, no collapsing portfolio header. |
-| SF Pro / semantic system colors (Impeccable iOS) | Helvetica + JetBrains Mono (numbers and refs only) and `AppTheme` adaptive tokens. |
+| SF Pro / semantic system colors (Impeccable iOS) | Inter + JetBrains Mono (numbers and refs only) and `AppTheme` adaptive tokens. |
 | 1 px resting border/shadow ring and input borders (Jakub) | Zero resting container borders. `tactileCard` / `tactileOption` use surface contrast, a bottom lip, and a soft shadow. Inputs use white-with-shadow `watchInputField()`. |
 | Icon wells / circular icon badges on labeled buttons | Bare SF Symbol beside the label on every button. No circular well around the glyph. |
 | 1 px image outlines (Jakub) | Never outline transparent watch PNG cutouts. |
