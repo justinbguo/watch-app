@@ -237,13 +237,15 @@ final class WatchAppUITests: XCTestCase {
             object: editor
         )
         XCTAssertEqual(XCTWaiter.wait(for: [editorDismissed], timeout: 5), .completed, "Share editor stayed on screen after close")
-        XCTAssertTrue(app.staticTexts["$20,900"].waitForExistence(timeout: 3), "Share poster total missing before hide values")
+        let posterTotal = app.descendants(matching: .any)["collection-share-value"]
+        XCTAssertTrue(posterTotal.waitForExistence(timeout: 3), "Share poster total missing before hide values")
+        XCTAssertEqual(posterTotal.label, "$20,900")
         let privacy = app.buttons["collection-share-privacy"]
         XCTAssertTrue(privacy.waitForExistence(timeout: 3))
         XCTAssertTrue(privacy.isHittable, "Hide values was not hittable")
         privacy.tap()
         XCTAssertTrue(app.buttons["Show values"].waitForExistence(timeout: 3) || app.staticTexts["Show values"].waitForExistence(timeout: 3))
-        XCTAssertFalse(app.staticTexts["$20,900"].exists, "Share poster total stayed visible after Hide values")
+        XCTAssertFalse(posterTotal.exists, "Share poster total stayed visible after Hide values")
         attachScreenshot(named: "collection-share-hidden-values")
         app.buttons["collection-share-close"].tap()
         let popup = app.descendants(matching: .any)["collection-share-popup"]
