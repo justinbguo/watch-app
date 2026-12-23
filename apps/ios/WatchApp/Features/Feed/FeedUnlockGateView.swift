@@ -116,6 +116,7 @@ struct FeedUnlockGateView: View {
                 .tracking(AppTheme.Tracking.tight)
                 .foregroundStyle(joined ? AppTheme.Color.textPrimary : AppTheme.Color.textSecondary)
                 .lineLimit(1)
+                .accessibilityValue(joined ? "joined" : "open")
         }
         .frame(maxWidth: .infinity)
         .frame(height: slot.isApex ? AppTheme.InviteTray.apexSlotHeight : AppTheme.InviteTray.flankSlotHeight)
@@ -129,8 +130,8 @@ struct FeedUnlockGateView: View {
                     )
                 )
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier(slot.accessibilityID)
-        .accessibilityLabel(joined ? "\(slot.label), joined" : "\(slot.label), open")
     }
 
     private var inviteCodeRow: some View {
