@@ -398,23 +398,30 @@ enum AppTheme {
         static let collectionThreeColumnArtwork: CGFloat = 100
         static let collectionThreeColumnTileHeight: CGFloat = 115
         static let collectionThreeColumnCardHeight: CGFloat = 168
-        /// Studio tile inner padding so the watch fills ~86–90% of the stage.
-        static let studioTilePadding: CGFloat = 8
+        /// Modest horizontal inset so wide cases stay off the tile edge and heart.
+        static let studioTileHorizontalPadding: CGFloat = 8
+        /// Tight vertical inset so the watch fills ~94–96% of the tile height.
+        static let studioTileVerticalPadding: CGFloat = 3
         /// Width / height for 2-column portrait-square tiles (~1:1.08).
         static let studioTilePortraitAspect: CGFloat = 1 / 1.08
         /// Width / height for 3-column square tiles.
         static let studioTileSquareAspect: CGFloat = 1
         /// Watch cutout fill relative to studio tile height.
-        static let studioTileArtworkFill: CGFloat = 0.88
+        static let studioTileArtworkFill: CGFloat = 0.95
         static let studioTileHeartPadding: CGFloat = 10
         static let collectionShareCardWidth: CGFloat = 390
         static let collectionSharePosterHeight: CGFloat = 693
         static let collectionSharePreviewMaxHeight: CGFloat = 693
-        static let collectionShareHeroArtwork: CGFloat = 248
-        static let collectionSharePairArtwork: CGFloat = 168
-        static let collectionShareTrioArtwork: CGFloat = 156
-        static let collectionShareGridArtwork: CGFloat = 112
-        static let collectionShareMark: CGFloat = 28
+        static let collectionShareHeroArtwork: CGFloat = 220
+        static let collectionSharePairArtwork: CGFloat = 196
+        static let collectionShareTrioArtwork: CGFloat = 202
+        static let collectionShareFlankScale: CGFloat = 0.88
+        static let collectionShareGridArtwork: CGFloat = 128
+        static let collectionShareMark: CGFloat = 22
+        static let collectionSharePosterInset: CGFloat = 16
+        static let collectionSharePosterRadius: CGFloat = 28
+        static let collectionSharePosterPadding: CGFloat = 22
+        static let collectionShareCTARadius: CGFloat = 14
         static let customPopupMaxWidth: CGFloat = 360
         /// Compact pop-up cards hug content and never stretch past this inset
         /// from the overlay edges.

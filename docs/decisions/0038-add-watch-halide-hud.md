@@ -1,4 +1,4 @@
-# 0036. Add Watch camera as Option 3 Minimalist Halide HUD
+# 0038. Add Watch camera as Option 3 Minimalist Halide HUD
 
 Date: 2026-12-23
 
@@ -22,6 +22,6 @@ Add Watch opened camera-first inside a rounded full-card pop-up with a drag hand
 
 ## Consequences
 
-- `WatchAppTests` grows from 175 to 177 with Halide chrome, caption, mode-rail, and source-scan coverage.
+- `WatchAppTests` grows from 178 to 180 with Halide chrome, caption, mode-rail, and source-scan coverage.
 - `WatchAppUITests` stays at 23 journeys and now asserts `Align watch dial` on the camera stage.
 - Later camera work should keep the full-bleed HUD and the white shutter. Do not restore the boxed viewfinder, green shutter ring, or `Photograph the watch` header.

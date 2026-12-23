@@ -398,7 +398,8 @@ struct StudioWatchTile<Artwork: View>: View {
             )
             .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
             artwork
-                .padding(AppTheme.Layout.studioTilePadding)
+                .padding(.horizontal, AppTheme.Layout.studioTileHorizontalPadding)
+                .padding(.vertical, AppTheme.Layout.studioTileVerticalPadding)
         }
         .aspectRatio(shape.aspectRatio, contentMode: .fit)
         .frame(maxWidth: .infinity)
