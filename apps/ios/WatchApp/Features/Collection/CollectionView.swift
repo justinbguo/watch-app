@@ -260,10 +260,10 @@ struct CollectionView: View {
                     CollectionViewModeSwitcher(mode: viewModeBinding)
 
                     ScrollView(.horizontal) {
-                        HStack(spacing: AppTheme.Space.md) {
+                        HStack(spacing: AppTheme.Space.sm) {
                             ForEach(CollectionSort.allCases) { option in
                                 EditorialRailTab(
-                                    title: option.rawValue,
+                                    title: option.title,
                                     isSelected: sort == option,
                                     accessibilityID: option.accessibilityIdentifier
                                 ) {
@@ -334,7 +334,7 @@ struct CollectionView: View {
 
     private func watchGrid(columns: Int) -> some View {
         LazyVGrid(
-            columns: Array(repeating: GridItem(.flexible(), spacing: AppTheme.Space.xs), count: columns),
+            columns: Array(repeating: GridItem(.flexible(), spacing: AppTheme.Space.xs, alignment: .top), count: columns),
             spacing: AppTheme.Space.xs
         ) {
             ForEach(visibleWatches) { watch in

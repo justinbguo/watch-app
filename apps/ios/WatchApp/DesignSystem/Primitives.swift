@@ -374,13 +374,13 @@ struct StudioWatchTile<Artwork: View>: View {
                 .fill(AppTheme.Color.studioTile)
             RadialGradient(
                 colors: [
-                    AppTheme.Color.studioTileHighlight.opacity(0.92),
-                    AppTheme.Color.studioTile.opacity(0.2),
+                    AppTheme.Color.studioTileHighlight.opacity(0.98),
+                    AppTheme.Color.studioTile.opacity(0.35),
                     Color.clear
                 ],
                 center: .center,
-                startRadius: 8,
-                endRadius: height * 0.72
+                startRadius: 6,
+                endRadius: height * 0.78
             )
             .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
             artwork
@@ -395,7 +395,6 @@ struct StudioWatchTile<Artwork: View>: View {
 struct EditorialFloatingCaption: View {
     let title: String
     var priceText: String
-    var titleHeight: CGFloat = AppTheme.Layout.wishlistCardTitleHeight
     var compact: Bool = false
 
     var body: some View {
@@ -406,12 +405,8 @@ struct EditorialFloatingCaption: View {
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .lineLimit(compact ? 1 : 2)
                 .multilineTextAlignment(.leading)
-                .frame(
-                    maxWidth: .infinity,
-                    minHeight: compact ? 16 : titleHeight,
-                    maxHeight: compact ? 16 : titleHeight,
-                    alignment: .topLeading
-                )
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             Text(priceText)
                 .font(AppTheme.Typography.mono(size: compact ? 11 : 13, weight: .medium))
                 .monospacedDigit()

@@ -12,8 +12,8 @@ struct WishlistView: View {
     @State private var toastTask: Task<Void, Never>?
 
     private let columns = [
-        GridItem(.flexible(), spacing: AppTheme.Space.sm),
-        GridItem(.flexible(), spacing: AppTheme.Space.sm)
+        GridItem(.flexible(), spacing: AppTheme.Space.sm, alignment: .top),
+        GridItem(.flexible(), spacing: AppTheme.Space.sm, alignment: .top)
     ]
 
     var body: some View {
@@ -361,7 +361,7 @@ struct WishlistDiscoverCard: View {
                     priceText: CurrencyMath.formatUSD(cents: valueCents)
                 )
             }
-            .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.wishlistDiscoverCardHeight, maxHeight: AppTheme.Layout.wishlistDiscoverCardHeight, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.wishlistDiscoverCardHeight, alignment: .topLeading)
         }
         .buttonStyle(TactileButtonStyle())
         .accessibilityLabel(accessibilityLabel)
@@ -405,7 +405,7 @@ struct WishlistSavedCard: View {
                     priceText: item.estimatedPriceCents.map { CurrencyMath.formatUSD(cents: $0) } ?? "Set target"
                 )
             }
-            .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.wishlistDiscoverCardHeight, maxHeight: AppTheme.Layout.wishlistDiscoverCardHeight, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.wishlistDiscoverCardHeight, alignment: .topLeading)
         }
         .buttonStyle(TactileButtonStyle())
         .accessibilityLabel("\(item.displayName), saved")

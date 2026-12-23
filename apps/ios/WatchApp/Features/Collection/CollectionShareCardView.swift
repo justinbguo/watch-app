@@ -7,6 +7,8 @@ struct CollectionShareCardView: View {
     let snapshot: CollectionShareSnapshot
     var canvasWidth: CGFloat = AppTheme.Layout.collectionShareCardWidth
     var canvasHeight: CGFloat = AppTheme.Layout.collectionSharePosterHeight
+    /// Live full-screen preview sits on the studio backdrop. Export keeps the poster fill.
+    var showsBackground: Bool = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.md) {
@@ -20,26 +22,18 @@ struct CollectionShareCardView: View {
         .padding(.top, AppTheme.Space.xl)
         .padding(.bottom, AppTheme.Space.lg)
         .frame(width: canvasWidth, height: canvasHeight, alignment: .top)
-        .background(posterBackground)
+        .background {
+            if showsBackground {
+                posterBackground
+            }
+        }
         .background(alignment: .topLeading) {
             AccessibilityStageMarker(identifier: "collection-share-card")
         }
     }
 
     private var posterBackground: some View {
-        ZStack {
-            snapshot.background.canvas
-            RadialGradient(
-                colors: [
-                    snapshot.background.highlight.opacity(0.9),
-                    snapshot.background.canvas.opacity(0.2),
-                    Color.clear
-                ],
-                center: .top,
-                startRadius: 12,
-                endRadius: 320
-            )
-        }
+        SharePosterBackdrop(background: snapshot.background)
     }
 
     private var header: some View {
@@ -191,9 +185,6 @@ struct CollectionShareCardView: View {
                     .minimumScaleFactor(0.7)
                     .accessibilityIdentifier("collection-share-value")
             }
-
-            TimeBoxMark(ink: snapshot.background.ink, size: 18)
-                .accessibilityHidden(true)
         }
     }
 
@@ -212,6 +203,27 @@ struct CollectionShareCardView: View {
     private func watchRows(columns: Int) -> [[CollectionShareWatch]] {
         stride(from: 0, to: snapshot.watches.count, by: columns).map { start in
             Array(snapshot.watches[start..<min(start + columns, snapshot.watches.count)])
+        }
+    }
+}
+
+/// Full-screen studio wash used by the live share preview and matching export fill.
+struct SharePosterBackdrop: View {
+    let background: SharePosterBackground
+
+    var body: some View {
+        ZStack {
+            background.canvas
+            RadialGradient(
+                colors: [
+                    background.highlight.opacity(0.9),
+                    background.canvas.opacity(0.2),
+                    Color.clear
+                ],
+                center: .top,
+                startRadius: 12,
+                endRadius: 420
+            )
         }
     }
 }
@@ -261,14 +273,17 @@ struct CollectionShareStudioView: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            config.background.canvas.ignoresSafeArea()
+            SharePosterBackdrop(background: config.background)
+                .ignoresSafeArea()
 
             VStack(spacing: 0) {
                 posterPreview
                 editorBar
+                    .zIndex(2)
                 shareAction
                     .padding(.horizontal, AppTheme.Space.md)
                     .padding(.bottom, AppTheme.Space.md)
+                    .zIndex(2)
             }
 
             Button {
@@ -325,7 +340,8 @@ struct CollectionShareStudioView: View {
             CollectionShareCardView(
                 snapshot: liveSnapshot,
                 canvasWidth: AppTheme.Layout.collectionShareCardWidth,
-                canvasHeight: AppTheme.Layout.collectionSharePosterHeight
+                canvasHeight: AppTheme.Layout.collectionSharePosterHeight,
+                showsBackground: false
             )
             .scaleEffect(scale, anchor: .top)
             .frame(
@@ -334,8 +350,11 @@ struct CollectionShareStudioView: View {
                 alignment: .top
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .clipped()
+            .allowsHitTesting(false)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .allowsHitTesting(false)
     }
 
     private var editorBar: some View {
@@ -380,7 +399,9 @@ struct CollectionShareStudioView: View {
     private var hideValuesPill: some View {
         Button {
             Haptics.selection()
-            config.hidesValues.toggle()
+            var next = config
+            next.hidesValues.toggle()
+            config = next
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: config.hidesValues ? "eye" : "eye.slash")
@@ -399,6 +420,7 @@ struct CollectionShareStudioView: View {
         .buttonStyle(SoftEnamelTextButtonStyle())
         .accessibilityIdentifier("collection-share-privacy")
         .accessibilityLabel(config.hidesValues ? "Show values" : "Hide values")
+        .accessibilityAddTraits(.isButton)
     }
 
     private var editWatchesButton: some View {

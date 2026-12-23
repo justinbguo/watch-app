@@ -51,6 +51,14 @@ enum CollectionSort: String, CaseIterable, Identifiable, Hashable {
 
     var id: String { rawValue }
 
+    /// Compact rail label. `Recently Added` stays the analytics raw value.
+    var title: String {
+        switch self {
+        case .recentlyAdded: return "Recent"
+        default: return rawValue
+        }
+    }
+
     var accessibilityIdentifier: String {
         switch self {
         case .value: return "collection-sort-value"

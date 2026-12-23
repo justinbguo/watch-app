@@ -28,8 +28,8 @@ enum AppTheme {
         static let negative = SwiftUI.Color("Negative")
 
         /// Softly spotlit studio tile behind watch cutouts.
-        static let studioTile = SoftEnamel.adaptive(light: 0xF3F0EA, dark: 0x121714)
-        static let studioTileHighlight = SoftEnamel.adaptive(light: 0xFFFCF7, dark: 0x1C2420)
+        static let studioTile = SoftEnamel.adaptive(light: 0xF3F0EA, dark: 0x161D19)
+        static let studioTileHighlight = SoftEnamel.adaptive(light: 0xFFFCF7, dark: 0x24302A)
         /// Quiet Demo tag. Never emerald enamel.
         static let demoPillFill = SoftEnamel.adaptive(light: 0xE6E8E6, dark: 0x1C211E)
         static let demoPillInk = SoftEnamel.adaptive(light: 0x3A433E, dark: 0xC5CDC8)

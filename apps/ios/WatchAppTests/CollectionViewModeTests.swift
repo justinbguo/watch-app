@@ -39,6 +39,7 @@ final class CollectionViewModeTests: XCTestCase {
         XCTAssertEqual(CollectionViewMode.twoColumn.systemImage, "square.grid.2x2")
         XCTAssertEqual(CollectionViewMode.threeColumn.systemImage, "square.grid.3x3")
         XCTAssertEqual(CollectionSort.recentlyAdded.rawValue, "Recently Added")
+        XCTAssertEqual(CollectionSort.recentlyAdded.title, "Recent")
         XCTAssertEqual(CollectionSort.gainLoss.rawValue, "Gain/Loss")
         XCTAssertEqual(CollectionSort.value.rawValue, "Value")
     }

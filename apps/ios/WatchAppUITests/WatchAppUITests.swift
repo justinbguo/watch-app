@@ -231,8 +231,19 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["3 / 6 selected"].waitForExistence(timeout: 3))
         attachScreenshot(named: "collection-share-editor")
         app.buttons["collection-share-editor-close"].tap()
-        app.buttons["collection-share-privacy"].tap()
-        XCTAssertTrue(app.buttons["collection-share-privacy"].waitForExistence(timeout: 3))
+        let editor = app.descendants(matching: .any)["collection-share-editor"]
+        let editorDismissed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"),
+            object: editor
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [editorDismissed], timeout: 5), .completed, "Share editor stayed on screen after close")
+        XCTAssertTrue(app.staticTexts["$20,900"].waitForExistence(timeout: 3), "Share poster total missing before hide values")
+        let privacy = app.buttons["collection-share-privacy"]
+        XCTAssertTrue(privacy.waitForExistence(timeout: 3))
+        XCTAssertTrue(privacy.isHittable, "Hide values was not hittable")
+        privacy.tap()
+        XCTAssertTrue(app.buttons["Show values"].waitForExistence(timeout: 3) || app.staticTexts["Show values"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["$20,900"].exists, "Share poster total stayed visible after Hide values")
         attachScreenshot(named: "collection-share-hidden-values")
         app.buttons["collection-share-close"].tap()
         let popup = app.descendants(matching: .any)["collection-share-popup"]
