@@ -4,7 +4,7 @@ Date: 2026-12-21
 
 ## Status
 
-Accepted
+Accepted. Secondary porcelain buttons are superseded by `0034-hairline-ghost-secondary-buttons.md`. Soft Enamel Bevel remains the primary CTA language.
 
 ## Context
 

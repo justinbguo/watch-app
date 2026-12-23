@@ -12,7 +12,7 @@ Collection, Wishlist, Feed, and Share still carried loud emerald pills, tall dis
 
 ## Decision
 
-- Restyle Wishlist discovery / saved cards and Collection 2-column cards as Editorial Floating Caption: a ~140 pt borderless studio tile, transparent watch PNG, bare heart, single-line unbolded title with tail truncation, and a 14 pt mono price 4 pt below. Keep 3-column Collection cards compact and consistent.
+- Restyle Wishlist discovery / saved cards and Collection 2-column cards as Editorial Floating Caption: a borderless studio tile, transparent watch PNG, bare heart, single-line unbolded title with tail truncation, and a 14 pt mono price 4 pt below. Keep 3-column Collection cards compact and consistent. Tile height later grows to a portrait-square stage; see `0035-portrait-square-watch-card-tiles.md`.
 - Keep `FloatingIconTabBar` neutral: charcoal/obsidian capsule, muted selected pill, no emerald fill or glow.
 - Replace Collection timeframe and sort enamel pills with Editorial Rail underlines. Keep emerald Soft Enamel for `+ Add Watch` only. Slim Add Watch and Share to 45 pt. Move the view-mode toggle left of `Value` into a quiet hairline container and pin Search on the trailing edge. Restyle the Demo tag as a quiet charcoal pill.
 - Replace Wishlist discovery tabs with Matte Chalk.

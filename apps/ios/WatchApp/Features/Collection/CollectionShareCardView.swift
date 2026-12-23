@@ -405,19 +405,17 @@ struct CollectionShareStudioView: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: config.hidesValues ? "eye" : "eye.slash")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 13, weight: .medium))
                     .offset(SoftEnamelGlyph.opticalOffset(for: config.hidesValues ? "eye" : "eye.slash"))
                 Text(config.hidesValues ? "Show values" : "Hide values")
-                    .font(AppTheme.Typography.captionEmphasis)
+                    .font(AppTheme.Typography.hairlineGhostCompact)
             }
             .foregroundStyle(chromeInk)
             .padding(.horizontal, 12)
-            .frame(minHeight: 34)
-            .background(chromeInk.opacity(0.16))
-            .clipShape(Capsule())
+            .frame(minHeight: AppTheme.HairlineGhost.compactHeight)
             .frame(minHeight: AppTheme.TapTarget.minimum)
         }
-        .buttonStyle(SoftEnamelTextButtonStyle())
+        .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true, ink: chromeInk))
         .accessibilityIdentifier("collection-share-privacy")
         .accessibilityLabel(config.hidesValues ? "Show values" : "Hide values")
         .accessibilityAddTraits(.isButton)
@@ -430,18 +428,16 @@ struct CollectionShareStudioView: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "arrow.up.arrow.down")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 13, weight: .medium))
                 Text("Edit")
-                    .font(AppTheme.Typography.captionEmphasis)
+                    .font(AppTheme.Typography.hairlineGhostCompact)
             }
             .foregroundStyle(chromeInk)
             .padding(.horizontal, 12)
-            .frame(minHeight: 34)
-            .background(chromeInk.opacity(0.16))
-            .clipShape(Capsule())
+            .frame(minHeight: AppTheme.HairlineGhost.compactHeight)
             .frame(minHeight: AppTheme.TapTarget.minimum)
         }
-        .buttonStyle(SoftEnamelTextButtonStyle())
+        .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true, ink: chromeInk))
         .accessibilityIdentifier("collection-share-edit")
         .accessibilityLabel("Edit watches")
     }
