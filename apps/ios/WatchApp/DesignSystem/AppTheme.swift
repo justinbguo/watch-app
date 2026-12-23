@@ -27,6 +27,25 @@ enum AppTheme {
         static let positive = SwiftUI.Color("Positive")
         static let negative = SwiftUI.Color("Negative")
 
+        /// Softly spotlit studio tile behind watch cutouts.
+        static let studioTile = SoftEnamel.adaptive(light: 0xF3F0EA, dark: 0x161D19)
+        static let studioTileHighlight = SoftEnamel.adaptive(light: 0xFFFCF7, dark: 0x24302A)
+        /// Quiet Demo tag. Never emerald enamel.
+        static let demoPillFill = SoftEnamel.adaptive(light: 0xE6E8E6, dark: 0x1C211E)
+        static let demoPillInk = SoftEnamel.adaptive(light: 0x3A433E, dark: 0xC5CDC8)
+        /// Wishlist Matte Chalk tabs.
+        static let matteChalkActiveFill = SoftEnamel.adaptive(light: 0x111613, dark: 0xF2F4F2)
+        static let matteChalkActiveInk = SoftEnamel.adaptive(light: 0xFFFFFF, dark: 0x0A0F0C)
+        static let matteChalkInactiveFill = SoftEnamel.adaptive(light: 0xECEDEC, dark: 0x161B18)
+        static let matteChalkInactiveInk = SoftEnamel.adaptive(light: 0x5C6761, dark: 0x9AA59F)
+        /// Collection view-mode toggle hairline. The only outlined control on Collection.
+        static let viewToggleOutline = SoftEnamel.adaptive(light: 0xD5D8D6, dark: 0x2A332E)
+        /// Neutral floating tab bar. No emerald fill or glow.
+        static let tabBarFill = SoftEnamel.adaptive(light: 0xF7F7F6, dark: 0x141716)
+        static let tabBarSelectedFill = SoftEnamel.adaptive(light: 0xE6E7E6, dark: 0x242826)
+        static let tabBarSelectedIcon = SoftEnamel.adaptive(light: 0x111613, dark: 0xFFFFFF)
+        static let tabBarInactiveIcon = SoftEnamel.adaptive(light: 0x6B736E, dark: 0x8B938E)
+
         /// Soft Enamel Bevel fills. Light emerald sheen is `#0D7A4E` → `#005130`.
         static let enamelEmeraldTop = SoftEnamel.emeraldTop
         static let enamelEmeraldBottom = SoftEnamel.emeraldBottom
@@ -104,40 +123,51 @@ enum AppTheme {
     }
 
     enum Typography {
-        static let display = helvetica(size: 34, weight: .bold, relativeTo: .largeTitle)
-        static let largeTitle = helvetica(size: 34, weight: .bold, relativeTo: .largeTitle)
-        static let title = helvetica(size: 22, weight: .bold, relativeTo: .title2)
-        static let title3 = helvetica(size: 20, weight: .semibold, relativeTo: .title3)
-        static let headline = helvetica(size: 17, weight: .semibold, relativeTo: .headline)
-        static let body = helvetica(size: 17, weight: .regular, relativeTo: .body)
-        static let callout = helvetica(size: 16, weight: .regular, relativeTo: .callout)
-        static let caption = helvetica(size: 12, weight: .regular, relativeTo: .caption)
-        static let captionEmphasis = helvetica(size: 12, weight: .semibold, relativeTo: .caption)
-        static let overline = helvetica(size: 13, weight: .semibold, relativeTo: .caption)
+        static let display = inter(size: 34, weight: .bold, relativeTo: .largeTitle)
+        static let largeTitle = inter(size: 34, weight: .bold, relativeTo: .largeTitle)
+        static let title = inter(size: 22, weight: .bold, relativeTo: .title2)
+        static let title3 = inter(size: 20, weight: .semibold, relativeTo: .title3)
+        static let headline = inter(size: 17, weight: .semibold, relativeTo: .headline)
+        static let body = inter(size: 17, weight: .regular, relativeTo: .body)
+        static let callout = inter(size: 16, weight: .regular, relativeTo: .callout)
+        static let caption = inter(size: 12, weight: .regular, relativeTo: .caption)
+        static let captionEmphasis = inter(size: 12, weight: .semibold, relativeTo: .caption)
+        static let overline = inter(size: 13, weight: .semibold, relativeTo: .caption)
         /// Shared Collection / Wishlist row title: Brand + Model on one line.
-        static let watchRowTitle = helvetica(size: 15, weight: .semibold, relativeTo: .subheadline)
-        /// Two-column Wishlist discovery and saved card titles. Compact enough
-        /// for long Brand + Model names to wrap onto two lines without ellipsis.
-        static let wishlistCardTitle = helvetica(size: 14, weight: .semibold, relativeTo: .subheadline)
+        static let watchRowTitle = inter(size: 15, weight: .semibold, relativeTo: .subheadline)
+        /// Two-column Wishlist discovery and saved card titles.
+        /// Regular Inter keeps the editorial caption quiet under the studio tile.
+        static let wishlistCardTitle = inter(size: 14, weight: .regular, relativeTo: .subheadline)
+        static let editorialCardTitle = wishlistCardTitle
+        static let editorialCardTitleCompact = inter(size: 13, weight: .regular, relativeTo: .caption)
+        static let editorialRail = inter(size: 14, weight: .regular, relativeTo: .subheadline)
+        static let editorialRailSelected = inter(size: 14, weight: .semibold, relativeTo: .subheadline)
         /// Favorite-brand grid labels. 16 pt so maker names stay crisp on one line.
-        static let brandTileName = helvetica(size: 16, weight: .semibold, relativeTo: .callout)
+        static let brandTileName = inter(size: 16, weight: .semibold, relativeTo: .callout)
         /// Shared Collection / Wishlist reference line. Fixed 12 pt mono; never scaled per row.
         static let watchRowReference = mono(size: 12, weight: .medium)
         static let watchRowPrice = mono(size: 15, weight: .medium)
         static let watchRowMetric = mono(size: 12, weight: .medium)
-        static let filterPill = helvetica(size: 13, weight: .semibold, relativeTo: .caption)
+        static let filterPill = inter(size: 13, weight: .semibold, relativeTo: .caption)
         static let mono = mono(size: 16, weight: .medium)
         static let money = mono(size: 28, weight: .bold)
         static let moneyLarge = mono(size: 44, weight: .bold)
         static let moneyPaywall = mono(size: 23, weight: .bold)
         static let moneyCaption = mono(size: 16, weight: .medium)
-        /// Attribute pill values. Helvetica and JetBrains Mono share size and weight.
-        static let scanAttributeValue = helvetica(size: 15, weight: .semibold, relativeTo: .subheadline)
+        /// Attribute pill values. Inter and JetBrains Mono share size and weight.
+        static let scanAttributeValue = inter(size: 15, weight: .semibold, relativeTo: .subheadline)
         static let scanAttributeValueMono = mono(size: 15, weight: .semibold)
         /// Compact paywall footer under the trial CTA. Visual size stays 11 pt;
         /// hit targets still expand to 44 pt.
-        static let paywallFooter = helvetica(size: 11, weight: .regular, relativeTo: .caption2)
+        static let paywallFooter = inter(size: 11, weight: .regular, relativeTo: .caption2)
+        /// Social Feed captions stay regular and airy under the post body.
+        static let feedCaption = inter(size: 16, weight: .regular, relativeTo: .callout)
+        static let feedMeta = inter(size: 13, weight: .regular, relativeTo: .caption)
 
+        static let interRegularName = "Inter-Regular"
+        static let interMediumName = "Inter-Medium"
+        static let interSemiBoldName = "Inter-SemiBold"
+        static let interBoldName = "Inter-Bold"
         static let jetBrainsMonoMediumName = "JetBrainsMono-Medium"
         static let jetBrainsMonoBoldName = "JetBrainsMono-Bold"
 
@@ -148,17 +178,27 @@ enum AppTheme {
             case bold
         }
 
-        /// Helvetica has Regular and Bold cuts. Medium and semibold tokens use
-        /// Helvetica-Bold so hierarchy stays on the Helvetica family.
-        static func helvetica(size: CGFloat, weight: Weight, relativeTo textStyle: Font.TextStyle) -> Font {
-            let name: String
+        static func interName(for weight: Weight) -> String {
             switch weight {
-            case .regular:
-                name = "Helvetica"
-            case .medium, .semibold, .bold:
-                name = "Helvetica-Bold"
+            case .regular: return interRegularName
+            case .medium: return interMediumName
+            case .semibold: return interSemiBoldName
+            case .bold: return interBoldName
             }
-            return .custom(name, size: size, relativeTo: textStyle)
+        }
+
+        /// Inter for headings, titles, labels, captions, buttons, and Feed text.
+        /// Falls back to the system face when a bundled cut is missing.
+        static func inter(size: CGFloat, weight: Weight, relativeTo textStyle: Font.TextStyle) -> Font {
+            let name = interName(for: weight)
+            if UIFont(name: name, size: size) != nil {
+                return .custom(name, size: size, relativeTo: textStyle)
+            }
+            return .system(size: size, weight: fallbackWeight(weight))
+        }
+
+        static func isCustomInterAvailable(weight: Weight = .regular) -> Bool {
+            UIFont(name: interName(for: weight), size: 16) != nil
         }
 
         /// JetBrains Mono for prices, deltas, references, and hero balances.
@@ -205,7 +245,7 @@ enum AppTheme {
         static let title: CGFloat = -0.6
         /// Prices, deltas, and watch references.
         static let numeric: CGFloat = -0.4
-        /// Helvetica headlines and titles.
+        /// Inter headlines and titles.
         static let headline: CGFloat = -0.3
         /// Compact labels that still need a slightly tighter fit.
         static let tight: CGFloat = -0.2
@@ -255,6 +295,12 @@ enum AppTheme {
     enum TapTarget {
         static let minimum: CGFloat = 44
         static let button: CGFloat = 54
+        /// Slim Collection Add Watch / Share row.
+        static let collectionAction: CGFloat = 45
+        /// Compact Feed Message control. Hit target still expands to 44 pt.
+        static let feedMessage: CGFloat = 35
+        /// Full-width Share poster CTA.
+        static let sharePosterAction: CGFloat = 49
     }
 
     enum Layout {
@@ -280,6 +326,8 @@ enum AppTheme {
         static let wishlistHeaderArtwork: CGFloat = 96
         static let moveWatchArtwork: CGFloat = 88
         static let brandTabUnderline: CGFloat = 2
+        static let editorialRailUnderline: CGFloat = 2
+        static let collectionViewToggleSize: CGFloat = 33
         static let bottomDockButton: CGFloat = 44
         static let splashLogo: CGFloat = 168
         static let catalogLineCardHeight: CGFloat = 204
@@ -296,17 +344,21 @@ enum AppTheme {
         static let inputShadowRadius: CGFloat = 8
         static let inputShadowY: CGFloat = 2
         /// Two-column Collection cards on a 393 pt phone.
-        static let collectionTwoColumnArtwork: CGFloat = 108
-        static let collectionTwoColumnCardHeight: CGFloat = 176
+        static let collectionTwoColumnArtwork: CGFloat = 112
+        static let collectionTwoColumnTileHeight: CGFloat = 140
+        static let collectionTwoColumnCardHeight: CGFloat = 196
         /// Three-column Collection cards: jewel-like equal-height tiles.
-        static let collectionThreeColumnArtwork: CGFloat = 82
-        static let collectionThreeColumnCardHeight: CGFloat = 148
-        static let collectionShareCardWidth: CGFloat = 328
-        static let collectionSharePreviewMaxHeight: CGFloat = 360
-        static let collectionShareHeroArtwork: CGFloat = 196
-        static let collectionSharePairArtwork: CGFloat = 132
-        static let collectionShareTrioArtwork: CGFloat = 108
-        static let collectionShareGridArtwork: CGFloat = 84
+        static let collectionThreeColumnArtwork: CGFloat = 78
+        static let collectionThreeColumnTileHeight: CGFloat = 108
+        static let collectionThreeColumnCardHeight: CGFloat = 156
+        static let collectionShareCardWidth: CGFloat = 390
+        static let collectionSharePosterHeight: CGFloat = 693
+        static let collectionSharePreviewMaxHeight: CGFloat = 693
+        static let collectionShareHeroArtwork: CGFloat = 248
+        static let collectionSharePairArtwork: CGFloat = 168
+        static let collectionShareTrioArtwork: CGFloat = 156
+        static let collectionShareGridArtwork: CGFloat = 112
+        static let collectionShareMark: CGFloat = 28
         static let customPopupMaxWidth: CGFloat = 360
         /// Compact pop-up cards hug content and never stretch past this inset
         /// from the overlay edges.
@@ -321,13 +373,15 @@ enum AppTheme {
         static let buildingWatchArtwork: CGFloat = 196
         static let catalogAllArtwork: CGFloat = 132
         /// Two-column Wishlist discovery cards with generously scaled watch PNGs.
-        static let wishlistDiscoverArtwork: CGFloat = 120
+        static let wishlistDiscoverArtwork: CGFloat = 112
+        static let wishlistDiscoverTileHeight: CGFloat = 140
         /// Fixed two-line title slot so every discovery and saved card stays equal height.
         static let wishlistCardTitleHeight: CGFloat = 36
-        static let wishlistDiscoverCardHeight: CGFloat = 232
+        static let wishlistDiscoverCardHeight: CGFloat = 196
         static let feedPostArtworkHeight: CGFloat = 268
         static let feedPostWatchArtwork: CGFloat = 220
         static let collectionShareActionWidthRatio: CGFloat = 0.26
+        static let sharePosterMaxWatches: Int = 6
         static let profileBioCharacterLimit: Int = 160
         /// Welcome-screen hero watch. Kept below the Dynamic Island with safe-area padding.
         static let onboardingHero: CGFloat = 132
@@ -350,9 +404,9 @@ enum AppTheme {
     }
 
     static func applyChrome() {
-        let titleFont = UIFont(name: "Helvetica-Bold", size: 17) ?? .boldSystemFont(ofSize: 17)
-        let largeTitleFont = UIFont(name: "Helvetica-Bold", size: 34) ?? .boldSystemFont(ofSize: 34)
-        let bodyFont = UIFont(name: "Helvetica", size: 17) ?? .systemFont(ofSize: 17)
+        let titleFont = UIFont(name: Typography.interSemiBoldName, size: 17) ?? .boldSystemFont(ofSize: 17)
+        let largeTitleFont = UIFont(name: Typography.interBoldName, size: 34) ?? .boldSystemFont(ofSize: 34)
+        let bodyFont = UIFont(name: Typography.interRegularName, size: 17) ?? .systemFont(ofSize: 17)
 
         let navigation = UINavigationBarAppearance()
         navigation.configureWithDefaultBackground()

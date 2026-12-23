@@ -16,10 +16,10 @@ final class CollectionShareRendererTests: XCTestCase {
     func testShareGridBalancesOneThreeAndSixWatches() {
         XCTAssertEqual(CollectionShareGrid.columnCount(for: 0), 1)
         XCTAssertEqual(CollectionShareGrid.columnCount(for: 1), 1)
-        XCTAssertEqual(CollectionShareGrid.columnCount(for: 3), 3)
+        XCTAssertTrue(CollectionShareGrid.usesFan(for: 3))
+        XCTAssertTrue(CollectionShareGrid.usesTwoRowShowcase(for: 6))
         XCTAssertEqual(CollectionShareGrid.columnCount(for: 6), 3)
-        XCTAssertEqual(CollectionShareGrid.columnCount(for: 8), 3)
-        XCTAssertEqual(AppTheme.Layout.collectionShareHeroArtwork, 196)
+        XCTAssertEqual(AppTheme.Layout.collectionShareHeroArtwork, 248)
         XCTAssertGreaterThan(
             AppTheme.Layout.collectionShareHeroArtwork,
             AppTheme.Layout.collectionShareTrioArtwork
@@ -32,14 +32,116 @@ final class CollectionShareRendererTests: XCTestCase {
             CollectionShareSnapshot.make(samples: Array(SampleWatchCatalog.all.prefix(3)), hidesValues: true).watchCountLabel,
             "3 watches"
         )
+        XCTAssertEqual(SharePosterConfig.maxWatches, 6)
+        XCTAssertEqual(AppTheme.Layout.sharePosterMaxWatches, 6)
     }
 
     func testShareRendererHandlesEmptyCollection() {
-        let snapshot = CollectionShareSnapshot(watches: [], totalValueCents: 0, hidesValues: false)
+        let snapshot = CollectionShareSnapshot(
+            watches: [],
+            collectionWatchCount: 0,
+            totalValueCents: 0,
+            hidesValues: false,
+            background: .obsidian,
+            stamp: "Dec 2026"
+        )
         let image = CollectionShareRenderer.render(snapshot, colorScheme: .light)
         XCTAssertNotNil(image)
         XCTAssertGreaterThan(image?.size.width ?? 0, 0)
         XCTAssertGreaterThan(image?.pngData()?.count ?? 0, 0)
+    }
+
+    func testSharePosterCapsFeaturedWatchesAtSix() {
+        let watches = sampleWatches(count: 8)
+        let config = SharePosterConfig.make(watches: watches)
+        XCTAssertEqual(config.featuredCount, 6)
+        XCTAssertEqual(config.featuredWatches(from: watches).count, 6)
+        XCTAssertEqual(config.selectionLabel, "6 / 6 selected")
+
+        let snapshot = CollectionShareSnapshot.make(samples: Array(SampleWatchCatalog.all.prefix(8)), hidesValues: false)
+        XCTAssertEqual(snapshot.watchCount, 6)
+        XCTAssertEqual(snapshot.collectionWatchCount, 8)
+        XCTAssertEqual(snapshot.moreLabel, "+2 more")
+        XCTAssertEqual(snapshot.watchCountLabel, "6 watches")
+    }
+
+    func testSharePosterRejectsASeventhFeaturedWatch() {
+        var watches = sampleWatches(count: 8)
+        var config = SharePosterConfig.make(watches: watches)
+        let seventh = watches[6].id
+        XCTAssertFalse(config.canFeature(seventh))
+        config.toggleFeatured(seventh)
+        XCTAssertEqual(config.featuredCount, 6)
+        XCTAssertFalse(config.isFeatured(seventh))
+
+        config.toggleFeatured(watches[0].id)
+        XCTAssertEqual(config.featuredCount, 5)
+        XCTAssertTrue(config.canFeature(seventh))
+        config.toggleFeatured(seventh)
+        XCTAssertEqual(config.featuredCount, 6)
+        XCTAssertTrue(config.isFeatured(seventh))
+        XCTAssertFalse(config.isFeatured(watches[0].id))
+        _ = watches
+    }
+
+    func testSharePosterReordersFeaturedWatches() {
+        let watches = sampleWatches(count: 4)
+        var config = SharePosterConfig.make(watches: watches)
+        XCTAssertEqual(config.featuredWatches(from: watches).map(\.id), watches.map(\.id))
+
+        config.moveDown(watches[0].id)
+        XCTAssertEqual(config.orderedIDs.first, watches[1].id)
+        XCTAssertEqual(config.featuredWatches(from: watches).first?.id, watches[1].id)
+
+        config.moveUp(watches[0].id)
+        XCTAssertEqual(config.featuredWatches(from: watches).map(\.id), watches.map(\.id))
+
+        config.move(from: IndexSet(integer: 0), to: watches.count)
+        XCTAssertEqual(config.orderedIDs.last, watches[0].id)
+        XCTAssertEqual(config.featuredOrderedIDs.last, watches[0].id)
+    }
+
+    func testSharePosterBackgroundThemeAndHideValues() {
+        let watches = sampleWatches(count: 3)
+        var config = SharePosterConfig.make(watches: watches, hidesValues: false)
+        XCTAssertEqual(config.background, .obsidian)
+        XCTAssertFalse(config.hidesValues)
+        XCTAssertEqual(SharePosterBackground.allCases, [.obsidian, .deepForest, .warmCharcoal, .midnightNavy, .champagneIvory])
+        XCTAssertEqual(SharePosterBackground.obsidian.title, "Black")
+        XCTAssertEqual(SharePosterBackground.deepForest.title, "Deep Forest")
+        XCTAssertEqual(SharePosterBackground.champagneIvory.title, "Champagne Ivory")
+
+        config.background = .midnightNavy
+        config.hidesValues = true
+        XCTAssertEqual(config.background, .midnightNavy)
+        XCTAssertTrue(config.hidesValues)
+
+        let featured = config.featuredWatches(from: watches)
+        let snapshot = CollectionShareSnapshot(
+            watches: featured,
+            collectionWatchCount: watches.count,
+            totalValueCents: featured.reduce(0) { $0 + $1.valueCents },
+            hidesValues: config.hidesValues,
+            background: config.background,
+            stamp: CollectionShareSnapshot.stampLabel()
+        )
+        XCTAssertEqual(snapshot.watchCount, 3)
+        XCTAssertTrue(snapshot.hidesValues)
+        XCTAssertEqual(snapshot.background, .midnightNavy)
+        XCTAssertFalse(snapshot.stamp.isEmpty)
+    }
+
+    private func sampleWatches(count: Int) -> [CollectionShareWatch] {
+        Array(SampleWatchCatalog.all.prefix(count)).enumerated().map { index, sample in
+            CollectionShareWatch(
+                id: UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", index + 1)) ?? UUID(),
+                brand: sample.brand,
+                model: sample.model,
+                reference: sample.referenceNumber,
+                artworkStyle: sample.artworkStyle,
+                valueCents: sample.estimatedMarketValueCents
+            )
+        }
     }
 
     private func assertRenderedImages(hidesValues: Bool) {

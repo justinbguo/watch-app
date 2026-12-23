@@ -15,7 +15,7 @@ iPhone 17 Pro Simulator screenshots from the UI audit polish pass found four rem
 - Lay out the Collection sort row as a leading clipped horizontal pill strip and a trailing sibling pair of bare Search and view-mode icons.
 - Remove the Feed `Wrist shots from people you follow` subtitle so the first post sits cleanly under the `Feed` header.
 - Hide the Watch Detail navigation bar and draw a bare `chevron.left` with a 44 pt hit target, so the back icon never sits in a circular well. Keep edge-swipe back.
-- Step Wishlist discovery and saved card titles to 14 pt Helvetica Semibold, allow two tight left-aligned lines in a fixed-height slot, and keep model-only titles on brand-filtered tabs.
+- Step Wishlist discovery and saved card titles to 14 pt Helvetica Semibold, allow two tight left-aligned lines in a fixed-height slot, and keep model-only titles on brand-filtered tabs. Current listing titles are unbolded Inter Regular; see `0032-editorial-ui-and-share-poster-editor.md` and `0033-inter-typography.md`.
 
 ## Consequences
 

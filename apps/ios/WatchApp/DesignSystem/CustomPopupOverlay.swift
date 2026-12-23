@@ -6,6 +6,8 @@ import UIKit
 enum CustomPopupStyle: String, Equatable {
     case card
     case fullCard
+    /// Edge-to-edge overlay with no outer card frame. Used by Share Collection.
+    case fullScreen
 
     /// Compact cards hug their content. Full cards fill the overlay on purpose.
     var hugsContent: Bool {
@@ -102,7 +104,7 @@ struct CustomPopupOverlay<Content: View>: View {
 
     private var backdrop: some View {
         Color.black
-            .opacity(colorScheme == .dark ? 0.62 : 0.38)
+            .opacity(style == .fullScreen ? 0 : (colorScheme == .dark ? 0.62 : 0.38))
             .ignoresSafeArea()
             .onTapGesture {
                 guard allowsBackdropDismiss else { return }
@@ -120,7 +122,15 @@ struct CustomPopupOverlay<Content: View>: View {
             compactCard
         case .fullCard:
             fullCard
+        case .fullScreen:
+            fullScreen
         }
+    }
+
+    private var fullScreen: some View {
+        content()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
     }
 
     private var compactCard: some View {
@@ -169,7 +179,7 @@ struct CustomPopupOverlay<Content: View>: View {
                     .accessibilityHidden(true)
             }
 
-            if showsCloseButton {
+            if showsCloseButton && style != .fullScreen {
                 HStack {
                     Spacer(minLength: 0)
                     CloseIconButton(
@@ -331,7 +341,7 @@ private struct CustomPopupPresenter<PopupContent: View>: ViewModifier {
             }
             .animation(
                 AppTheme.Motion.resolved(
-                    style == .fullCard ? AppTheme.Motion.reveal : AppTheme.Motion.snappy,
+                    style == .card ? AppTheme.Motion.snappy : AppTheme.Motion.reveal,
                     reduceMotion: reduceMotion
                 ),
                 value: isPresented

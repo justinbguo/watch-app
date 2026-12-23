@@ -17,7 +17,7 @@ struct GoogleGMark: View {
 
     var body: some View {
         Text("G")
-            .font(.system(size: size * 0.82, weight: .bold, design: .rounded))
+            .font(AppTheme.Typography.inter(size: size * 0.82, weight: .bold, relativeTo: .body))
             .foregroundStyle(
                 LinearGradient(
                     colors: [

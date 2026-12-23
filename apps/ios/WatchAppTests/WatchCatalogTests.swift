@@ -114,8 +114,10 @@ final class AddWatchFlowTests: XCTestCase {
     func testCustomPopupStylesCoverCardAndFullCardFlows() {
         XCTAssertEqual(CustomPopupStyle.card.rawValue, "card")
         XCTAssertEqual(CustomPopupStyle.fullCard.rawValue, "fullCard")
+        XCTAssertEqual(CustomPopupStyle.fullScreen.rawValue, "fullScreen")
         XCTAssertNotEqual(CustomPopupStyle.card, CustomPopupStyle.fullCard)
         XCTAssertTrue(CustomPopupStyle.card.hugsContent)
         XCTAssertFalse(CustomPopupStyle.fullCard.hugsContent)
+        XCTAssertFalse(CustomPopupStyle.fullScreen.hugsContent)
     }
 }

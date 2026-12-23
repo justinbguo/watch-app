@@ -13,7 +13,7 @@ Segments 1–4 landed adaptive `AppTheme`, Helvetica type, collectible artwork, 
 ## Decision
 
 - Bundle OFL `JetBrainsMono-Medium.ttf` and `JetBrainsMono-Bold.ttf` under `apps/ios/WatchApp/Resources/Fonts/`, register them in `UIAppFonts`, and expose `AppTheme.Typography.mono(size:weight:)` with a system monospaced fallback.
-- Centralize tracking in `AppTheme.Tracking`: hero `-1.1`, numeric `-0.4`, headline `-0.3`, tight `-0.2`. Helvetica stays on headlines and body copy. JetBrains Mono plus tabular digits covers portfolio balances, prices, deltas, and references.
+- Centralize tracking in `AppTheme.Tracking`: hero `-1.1`, numeric `-0.4`, headline `-0.3`, tight `-0.2`. Helvetica stays on headlines and body copy. JetBrains Mono plus tabular digits covers portfolio balances, prices, deltas, and references. Current language type is Inter; see `0033-inter-typography.md`.
 - `WatchArtworkView` defaults to a clear background with no border, box, or inner rounded tile so transparent collectible PNGs sit on the Light or Dark surface.
 - Tab roots use a compact `TabScreenHeader` with the screen title and `Add` / `Post` on the same row. Native navigation titles stay on pushed detail and sheet screens.
 - `RootTabView` keeps each tab's `NavigationStack` mounted in a state-driven `ZStack` so SwiftUI never creates a `UITabBar`. Scrollable tabs keep bottom clearance above `FloatingIconTabBar`.

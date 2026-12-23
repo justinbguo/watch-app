@@ -255,6 +255,170 @@ struct WatchListMetric: View {
     }
 }
 
+/// Bare Collection timeframe and sort tabs. Active state is a 2 pt ink underline.
+struct EditorialRailTab: View {
+    let title: String
+    var isSelected: Bool
+    var accessibilityID: String
+    var fillsWidth: Bool = false
+    var action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            VStack(spacing: 6) {
+                Text(title)
+                    .font(isSelected ? AppTheme.Typography.editorialRailSelected : AppTheme.Typography.editorialRail)
+                    .tracking(AppTheme.Tracking.tight)
+                    .foregroundStyle(isSelected ? AppTheme.Color.textPrimary : AppTheme.Color.textTertiary)
+                    .lineLimit(1)
+                    .frame(maxWidth: fillsWidth ? .infinity : nil)
+                Rectangle()
+                    .fill(isSelected ? AppTheme.Color.textPrimary : Color.clear)
+                    .frame(height: AppTheme.Layout.editorialRailUnderline)
+            }
+            .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: AppTheme.TapTarget.minimum)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(SoftEnamelTextButtonStyle())
+        .accessibilityIdentifier(accessibilityID)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+}
+
+/// Horizontal Editorial Rail. Used for Collection timeframes and sort.
+struct EditorialRailRow<Option: Identifiable & Hashable>: View {
+    let options: [Option]
+    @Binding var selection: Option
+    var title: (Option) -> String
+    var accessibilityID: (Option) -> String
+    var fillsWidth: Bool = false
+
+    var body: some View {
+        Group {
+            if fillsWidth {
+                HStack(spacing: AppTheme.Space.sm) {
+                    ForEach(options) { option in
+                        EditorialRailTab(
+                            title: title(option),
+                            isSelected: selection == option,
+                            accessibilityID: accessibilityID(option),
+                            fillsWidth: true
+                        ) {
+                            selection = option
+                        }
+                    }
+                }
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: AppTheme.Space.md) {
+                        ForEach(options) { option in
+                            EditorialRailTab(
+                                title: title(option),
+                                isSelected: selection == option,
+                                accessibilityID: accessibilityID(option)
+                            ) {
+                                selection = option
+                            }
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+        .animation(AppTheme.Motion.snappy, value: selection)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// Wishlist Matte Chalk category and brand tabs. Zero resting borders.
+struct MatteChalkTab: View {
+    let title: String
+    var isSelected: Bool
+    var accessibilityID: String
+    var action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            Text(title)
+                .font(AppTheme.Typography.filterPill)
+                .tracking(AppTheme.Tracking.tight)
+                .foregroundStyle(isSelected ? AppTheme.Color.matteChalkActiveInk : AppTheme.Color.matteChalkInactiveInk)
+                .lineLimit(1)
+                .padding(.horizontal, AppTheme.Space.sm)
+                .frame(minHeight: AppTheme.Layout.filterPillHeight)
+        }
+        .buttonStyle(SoftEnamelTextButtonStyle())
+        .background(isSelected ? AppTheme.Color.matteChalkActiveFill : AppTheme.Color.matteChalkInactiveFill)
+        .clipShape(Capsule())
+        .frame(minHeight: AppTheme.TapTarget.minimum)
+        .contentShape(Rectangle())
+        .accessibilityIdentifier(accessibilityID)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+}
+
+/// Softly spotlit matte studio tile. Watch cutouts stay transparent and borderless.
+struct StudioWatchTile<Artwork: View>: View {
+    var height: CGFloat
+    @ViewBuilder var artwork: Artwork
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous)
+                .fill(AppTheme.Color.studioTile)
+            RadialGradient(
+                colors: [
+                    AppTheme.Color.studioTileHighlight.opacity(0.98),
+                    AppTheme.Color.studioTile.opacity(0.35),
+                    Color.clear
+                ],
+                center: .center,
+                startRadius: 6,
+                endRadius: height * 0.78
+            )
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+            artwork
+                .padding(AppTheme.Space.xs)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
+    }
+}
+
+/// Editorial floating caption under a studio tile: quiet title, then mono price.
+struct EditorialFloatingCaption: View {
+    let title: String
+    var priceText: String
+    var compact: Bool = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
+            Text(title)
+                .font(compact ? AppTheme.Typography.editorialCardTitleCompact : AppTheme.Typography.editorialCardTitle)
+                .tracking(AppTheme.Tracking.tight)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(priceText)
+                .font(AppTheme.Typography.mono(size: compact ? 13 : 14, weight: .medium))
+                .monospacedDigit()
+                .tracking(AppTheme.Tracking.numeric)
+                .foregroundStyle(AppTheme.Color.textPrimary.opacity(0.78))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
 /// Horizontal brand tabs with a `#006039` active underline.
 struct BrandSegmentTabs: View {
     let brands: [String]
@@ -445,11 +609,11 @@ struct CatalogLineCard: View {
 struct DemoPill: View {
     var body: some View {
         Text("Demo")
-            .font(AppTheme.Typography.captionEmphasis)
-            .foregroundStyle(AppTheme.Color.textSecondary)
+            .font(AppTheme.Typography.caption)
+            .foregroundStyle(AppTheme.Color.demoPillInk)
             .padding(.horizontal, AppTheme.Space.xs)
             .padding(.vertical, 3)
-            .background(AppTheme.Color.surfaceSecondary)
+            .background(AppTheme.Color.demoPillFill)
             .clipShape(Capsule())
             .accessibilityLabel("Sample data")
             .accessibilityIdentifier("collection-demo-pill")
@@ -475,7 +639,7 @@ struct AddWatchActionBar: View {
                 size: .primary,
                 kind: .emerald
             )
-            .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.collectionAction)
             .overlay { shimmer }
         }
         .buttonStyle(SoftEnamelButtonStyle(kind: .emerald, shape: .roundedRect(AppTheme.Radius.md)))
@@ -533,7 +697,7 @@ struct CollectionActionRow: View {
         GeometryReader { proxy in
             let spacing = AppTheme.Space.xs
             let shareWidth = max(
-                AppTheme.TapTarget.button,
+                AppTheme.TapTarget.minimum,
                 (proxy.size.width - spacing) * AppTheme.Layout.collectionShareActionWidthRatio
             )
             HStack(spacing: spacing) {
@@ -543,7 +707,7 @@ struct CollectionActionRow: View {
                     .frame(width: shareWidth)
             }
         }
-        .frame(height: AppTheme.TapTarget.button)
+        .frame(height: AppTheme.TapTarget.collectionAction)
     }
 }
 
@@ -561,7 +725,7 @@ struct ShareCollectionActionBar: View {
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .offset(SoftEnamelGlyph.opticalOffset(for: "square.and.arrow.up"))
-                .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button)
+                .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.collectionAction)
         }
         .buttonStyle(SoftEnamelButtonStyle(kind: .porcelainNeutral, shape: .roundedRect(AppTheme.Radius.md)))
         .accessibilityLabel("Share your collection")
