@@ -12,11 +12,12 @@ Collection, Wishlist, Feed, and Share still carried loud emerald pills, tall dis
 
 ## Decision
 
-- Restyle Wishlist discovery / saved cards and Collection 2-column cards as Editorial Floating Caption: a ~140 pt borderless studio tile, transparent watch PNG, bare heart, unbolded title, and muted mono price on the canvas. Keep 3-column Collection cards compact and consistent.
+- Restyle Wishlist discovery / saved cards and Collection 2-column cards as Editorial Floating Caption: a ~140 pt borderless studio tile, transparent watch PNG, bare heart, single-line unbolded title with tail truncation, and a 14 pt mono price 4 pt below. Keep 3-column Collection cards compact and consistent.
+- Keep `FloatingIconTabBar` neutral: charcoal/obsidian capsule, muted selected pill, no emerald fill or glow.
 - Replace Collection timeframe and sort enamel pills with Editorial Rail underlines. Keep emerald Soft Enamel for `+ Add Watch` only. Slim Add Watch and Share to 45 pt. Move the view-mode toggle left of `Value` into a quiet hairline container and pin Search on the trailing edge. Restyle the Demo tag as a quiet charcoal pill.
 - Replace Wishlist discovery tabs with Matte Chalk.
 - Compact the Feed Message button to about 35 pt with a bare icon and no green tint.
-- Replace the nested Share pop-up with a full-screen `CustomPopupOverlay` studio. The poster uses the TimeBox cube lockup, caps featured watches at `SharePosterConfig.maxWatches = 6`, adapts hero layout by count, and keeps editor chrome out of the exported image. Collectors can hide values, pick a studio backdrop, and reorder or select watches in a compact custom editor. The Share CTA is white with black type.
+- Replace the nested Share pop-up with a full-screen `CustomPopupOverlay` studio. The poster uses the TimeBox cube lockup, caps featured watches at `SharePosterConfig.maxWatches = 6`, adapts hero layout by count, and keeps editor chrome out of the exported image. Collectors can hide values, pick a studio backdrop, and reorder or select watches in a compact custom editor. The default backdrop is Black / Obsidian, followed by Deep Forest, Warm Charcoal, Midnight Navy, and Champagne Ivory. The Share CTA is white with black type.
 
 ## Consequences
 

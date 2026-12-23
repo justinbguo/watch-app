@@ -42,7 +42,7 @@ final class CollectionShareRendererTests: XCTestCase {
             collectionWatchCount: 0,
             totalValueCents: 0,
             hidesValues: false,
-            background: .emeraldStudio,
+            background: .obsidian,
             stamp: "Dec 2026"
         )
         let image = CollectionShareRenderer.render(snapshot, colorScheme: .light)
@@ -104,9 +104,11 @@ final class CollectionShareRendererTests: XCTestCase {
     func testSharePosterBackgroundThemeAndHideValues() {
         let watches = sampleWatches(count: 3)
         var config = SharePosterConfig.make(watches: watches, hidesValues: false)
-        XCTAssertEqual(config.background, .emeraldStudio)
+        XCTAssertEqual(config.background, .obsidian)
         XCTAssertFalse(config.hidesValues)
-        XCTAssertEqual(SharePosterBackground.allCases.count, 5)
+        XCTAssertEqual(SharePosterBackground.allCases, [.obsidian, .deepForest, .warmCharcoal, .midnightNavy, .champagneIvory])
+        XCTAssertEqual(SharePosterBackground.obsidian.title, "Black")
+        XCTAssertEqual(SharePosterBackground.deepForest.title, "Deep Forest")
         XCTAssertEqual(SharePosterBackground.champagneIvory.title, "Champagne Ivory")
 
         config.background = .midnightNavy

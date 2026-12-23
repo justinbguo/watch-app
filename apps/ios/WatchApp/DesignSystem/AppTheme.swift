@@ -40,6 +40,11 @@ enum AppTheme {
         static let matteChalkInactiveInk = SoftEnamel.adaptive(light: 0x5C6761, dark: 0x9AA59F)
         /// Collection view-mode toggle hairline. The only outlined control on Collection.
         static let viewToggleOutline = SoftEnamel.adaptive(light: 0xD5D8D6, dark: 0x2A332E)
+        /// Neutral floating tab bar. No emerald fill or glow.
+        static let tabBarFill = SoftEnamel.adaptive(light: 0xF7F7F6, dark: 0x141716)
+        static let tabBarSelectedFill = SoftEnamel.adaptive(light: 0xE6E7E6, dark: 0x242826)
+        static let tabBarSelectedIcon = SoftEnamel.adaptive(light: 0x111613, dark: 0xFFFFFF)
+        static let tabBarInactiveIcon = SoftEnamel.adaptive(light: 0x6B736E, dark: 0x8B938E)
 
         /// Soft Enamel Bevel fills. Light emerald sheen is `#0D7A4E` → `#005130`.
         static let enamelEmeraldTop = SoftEnamel.emeraldTop

@@ -11,16 +11,16 @@ struct CollectionShareCardView: View {
     var showsBackground: Bool = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+        VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
             header
             hero
             specList
-            Spacer(minLength: AppTheme.Space.sm)
+            Spacer(minLength: AppTheme.Space.md)
             footer
         }
         .padding(.horizontal, AppTheme.Space.lg)
         .padding(.top, AppTheme.Space.xl)
-        .padding(.bottom, AppTheme.Space.lg)
+        .padding(.bottom, AppTheme.Space.xl)
         .frame(width: canvasWidth, height: canvasHeight, alignment: .top)
         .background {
             if showsBackground {
@@ -100,7 +100,7 @@ struct CollectionShareCardView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 188)
+        .frame(height: 208)
     }
 
     private var twoRowHero: some View {
@@ -126,10 +126,10 @@ struct CollectionShareCardView: View {
     }
 
     private var specList: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 12) {
             ForEach(snapshot.watches) { watch in
                 HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.sm) {
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(watch.displayTitle)
                             .font(AppTheme.Typography.callout)
                             .tracking(AppTheme.Tracking.tight)
@@ -147,7 +147,7 @@ struct CollectionShareCardView: View {
                     Spacer(minLength: AppTheme.Space.xs)
                     if !snapshot.hidesValues {
                         Text(CurrencyMath.formatUSD(cents: watch.valueCents))
-                            .font(AppTheme.Typography.mono(size: 13, weight: .medium))
+                            .font(AppTheme.Typography.mono(size: 14, weight: .medium))
                             .monospacedDigit()
                             .tracking(AppTheme.Tracking.numeric)
                             .foregroundStyle(snapshot.background.ink)
@@ -216,13 +216,13 @@ struct SharePosterBackdrop: View {
             background.canvas
             RadialGradient(
                 colors: [
-                    background.highlight.opacity(0.9),
-                    background.canvas.opacity(0.2),
+                    background.highlight.opacity(0.55),
+                    background.canvas.opacity(0.08),
                     Color.clear
                 ],
-                center: .top,
-                startRadius: 12,
-                endRadius: 420
+                center: UnitPoint(x: 0.5, y: 0.34),
+                startRadius: 18,
+                endRadius: 240
             )
         }
     }

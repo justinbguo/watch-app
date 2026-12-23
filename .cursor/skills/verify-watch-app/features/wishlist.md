@@ -4,7 +4,7 @@
 
 - Always-alive discovery: header `Wishlist` (`tab-header-wishlist`), saved count, bare search (`wishlist-search-button`) and `plus` (`wishlist-add`). No barren empty state.
 - Tabs (`wishlist-discovery-tabs`): Matte Chalk `wishlist-tab-For-you` (default), `wishlist-tab-All`, brand tabs such as `wishlist-tab-Grand-Seiko`, and `wishlist-tab-Saved` after the first save.
-- `For you` shows 10 recommended catalog watches. Discovery cards use studio tiles with floating left-aligned two-line `Brand Model` titles and `wishlist-discover-<catalog-id>` (for example `wishlist-discover-grand-seiko-snowflake`). Brand tabs omit the maker prefix. Tapping an unsaved card saves it immediately and shows `wishlist-toast` with `wishlist-set-target`.
+- `For you` shows 10 recommended catalog watches. Discovery cards use studio tiles with floating single-line `Brand Model` titles that truncate with an ellipsis and `wishlist-discover-<catalog-id>` (for example `wishlist-discover-grand-seiko-snowflake`). Brand tabs omit the maker prefix. Tapping an unsaved card saves it immediately and shows `wishlist-toast` with `wishlist-set-target`.
 - Saved grid: `wishlist-saved-grid` and `wishlist-row-<brand>`. Tapping a saved card opens `wishlist-saved-popup` with `wishlist-detail-name`, `wishlist-price`, `wishlist-target-save`, `move-to-collection-<brand>`, and `wishlist-delete-<brand>`.
 - Custom add: header `wishlist-add` opens the existing catalog / custom pop-up (`wishlist-catalog-search`, `wishlist-save`, `wishlist-add-custom`).
 - Move to Collection: confirmation pop-up prefilled with the target price, box/papers, and purchase date. The move checks the entitlement cap. On success the item leaves Wishlist and appears in Collection.

@@ -22,8 +22,8 @@ struct CollectionShareWatch: Identifiable, Hashable {
 
 /// Curated studio backdrops for the share poster.
 enum SharePosterBackground: String, CaseIterable, Identifiable, Hashable {
-    case emeraldStudio
     case obsidian
+    case deepForest
     case warmCharcoal
     case midnightNavy
     case champagneIvory
@@ -32,8 +32,8 @@ enum SharePosterBackground: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .emeraldStudio: return "Emerald Studio"
-        case .obsidian: return "Obsidian"
+        case .obsidian: return "Black"
+        case .deepForest: return "Deep Forest"
         case .warmCharcoal: return "Warm Charcoal"
         case .midnightNavy: return "Midnight Navy"
         case .champagneIvory: return "Champagne Ivory"
@@ -46,8 +46,8 @@ enum SharePosterBackground: String, CaseIterable, Identifiable, Hashable {
 
     var canvasHex: UInt32 {
         switch self {
-        case .emeraldStudio: return 0x0B3D2A
-        case .obsidian: return 0x0A0C0B
+        case .obsidian: return 0x080A09
+        case .deepForest: return 0x0C1612
         case .warmCharcoal: return 0x2A2420
         case .midnightNavy: return 0x10182A
         case .champagneIvory: return 0xF3EDE2
@@ -56,8 +56,8 @@ enum SharePosterBackground: String, CaseIterable, Identifiable, Hashable {
 
     var highlightHex: UInt32 {
         switch self {
-        case .emeraldStudio: return 0x146644
-        case .obsidian: return 0x1A1E1C
+        case .obsidian: return 0x1C1F1D
+        case .deepForest: return 0x1A2820
         case .warmCharcoal: return 0x3A322C
         case .midnightNavy: return 0x1C2A44
         case .champagneIvory: return 0xFFF9F0
@@ -104,7 +104,7 @@ struct SharePosterConfig: Hashable {
     static func make(
         watches: [CollectionShareWatch],
         hidesValues: Bool = false,
-        background: SharePosterBackground = .emeraldStudio
+        background: SharePosterBackground = .obsidian
     ) -> SharePosterConfig {
         let ids = watches.map(\.id)
         return SharePosterConfig(
