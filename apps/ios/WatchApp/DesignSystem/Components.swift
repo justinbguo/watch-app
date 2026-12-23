@@ -362,6 +362,152 @@ struct SoftEnamelTextButtonStyle: ButtonStyle {
     }
 }
 
+enum HairlineGhostShape: Equatable {
+    case rounded(CGFloat)
+    case capsule
+
+    static let standard = HairlineGhostShape.rounded(AppTheme.HairlineGhost.cornerRadius)
+}
+
+enum HairlineGhostSize: Equatable {
+    case standard
+    case compact
+
+    var iconPointSize: CGFloat {
+        switch self {
+        case .standard: return 15
+        case .compact: return 12
+        }
+    }
+
+    var labelFont: Font {
+        switch self {
+        case .standard: return AppTheme.Typography.hairlineGhost
+        case .compact: return AppTheme.Typography.hairlineGhostCompact
+        }
+    }
+
+    var iconLabelSpacing: CGFloat {
+        switch self {
+        case .standard: return AppTheme.Space.xs
+        case .compact: return 5
+        }
+    }
+}
+
+/// Bare icon + Inter Medium label for Hairline Ghost secondary buttons.
+struct HairlineGhostLabel: View {
+    var content: SoftEnamelContent
+    var size: HairlineGhostSize = .standard
+    var isLoading: Bool = false
+    var ink: Color? = nil
+
+    var body: some View {
+        ZStack {
+            labelBody
+                .opacity(isLoading ? 0 : 1)
+            if isLoading {
+                ProgressView()
+                    .tint(ink ?? AppTheme.Color.hairlineGhostLabel)
+            }
+        }
+        .foregroundStyle(ink ?? AppTheme.Color.hairlineGhostLabel)
+        .accessibilityHidden(isLoading)
+    }
+
+    @ViewBuilder
+    private var labelBody: some View {
+        switch content {
+        case .text(let title):
+            Text(title)
+                .font(size.labelFont)
+                .tracking(AppTheme.Tracking.tight)
+                .lineLimit(1)
+        case .icon(let systemImage):
+            Image(systemName: systemImage)
+                .font(.system(size: size.iconPointSize, weight: .medium))
+                .offset(SoftEnamelGlyph.opticalOffset(for: systemImage))
+                .accessibilityHidden(true)
+        case .iconAndText(let systemImage, let title):
+            HStack(spacing: size.iconLabelSpacing) {
+                Image(systemName: systemImage)
+                    .font(.system(size: size.iconPointSize, weight: .medium))
+                    .offset(SoftEnamelGlyph.opticalOffset(for: systemImage))
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(size.labelFont)
+                    .tracking(AppTheme.Tracking.tight)
+                    .lineLimit(1)
+            }
+        }
+    }
+}
+
+struct HairlineGhostFill: View {
+    var shape: HairlineGhostShape
+    var isPressed: Bool
+    /// When set, fill and stroke follow this ink instead of Light / Dark appearance.
+    var ink: Color? = nil
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        switch shape {
+        case .rounded(let radius):
+            ghost(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        case .capsule:
+            ghost(Capsule(style: .continuous))
+        }
+    }
+
+    private func ghost<S: InsettableShape>(_ shape: S) -> some View {
+        shape
+            .fill(fillColor)
+            .overlay {
+                shape
+                    .strokeBorder(strokeColor, lineWidth: AppTheme.HairlineGhost.strokeWidth)
+                    .allowsHitTesting(false)
+            }
+    }
+
+    private var fillColor: Color {
+        if let ink {
+            return AppTheme.HairlineGhost.fill(ink: ink, pressed: isPressed)
+        }
+        return AppTheme.HairlineGhost.fill(for: colorScheme, pressed: isPressed)
+    }
+
+    private var strokeColor: Color {
+        if let ink {
+            return AppTheme.HairlineGhost.stroke(ink: ink)
+        }
+        return AppTheme.HairlineGhost.stroke(for: colorScheme)
+    }
+}
+
+/// Canonical secondary button chrome: near-transparent fill, 1 pt hairline,
+/// no bevel, no shadow, and a quiet opacity press with no bounce.
+struct HairlineGhostButtonStyle: ButtonStyle {
+    var shape: HairlineGhostShape = .standard
+    var expandsHitTarget: Bool = false
+    var ink: Color? = nil
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed && isEnabled
+        configuration.label
+            .background {
+                HairlineGhostFill(shape: shape, isPressed: pressed, ink: ink)
+            }
+            .frame(
+                minWidth: expandsHitTarget ? AppTheme.TapTarget.minimum : nil,
+                minHeight: expandsHitTarget ? AppTheme.TapTarget.minimum : nil
+            )
+            .contentShape(Rectangle())
+            .opacity(pressed ? AppTheme.HairlineGhost.pressedOpacity : 1)
+            .animation(AppTheme.Motion.quick, value: pressed)
+    }
+}
+
 struct PrimaryButton: View {
     let title: String
     var systemImage: String? = nil
@@ -408,32 +554,38 @@ struct SecondaryButton: View {
     var isEnabled: Bool = true
     var isLoading: Bool = false
     var isDestructive: Bool = false
+    var minHeight: CGFloat = Tokens.TapTarget.button
     var action: () -> Void
 
     var body: some View {
-        Button {
-            guard isEnabled, !isLoading else { return }
-            Haptics.lightImpact()
-            action()
-        } label: {
-            SoftEnamelLabel(
-                content: content,
-                size: .primary,
-                kind: kind,
-                isLoading: isLoading
+        if isDestructive {
+            TertiaryDestructiveButton(
+                title: title,
+                systemImage: systemImage ?? "trash",
+                accessibilityID: accessibilityID,
+                isEnabled: isEnabled,
+                action: action
             )
-            .padding(.horizontal, Tokens.Layout.buttonHorizontalPadding)
-            .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.button)
+        } else {
+            Button {
+                guard isEnabled, !isLoading else { return }
+                Haptics.lightImpact()
+                action()
+            } label: {
+                HairlineGhostLabel(
+                    content: content,
+                    size: .standard,
+                    isLoading: isLoading
+                )
+                .padding(.horizontal, Tokens.Layout.buttonHorizontalPadding)
+                .frame(maxWidth: .infinity, minHeight: minHeight)
+            }
+            .buttonStyle(HairlineGhostButtonStyle(shape: .standard))
+            .disabled(!isEnabled || isLoading)
+            .opacity(isEnabled && !isLoading ? 1 : AppTheme.SoftEnamel.disabledOpacity)
+            .accessibilityIdentifier(accessibilityID ?? title)
+            .accessibilityValue(isLoading ? "Loading" : "")
         }
-        .buttonStyle(SoftEnamelButtonStyle(kind: kind, shape: .roundedRect(Tokens.Radius.md)))
-        .disabled(!isEnabled || isLoading)
-        .opacity(isEnabled && !isLoading ? 1 : AppTheme.SoftEnamel.disabledOpacity)
-        .accessibilityIdentifier(accessibilityID ?? title)
-        .accessibilityValue(isLoading ? "Loading" : "")
-    }
-
-    private var kind: SoftEnamelKind {
-        isDestructive ? .porcelainDestructive : .porcelain
     }
 
     private var content: SoftEnamelContent {
@@ -441,6 +593,41 @@ struct SecondaryButton: View {
             return .iconAndText(icon: systemImage, title: title)
         }
         return .text(title)
+    }
+}
+
+/// Borderless muted-red tertiary action. Used under secondary rows for remove / delete.
+struct TertiaryDestructiveButton: View {
+    let title: String
+    var systemImage: String = "trash"
+    var accessibilityID: String?
+    var isEnabled: Bool = true
+    var action: () -> Void
+
+    var body: some View {
+        Button {
+            guard isEnabled else { return }
+            Haptics.lightImpact()
+            action()
+        } label: {
+            HStack(spacing: AppTheme.Space.xs) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 15, weight: .medium))
+                    .offset(SoftEnamelGlyph.opticalOffset(for: systemImage))
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(AppTheme.Typography.hairlineGhost)
+                    .tracking(AppTheme.Tracking.tight)
+                    .lineLimit(1)
+            }
+            .foregroundStyle(AppTheme.Color.negative)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(SoftEnamelTextButtonStyle())
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : AppTheme.SoftEnamel.disabledOpacity)
+        .accessibilityIdentifier(accessibilityID ?? title)
     }
 }
 
@@ -616,7 +803,6 @@ struct IconActionButton: View {
     let systemImage: String
     var accessibilityID: String
     var accessibilityLabel: String? = nil
-    var kind: SoftEnamelKind = .porcelain
     var action: () -> Void
 
     var body: some View {
@@ -624,15 +810,14 @@ struct IconActionButton: View {
             Haptics.lightImpact()
             action()
         } label: {
-            SoftEnamelLabel(
+            HairlineGhostLabel(
                 content: .iconAndText(icon: systemImage, title: title),
-                size: .compactPill,
-                kind: kind
+                size: .compact
             )
             .padding(.horizontal, AppTheme.Space.sm)
             .frame(minHeight: AppTheme.TapTarget.minimum)
         }
-        .buttonStyle(SoftEnamelButtonStyle(kind: kind, shape: .capsule))
+        .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true))
         .accessibilityLabel(accessibilityLabel ?? title)
         .accessibilityIdentifier(accessibilityID)
     }

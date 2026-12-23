@@ -340,11 +340,11 @@ struct WishlistDiscoverCard: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                 ZStack(alignment: .topTrailing) {
-                    StudioWatchTile(height: AppTheme.Layout.wishlistDiscoverTileHeight) {
+                    StudioWatchTile(shape: .portrait) {
                         WatchArtworkView(
                             sample: sample,
                             size: AppTheme.Layout.wishlistDiscoverArtwork,
-                            presentation: .plain
+                            presentation: .studio
                         )
                     }
 
@@ -352,7 +352,7 @@ struct WishlistDiscoverCard: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(isSaved ? AppTheme.Color.buttonFill : AppTheme.Color.textTertiary)
                         .offset(SoftEnamelGlyph.opticalOffset(for: isSaved ? "heart.fill" : "heart"))
-                        .padding(AppTheme.Space.xs)
+                        .padding(AppTheme.Layout.studioTileHeartPadding)
                         .accessibilityHidden(true)
                 }
 
@@ -384,11 +384,11 @@ struct WishlistSavedCard: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                 ZStack(alignment: .topTrailing) {
-                    StudioWatchTile(height: AppTheme.Layout.wishlistDiscoverTileHeight) {
+                    StudioWatchTile(shape: .portrait) {
                         WatchArtworkView(
                             item: item,
                             size: AppTheme.Layout.wishlistDiscoverArtwork,
-                            presentation: .plain
+                            presentation: .studio
                         )
                     }
 
@@ -396,7 +396,7 @@ struct WishlistSavedCard: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(AppTheme.Color.buttonFill)
                         .offset(SoftEnamelGlyph.opticalOffset(for: "heart.fill"))
-                        .padding(AppTheme.Space.xs)
+                        .padding(AppTheme.Layout.studioTileHeartPadding)
                         .accessibilityHidden(true)
                 }
 
@@ -473,11 +473,10 @@ struct WishlistSavedPopup: View {
                     action: onMove
                 )
 
-                SecondaryButton(
+                TertiaryDestructiveButton(
                     title: "Remove",
                     systemImage: "trash",
                     accessibilityID: "wishlist-delete-\(current.brand ?? "watch")",
-                    isDestructive: true,
                     action: remove
                 )
             }

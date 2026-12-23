@@ -22,6 +22,8 @@ struct WatchArtworkView: View {
         case hero
         /// Transparent collectible PNG with no boxed tile, for list rows.
         case plain
+        /// Fills a studio tile so the watch occupies most of the stage.
+        case studio
     }
 
     var body: some View {
@@ -47,7 +49,10 @@ struct WatchArtworkView: View {
             }
         }
         .frame(width: frameWidth, height: frameHeight)
-        .frame(maxWidth: presentation == .hero ? .infinity : nil)
+        .frame(
+            maxWidth: presentation == .hero || presentation == .studio ? .infinity : nil,
+            maxHeight: presentation == .studio ? .infinity : nil
+        )
         .background(Color.clear)
         .accessibilityHidden(true)
     }
@@ -58,14 +63,17 @@ struct WatchArtworkView: View {
     }
 
     private var frameWidth: CGFloat? {
-        presentation == .hero ? nil : size
+        switch presentation {
+        case .hero, .studio: return nil
+        case .thumbnail, .plain: return size
+        }
     }
 
-    private var frameHeight: CGFloat {
+    private var frameHeight: CGFloat? {
         // Honor the caller's size. Watch Detail and Wishlist Detail pass
         // `watchDetailHero`; onboarding heroes pass a compact size so the
-        // welcome watch stays below the status bar.
-        size
+        // welcome watch stays below the status bar. Studio tiles fill the stage.
+        presentation == .studio ? nil : size
     }
 
     private var placeholder: some View {
@@ -77,15 +85,17 @@ struct WatchArtworkView: View {
     }
 
     private var placeholderGlyphSize: CGFloat {
-        presentation == .hero ? min(size * 0.42, 64) : size * 0.42
+        presentation == .hero || presentation == .studio ? min(size * 0.42, 64) : size * 0.42
     }
 
     private var artworkPadding: CGFloat {
         switch presentation {
         case .hero:
             return max(2, size * 0.02)
+        case .studio:
+            return 0
         case .thumbnail, .plain:
-            return max(1, size * 0.015)
+            return max(1, size * 0.01)
         }
     }
 }

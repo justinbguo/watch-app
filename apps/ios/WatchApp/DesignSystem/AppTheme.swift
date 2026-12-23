@@ -58,6 +58,8 @@ enum AppTheme {
         static let enamelGlow = SoftEnamel.emeraldGlow
         static let enamelSpecular = SoftEnamel.specular
         static let enamelDestructive = SoftEnamel.destructive
+        /// Hairline Ghost secondary label. Dark mode uses `#E6EAE7`.
+        static let hairlineGhostLabel = HairlineGhost.label
     }
 
     /// Canonical Soft Enamel Bevel tokens. Hex values stay here so tests and
@@ -122,6 +124,46 @@ enum AppTheme {
         }
     }
 
+    /// Canonical Option 2 Hairline Ghost tokens for secondary buttons.
+    /// Fill stays near-transparent. The only chrome is a 1 pt ink hairline.
+    enum HairlineGhost {
+        static let fillOpacity: Double = 0.02
+        static let strokeOpacity: Double = 0.14
+        static let strokeWidth: CGFloat = 1
+        static let cornerRadius: CGFloat = 12
+        static let pressedOpacity: Double = 0.75
+        static let pressedFillOpacity: Double = 0.06
+        static let darkLabelHex: UInt32 = 0xE6EAE7
+        static let lightLabelHex: UInt32 = 0x102018
+        static let compactHeight: CGFloat = 32
+        static let compactHorizontalPadding: CGFloat = 10
+
+        static let label = SoftEnamel.adaptive(light: lightLabelHex, dark: darkLabelHex)
+
+        static func fill(for colorScheme: ColorScheme, pressed: Bool = false) -> SwiftUI.Color {
+            let opacity = pressed ? pressedFillOpacity : fillOpacity
+            return colorScheme == .dark
+                ? SwiftUI.Color.white.opacity(opacity)
+                : SwiftUI.Color.black.opacity(opacity)
+        }
+
+        static func stroke(for colorScheme: ColorScheme) -> SwiftUI.Color {
+            colorScheme == .dark
+                ? SwiftUI.Color.white.opacity(strokeOpacity)
+                : SwiftUI.Color.black.opacity(strokeOpacity)
+        }
+
+        /// Studio chrome sits on a poster backdrop, so ink follows the poster
+        /// rather than the system appearance.
+        static func fill(ink: SwiftUI.Color, pressed: Bool = false) -> SwiftUI.Color {
+            ink.opacity(pressed ? pressedFillOpacity : fillOpacity)
+        }
+
+        static func stroke(ink: SwiftUI.Color) -> SwiftUI.Color {
+            ink.opacity(strokeOpacity)
+        }
+    }
+
     enum Typography {
         static let display = inter(size: 34, weight: .bold, relativeTo: .largeTitle)
         static let largeTitle = inter(size: 34, weight: .bold, relativeTo: .largeTitle)
@@ -163,6 +205,9 @@ enum AppTheme {
         /// Social Feed captions stay regular and airy under the post body.
         static let feedCaption = inter(size: 16, weight: .regular, relativeTo: .callout)
         static let feedMeta = inter(size: 13, weight: .regular, relativeTo: .caption)
+        /// Hairline Ghost secondary labels stay Inter Medium.
+        static let hairlineGhost = inter(size: 16, weight: .medium, relativeTo: .callout)
+        static let hairlineGhostCompact = inter(size: 13, weight: .medium, relativeTo: .caption)
 
         static let interRegularName = "Inter-Regular"
         static let interMediumName = "Inter-Medium"
@@ -266,6 +311,8 @@ enum AppTheme {
 
     enum Radius {
         static let sm: CGFloat = 10
+        /// Hairline Ghost secondary buttons use a 12 pt continuous rectangle.
+        static let hairlineGhost: CGFloat = 12
         static let md: CGFloat = 16
         static let lg: CGFloat = 22
         static let pill: CGFloat = 999
@@ -298,7 +345,7 @@ enum AppTheme {
         /// Slim Collection Add Watch / Share row.
         static let collectionAction: CGFloat = 45
         /// Compact Feed Message control. Hit target still expands to 44 pt.
-        static let feedMessage: CGFloat = 35
+        static let feedMessage: CGFloat = 32
         /// Full-width Share poster CTA.
         static let sharePosterAction: CGFloat = 49
     }
@@ -318,9 +365,9 @@ enum AppTheme {
         static let headerPillHorizontalPadding: CGFloat = 12
         static let tabSelectedWidth: CGFloat = 52
         static let tabSelectedHeight: CGFloat = 44
-        static let watchRowArtwork: CGFloat = 72
+        static let watchRowArtwork: CGFloat = 84
         static let watchRowVerticalPadding: CGFloat = 10
-        static let catalogLineArtwork: CGFloat = 120
+        static let catalogLineArtwork: CGFloat = 148
         static let confirmWatchArtwork: CGFloat = 108
         static let watchDetailHero: CGFloat = 248
         static let wishlistHeaderArtwork: CGFloat = 96
@@ -330,7 +377,7 @@ enum AppTheme {
         static let collectionViewToggleSize: CGFloat = 33
         static let bottomDockButton: CGFloat = 44
         static let splashLogo: CGFloat = 168
-        static let catalogLineCardHeight: CGFloat = 204
+        static let catalogLineCardHeight: CGFloat = 228
         static let messageAvatar: CGFloat = 44
         static let messageComposerMinHeight: CGFloat = 44
         /// Gap between consecutive message turns.
@@ -343,14 +390,23 @@ enum AppTheme {
         static let watchContextArtwork: CGFloat = 72
         static let inputShadowRadius: CGFloat = 8
         static let inputShadowY: CGFloat = 2
-        /// Two-column Collection cards on a 393 pt phone.
-        static let collectionTwoColumnArtwork: CGFloat = 112
-        static let collectionTwoColumnTileHeight: CGFloat = 140
-        static let collectionTwoColumnCardHeight: CGFloat = 196
-        /// Three-column Collection cards: jewel-like equal-height tiles.
-        static let collectionThreeColumnArtwork: CGFloat = 78
-        static let collectionThreeColumnTileHeight: CGFloat = 108
-        static let collectionThreeColumnCardHeight: CGFloat = 156
+        /// Two-column Collection cards on a 393 pt phone. Portrait-square studio tile.
+        static let collectionTwoColumnArtwork: CGFloat = 168
+        static let collectionTwoColumnTileHeight: CGFloat = 190
+        static let collectionTwoColumnCardHeight: CGFloat = 236
+        /// Three-column Collection cards: square studio tiles with a generously filled cutout.
+        static let collectionThreeColumnArtwork: CGFloat = 100
+        static let collectionThreeColumnTileHeight: CGFloat = 115
+        static let collectionThreeColumnCardHeight: CGFloat = 168
+        /// Studio tile inner padding so the watch fills ~86–90% of the stage.
+        static let studioTilePadding: CGFloat = 8
+        /// Width / height for 2-column portrait-square tiles (~1:1.08).
+        static let studioTilePortraitAspect: CGFloat = 1 / 1.08
+        /// Width / height for 3-column square tiles.
+        static let studioTileSquareAspect: CGFloat = 1
+        /// Watch cutout fill relative to studio tile height.
+        static let studioTileArtworkFill: CGFloat = 0.88
+        static let studioTileHeartPadding: CGFloat = 10
         static let collectionShareCardWidth: CGFloat = 390
         static let collectionSharePosterHeight: CGFloat = 693
         static let collectionSharePreviewMaxHeight: CGFloat = 693
@@ -375,13 +431,13 @@ enum AppTheme {
         static let cameraSimulatorArtwork: CGFloat = 196
         static let cameraShutter: CGFloat = 72
         static let buildingWatchArtwork: CGFloat = 196
-        static let catalogAllArtwork: CGFloat = 132
+        static let catalogAllArtwork: CGFloat = 156
         /// Two-column Wishlist discovery cards with generously scaled watch PNGs.
-        static let wishlistDiscoverArtwork: CGFloat = 112
-        static let wishlistDiscoverTileHeight: CGFloat = 140
+        static let wishlistDiscoverArtwork: CGFloat = 168
+        static let wishlistDiscoverTileHeight: CGFloat = 190
         /// Fixed two-line title slot so every discovery and saved card stays equal height.
         static let wishlistCardTitleHeight: CGFloat = 36
-        static let wishlistDiscoverCardHeight: CGFloat = 196
+        static let wishlistDiscoverCardHeight: CGFloat = 236
         static let feedPostArtworkHeight: CGFloat = 268
         static let feedPostWatchArtwork: CGFloat = 220
         static let collectionShareActionWidthRatio: CGFloat = 0.26

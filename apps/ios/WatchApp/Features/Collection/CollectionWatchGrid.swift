@@ -47,11 +47,11 @@ struct CollectionWatchCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-            StudioWatchTile(height: tileHeight) {
+            StudioWatchTile(shape: isThreeColumn ? .square : .portrait) {
                 WatchArtworkView(
                     watch: watch,
                     size: artworkSize,
-                    presentation: .plain
+                    presentation: .studio
                 )
             }
 
@@ -61,7 +61,7 @@ struct CollectionWatchCard: View {
                 compact: isThreeColumn
             )
         }
-        .frame(maxWidth: .infinity, minHeight: cardHeight, maxHeight: cardHeight, alignment: .top)
+        .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .top)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(watch.displayName), \(CurrencyMath.formatUSD(cents: valueCents))")
         .accessibilityIdentifier(accessibilityID)
@@ -73,12 +73,6 @@ struct CollectionWatchCard: View {
         isThreeColumn
             ? AppTheme.Layout.collectionThreeColumnArtwork
             : AppTheme.Layout.collectionTwoColumnArtwork
-    }
-
-    private var tileHeight: CGFloat {
-        isThreeColumn
-            ? AppTheme.Layout.collectionThreeColumnTileHeight
-            : AppTheme.Layout.collectionTwoColumnTileHeight
     }
 
     private var cardHeight: CGFloat {

@@ -12,4 +12,5 @@ enum Tokens {
     typealias TapTarget = AppTheme.TapTarget
     typealias Layout = AppTheme.Layout
     typealias SoftEnamel = AppTheme.SoftEnamel
+    typealias HairlineGhost = AppTheme.HairlineGhost
 }

@@ -390,6 +390,7 @@ struct CollectionShareStudioView: View {
             HStack(spacing: AppTheme.Space.xs) {
                 hideValuesPill
                 editWatchesButton
+                Spacer(minLength: 0)
             }
 
             HStack(spacing: AppTheme.Space.sm) {
@@ -437,22 +438,17 @@ struct CollectionShareStudioView: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: config.hidesValues ? "eye" : "eye.slash")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 13, weight: .medium))
                     .offset(SoftEnamelGlyph.opticalOffset(for: config.hidesValues ? "eye" : "eye.slash"))
                 Text(config.hidesValues ? "Show values" : "Hide values")
-                    .font(AppTheme.Typography.inter(size: 14, weight: .medium, relativeTo: .subheadline))
+                    .font(AppTheme.Typography.hairlineGhostCompact)
             }
-            .foregroundStyle(Color.white)
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
-            .background(Color.white.opacity(0.04))
-            .clipShape(Capsule())
-            .overlay {
-                Capsule()
-                    .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
-            }
+            .foregroundStyle(chromeInk)
+            .padding(.horizontal, 12)
+            .frame(minHeight: AppTheme.HairlineGhost.compactHeight)
+            .frame(minHeight: AppTheme.TapTarget.minimum)
         }
-        .buttonStyle(SoftEnamelTextButtonStyle())
+        .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true, ink: chromeInk))
         .accessibilityIdentifier("collection-share-privacy")
         .accessibilityLabel(config.hidesValues ? "Show values" : "Hide values")
         .accessibilityAddTraits(.isButton)
@@ -465,21 +461,16 @@ struct CollectionShareStudioView: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "arrow.up.arrow.down")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 13, weight: .medium))
                 Text("Edit")
-                    .font(AppTheme.Typography.inter(size: 14, weight: .medium, relativeTo: .subheadline))
+                    .font(AppTheme.Typography.hairlineGhostCompact)
             }
-            .foregroundStyle(Color.white)
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
-            .background(Color.white.opacity(0.04))
-            .clipShape(Capsule())
-            .overlay {
-                Capsule()
-                    .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
-            }
+            .foregroundStyle(chromeInk)
+            .padding(.horizontal, 12)
+            .frame(minHeight: AppTheme.HairlineGhost.compactHeight)
+            .frame(minHeight: AppTheme.TapTarget.minimum)
         }
-        .buttonStyle(SoftEnamelTextButtonStyle())
+        .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true, ink: chromeInk))
         .accessibilityIdentifier("collection-share-edit")
         .accessibilityLabel("Edit watches")
     }
