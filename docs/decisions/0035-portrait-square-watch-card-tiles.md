@@ -23,4 +23,4 @@ Two-column Collection and Wishlist cards used a short ~140 pt studio tile and a 
 - `StudioWatchTile` sizes from aspect ratio instead of a short fixed height. `WatchArtworkView` gains a `.studio` presentation that fills the stage.
 - `StudioWatchTileProportionTests` lock the portrait-square aspect, padding, fill ratio, and scaled thumbnails.
 - `WatchAppTests` grows from 172 to 175.
-- Later grid work must keep the taller 2-column tile and the Editorial Floating Caption.
+- Later grid work must keep the taller 2-column tile and the Editorial Floating Caption. Studio-tile fill later rises to ~94–96% of tile height; see `0036-full-height-studio-watch-cutouts.md`.

@@ -93,6 +93,24 @@ final class WatchArtworkAssetTests: XCTestCase {
         }
     }
 
+    func testBundledWatchCutoutsFillAlmostTheFullImageHeight() {
+        for sample in SampleWatchCatalog.all {
+            let assetName = "watch-\(sample.id)"
+            guard let image = UIImage(named: assetName), let cgImage = image.cgImage else {
+                XCTFail("Missing bundled asset \(assetName)")
+                continue
+            }
+            let fill = alphaFillRatio(of: cgImage)
+            XCTAssertGreaterThanOrEqual(
+                fill.height,
+                0.94,
+                "\(assetName) watch height fill \(fill.height) should stay near the trimmed cutout"
+            )
+            XCTAssertGreaterThan(fill.width, 0.30, "\(assetName) lost horizontal watch content")
+            XCTAssertGreaterThan(cgImage.height, cgImage.width, "\(assetName) should stay a tall cutout")
+        }
+    }
+
     func testLaunchLogoResolvesAtSplashPointSize() {
         let image = UIImage(named: "LaunchLogo")
         XCTAssertNotNil(image, "Missing LaunchLogo asset")
@@ -106,5 +124,46 @@ final class WatchArtworkAssetTests: XCTestCase {
         Haptics.lightImpact()
         Haptics.mediumImpact()
         Haptics.success()
+    }
+
+    private func alphaFillRatio(of cgImage: CGImage) -> (width: CGFloat, height: CGFloat) {
+        let width = cgImage.width
+        let height = cgImage.height
+        let bytesPerPixel = 4
+        let bytesPerRow = width * bytesPerPixel
+        var pixels = [UInt8](repeating: 0, count: height * bytesPerRow)
+        guard let context = CGContext(
+            data: &pixels,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: bytesPerRow,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return (0, 0)
+        }
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+        var minX = width
+        var minY = height
+        var maxX = 0
+        var maxY = 0
+        for y in 0..<height {
+            for x in 0..<width {
+                let alpha = pixels[(y * bytesPerRow) + (x * bytesPerPixel) + 3]
+                if alpha > 0 {
+                    minX = min(minX, x)
+                    minY = min(minY, y)
+                    maxX = max(maxX, x)
+                    maxY = max(maxY, y)
+                }
+            }
+        }
+        guard maxX >= minX, maxY >= minY else { return (0, 0) }
+        return (
+            CGFloat(maxX - minX + 1) / CGFloat(width),
+            CGFloat(maxY - minY + 1) / CGFloat(height)
+        )
     }
 }
