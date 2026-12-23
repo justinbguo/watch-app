@@ -300,35 +300,36 @@ struct CollectionShareStudioView: View {
     @State private var showEditor = false
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
+        ZStack {
             Color.black
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
+                HStack {
+                    Spacer(minLength: 0)
+                    Button {
+                        Haptics.lightImpact()
+                        onClose()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(chromeInk)
+                            .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(SoftEnamelTextButtonStyle())
+                    .accessibilityLabel("Close")
+                    .accessibilityIdentifier("collection-share-close")
+                }
+                .padding(.top, AppTheme.Space.xs)
+                .padding(.trailing, AppTheme.Space.xs)
+
                 posterPreview
                 editorBar
-                    .zIndex(2)
                 shareAction
                     .padding(.horizontal, AppTheme.Layout.collectionSharePosterInset)
                     .padding(.bottom, AppTheme.Space.md)
-                    .zIndex(2)
             }
-
-            Button {
-                Haptics.lightImpact()
-                onClose()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(chromeInk)
-                    .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(SoftEnamelTextButtonStyle())
-            .accessibilityLabel("Close")
-            .accessibilityIdentifier("collection-share-close")
-            .padding(.top, AppTheme.Space.xs)
-            .padding(.trailing, AppTheme.Space.xs)
         }
         .customPopup(
             isPresented: $showEditor,
