@@ -127,10 +127,12 @@ Physical-device polish tightens the primary paywall, the reminders pop-up, and S
 
 Collection uses one bare view-mode icon that cycles list, two-column, and three-column layouts. Sort pills keep `Value`, `Gain/Loss`, and `Recently Added` fully visible, selected pill glow hugs the capsule, and tab roots keep content below the status bar and Dynamic Island. Every labeled button shows a bare icon with no circular well. Hidden tabs stay mounted, but only the active tab may present the Feed invite overlay or hide `FloatingIconTabBar`.
 
-Wishlist is an always-alive discovery screen. `WishlistDiscovery` builds `For you` as 10 unique catalog watches, prioritizing the onboarding favorite brand, then iconic collector pieces. Horizontal tabs cover `Saved (N)`, `For you`, `All` grouped by brand, and each catalog brand. The 2-column grid uses 120 pt transparent PNGs; one tap saves a watch, and a saved card opens a compact pop-up for target price, Move to Collection, and Remove. Header `plus` still adds a custom watch.
+Wishlist is an always-alive discovery screen. `WishlistDiscovery` builds `For you` as 10 unique catalog watches, prioritizing the onboarding favorite brand, then iconic collector pieces. Horizontal Matte Chalk tabs cover `Saved (N)`, `For you`, `All` grouped by brand, and each catalog brand. The 2-column grid uses studio tiles with floating captions; one tap saves a watch, and a saved card opens a compact pop-up for target price, Move to Collection, and Remove. Header `plus` still adds a custom watch.
 
 UI audit polish keeps Annual selected with a quiet Monthly `$19.99/mo` anchor, compact onboarding benefit rows, a Collection Add + Share action row, camera `Browse`, quiet Watch Detail metadata, left-aligned Wishlist cards, editorial Feed watch framing, and a compact Edit Profile pop-up. Container accessibility identifiers live on 1×1 `AccessibilityStageMarker` siblings so iOS 26 cannot overwrite child identifiers.
 
 Simulator polish keeps Collection sort pills in a clipped leading strip beside sibling Search and view-mode icons, drops the Feed subtitle under the `Feed` header, renders Watch Detail back as a bare chevron, and wraps Wishlist card titles onto two lines with no ellipsis.
 
-Current verification: `WatchAppTests` 160 tests, `WatchAppUITests` 23 tests.
+Editorial UI polish restyles Collection and Wishlist grids as studio tiles with floating captions, switches Collection timeframes and sort to Editorial Rail, switches Wishlist tabs to Matte Chalk, slims Collection CTAs to 45 pt, moves the view-mode toggle left of `Value`, compacts Feed Message, and opens Share Collection as a full-screen poster capped at 6 watches with backdrop, reorder, and hide-values editing.
+
+Current verification: `WatchAppTests` 164 tests, `WatchAppUITests` 23 tests.

@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 /// Renders `CollectionShareCardView` to a `@3x` PNG for the system share sheet.
+/// Editor chrome and the close `X` stay off the exported poster.
 @MainActor
 enum CollectionShareRenderer {
     static let scale: CGFloat = 3
@@ -16,7 +17,7 @@ enum CollectionShareRenderer {
         renderer.scale = scale
         renderer.proposedSize = ProposedViewSize(
             width: AppTheme.Layout.collectionShareCardWidth,
-            height: nil
+            height: AppTheme.Layout.collectionSharePosterHeight
         )
         return renderer.uiImage
     }

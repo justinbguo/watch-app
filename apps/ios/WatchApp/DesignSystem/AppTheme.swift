@@ -27,6 +27,20 @@ enum AppTheme {
         static let positive = SwiftUI.Color("Positive")
         static let negative = SwiftUI.Color("Negative")
 
+        /// Softly spotlit studio tile behind watch cutouts.
+        static let studioTile = SoftEnamel.adaptive(light: 0xF3F0EA, dark: 0x121714)
+        static let studioTileHighlight = SoftEnamel.adaptive(light: 0xFFFCF7, dark: 0x1C2420)
+        /// Quiet Demo tag. Never emerald enamel.
+        static let demoPillFill = SoftEnamel.adaptive(light: 0xE6E8E6, dark: 0x1C211E)
+        static let demoPillInk = SoftEnamel.adaptive(light: 0x3A433E, dark: 0xC5CDC8)
+        /// Wishlist Matte Chalk tabs.
+        static let matteChalkActiveFill = SoftEnamel.adaptive(light: 0x111613, dark: 0xF2F4F2)
+        static let matteChalkActiveInk = SoftEnamel.adaptive(light: 0xFFFFFF, dark: 0x0A0F0C)
+        static let matteChalkInactiveFill = SoftEnamel.adaptive(light: 0xECEDEC, dark: 0x161B18)
+        static let matteChalkInactiveInk = SoftEnamel.adaptive(light: 0x5C6761, dark: 0x9AA59F)
+        /// Collection view-mode toggle hairline. The only outlined control on Collection.
+        static let viewToggleOutline = SoftEnamel.adaptive(light: 0xD5D8D6, dark: 0x2A332E)
+
         /// Soft Enamel Bevel fills. Light emerald sheen is `#0D7A4E` → `#005130`.
         static let enamelEmeraldTop = SoftEnamel.emeraldTop
         static let enamelEmeraldBottom = SoftEnamel.emeraldBottom
@@ -118,7 +132,11 @@ enum AppTheme {
         static let watchRowTitle = helvetica(size: 15, weight: .semibold, relativeTo: .subheadline)
         /// Two-column Wishlist discovery and saved card titles. Compact enough
         /// for long Brand + Model names to wrap onto two lines without ellipsis.
-        static let wishlistCardTitle = helvetica(size: 14, weight: .semibold, relativeTo: .subheadline)
+        /// Regular Helvetica keeps the editorial caption quiet under the studio tile.
+        static let wishlistCardTitle = helvetica(size: 14, weight: .regular, relativeTo: .subheadline)
+        static let editorialCardTitle = wishlistCardTitle
+        static let editorialRail = helvetica(size: 14, weight: .regular, relativeTo: .subheadline)
+        static let editorialRailSelected = helvetica(size: 14, weight: .semibold, relativeTo: .subheadline)
         /// Favorite-brand grid labels. 16 pt so maker names stay crisp on one line.
         static let brandTileName = helvetica(size: 16, weight: .semibold, relativeTo: .callout)
         /// Shared Collection / Wishlist reference line. Fixed 12 pt mono; never scaled per row.
@@ -255,6 +273,12 @@ enum AppTheme {
     enum TapTarget {
         static let minimum: CGFloat = 44
         static let button: CGFloat = 54
+        /// Slim Collection Add Watch / Share row.
+        static let collectionAction: CGFloat = 45
+        /// Compact Feed Message control. Hit target still expands to 44 pt.
+        static let feedMessage: CGFloat = 35
+        /// Full-width Share poster CTA.
+        static let sharePosterAction: CGFloat = 49
     }
 
     enum Layout {
@@ -280,6 +304,8 @@ enum AppTheme {
         static let wishlistHeaderArtwork: CGFloat = 96
         static let moveWatchArtwork: CGFloat = 88
         static let brandTabUnderline: CGFloat = 2
+        static let editorialRailUnderline: CGFloat = 2
+        static let collectionViewToggleSize: CGFloat = 33
         static let bottomDockButton: CGFloat = 44
         static let splashLogo: CGFloat = 168
         static let catalogLineCardHeight: CGFloat = 204
@@ -296,17 +322,21 @@ enum AppTheme {
         static let inputShadowRadius: CGFloat = 8
         static let inputShadowY: CGFloat = 2
         /// Two-column Collection cards on a 393 pt phone.
-        static let collectionTwoColumnArtwork: CGFloat = 108
-        static let collectionTwoColumnCardHeight: CGFloat = 176
+        static let collectionTwoColumnArtwork: CGFloat = 112
+        static let collectionTwoColumnTileHeight: CGFloat = 140
+        static let collectionTwoColumnCardHeight: CGFloat = 196
         /// Three-column Collection cards: jewel-like equal-height tiles.
-        static let collectionThreeColumnArtwork: CGFloat = 82
-        static let collectionThreeColumnCardHeight: CGFloat = 148
-        static let collectionShareCardWidth: CGFloat = 328
-        static let collectionSharePreviewMaxHeight: CGFloat = 360
-        static let collectionShareHeroArtwork: CGFloat = 196
-        static let collectionSharePairArtwork: CGFloat = 132
-        static let collectionShareTrioArtwork: CGFloat = 108
-        static let collectionShareGridArtwork: CGFloat = 84
+        static let collectionThreeColumnArtwork: CGFloat = 78
+        static let collectionThreeColumnTileHeight: CGFloat = 108
+        static let collectionThreeColumnCardHeight: CGFloat = 156
+        static let collectionShareCardWidth: CGFloat = 390
+        static let collectionSharePosterHeight: CGFloat = 693
+        static let collectionSharePreviewMaxHeight: CGFloat = 693
+        static let collectionShareHeroArtwork: CGFloat = 248
+        static let collectionSharePairArtwork: CGFloat = 168
+        static let collectionShareTrioArtwork: CGFloat = 156
+        static let collectionShareGridArtwork: CGFloat = 112
+        static let collectionShareMark: CGFloat = 28
         static let customPopupMaxWidth: CGFloat = 360
         /// Compact pop-up cards hug content and never stretch past this inset
         /// from the overlay edges.
@@ -321,13 +351,15 @@ enum AppTheme {
         static let buildingWatchArtwork: CGFloat = 196
         static let catalogAllArtwork: CGFloat = 132
         /// Two-column Wishlist discovery cards with generously scaled watch PNGs.
-        static let wishlistDiscoverArtwork: CGFloat = 120
+        static let wishlistDiscoverArtwork: CGFloat = 112
+        static let wishlistDiscoverTileHeight: CGFloat = 140
         /// Fixed two-line title slot so every discovery and saved card stays equal height.
         static let wishlistCardTitleHeight: CGFloat = 36
-        static let wishlistDiscoverCardHeight: CGFloat = 232
+        static let wishlistDiscoverCardHeight: CGFloat = 196
         static let feedPostArtworkHeight: CGFloat = 268
         static let feedPostWatchArtwork: CGFloat = 220
         static let collectionShareActionWidthRatio: CGFloat = 0.26
+        static let sharePosterMaxWatches: Int = 6
         static let profileBioCharacterLimit: Int = 160
         /// Welcome-screen hero watch. Kept below the Dynamic Island with safe-area padding.
         static let onboardingHero: CGFloat = 132
