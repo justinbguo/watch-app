@@ -363,9 +363,23 @@ struct MatteChalkTab: View {
     }
 }
 
+enum StudioWatchTileShape: Equatable {
+    /// 2-column cards: portrait-square hero, about 1:1.08.
+    case portrait
+    /// 3-column cards: square stage.
+    case square
+
+    var aspectRatio: CGFloat {
+        switch self {
+        case .portrait: return AppTheme.Layout.studioTilePortraitAspect
+        case .square: return AppTheme.Layout.studioTileSquareAspect
+        }
+    }
+}
+
 /// Softly spotlit matte studio tile. Watch cutouts stay transparent and borderless.
 struct StudioWatchTile<Artwork: View>: View {
-    var height: CGFloat
+    var shape: StudioWatchTileShape = .portrait
     @ViewBuilder var artwork: Artwork
 
     var body: some View {
@@ -380,14 +394,14 @@ struct StudioWatchTile<Artwork: View>: View {
                 ],
                 center: .center,
                 startRadius: 6,
-                endRadius: height * 0.78
+                endRadius: 160
             )
             .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
             artwork
-                .padding(AppTheme.Space.xs)
+                .padding(AppTheme.Layout.studioTilePadding)
         }
+        .aspectRatio(shape.aspectRatio, contentMode: .fit)
         .frame(maxWidth: .infinity)
-        .frame(height: height)
     }
 }
 
@@ -573,7 +587,7 @@ struct CatalogLineCard: View {
                     .background(AppTheme.Color.surface.opacity(0.72))
                     .clipShape(Capsule())
             }
-            .padding(AppTheme.Space.sm)
+            .padding(AppTheme.Space.xs)
             .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.catalogLineCardHeight, alignment: .topLeading)
             .background(cardWash)
             .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
@@ -721,13 +735,14 @@ struct ShareCollectionActionBar: View {
             Haptics.lightImpact()
             action()
         } label: {
-            Image(systemName: "square.and.arrow.up")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(AppTheme.Color.textPrimary)
-                .offset(SoftEnamelGlyph.opticalOffset(for: "square.and.arrow.up"))
-                .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.collectionAction)
+            HairlineGhostLabel(
+                content: .iconAndText(icon: "square.and.arrow.up", title: "Share"),
+                size: .compact
+            )
+            .padding(.horizontal, AppTheme.Space.xs)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.collectionAction)
         }
-        .buttonStyle(SoftEnamelButtonStyle(kind: .porcelainNeutral, shape: .roundedRect(AppTheme.Radius.md)))
+        .buttonStyle(HairlineGhostButtonStyle(shape: .standard))
         .accessibilityLabel("Share your collection")
         .accessibilityIdentifier(accessibilityID)
     }

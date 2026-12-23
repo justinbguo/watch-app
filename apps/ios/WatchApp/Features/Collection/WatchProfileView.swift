@@ -31,11 +31,15 @@ struct WatchProfileView: View {
                     valuationSection
                         .padding(.horizontal, AppTheme.Space.md)
                     detailsSection
-                    SecondaryButton(title: "Edit Watch", systemImage: "pencil", accessibilityID: "watch-edit") {
+                    SecondaryButton(title: "Edit", systemImage: "pencil", accessibilityID: "watch-edit") {
                         showEdit = true
                     }
                     .padding(.horizontal, AppTheme.Space.md)
-                    SecondaryButton(title: "Delete Watch", systemImage: "trash", accessibilityID: "watch-delete", isDestructive: true) {
+                    TertiaryDestructiveButton(
+                        title: "Remove from collection",
+                        systemImage: "trash",
+                        accessibilityID: "watch-delete"
+                    ) {
                         showDeleteConfirm = true
                     }
                     .padding(.horizontal, AppTheme.Space.md)

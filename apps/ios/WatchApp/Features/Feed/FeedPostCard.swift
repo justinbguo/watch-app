@@ -98,7 +98,7 @@ struct FeedPostCard: View {
     }
 }
 
-/// Compact Feed Message control: ~35 pt porcelain capsule, bare icon, no green tint.
+/// Compact Feed Message control: ~32 pt Hairline Ghost capsule, bare icon, no green tint.
 struct FeedMessageButton: View {
     var accessibilityID: String
     var accessibilityLabel: String
@@ -109,23 +109,14 @@ struct FeedMessageButton: View {
             Haptics.lightImpact()
             action()
         } label: {
-            HStack(spacing: 5) {
-                Image(systemName: "bubble.left")
-                    .font(.system(size: 12, weight: .semibold))
-                    .offset(SoftEnamelGlyph.opticalOffset(for: "bubble.left"))
-                Text("Message")
-                    .font(AppTheme.Typography.captionEmphasis)
-                    .tracking(AppTheme.Tracking.tight)
-            }
-            .foregroundStyle(AppTheme.Color.textSecondary)
-            .padding(.horizontal, 10)
+            HairlineGhostLabel(
+                content: .iconAndText(icon: "bubble.left", title: "Message"),
+                size: .compact
+            )
+            .padding(.horizontal, AppTheme.HairlineGhost.compactHorizontalPadding)
             .frame(minHeight: AppTheme.TapTarget.feedMessage)
-            .background(AppTheme.Color.surfaceSecondary)
-            .clipShape(Capsule())
-            .frame(minHeight: AppTheme.TapTarget.minimum)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(SoftEnamelTextButtonStyle())
+        .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true))
         .accessibilityLabel(accessibilityLabel)
         .accessibilityIdentifier(accessibilityID)
     }
