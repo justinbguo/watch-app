@@ -391,11 +391,11 @@
 		92E5DA524D1440739232896A /* Fonts */ = {
 			isa = PBXGroup;
 			children = (
-				0718293A4B5C6D7E8F901234 /* Inter-Bold.ttf */,
-				C3D4E5F60718293A4B5C6D7E /* Inter-Medium.ttf */,
-				293A4B5C6D7E8F9012345678 /* Inter-OFL.txt */,
-				A1B2C3D4E5F60718293A4B5C /* Inter-Regular.ttf */,
-				E5F60718293A4B5C6D7E8F90 /* Inter-SemiBold.ttf */,
+				18293A4B5C6D7E8F90123456 /* Inter-Bold.ttf */,
+				D4E5F60718293A4B5C6D7E8F /* Inter-Medium.ttf */,
+				3A4B5C6D7E8F90123456789A /* Inter-OFL.txt */,
+				B2C3D4E5F60718293A4B5C6D /* Inter-Regular.ttf */,
+				F60718293A4B5C6D7E8F9012 /* Inter-SemiBold.ttf */,
 				B4917D534E39ED89A09F91DC /* JetBrainsMono-Bold.ttf */,
 				91BA6A971A9A666614ABF52D /* JetBrainsMono-Medium.ttf */,
 				98178BD449D09DD8E030E444 /* OFL.txt */,
@@ -663,11 +663,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				ECD4BF4DBCFEA3BAAE07992D /* Assets.xcassets in Resources */,
-				18293A4B5C6D7E8F90123456 /* Inter-Bold.ttf in Resources */,
-				D4E5F60718293A4B5C6D7E8F /* Inter-Medium.ttf in Resources */,
-				3A4B5C6D7E8F90123456789A /* Inter-OFL.txt in Resources */,
-				B2C3D4E5F60718293A4B5C6D /* Inter-Regular.ttf in Resources */,
-				F60718293A4B5C6D7E8F9012 /* Inter-SemiBold.ttf in Resources */,
+				0718293A4B5C6D7E8F901234 /* Inter-Bold.ttf in Resources */,
+				C3D4E5F60718293A4B5C6D7E /* Inter-Medium.ttf in Resources */,
+				293A4B5C6D7E8F9012345678 /* Inter-OFL.txt in Resources */,
+				A1B2C3D4E5F60718293A4B5C /* Inter-Regular.ttf in Resources */,
+				E5F60718293A4B5C6D7E8F90 /* Inter-SemiBold.ttf in Resources */,
 				FE8ECBC327626AFFAB9ED74D /* JetBrainsMono-Bold.ttf in Resources */,
 				EB78B0D47BF7424A43B520F2 /* JetBrainsMono-Medium.ttf in Resources */,
 				55E80FA07F7F67CD5B64D533 /* OFL.txt in Resources */,
