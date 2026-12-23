@@ -3,11 +3,13 @@ import UIKit
 
 struct FeedUnlockGateView: View {
     @EnvironmentObject private var appState: AppState
+    @Environment(\.dismiss) private var systemDismiss
+    @Environment(\.watchPresentedDismiss) private var presentedDismiss
+    @Environment(\.colorScheme) private var colorScheme
     @State private var copied = false
     @State private var showRedeem = false
 
     private var joinedCount: Int { appState.acceptedInviteCount }
-    private var requiredCount: Int { appState.inviteGate.requiredCount }
 
     var body: some View {
         ViewThatFits(in: .vertical) {
@@ -17,7 +19,6 @@ struct FeedUnlockGateView: View {
             }
             .scrollIndicators(.hidden)
         }
-        .frame(maxHeight: 540)
         .scrollIndicators(.hidden)
         .customPopup(
             isPresented: $showRedeem,
@@ -31,99 +32,209 @@ struct FeedUnlockGateView: View {
     }
 
     private var gateContent: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-            Text("Invite 3 friends to unlock the feed")
-                .font(AppTheme.Typography.title3)
-                .tracking(AppTheme.Tracking.title)
-                .foregroundStyle(AppTheme.Color.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Wrist shots, ratings, and notes from collectors you trust.")
+        VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+            header
+            pyramidSlots
+            inviteCodeRow
+            shareInviteButton
+            redeemButton
+        }
+        .padding(.horizontal, AppTheme.Space.lg)
+        .padding(.top, AppTheme.Space.md)
+        .padding(.bottom, AppTheme.Space.md + homeIndicatorInset)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "feed-invite-tray")
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+            HStack(alignment: .center, spacing: AppTheme.Space.sm) {
+                Text(CollectorPassTray.title)
+                    .font(AppTheme.Typography.title3)
+                    .tracking(AppTheme.Tracking.title)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                CloseIconButton(accessibilityID: "feed-invite-close") {
+                    close()
+                }
+            }
+            Text(CollectorPassTray.subtitle)
                 .font(AppTheme.Typography.callout)
                 .foregroundStyle(AppTheme.Color.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
+                .minimumScaleFactor(0.9)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
 
-            Text("\(joinedCount) of \(requiredCount) friends joined")
-                .font(AppTheme.Typography.mono(size: 16, weight: .medium))
-                .monospacedDigit()
-                .tracking(AppTheme.Tracking.numeric)
-                .foregroundStyle(AppTheme.Color.accent)
-                .accessibilityIdentifier("feed-progress")
-                .accessibilityLabel("\(joinedCount) of \(requiredCount) friends joined")
-
-            inviteSlots
-
-            ProgressTrack(progress: Double(joinedCount) / Double(max(requiredCount, 1)))
-
-            Text("Your invite code")
-                .font(AppTheme.Typography.captionEmphasis)
-                .foregroundStyle(AppTheme.Color.textSecondary)
-            Text(appState.profile.inviteCode.uppercased())
-                .font(AppTheme.Typography.mono(size: 20, weight: .bold))
-                .monospacedDigit()
-                .tracking(AppTheme.Tracking.numeric)
-                .foregroundStyle(AppTheme.Color.textPrimary)
-                .accessibilityIdentifier("feed-invite-code")
-                .textSelection(.enabled)
-
-            ShareLink(item: appState.inviteShareText) {
-                SoftEnamelLabel(content: .text("Share invite"), size: .primary, kind: .emerald)
-                    .padding(.horizontal, AppTheme.Layout.buttonHorizontalPadding)
-                    .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button)
+    private var pyramidSlots: some View {
+        HStack(alignment: .bottom, spacing: AppTheme.Space.sm) {
+            ForEach(CollectorPassSlot.pyramidDisplayOrder) { slot in
+                slotCard(slot)
+                    .offset(y: slot.isApex ? -AppTheme.InviteTray.apexLift : 0)
             }
-            .buttonStyle(SoftEnamelButtonStyle(kind: .emerald, shape: .roundedRect(AppTheme.Radius.md)))
-            .accessibilityIdentifier("feed-share-invite")
-            .simultaneousGesture(TapGesture().onEnded {
-                Haptics.mediumImpact()
-                appState.trackShareInvite()
-            })
+        }
+        .padding(.top, AppTheme.InviteTray.apexLift)
+        .accessibilityElement(children: .contain)
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "feed-invite-pyramid")
+        }
+    }
 
-            SecondaryButton(
-                title: copied ? "Copied" : "Copy Invite Code",
-                accessibilityID: "feed-copy-invite"
-            ) {
+    private func slotCard(_ slot: CollectorPassSlot) -> some View {
+        let joined = slot.isJoined(joinedCount: joinedCount)
+        let circle = slot.isApex ? AppTheme.InviteTray.apexCircle : AppTheme.InviteTray.slotCircle
+        return VStack(spacing: AppTheme.Space.xs) {
+            ZStack {
+                if joined {
+                    Circle()
+                        .fill(AppTheme.Color.inviteTrayJoinedFill)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: slot.isApex ? 16 : 14, weight: .semibold))
+                        .foregroundStyle(AppTheme.Color.inviteTrayJoinedInk)
+                } else {
+                    Circle()
+                        .strokeBorder(
+                            AppTheme.InviteTray.slotStroke(for: colorScheme, apex: slot.isApex),
+                            style: StrokeStyle(
+                                lineWidth: 1,
+                                dash: slot.isApex ? AppTheme.InviteTray.apexDash : AppTheme.InviteTray.dash
+                            )
+                        )
+                    Image(systemName: "plus")
+                        .font(.system(size: slot.isApex ? 16 : 14, weight: .medium))
+                        .foregroundStyle(AppTheme.Color.textSecondary)
+                }
+            }
+            .frame(width: circle, height: circle)
+
+            Text(slot.label)
+                .font(AppTheme.Typography.inviteTraySlot)
+                .tracking(AppTheme.Tracking.tight)
+                .foregroundStyle(joined ? AppTheme.Color.textPrimary : AppTheme.Color.textSecondary)
+                .lineLimit(1)
+                .accessibilityValue(joined ? "joined" : "open")
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: slot.isApex ? AppTheme.InviteTray.apexSlotHeight : AppTheme.InviteTray.flankSlotHeight)
+        .overlay {
+            RoundedRectangle(cornerRadius: AppTheme.InviteTray.slotRadius, style: .continuous)
+                .strokeBorder(
+                    AppTheme.InviteTray.slotStroke(for: colorScheme, apex: slot.isApex),
+                    style: StrokeStyle(
+                        lineWidth: slot.isApex ? 1.25 : 1,
+                        dash: slot.isApex ? AppTheme.InviteTray.apexDash : AppTheme.InviteTray.dash
+                    )
+                )
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(slot.accessibilityID)
+    }
+
+    private var inviteCodeRow: some View {
+        HStack(spacing: AppTheme.Space.sm) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(CollectorPassTray.yourCodeLabel)
+                    .font(AppTheme.Typography.inviteTrayCodeLabel)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                Text(appState.profile.inviteCode.uppercased())
+                    .font(AppTheme.Typography.mono(size: 16, weight: .medium))
+                    .monospacedDigit()
+                    .tracking(AppTheme.Tracking.numeric)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .accessibilityIdentifier("feed-invite-code")
+                    .textSelection(.enabled)
+            }
+            Spacer(minLength: 0)
+            Button {
                 UIPasteboard.general.string = appState.profile.inviteCode
                 copied = true
+                Haptics.lightImpact()
                 appState.trackShareInvite()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
                     copied = false
                 }
+            } label: {
+                HairlineGhostLabel(
+                    content: .iconAndText(
+                        icon: copied ? "checkmark" : "doc.on.doc",
+                        title: copied ? CollectorPassTray.copiedTitle : CollectorPassTray.copyTitle
+                    ),
+                    size: .compact
+                )
+                .padding(.horizontal, AppTheme.HairlineGhost.compactHorizontalPadding)
+                .frame(minHeight: AppTheme.HairlineGhost.compactHeight)
             }
-
-            if copied {
-                Text("Invite code copied")
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-                    .accessibilityIdentifier("feed-copied")
-            }
-
-            TextLinkButton(title: "Redeem a Friend's Code", accessibilityID: "feed-redeem") {
-                showRedeem = true
-            }
-            .frame(maxWidth: .infinity)
+            .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true))
+            .accessibilityIdentifier("feed-copy-invite")
+            .accessibilityLabel(copied ? CollectorPassTray.copiedTitle : CollectorPassTray.copyTitle)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var inviteSlots: some View {
-        HStack(spacing: AppTheme.Space.sm) {
-            ForEach(0..<requiredCount, id: \.self) { index in
-                VStack(spacing: AppTheme.Space.xxs) {
-                    Circle()
-                        .fill(index < joinedCount ? AppTheme.Color.buttonFill : AppTheme.Color.surfaceSecondary)
-                        .overlay(
-                            Text("\(index + 1)")
-                                .font(AppTheme.Typography.caption.monospacedDigit())
-                                .foregroundStyle(index < joinedCount ? AppTheme.Color.buttonLabel : AppTheme.Color.textSecondary)
-                        )
-                        .frame(width: 28, height: 28)
-                    Text(index < joinedCount ? "Joined" : "Open")
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                }
-                .frame(maxWidth: .infinity)
-                .accessibilityIdentifier("feed-slot-\(index + 1)")
-            }
+        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.vertical, AppTheme.Space.sm)
+        .overlay {
+            RoundedRectangle(cornerRadius: AppTheme.InviteTray.slotRadius, style: .continuous)
+                .strokeBorder(
+                    AppTheme.InviteTray.slotStroke(for: colorScheme, apex: false),
+                    lineWidth: 1
+                )
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private var shareInviteButton: some View {
+        ShareLink(item: appState.inviteShareText) {
+            HStack(spacing: AppTheme.Space.xs) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.system(size: 16, weight: .semibold))
+                    .offset(SoftEnamelGlyph.opticalOffset(for: "square.and.arrow.up"))
+                Text(CollectorPassTray.shareTitle)
+                    .font(AppTheme.Typography.headline)
+                    .tracking(AppTheme.Tracking.headline)
+            }
+            .foregroundStyle(AppTheme.Color.inviteTrayShareInk)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.InviteTray.shareHeight)
+            .background(AppTheme.Color.inviteTrayShareFill)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.InviteTray.shareRadius, style: .continuous))
+        }
+        .buttonStyle(SoftEnamelTextButtonStyle())
+        .accessibilityIdentifier("feed-share-invite")
+        .accessibilityLabel(CollectorPassTray.shareTitle)
+        .simultaneousGesture(TapGesture().onEnded {
+            Haptics.mediumImpact()
+            appState.trackShareInvite()
+        })
+    }
+
+    private var redeemButton: some View {
+        Button {
+            Haptics.lightImpact()
+            showRedeem = true
+        } label: {
+            Text(CollectorPassTray.redeemTitle)
+                .font(AppTheme.Typography.inviteTrayRedeem)
+                .foregroundStyle(AppTheme.Color.textSecondary)
+                .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
+        }
+        .buttonStyle(SoftEnamelTextButtonStyle())
+        .accessibilityIdentifier("feed-redeem")
+    }
+
+    private func close() {
+        WatchPresentedDismiss.close(presented: presentedDismiss, system: systemDismiss)
+    }
+
+    /// Overlay ignores the bottom safe area so the tray can sit flush with the
+    /// physical screen edge. Read the home-indicator inset from the key window
+    /// so Redeem stays above that region.
+    private var homeIndicatorInset: CGFloat {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let windows = scenes.flatMap(\.windows)
+        return windows.first(where: \.isKeyWindow)?.safeAreaInsets.bottom
+            ?? windows.first?.safeAreaInsets.bottom
+            ?? 0
     }
 }

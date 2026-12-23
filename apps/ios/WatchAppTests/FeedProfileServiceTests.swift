@@ -300,4 +300,55 @@ final class FeedProfileServiceTests: XCTestCase {
         )
         XCTAssertTrue(FeedPreviewGate.teaserPosts(unlocked.feedPosts, unlocked: true).isEmpty)
     }
+
+    func testCollectorPassPyramidDisplaysFriendTwoApexFriendOneFriendThree() {
+        XCTAssertEqual(
+            CollectorPassSlot.pyramidDisplayOrder,
+            [.friend2, .friend1, .friend3]
+        )
+        XCTAssertEqual(CollectorPassSlot.pyramidDisplayOrder.map(\.label), ["Friend 2", "Friend 1", "Friend 3"])
+        XCTAssertTrue(CollectorPassSlot.friend1.isApex)
+        XCTAssertFalse(CollectorPassSlot.friend2.isApex)
+        XCTAssertFalse(CollectorPassSlot.friend3.isApex)
+        XCTAssertEqual(CollectorPassSlot.pyramidDisplayOrder[1], .friend1)
+    }
+
+    func testCollectorPassSlotsFillApexFirstThenLeftThenRight() {
+        XCTAssertEqual(CollectorPassSlot.fillOrder, [.friend1, .friend2, .friend3])
+        XCTAssertEqual(CollectorPassSlot.joinedSlots(joinedCount: 0), [])
+        XCTAssertEqual(CollectorPassSlot.joinedSlots(joinedCount: 1), [.friend1])
+        XCTAssertEqual(CollectorPassSlot.joinedSlots(joinedCount: 2), [.friend1, .friend2])
+        XCTAssertEqual(CollectorPassSlot.joinedSlots(joinedCount: 3), [.friend1, .friend2, .friend3])
+
+        XCTAssertFalse(CollectorPassSlot.friend1.isJoined(joinedCount: 0))
+        XCTAssertTrue(CollectorPassSlot.friend1.isJoined(joinedCount: 1))
+        XCTAssertFalse(CollectorPassSlot.friend2.isJoined(joinedCount: 1))
+        XCTAssertFalse(CollectorPassSlot.friend3.isJoined(joinedCount: 1))
+
+        XCTAssertTrue(CollectorPassSlot.friend1.isJoined(joinedCount: 2))
+        XCTAssertTrue(CollectorPassSlot.friend2.isJoined(joinedCount: 2))
+        XCTAssertFalse(CollectorPassSlot.friend3.isJoined(joinedCount: 2))
+
+        XCTAssertTrue(CollectorPassSlot.friend1.isJoined(joinedCount: 3))
+        XCTAssertTrue(CollectorPassSlot.friend2.isJoined(joinedCount: 3))
+        XCTAssertTrue(CollectorPassSlot.friend3.isJoined(joinedCount: 3))
+    }
+
+    func testCollectorPassTrayCopyAndNeutralSurfaceTokens() {
+        XCTAssertEqual(CollectorPassTray.title, "Unlock the Feed")
+        XCTAssertEqual(CollectorPassTray.subtitle, "Invite 3 collector friends to join TimeBox.")
+        XCTAssertEqual(CollectorPassTray.redeemTitle, "Redeem a friend's code")
+        XCTAssertEqual(CollectorPassTray.shareTitle, "Share invite")
+        XCTAssertEqual(AppTheme.InviteTray.darkSurfaceHex, 0x111212)
+        XCTAssertEqual(AppTheme.InviteTray.lightSurfaceHex, 0xFFFFFF)
+        XCTAssertEqual(AppTheme.InviteTray.topRadius, 28, accuracy: 0.001)
+        XCTAssertEqual(AppTheme.InviteTray.slotRadius, 14, accuracy: 0.001)
+        XCTAssertEqual(AppTheme.InviteTray.apexLift, 13, accuracy: 0.001)
+        XCTAssertEqual(AppTheme.InviteTray.shareHeight, 48, accuracy: 0.001)
+        XCTAssertEqual(AppTheme.InviteTray.shareRadius, 14, accuracy: 0.001)
+        XCTAssertEqual(AppTheme.InviteTray.shareFillDarkHex, 0xFFFFFF)
+        XCTAssertEqual(AppTheme.InviteTray.shareInkDarkHex, 0x0B0C0C)
+        XCTAssertGreaterThan(AppTheme.InviteTray.apexSlotHeight, AppTheme.InviteTray.flankSlotHeight)
+        XCTAssertEqual(CustomPopupStyle.tray.hugsContent, false)
+    }
 }

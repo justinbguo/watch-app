@@ -155,9 +155,11 @@ final class AddWatchFlowTests: XCTestCase {
         XCTAssertEqual(CustomPopupStyle.card.rawValue, "card")
         XCTAssertEqual(CustomPopupStyle.fullCard.rawValue, "fullCard")
         XCTAssertEqual(CustomPopupStyle.fullScreen.rawValue, "fullScreen")
+        XCTAssertEqual(CustomPopupStyle.tray.rawValue, "tray")
         XCTAssertNotEqual(CustomPopupStyle.card, CustomPopupStyle.fullCard)
         XCTAssertTrue(CustomPopupStyle.card.hugsContent)
         XCTAssertFalse(CustomPopupStyle.fullCard.hugsContent)
         XCTAssertFalse(CustomPopupStyle.fullScreen.hugsContent)
+        XCTAssertFalse(CustomPopupStyle.tray.hugsContent)
     }
 }

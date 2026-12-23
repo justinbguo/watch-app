@@ -100,10 +100,10 @@ struct FeedView: View {
         }
         .customPopup(
             isPresented: inviteOverlayPresented,
-            style: .card,
+            style: .tray,
             accessibilityID: "feed-invite-overlay",
             closeAccessibilityID: "feed-invite-close",
-            showsCloseButton: true
+            showsCloseButton: false
         ) {
             FeedUnlockGateView()
         }
@@ -191,8 +191,8 @@ struct FeedView: View {
             }
         } else {
             EmptyState(
-                title: "Invite 3 friends to unlock the feed",
-                message: "Wrist shots from collectors you trust appear here after three friends join.",
+                title: CollectorPassTray.title,
+                message: CollectorPassTray.subtitle,
                 actionTitle: "Invite friends",
                 actionAccessibilityID: "feed-locked-empty-invite",
                 action: { presentInviteOverlayIfNeeded(force: true) }
