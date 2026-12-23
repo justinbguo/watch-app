@@ -43,6 +43,12 @@ enum AppTheme {
         /// Neutral floating tab bar. No emerald fill or glow.
         static let tabBarFill = SoftEnamel.adaptive(light: 0xF7F7F6, dark: 0x141716)
         static let tabBarSelectedFill = SoftEnamel.adaptive(light: 0xE6E7E6, dark: 0x242826)
+        /// Collector Pass Tray: crisp light surface, matte `#111212` in Dark mode.
+        static let inviteTraySurface = SoftEnamel.adaptive(light: InviteTray.lightSurfaceHex, dark: InviteTray.darkSurfaceHex)
+        static let inviteTrayShareFill = SoftEnamel.adaptive(light: InviteTray.shareFillLightHex, dark: InviteTray.shareFillDarkHex)
+        static let inviteTrayShareInk = SoftEnamel.adaptive(light: InviteTray.shareInkLightHex, dark: InviteTray.shareInkDarkHex)
+        static let inviteTrayJoinedFill = SoftEnamel.adaptive(light: 0x111212, dark: 0xF4F5F4)
+        static let inviteTrayJoinedInk = SoftEnamel.adaptive(light: 0xFFFFFF, dark: 0x0B0C0C)
         static let tabBarSelectedIcon = SoftEnamel.adaptive(light: 0x111613, dark: 0xFFFFFF)
         static let tabBarInactiveIcon = SoftEnamel.adaptive(light: 0x6B736E, dark: 0x8B938E)
 
@@ -164,6 +170,44 @@ enum AppTheme {
         }
     }
 
+    /// Collector Pass Tray tokens. Neutral matte surfaces, never a muddy green wash.
+    enum InviteTray {
+        static let darkSurfaceHex: UInt32 = 0x111212
+        static let lightSurfaceHex: UInt32 = 0xFFFFFF
+        static let shareFillDarkHex: UInt32 = 0xFFFFFF
+        static let shareInkDarkHex: UInt32 = 0x0B0C0C
+        static let shareFillLightHex: UInt32 = 0x111212
+        static let shareInkLightHex: UInt32 = 0xFFFFFF
+        static let darkRimOpacity: Double = 0.08
+        static let lightRimOpacity: Double = 0.08
+        static let backdropDarkOpacity: Double = 0.42
+        static let backdropLightOpacity: Double = 0.28
+        static let topRadius: CGFloat = 28
+        static let slotRadius: CGFloat = 14
+        static let apexLift: CGFloat = 13
+        static let shareHeight: CGFloat = 48
+        static let shareRadius: CGFloat = 14
+        static let slotCircle: CGFloat = 38
+        static let apexCircle: CGFloat = 44
+        static let flankSlotHeight: CGFloat = 108
+        static let apexSlotHeight: CGFloat = 120
+        static let dash: [CGFloat] = [4, 3]
+        static let apexDash: [CGFloat] = [5, 3]
+
+        static func rim(for colorScheme: ColorScheme) -> SwiftUI.Color {
+            colorScheme == .dark
+                ? SwiftUI.Color.white.opacity(darkRimOpacity)
+                : SwiftUI.Color.black.opacity(lightRimOpacity)
+        }
+
+        static func slotStroke(for colorScheme: ColorScheme, apex: Bool) -> SwiftUI.Color {
+            let opacity = apex ? 0.28 : 0.16
+            return colorScheme == .dark
+                ? SwiftUI.Color.white.opacity(opacity)
+                : SwiftUI.Color.black.opacity(opacity)
+        }
+    }
+
     enum Typography {
         static let display = inter(size: 34, weight: .bold, relativeTo: .largeTitle)
         static let largeTitle = inter(size: 34, weight: .bold, relativeTo: .largeTitle)
@@ -208,6 +252,10 @@ enum AppTheme {
         /// Hairline Ghost secondary labels stay Inter Medium.
         static let hairlineGhost = inter(size: 16, weight: .medium, relativeTo: .callout)
         static let hairlineGhostCompact = inter(size: 13, weight: .medium, relativeTo: .caption)
+        /// Collector Pass Tray friend-slot labels.
+        static let inviteTraySlot = inter(size: 13, weight: .medium, relativeTo: .caption)
+        static let inviteTrayCodeLabel = inter(size: 12, weight: .regular, relativeTo: .caption)
+        static let inviteTrayRedeem = inter(size: 15, weight: .medium, relativeTo: .subheadline)
 
         static let interRegularName = "Inter-Regular"
         static let interMediumName = "Inter-Medium"
@@ -473,6 +521,8 @@ enum AppTheme {
         /// Compact attribute pills. Two lines of type, no airy empty card.
         static let scanAttributePillHeight: CGFloat = 64
         static let scanAttributeValueSize: CGFloat = 15
+        static let inviteTrayApexLift: CGFloat = InviteTray.apexLift
+        static let inviteTrayShareHeight: CGFloat = InviteTray.shareHeight
     }
 
     static func applyChrome() {

@@ -2,7 +2,7 @@
 
 ## Sub-features
 
-- Invite gate (locked): Feed opens on the real collector preview. The first three posts scroll freely. After the third post, a blurred teaser appears and a compact overlay shows "Invite 3 friends to unlock the feed", live progress "N of 3 friends joined", a 3-slot progress row, the persisted invite code, Share invite, Copy Invite Code, Redeem a Friend's Code, and `feed-invite-close`.
+- Invite gate (locked): Feed opens on the real collector preview. The first three posts scroll freely. After the third post, a blurred teaser appears and a bottom Collector Pass Tray shows "Unlock the Feed", "Invite 3 collector friends to join TimeBox.", a pyramid of Friend 2 / Friend 1 / Friend 3 slots, the persisted invite code with a Copy pill, Share invite, Redeem a friend's code, and `feed-invite-close`.
 - Unlocked feed: seeded collector wrist shots with author, handle, artwork, 0.0–10.0 rating, caption, like toggle, and a `...` menu.
 - Compose: pick a collection watch or attach a photo, set a rating, write a caption, Publish. `feed-compose-publish` sits in a bottom inset that stays above the keyboard.
 - Moderation: Report Post records a reason in the local store; Block User hides every post from that author.
@@ -20,7 +20,7 @@ Tap the "Feed" tab (stack icon). A new user sees collector preview posts, then t
 app.buttons["tab-feed"].tap()
 XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
 app.swipeUp()
-XCTAssertTrue(app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5))
+XCTAssertTrue(app.staticTexts["Unlock the Feed"].waitForExistence(timeout: 5))
 app.buttons["tab-profile"].tap()
 app.buttons["tester-feed-3"].tap()
 app.buttons["tab-feed"].tap()

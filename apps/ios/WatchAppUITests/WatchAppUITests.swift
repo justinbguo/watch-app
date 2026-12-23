@@ -34,10 +34,17 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "feed-preview-posts")
         revealLockedFeedInviteOverlay()
         XCTAssertTrue(
-            app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5),
-            "Invite gate progress label missing"
+            app.staticTexts["Unlock the Feed"].waitForExistence(timeout: 5),
+            "Invite tray title missing"
         )
-        XCTAssertTrue(app.staticTexts["Invite 3 friends to unlock the feed"].exists)
+        XCTAssertTrue(app.staticTexts["Invite 3 collector friends to join TimeBox."].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["feed-slot-1"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.descendants(matching: .any)["feed-slot-2"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["feed-slot-3"].exists)
+        XCTAssertTrue(app.staticTexts["Friend 1"].exists)
+        XCTAssertTrue(app.staticTexts["Friend 2"].exists)
+        XCTAssertTrue(app.staticTexts["Friend 3"].exists)
+        XCTAssertTrue(app.buttons["feed-copy-invite"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["feed-invite-close"].waitForExistence(timeout: 3))
         attachScreenshot(named: "feed-invite-gate")
         app.buttons["feed-invite-close"].tap()
@@ -402,13 +409,13 @@ final class WatchAppUITests: XCTestCase {
         tapTab("Feed")
         XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
         revealLockedFeedInviteOverlay()
-        XCTAssertTrue(app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Unlock the Feed"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["feed-copy-invite"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["feed-redeem"].exists)
         attachScreenshot(named: "feed-locked")
         app.buttons["feed-invite-close"].tap()
         XCTAssertFalse(
-            app.staticTexts["Invite 3 friends to unlock the feed"].waitForExistence(timeout: 2),
+            app.staticTexts["Unlock the Feed"].waitForExistence(timeout: 2),
             "Invite overlay stayed on screen after close"
         )
 
@@ -754,13 +761,13 @@ final class WatchAppUITests: XCTestCase {
         tapTab("Feed")
         XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
         revealLockedFeedInviteOverlay()
-        XCTAssertTrue(app.staticTexts["0 of 3 friends joined"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Unlock the Feed"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["feed-redeem"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["feed-redeem"].isHittable)
         attachScreenshot(named: "07-feed-locked")
         app.buttons["feed-invite-close"].tap()
         XCTAssertFalse(
-            app.staticTexts["Invite 3 friends to unlock the feed"].waitForExistence(timeout: 2),
+            app.staticTexts["Unlock the Feed"].waitForExistence(timeout: 2),
             "Invite overlay stayed on screen after close"
         )
 
@@ -1051,7 +1058,7 @@ final class WatchAppUITests: XCTestCase {
     }
 
     private func revealLockedFeedInviteOverlay() {
-        let inviteTitle = app.staticTexts["Invite 3 friends to unlock the feed"]
+        let inviteTitle = app.staticTexts["Unlock the Feed"]
         for _ in 0..<8 {
             if inviteTitle.exists { return }
             app.swipeUp()

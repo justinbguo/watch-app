@@ -13,4 +13,5 @@ enum Tokens {
     typealias Layout = AppTheme.Layout
     typealias SoftEnamel = AppTheme.SoftEnamel
     typealias HairlineGhost = AppTheme.HairlineGhost
+    typealias InviteTray = AppTheme.InviteTray
 }

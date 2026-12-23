@@ -9,6 +9,8 @@ enum CustomPopupStyle: String, Equatable {
     /// Edge-to-edge overlay with no outer card frame. Used by Share Collection
     /// and the Add Watch camera HUD.
     case fullScreen
+    /// Bottom-anchored tray. Used by the Feed Collector Pass invite gate.
+    case tray
 
     /// Compact cards hug their content. Full cards fill the overlay on purpose.
     var hugsContent: Bool {
@@ -91,7 +93,7 @@ struct CustomPopupOverlay<Content: View>: View {
     }
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: style == .tray ? .bottom : .center) {
             backdrop
             popupCard
             Color.clear
@@ -105,7 +107,7 @@ struct CustomPopupOverlay<Content: View>: View {
 
     private var backdrop: some View {
         Color.black
-            .opacity(style == .fullScreen ? 0 : (colorScheme == .dark ? 0.62 : 0.38))
+            .opacity(backdropOpacity)
             .ignoresSafeArea()
             .onTapGesture {
                 guard allowsBackdropDismiss else { return }
@@ -114,6 +116,19 @@ struct CustomPopupOverlay<Content: View>: View {
             .accessibilityLabel("Dismiss")
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("\(accessibilityID)-backdrop")
+    }
+
+    private var backdropOpacity: Double {
+        switch style {
+        case .fullScreen:
+            return 0
+        case .tray:
+            return colorScheme == .dark
+                ? AppTheme.InviteTray.backdropDarkOpacity
+                : AppTheme.InviteTray.backdropLightOpacity
+        case .card, .fullCard:
+            return colorScheme == .dark ? 0.62 : 0.38
+        }
     }
 
     @ViewBuilder
@@ -125,7 +140,33 @@ struct CustomPopupOverlay<Content: View>: View {
             fullCard
         case .fullScreen:
             fullScreen
+        case .tray:
+            tray
         }
+    }
+
+    private var tray: some View {
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: AppTheme.InviteTray.topRadius,
+            bottomLeadingRadius: 0,
+            bottomTrailingRadius: 0,
+            topTrailingRadius: AppTheme.InviteTray.topRadius,
+            style: .continuous
+        )
+        return content()
+            .frame(maxWidth: .infinity)
+            .background(AppTheme.Color.inviteTraySurface)
+            .clipShape(shape)
+            .overlay(alignment: .top) {
+                Rectangle()
+                    .fill(AppTheme.InviteTray.rim(for: colorScheme))
+                    .frame(height: 1)
+                    .allowsHitTesting(false)
+            }
+            .offset(y: max(0, dragOffset))
+            .gesture(dragGesture)
+            .transition(trayTransition)
+            .ignoresSafeArea(edges: .bottom)
     }
 
     private var fullScreen: some View {
@@ -180,7 +221,7 @@ struct CustomPopupOverlay<Content: View>: View {
                     .accessibilityHidden(true)
             }
 
-            if showsCloseButton && style != .fullScreen {
+            if showsCloseButton && style != .fullScreen && style != .tray {
                 HStack {
                     Spacer(minLength: 0)
                     CloseIconButton(
@@ -217,6 +258,16 @@ struct CustomPopupOverlay<Content: View>: View {
         return .asymmetric(
             insertion: .opacity.combined(with: .move(edge: .bottom)).combined(with: .scale(scale: 0.98)),
             removal: .opacity.combined(with: .move(edge: .bottom))
+        )
+    }
+
+    private var trayTransition: AnyTransition {
+        if reduceMotion {
+            return .opacity
+        }
+        return .asymmetric(
+            insertion: .move(edge: .bottom).combined(with: .opacity),
+            removal: .move(edge: .bottom).combined(with: .opacity)
         )
     }
 
