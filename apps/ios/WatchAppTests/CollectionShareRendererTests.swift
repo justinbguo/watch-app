@@ -96,7 +96,7 @@ final class CollectionShareRendererTests: XCTestCase {
         config.moveUp(watches[0].id)
         XCTAssertEqual(config.featuredWatches(from: watches).map(\.id), watches.map(\.id))
 
-        config.move(from: IndexSet(integer: 0), to: 3)
+        config.move(from: IndexSet(integer: 0), to: watches.count)
         XCTAssertEqual(config.orderedIDs.last, watches[0].id)
         XCTAssertEqual(config.featuredOrderedIDs.last, watches[0].id)
     }
