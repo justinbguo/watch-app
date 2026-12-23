@@ -19,11 +19,12 @@ final class CollectionShareRendererTests: XCTestCase {
         XCTAssertTrue(CollectionShareGrid.usesFan(for: 3))
         XCTAssertTrue(CollectionShareGrid.usesTwoRowShowcase(for: 6))
         XCTAssertEqual(CollectionShareGrid.columnCount(for: 6), 3)
-        XCTAssertEqual(AppTheme.Layout.collectionShareHeroArtwork, 248)
+        XCTAssertEqual(AppTheme.Layout.collectionShareHeroArtwork, 220)
         XCTAssertGreaterThan(
             AppTheme.Layout.collectionShareHeroArtwork,
             AppTheme.Layout.collectionShareTrioArtwork
         )
+        XCTAssertEqual(AppTheme.Layout.collectionShareTrioArtwork, 202)
         XCTAssertEqual(
             CollectionShareSnapshot.make(samples: Array(SampleWatchCatalog.all.prefix(1)), hidesValues: false).watchCountLabel,
             "1 watch"
@@ -34,6 +35,40 @@ final class CollectionShareRendererTests: XCTestCase {
         )
         XCTAssertEqual(SharePosterConfig.maxWatches, 6)
         XCTAssertEqual(AppTheme.Layout.sharePosterMaxWatches, 6)
+    }
+
+    func testSharePosterLocksInnerWidthAndSymmetricInsets() {
+        let cardWidth = AppTheme.Layout.collectionShareCardWidth
+        let contentWidth = CollectionSharePosterLayout.contentWidth(cardWidth: cardWidth)
+        XCTAssertEqual(AppTheme.Layout.collectionSharePosterRadius, 28)
+        XCTAssertEqual(AppTheme.Layout.collectionSharePosterPadding, 22)
+        XCTAssertEqual(contentWidth, cardWidth - 44, accuracy: 0.1)
+        XCTAssertEqual(
+            CollectionSharePosterLayout.horizontalPadding,
+            AppTheme.Layout.collectionSharePosterPadding
+        )
+
+        let rawTrio = CollectionSharePosterLayout.fanClusterWidth(watchCount: 3)
+        XCTAssertGreaterThan(rawTrio, contentWidth, "Unfitted 3-watch cluster must not be allowed to widen the card")
+        let fit = CollectionSharePosterLayout.fanFitScale(watchCount: 3, cardWidth: cardWidth)
+        XCTAssertLessThan(fit, 1)
+        XCTAssertEqual(rawTrio * fit, contentWidth, accuracy: 0.5)
+
+        let snapshot = CollectionShareSnapshot.make(
+            samples: Array(SampleWatchCatalog.demoCollectionReferences),
+            hidesValues: false
+        )
+        let image = CollectionShareRenderer.render(snapshot, colorScheme: .dark)
+        XCTAssertNotNil(image)
+        XCTAssertEqual(image?.size.width ?? 0, cardWidth, accuracy: 0.5)
+
+        guard let cgImage = image?.cgImage else {
+            return XCTFail("Rendered poster missing CGImage")
+        }
+        let insets = brightContentInsets(in: cgImage, startYFraction: 0.58)
+        XCTAssertGreaterThanOrEqual(insets.left, 16, "Left list inset clipped: \(insets.left)")
+        XCTAssertGreaterThanOrEqual(insets.right, 16, "Right list inset clipped: \(insets.right)")
+        XCTAssertEqual(insets.left, insets.right, accuracy: 10, "Poster list insets are asymmetric")
     }
 
     func testShareRendererHandlesEmptyCollection() {
@@ -142,6 +177,46 @@ final class CollectionShareRendererTests: XCTestCase {
                 valueCents: sample.estimatedMarketValueCents
             )
         }
+    }
+
+    private func brightContentInsets(in image: CGImage, startYFraction: CGFloat) -> (left: CGFloat, right: CGFloat) {
+        let width = image.width
+        let height = image.height
+        let bytesPerPixel = 4
+        let bytesPerRow = width * bytesPerPixel
+        var pixels = [UInt8](repeating: 0, count: height * bytesPerRow)
+        guard let context = CGContext(
+            data: &pixels,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: bytesPerRow,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return (0, 0)
+        }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+        let startY = Int(CGFloat(height) * startYFraction)
+        var minX = width
+        var maxX = 0
+        for y in startY..<height {
+            for x in 0..<width {
+                let offset = (y * bytesPerRow) + (x * bytesPerPixel)
+                let luminance = (0.2126 * CGFloat(pixels[offset]))
+                    + (0.7152 * CGFloat(pixels[offset + 1]))
+                    + (0.0722 * CGFloat(pixels[offset + 2]))
+                if luminance > 90 {
+                    minX = min(minX, x)
+                    maxX = max(maxX, x)
+                }
+            }
+        }
+        let scale = CGFloat(width) / AppTheme.Layout.collectionShareCardWidth
+        let left = CGFloat(minX) / scale
+        let right = CGFloat(width - 1 - maxX) / scale
+        return (left, right)
     }
 
     private func assertRenderedImages(hidesValues: Bool) {

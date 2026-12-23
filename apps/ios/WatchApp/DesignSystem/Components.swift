@@ -725,6 +725,7 @@ struct BareHeaderIconButton: View {
     let systemImage: String
     var accessibilityID: String
     var accessibilityLabel: String
+    var foreground: Color = AppTheme.Color.textPrimary
     var action: () -> Void
 
     var body: some View {
@@ -734,7 +735,7 @@ struct BareHeaderIconButton: View {
         } label: {
             Image(systemName: systemImage)
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(AppTheme.Color.textPrimary)
+                .foregroundStyle(foreground)
                 .offset(SoftEnamelGlyph.opticalOffset(for: systemImage))
                 .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
                 .contentShape(Rectangle())
@@ -748,6 +749,7 @@ struct BareHeaderIconButton: View {
 struct CloseIconButton: View {
     var accessibilityID: String
     var accessibilityLabel: String = "Close"
+    var foreground: Color = AppTheme.Color.textPrimary
     var action: () -> Void
 
     var body: some View {
@@ -755,6 +757,7 @@ struct CloseIconButton: View {
             systemImage: "xmark",
             accessibilityID: accessibilityID,
             accessibilityLabel: accessibilityLabel,
+            foreground: foreground,
             action: action
         )
     }

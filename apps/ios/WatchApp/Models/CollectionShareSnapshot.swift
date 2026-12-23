@@ -46,40 +46,83 @@ enum SharePosterBackground: String, CaseIterable, Identifiable, Hashable {
 
     var canvasHex: UInt32 {
         switch self {
-        case .obsidian: return 0x080A09
-        case .deepForest: return 0x0C1612
-        case .warmCharcoal: return 0x2A2420
-        case .midnightNavy: return 0x10182A
-        case .champagneIvory: return 0xF3EDE2
+        case .obsidian: return 0x090A0A
+        case .deepForest: return 0x0D2B20
+        case .warmCharcoal: return 0x2B2119
+        case .midnightNavy: return 0x13223A
+        case .champagneIvory: return 0xFAF8F4
+        }
+    }
+
+    var midHex: UInt32 {
+        switch self {
+        case .obsidian: return 0x090A0A
+        case .deepForest: return 0x081C15
+        case .warmCharcoal: return 0x140F0C
+        case .midnightNavy: return 0x0A1221
+        case .champagneIvory: return 0xEFECE4
+        }
+    }
+
+    var bottomHex: UInt32 {
+        switch self {
+        case .obsidian: return 0x090A0A
+        case .deepForest: return 0x040F0B
+        case .warmCharcoal: return 0x090706
+        case .midnightNavy: return 0x050912
+        case .champagneIvory: return 0xE5E0D5
         }
     }
 
     var highlightHex: UInt32 {
         switch self {
-        case .obsidian: return 0x1C1F1D
-        case .deepForest: return 0x1A2820
-        case .warmCharcoal: return 0x3A322C
-        case .midnightNavy: return 0x1C2A44
-        case .champagneIvory: return 0xFFF9F0
+        case .obsidian: return 0x242827
+        case .deepForest: return 0x1F6A4A
+        case .warmCharcoal: return 0xC4A07A
+        case .midnightNavy: return 0x8FB4E8
+        case .champagneIvory: return 0xFFFFFF
         }
     }
 
     var inkHex: UInt32 {
-        self == .champagneIvory ? 0x1A1612 : 0xF4F7F5
+        self == .champagneIvory ? 0x111312 : 0xF4F7F5
     }
 
     var mutedHex: UInt32 {
-        self == .champagneIvory ? 0x6B6258 : 0xC5CDC8
+        self == .champagneIvory ? 0x5C615E : 0xC5CDC8
     }
 
     var swatchHex: UInt32 { canvasHex }
 
     var canvas: Color { Color(uiColor: UIColor(hex: canvasHex)) }
+    var mid: Color { Color(uiColor: UIColor(hex: midHex)) }
+    var bottom: Color { Color(uiColor: UIColor(hex: bottomHex)) }
     var highlight: Color { Color(uiColor: UIColor(hex: highlightHex)) }
     var ink: Color { Color(uiColor: UIColor(hex: inkHex)) }
     var muted: Color { Color(uiColor: UIColor(hex: mutedHex)) }
     var swatch: Color { Color(uiColor: UIColor(hex: swatchHex)) }
     var usesDarkInk: Bool { self == .champagneIvory }
+    var hairline: Color { usesDarkInk ? Color.black.opacity(0.08) : Color.white.opacity(0.08) }
+
+    var spotlightCore: Color {
+        switch self {
+        case .obsidian: return highlight
+        case .deepForest: return highlight.opacity(0.55)
+        case .warmCharcoal: return highlight.opacity(0.22)
+        case .midnightNavy: return highlight.opacity(0.20)
+        case .champagneIvory: return Color.white.opacity(0.72)
+        }
+    }
+
+    var spotlightMid: Color {
+        switch self {
+        case .obsidian: return Color(uiColor: UIColor(hex: 0x161918, alpha: 0.92))
+        case .deepForest: return canvas.opacity(0.28)
+        case .warmCharcoal: return canvas.opacity(0.18)
+        case .midnightNavy: return canvas.opacity(0.22)
+        case .champagneIvory: return mid.opacity(0.35)
+        }
+    }
 }
 
 /// Pre-share editor state: featured watches, order, backdrop, and hide-values.
@@ -252,6 +295,38 @@ struct CollectionShareSnapshot: Hashable {
             background: resolved.background,
             stamp: stampLabel(for: now)
         )
+    }
+}
+
+/// Width math for the 9:16 Story Poster. The card width is locked first so the
+/// hero cluster cannot push list rows off the left edge.
+enum CollectionSharePosterLayout {
+    static let horizontalPadding: CGFloat = AppTheme.Layout.collectionSharePosterPadding
+
+    static func contentWidth(cardWidth: CGFloat, scale: CGFloat = 1) -> CGFloat {
+        max(0, cardWidth - (horizontalPadding * scale * 2))
+    }
+
+    static func fanClusterWidth(watchCount: Int, scale: CGFloat = 1) -> CGFloat {
+        let center = (watchCount == 2
+            ? AppTheme.Layout.collectionSharePairArtwork
+            : AppTheme.Layout.collectionShareTrioArtwork) * scale
+        let flank = center * AppTheme.Layout.collectionShareFlankScale
+        let overlap = flank * (watchCount == 2 ? 0.28 : 0.34)
+        if watchCount <= 1 {
+            return AppTheme.Layout.collectionShareHeroArtwork * scale
+        }
+        if watchCount == 2 {
+            return flank + center - overlap
+        }
+        return flank + center + flank - (overlap * 2)
+    }
+
+    static func fanFitScale(watchCount: Int, cardWidth: CGFloat, scale: CGFloat = 1) -> CGFloat {
+        let raw = fanClusterWidth(watchCount: watchCount, scale: scale)
+        let available = contentWidth(cardWidth: cardWidth, scale: scale)
+        guard raw > 0 else { return 1 }
+        return min(1, available / raw)
     }
 }
 
