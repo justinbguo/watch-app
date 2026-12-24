@@ -13,6 +13,21 @@ enum LaunchConfiguration {
         arguments.contains("-UITestSkipOnboarding")
     }
 
+    /// `-UITestCollectionCount N` seeds N sample watches. Honored only with
+    /// `-UITestMode`, which resets the store on launch.
+    static var collectionCount: Int? {
+        collectionCount(in: arguments)
+    }
+
+    static func collectionCount(in arguments: [String]) -> Int? {
+        guard arguments.contains("-UITestMode"),
+              let flag = arguments.firstIndex(of: "-UITestCollectionCount"),
+              arguments.indices.contains(flag + 1),
+              let count = Int(arguments[flag + 1]),
+              count > 0 else { return nil }
+        return count
+    }
+
     /// Cold-start overlay hold. UI tests skip the splash so journeys stay deterministic.
     static var splashHoldNanoseconds: UInt64 {
         isUITestMode ? 0 : 600_000_000

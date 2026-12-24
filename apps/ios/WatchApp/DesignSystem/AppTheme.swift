@@ -170,6 +170,43 @@ enum AppTheme {
         }
     }
 
+    /// Collection `Add Watch` satin steel. Quiet metallic chrome, not enamel.
+    /// The `plus` keeps the brand emerald through `Color.accent`.
+    enum BrushedSteel {
+        static let topLightHex: UInt32 = 0xFBFBF9
+        static let bottomLightHex: UInt32 = 0xECEFE9
+        static let topDarkHex: UInt32 = 0x25302A
+        static let bottomDarkHex: UInt32 = 0x19221D
+        static let pressedTopLightHex: UInt32 = 0xF0F2EE
+        static let pressedBottomLightHex: UInt32 = 0xE2E7E1
+        static let pressedTopDarkHex: UInt32 = 0x1E2822
+        static let pressedBottomDarkHex: UInt32 = 0x141C18
+
+        static let top = SoftEnamel.adaptive(light: topLightHex, dark: topDarkHex)
+        static let bottom = SoftEnamel.adaptive(light: bottomLightHex, dark: bottomDarkHex)
+        static let pressedTop = SoftEnamel.adaptive(light: pressedTopLightHex, dark: pressedTopDarkHex)
+        static let pressedBottom = SoftEnamel.adaptive(light: pressedBottomLightHex, dark: pressedBottomDarkHex)
+
+        static let cornerRadius: CGFloat = 14
+        static let strokeLineWidth: CGFloat = 1
+        static let lightStrokeOpacity: Double = 0.14
+        static let darkStrokeOpacity: Double = 0.16
+        static let lightHighlightOpacity: Double = 0.65
+        static let darkHighlightOpacity: Double = 0.08
+        static let lightShadowOpacity: Double = 0.06
+        static let darkShadowOpacity: Double = 0.28
+        static let shadowRadius: CGFloat = 4
+        static let shadowPressedRadius: CGFloat = 2
+        static let shadowY: CGFloat = 2
+        static let shadowPressedY: CGFloat = 1
+
+        static func stroke(for colorScheme: ColorScheme) -> SwiftUI.Color {
+            colorScheme == .dark
+                ? SwiftUI.Color.white.opacity(darkStrokeOpacity)
+                : SwiftUI.Color.black.opacity(lightStrokeOpacity)
+        }
+    }
+
     /// Collector Pass Tray tokens. Neutral matte surfaces, never a muddy green wash.
     enum InviteTray {
         static let darkSurfaceHex: UInt32 = 0x111212
@@ -417,7 +454,8 @@ enum AppTheme {
         static let watchRowVerticalPadding: CGFloat = 10
         static let catalogLineArtwork: CGFloat = 148
         static let confirmWatchArtwork: CGFloat = 108
-        static let watchDetailHero: CGFloat = 248
+        static let watchDetailHero: CGFloat = 200
+        static let watchDetailChartHeight: CGFloat = 140
         static let wishlistHeaderArtwork: CGFloat = 96
         static let moveWatchArtwork: CGFloat = 88
         static let brandTabUnderline: CGFloat = 2
@@ -458,13 +496,18 @@ enum AppTheme {
         static let studioTileArtworkFill: CGFloat = 0.95
         static let studioTileHeartPadding: CGFloat = 10
         static let collectionShareCardWidth: CGFloat = 390
-        static let collectionSharePosterHeight: CGFloat = 693
         static let collectionSharePreviewMaxHeight: CGFloat = 693
         static let collectionShareHeroArtwork: CGFloat = 220
         static let collectionSharePairArtwork: CGFloat = 196
         static let collectionShareTrioArtwork: CGFloat = 202
         static let collectionShareFlankScale: CGFloat = 0.88
-        static let collectionShareGridArtwork: CGFloat = 128
+        static let collectionShareGridArtwork: CGFloat = 112
+        /// Seven or eight watches, four across.
+        static let collectionShareGridMediumArtwork: CGFloat = 104
+        /// Nine to twelve watches, three rows.
+        static let collectionShareGridSmallArtwork: CGFloat = 84
+        static let collectionShareGridRowGap: CGFloat = 12
+        static let collectionShareListColumnGap: CGFloat = 20
         static let collectionShareMark: CGFloat = 22
         static let collectionSharePosterInset: CGFloat = 16
         static let collectionSharePosterRadius: CGFloat = 28
@@ -479,7 +522,6 @@ enum AppTheme {
         static let paywallHeroOverlap: CGFloat = 40
         static let paywallFooterSize: CGFloat = 11
         static let cameraViewfinder: CGFloat = 348
-        static let cameraSimulatorArtwork: CGFloat = 196
         static let cameraShutter: CGFloat = 72
         /// Inner white disc inside the Halide shutter ring.
         static let cameraShutterInner: CGFloat = 58
@@ -487,7 +529,8 @@ enum AppTheme {
         static let cameraReticle: CGFloat = 236
         static let cameraReticleStroke: CGFloat = 1
         static let cameraReticleRadius: CGFloat = 22
-        static let cameraModeDot: CGFloat = 4
+        static let cameraHUDGlyph: CGFloat = 17
+        static let cameraSearchGlyph: CGFloat = 24
         static let cameraLibraryThumb: CGFloat = 36
         static let cameraHUDScrimHeight: CGFloat = 240
         static let buildingWatchArtwork: CGFloat = 196
@@ -501,7 +544,6 @@ enum AppTheme {
         static let feedPostArtworkHeight: CGFloat = 268
         static let feedPostWatchArtwork: CGFloat = 220
         static let collectionShareActionWidthRatio: CGFloat = 0.26
-        static let sharePosterMaxWatches: Int = 6
         static let profileBioCharacterLimit: Int = 160
         /// Welcome-screen hero watch. Kept below the Dynamic Island with safe-area padding.
         static let onboardingHero: CGFloat = 132

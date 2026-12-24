@@ -17,7 +17,7 @@ enum CollectionShareRenderer {
         renderer.scale = scale
         renderer.proposedSize = ProposedViewSize(
             width: AppTheme.Layout.collectionShareCardWidth,
-            height: AppTheme.Layout.collectionSharePosterHeight
+            height: nil
         )
         return renderer.uiImage
     }

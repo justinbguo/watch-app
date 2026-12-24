@@ -127,7 +127,7 @@ enum SharePosterBackground: String, CaseIterable, Identifiable, Hashable {
 
 /// Pre-share editor state: featured watches, order, backdrop, and hide-values.
 struct SharePosterConfig: Hashable {
-    static let maxWatches = 6
+    static let maxWatches = 12
 
     var orderedIDs: [UUID]
     var featuredIDs: Set<UUID>
@@ -298,10 +298,33 @@ struct CollectionShareSnapshot: Hashable {
     }
 }
 
-/// Width math for the 9:16 Story Poster. The card width is locked first so the
-/// hero cluster cannot push list rows off the left edge.
+/// Width and adaptive height math for the Share Collection poster. The card width
+/// is locked first so the hero cluster cannot push list rows off the left edge,
+/// and the height hugs the featured watch count.
 enum CollectionSharePosterLayout {
     static let horizontalPadding: CGFloat = AppTheme.Layout.collectionSharePosterPadding
+
+    static func gridArtwork(for watchCount: Int) -> CGFloat {
+        switch watchCount {
+        case ...6: return AppTheme.Layout.collectionShareGridArtwork
+        case 7...8: return AppTheme.Layout.collectionShareGridMediumArtwork
+        default: return AppTheme.Layout.collectionShareGridSmallArtwork
+        }
+    }
+
+    static func gridHeroHeight(for watchCount: Int) -> CGFloat {
+        let rows = CGFloat(CollectionShareGrid.rowSizes(for: watchCount).count)
+        return rows * gridArtwork(for: watchCount) + (rows - 1) * AppTheme.Layout.collectionShareGridRowGap
+    }
+
+    /// Goes negative at four across: the cutouts have clear side margins, so
+    /// their frames can overlap while the watches stay apart.
+    static func gridSpacing(for watchCount: Int) -> CGFloat {
+        let columns = CGFloat(CollectionShareGrid.rowSizes(for: watchCount).max() ?? 1)
+        guard columns > 1 else { return 0 }
+        let content = contentWidth(cardWidth: AppTheme.Layout.collectionShareCardWidth)
+        return min(4, (content - columns * gridArtwork(for: watchCount)) / (columns - 1))
+    }
 
     static func contentWidth(cardWidth: CGFloat, scale: CGFloat = 1) -> CGFloat {
         max(0, cardWidth - (horizontalPadding * scale * 2))
@@ -328,28 +351,56 @@ enum CollectionSharePosterLayout {
         guard raw > 0 else { return 1 }
         return min(1, available / raw)
     }
+
+    static func estimatedHeight(
+        for snapshot: CollectionShareSnapshot,
+        cardWidth: CGFloat = AppTheme.Layout.collectionShareCardWidth
+    ) -> CGFloat {
+        let scale = cardWidth / AppTheme.Layout.collectionShareCardWidth
+        let count = snapshot.watchCount
+        let heroHeight: CGFloat
+        if count == 0 {
+            heroHeight = 180 * scale
+        } else if count == 1 {
+            heroHeight = AppTheme.Layout.collectionShareHeroArtwork * scale
+        } else if CollectionShareGrid.usesFan(for: count) {
+            let center = (count == 2
+                ? AppTheme.Layout.collectionSharePairArtwork
+                : AppTheme.Layout.collectionShareTrioArtwork) * scale
+            let fit = fanFitScale(watchCount: count, cardWidth: cardWidth, scale: scale)
+            heroHeight = (center * fit) + 8 * scale
+        } else {
+            heroHeight = gridHeroHeight(for: count) * scale
+        }
+        let specRowsHeight = CollectionShareGrid.usesTwoColumnList(for: count)
+            ? CGFloat((count + 1) / 2) * 49 * scale
+            : CGFloat(count) * 52 * scale
+        let footerHeight: CGFloat = (snapshot.moreLabel != nil ? 42 : 28) * scale
+        return (22 + 24 + 18 + 20 + 6 + 18 + 24) * scale + heroHeight + specRowsHeight + footerHeight
+    }
 }
 
-/// Hero composition for the share poster. Caps at `SharePosterConfig.maxWatches`.
+/// Hero and list composition for the share poster. Caps at `SharePosterConfig.maxWatches`.
 enum CollectionShareGrid {
-    static func columnCount(for watchCount: Int) -> Int {
-        switch watchCount {
-        case 0, 1:
-            return 1
-        case 2, 4:
-            return 2
-        case 5, 6:
-            return 3
-        default:
-            return min(3, max(1, watchCount))
-        }
-    }
-
     static func usesFan(for watchCount: Int) -> Bool {
         (2...3).contains(watchCount)
     }
 
-    static func usesTwoRowShowcase(for watchCount: Int) -> Bool {
-        (4...SharePosterConfig.maxWatches).contains(watchCount)
+    static func usesTwoColumnList(for watchCount: Int) -> Bool {
+        watchCount > 6
+    }
+
+    /// Watches per hero row, longest first, so no row holds a lone leftover.
+    static func rowSizes(for watchCount: Int) -> [Int] {
+        guard watchCount > 0 else { return [] }
+        let columns: Int
+        switch watchCount {
+        case 1: columns = 1
+        case 2, 4: columns = 2
+        case 3, 5, 6, 9: columns = 3
+        default: columns = 4
+        }
+        let rows = (watchCount + columns - 1) / columns
+        return (0..<rows).map { watchCount / rows + ($0 < watchCount % rows ? 1 : 0) }
     }
 }

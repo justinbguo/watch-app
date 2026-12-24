@@ -9,6 +9,7 @@ struct PortfolioChartView: View {
     var isNegative: Bool = false
     @Binding var selectedPoint: PortfolioPoint?
     var accessibilityID: String = "portfolio-chart"
+    var accessibilityLabel: String = "Portfolio value chart"
 
     @State private var lastHapticIndex: Int?
 
@@ -85,7 +86,7 @@ struct PortfolioChartView: View {
             Haptics.prepareSelection()
         }
         .accessibilityIdentifier(accessibilityID)
-        .accessibilityLabel("Portfolio value chart")
+        .accessibilityLabel(accessibilityLabel)
         .accessibilityHint("Drag across the chart to inspect a date")
     }
 

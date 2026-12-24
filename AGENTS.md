@@ -33,7 +33,11 @@ Annual: $119.88/year, shown as $9.99/mo with "Billed $119.88/year" and a Save 50
 | Regenerate Xcode project | `apps/ios/scripts/generate-project.sh` |
 | Open iOS app | `./apps/ios/scripts/generate-project.sh` then `open apps/ios/WatchApp.xcodeproj` |
 | Unit + schema contract tests | `xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp -destination 'platform=iOS Simulator,id=<UDID>' -only-testing:WatchAppTests` |
-| UI verification | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh` |
+| UI verification (affected journeys + unit tests) | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh` |
+| Preview the selection | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --list` |
+| Share poster mockups, 1-15 watches | `.cursor/skills/verify-watch-app/scripts/share-mockups.sh` (`--studio` adds share-screen shots) |
+| Open the app with N watches | `.cursor/skills/verify-watch-app/scripts/share-mockups.sh --open 9` |
+| UI verification for a committed branch | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --base main` |
 
 Pick a simulator UDID from `xcrun simctl list devices available`. Do not assume a device name exists on every Mac or GitHub runner.
 
@@ -54,7 +58,7 @@ If a change makes any of those files wrong, the PR is not done.
 
 ## Rules
 
-1. Run the relevant checks before done. iOS: `WatchAppTests` (including `SchemaContractTests`) and, for UI changes, `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh`. SQL: apply migrations on a local Supabase (`supabase db reset`). GitHub Actions runs `WatchAppTests` on every pull request and on pushes to `main` (`.github/workflows/ios-ci.yml`).
+1. Run the relevant checks before done. iOS: `WatchAppTests` (including `SchemaContractTests`) and, for UI changes, `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh`. That script runs only the journeys the diff can affect. Do not widen a page-specific change to `--all`; use `--all` only when the user asks or before a release. Read screenshots only for the screens it selects. When you add a screen or a journey, update `SCREENS` in `affected-tests.py`. SQL: apply migrations on a local Supabase (`supabase db reset`). GitHub Actions runs `WatchAppTests` on every pull request and on pushes to `main` (`.github/workflows/ios-ci.yml`).
 2. Ask before adding dependencies or vendors. Do not introduce a second backend, a second auth provider stack, or an ORM.
 3. Keep database, auth, and storage calls behind thin service boundaries so a future backend migration stays localized.
 4. AI keys never ship in the iOS app. Stream or return identification results from the server. Log every AI call (`ai_call`) with cost.
@@ -109,7 +113,7 @@ Pass 4C scales `LaunchLogo` to 168 / 336 / 504 px so `UILaunchScreen` matches th
 
 Pass 4D centers `SplashOverlay`'s `LaunchLogo` on the full screen, matching `UILaunchScreen`. UI tests scroll `brand-segment-tabs` from the tab frame until the requested brand sits inside the strip, then tap.
 
-Soft Enamel Bevel remains the primary CTA language. `AppTheme.SoftEnamel` owns the emerald sheen (`#0D7A4E` → `#005130`), press scale, and glow tokens. `SoftEnamelButtonStyle`, `SoftEnamelFill`, and `SoftEnamelLabel` in `Components.swift` drive `PrimaryButton`, `CompactHeaderPillButton`, `CircularIconButton`, `CloseIconButton`, and `TextLinkButton`. Option 2 Hairline Ghost is the canonical secondary button style: `AppTheme.HairlineGhost` owns the near-transparent fill, 1 pt ink stroke, 12 pt radius, Inter Medium labels, and quiet opacity press. `HairlineGhostButtonStyle`, `HairlineGhostFill`, and `HairlineGhostLabel` drive `SecondaryButton`, Collection `Share`, Feed `Message`, and other utility buttons. Destructive tertiary actions use `TertiaryDestructiveButton`. `FloatingIconTabBar` is a neutral charcoal/obsidian capsule with a muted selected pill and no emerald fill or glow. Icon-plus-label pairs center as one unit with a bare glyph and no circular well; text-only labels stay centered; icon-only glyphs use `SoftEnamelGlyph.opticalOffset(for:)`. Compact pills keep a 44 pt hit target.
+Soft Enamel Bevel remains the primary CTA language. `AppTheme.SoftEnamel` owns the emerald sheen (`#0D7A4E` → `#005130`), press scale, and glow tokens. `SoftEnamelButtonStyle`, `SoftEnamelFill`, and `SoftEnamelLabel` in `Components.swift` drive `PrimaryButton`, `CompactHeaderPillButton`, `CircularIconButton`, `CloseIconButton`, and `TextLinkButton`. Collection `Add Watch` is the exception: `BrushedSteelButtonStyle` (`AppTheme.BrushedSteel`) gives it a satin steel surface with an ink label and an emerald `plus`. Option 2 Hairline Ghost is the canonical secondary button style: `AppTheme.HairlineGhost` owns the near-transparent fill, 1 pt ink stroke, 12 pt radius, Inter Medium labels, and quiet opacity press. `HairlineGhostButtonStyle`, `HairlineGhostFill`, and `HairlineGhostLabel` drive `SecondaryButton`, Collection `Share`, Feed `Message`, and other utility buttons. Destructive tertiary actions use `TertiaryDestructiveButton`. `FloatingIconTabBar` is a neutral charcoal/obsidian capsule with a muted selected pill and no emerald fill or glow. Icon-plus-label pairs center as one unit with a bare glyph and no circular well; text-only labels stay centered; icon-only glyphs use `SoftEnamelGlyph.opticalOffset(for:)`. Compact pills keep a 44 pt hit target.
 
 Collection uses a Robinhood-style full-bleed portfolio chart: hero balance, a single delta line, no grid or axis labels, adaptive `#006039` / emerald stroke (red when the selected range is down), drag-to-scrub with `Haptics.selection()`, and compact `1M` `3M` `6M` `1Y` `ALL` pills. Collection and Profile scroll content keep `AppTheme.Layout.tabBarClearance` above `FloatingIconTabBar`. Profile starts on the avatar, name, handle, plan label (`profile-membership-copy`), and Upgrade pill (`profile-upgrade`) with no `Your Profile` title. Mock Apple / Google continue rows keep leading marks, and Collection / Preferences / Account stay icon-led. Edit Profile presents from a single `ProfilePresentedSheet` route. Tester controls keep identifiers on each button. Watch rows use `WatchNameFormatting.displayTitle` so Brand + Model stay on one line. Feed Compose keeps `Publish` (`feed-compose-publish`) in a bottom inset that stays above the keyboard.
 
@@ -117,7 +121,7 @@ Pass 5A removes the circular well around `plus` on every Add button, restyles in
 
 Pass 5B adds a persisted `CollectionViewMode` switcher (`list`, `twoColumn`, `threeColumn`) on the Collection watch-list header, equal-height two- and three-column watch cards, a celebratory Soft Enamel `Add Watch` bar with a bare `plus` and a restrained shimmer, and `Share your collection` under that bar. Sharing opens `CustomPopupOverlay` with `CollectionShareCardView`, a hide-values toggle, and a `@3x` `CollectionShareRenderer` PNG handed to `ShareLink`. Empty collections hide the share action. The Collection header now uses one bare view-mode icon that cycles those three layouts, keeps sort pills unclipped, and sits the portfolio value below the top safe area.
 
-Pass 5C replaces every in-app `.sheet` and `.fullScreenCover` with `CustomPopupOverlay` compact or full cards. Add Watch opens camera-first as Option 3 Minimalist Halide HUD: full-bleed preview, bare close and flash, `Align watch dial` reticle, white shutter, and a `Camera` · `Search` · `Browse` · `Manual` mode rail. Search and Scroll catalog stay one tap away. The catalog All tab groups watches by brand. Identifying uses the shared scan shimmer and step rows, then Result Reveal, then Confirm Watch. Messaging is collector-to-collector, with conversation starters, tap-to-react emoji, and neutral Message buttons. `watch_context` still decodes on older payloads.
+Pass 5C replaces every in-app `.sheet` and `.fullScreenCover` with `CustomPopupOverlay` compact or full cards. Add Watch opens camera-first as Option 3 Minimalist Halide HUD: full-bleed preview, bare close and flash, `Align watch dial` reticle, white shutter, and one Search glyph. Search has a top-right `plus` for manual entry. The Wishlist catalog All tab groups watches by brand. Identifying uses the shared scan shimmer and step rows, then Result Reveal, then Confirm Watch. Messaging is collector-to-collector, with conversation starters, tap-to-react emoji, and neutral Message buttons. `watch_context` still decodes on older payloads.
 
 Locked Feed previews the first three seeded collector posts, then slides up a bottom Collector Pass Tray after the collector scrolls past post 3. The tray titles `Unlock the Feed`, arranges Friend 2 / Friend 1 / Friend 3 as a pyramid with Friend 1 elevated, and keeps a close `×`. A hidden Feed tab never presents that tray and never hides `FloatingIconTabBar`. Message threads keep outgoing bubbles on the trailing edge and tighten turn and timestamp spacing.
 
@@ -129,21 +133,23 @@ Collection uses one bare view-mode icon that cycles list, two-column, and three-
 
 Wishlist is an always-alive discovery screen. `WishlistDiscovery` builds `For you` as 10 unique catalog watches, prioritizing the onboarding favorite brand, then iconic collector pieces. Horizontal Matte Chalk tabs cover `Saved (N)`, `For you`, `All` grouped by brand, and each catalog brand. The 2-column grid uses portrait-square studio tiles (~1:1.08) with watch PNGs filling about 94–96% of the tile height and floating captions; one tap saves a watch, and a saved card opens a compact pop-up for target price, Move to Collection, and Remove. Header `plus` still adds a custom watch.
 
-UI audit polish keeps Annual selected with a quiet Monthly `$19.99/mo` anchor, compact onboarding benefit rows, a Collection Add + Share action row, camera `Browse`, quiet Watch Detail metadata, left-aligned Wishlist cards, editorial Feed watch framing, and a compact Edit Profile pop-up. Container accessibility identifiers live on 1×1 `AccessibilityStageMarker` siblings so iOS 26 cannot overwrite child identifiers.
+UI audit polish keeps Annual selected with a quiet Monthly `$19.99/mo` anchor, compact onboarding benefit rows, a Collection Add + Share action row, quiet Watch Detail metadata, left-aligned Wishlist cards, editorial Feed watch framing, and a compact Edit Profile pop-up. Container accessibility identifiers live on 1×1 `AccessibilityStageMarker` siblings so iOS 26 cannot overwrite child identifiers.
 
 Simulator polish keeps Collection sort pills in a clipped leading strip beside sibling Search and view-mode icons, drops the Feed subtitle under the `Feed` header, renders Watch Detail back as a bare chevron, and wraps Wishlist card titles onto two lines with no ellipsis.
 
-Editorial UI polish restyles Collection and Wishlist grids as studio tiles with floating captions, switches Collection timeframes and sort to Editorial Rail, switches Wishlist tabs to Matte Chalk, slims Collection CTAs to 45 pt, moves the view-mode toggle left of `Value`, compacts Feed Message, and opens Share Collection as a full-screen poster capped at 6 watches with backdrop, reorder, and hide-values editing. Share Collection now floats a studio-lit 9:16 Story Poster on pure black, with a tight overlapped hero cluster and hairline-ruled rows.
+Editorial UI polish restyles Collection and Wishlist grids as studio tiles with floating captions, switches Collection timeframes and sort to Editorial Rail, switches Wishlist tabs to Matte Chalk, slims Collection CTAs to 45 pt, moves the view-mode toggle left of `Value`, compacts Feed Message, and opens Share Collection as a full-screen poster capped at 12 watches with backdrop, reorder, and hide-values editing. Share Collection now floats a studio-lit, content-height Story Poster on pure black, with a tight overlapped hero cluster and hairline-ruled rows.
 
 Typography is Inter for headings, titles, labels, captions, buttons, and Feed text, with JetBrains Mono reserved for prices, references, and numeric metrics. Bundled cuts live in `apps/ios/WatchApp/Resources/Fonts/` and register in `UIAppFonts`.
 
 Hairline Ghost is the canonical secondary button style. Two-column Collection and Wishlist cards use a portrait-square studio tile with 3 pt vertical and 8 pt horizontal padding so the trimmed watch PNG fills about 94–96% of the tile height.
 
-Add Watch camera uses Option 3 Minimalist Halide HUD: full-screen preview, white shutter, and a quiet mode rail into Search, Browse, and Manual.
+Add Watch camera uses Option 3 Minimalist Halide HUD: full-screen preview, white shutter, and one 24 pt Search glyph, with no mode rail or watch preview. The Search header has a back chevron and a top-right `plus` for manual entry.
 
 Cold start spins the `LaunchLogo` cube, bursts it open into 14 scattered `splash-<slug>` watches, springs past full spread, snaps everything back in, and rests on the logo for 1.5 seconds (about 4.5 seconds total); Reduce Motion keeps a plain fade.
 
-Current verification: `WatchAppTests` 187 tests, `WatchAppUITests` 23 tests.
+Watch Detail shows name, price, and gain first, then a split row above Details: the watch on the left, a scrubbable value chart on the right. Dragging the chart shows that point's price and date above it. Bare pencil and trash icons sit top-right.
+
+Current verification: `WatchAppTests` 194 tests, `WatchAppUITests` 24 tests.
 
 Collector Pass Tray is the locked Feed invite gate: a bottom-anchored custom tray with a pyramid of three friend slots, a split invite-code row, a white Share invite CTA, and a muted redeem action.
 

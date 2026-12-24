@@ -13,8 +13,6 @@ struct CollectionView: View {
     @State private var shareImage: UIImage?
     @State private var range: PortfolioRange = .oneYear
     @State private var sort: CollectionSort = .recentlyAdded
-    @State private var query = ""
-    @State private var searchExpanded = false
     @State private var scrubbedPoint: PortfolioPoint?
 
     var body: some View {
@@ -155,7 +153,7 @@ struct CollectionView: View {
             appState.watches,
             valuations: appState.valuations,
             sort: sort,
-            query: query
+            query: ""
         )
     }
 
@@ -233,81 +231,33 @@ struct CollectionView: View {
     }
 
     private var controls: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-            HStack(spacing: 10) {
-                if searchExpanded {
-                    HStack(spacing: AppTheme.Space.xs) {
-                        Image(systemName: "magnifyingglass")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(AppTheme.Color.textTertiary)
-                            .offset(SoftEnamelGlyph.opticalOffset(for: "magnifyingglass"))
-                        TextField("Search collection", text: $query)
-                            .font(AppTheme.Typography.callout)
-                            .accessibilityIdentifier("collection-search")
-                    }
-                    .padding(.horizontal, AppTheme.Space.sm)
-                    .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
-                    .watchSearchField()
-
-                    BareHeaderIconButton(
-                        systemImage: "xmark",
-                        accessibilityID: "collection-search-close",
-                        accessibilityLabel: "Close search"
-                    ) {
-                        withAnimation(AppTheme.Motion.morph) {
-                            query = ""
-                            searchExpanded = false
-                        }
-                    }
-                } else {
-                    CollectionViewModeSwitcher(mode: viewModeBinding)
-
-                    ScrollView(.horizontal) {
-                        HStack(spacing: AppTheme.Space.sm) {
-                            ForEach(CollectionSort.allCases) { option in
-                                EditorialRailTab(
-                                    title: option.title,
-                                    isSelected: sort == option,
-                                    accessibilityID: option.accessibilityIdentifier
-                                ) {
-                                    sort = option
-                                }
-                            }
-                        }
-                    }
-                    .scrollIndicators(.hidden)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .animation(AppTheme.Motion.snappy, value: sort)
-
-                    if appState.watches.count > 1 {
-                        BareHeaderIconButton(
-                            systemImage: "magnifyingglass",
-                            accessibilityID: "collection-search-button",
-                            accessibilityLabel: "Search collection"
+        HStack(spacing: 10) {
+            ScrollView(.horizontal) {
+                HStack(spacing: AppTheme.Space.sm) {
+                    ForEach(CollectionSort.allCases) { option in
+                        EditorialRailTab(
+                            title: option.title,
+                            isSelected: sort == option,
+                            accessibilityID: option.accessibilityIdentifier
                         ) {
-                            withAnimation(AppTheme.Motion.morph) {
-                                searchExpanded = true
-                            }
+                            sort = option
                         }
                     }
                 }
             }
+            .scrollIndicators(.hidden)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(AppTheme.Motion.snappy, value: sort)
+
+            CollectionViewModeSwitcher(mode: viewModeBinding)
         }
-        .animation(AppTheme.Motion.morph, value: searchExpanded)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
     private var watchCollection: some View {
         Group {
-            if visibleWatches.isEmpty {
-                Text("No watches match that search.")
-                    .font(AppTheme.Typography.callout)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, AppTheme.Space.md)
-                    .padding(.top, AppTheme.Space.md)
-            } else if let columns = viewMode.columnCount {
+            if let columns = viewMode.columnCount {
                 watchGrid(columns: columns)
             } else {
                 watchList
@@ -345,6 +295,8 @@ struct CollectionView: View {
                     CollectionWatchCard(
                         watch: watch,
                         valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents ?? 0,
+                        gainCents: PortfolioAggregator.gainLossCents(for: watch, valuations: appState.valuations),
+                        tenthsOfPercent: PortfolioAggregator.gainLossTenthsOfPercent(for: watch, valuations: appState.valuations),
                         mode: viewMode
                     )
                 }

@@ -33,7 +33,7 @@ xcodebuild test \
 
 Pick `<UDID>` from `xcrun simctl list devices available`. `SchemaContractTests` reads `supabase/migrations/0001_initial_schema.sql` and fails if Swift `CodingKeys` or enum raw values drift from Postgres.
 
-UI tests: `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh`.
+UI tests: `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh` runs the journeys your uncommitted changes can affect, plus `WatchAppTests`. Add `--base main` for committed work, `--all` for every journey, or `--list` to preview.
 
 GitHub Actions runs `WatchAppTests` on pull requests and on pushes to `main` (`.github/workflows/ios-ci.yml`).
 

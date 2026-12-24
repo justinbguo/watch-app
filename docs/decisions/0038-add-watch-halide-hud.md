@@ -4,7 +4,7 @@ Date: 2026-12-23
 
 ## Status
 
-Accepted
+Accepted. Mode rail and Simulator watch preview superseded by `0042-add-watch-camera-simplified.md`.
 
 ## Context
 

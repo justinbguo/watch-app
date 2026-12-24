@@ -52,7 +52,6 @@ struct AddWishlistSheet: View {
                     },
                     onDismiss: { close() }
                 )
-                .accessibilityIdentifier("wishlist-catalog-picker")
             } else {
                 detailsForm(
                     showsIdentityFields: WishlistAddFlow.showsIdentityFields(

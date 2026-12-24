@@ -1,12 +1,11 @@
 import SwiftUI
 import UIKit
 
-/// 9:16 TimeBox Story Poster. Editor chrome stays off this view so
+/// Content-hugging TimeBox Story Poster. Editor chrome stays off this view so
 /// `ImageRenderer` exports a clean share image.
 struct CollectionShareCardView: View {
     let snapshot: CollectionShareSnapshot
     var canvasWidth: CGFloat = AppTheme.Layout.collectionShareCardWidth
-    var canvasHeight: CGFloat = AppTheme.Layout.collectionSharePosterHeight
     var showsBackground: Bool = true
 
     private var scale: CGFloat { canvasWidth / AppTheme.Layout.collectionShareCardWidth }
@@ -15,29 +14,28 @@ struct CollectionShareCardView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .top) {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            hero
+                .padding(.top, 18 * scale)
+            hairline
+                .padding(.top, 20 * scale)
+            specList
+                .padding(.top, 2 * scale)
+            hairline
+                .padding(.top, 2 * scale)
+            footer
+                .padding(.top, 18 * scale)
+        }
+        .padding(.horizontal, CollectionSharePosterLayout.horizontalPadding * scale)
+        .padding(.top, 22 * scale)
+        .padding(.bottom, 24 * scale)
+        .frame(width: canvasWidth, alignment: .top)
+        .background {
             if showsBackground {
                 SharePosterBackdrop(background: snapshot.background)
             }
-            VStack(alignment: .leading, spacing: 0) {
-                header
-                hero
-                    .padding(.top, 18 * scale)
-                Spacer(minLength: 12 * scale)
-                hairline
-                specList
-                    .padding(.top, 2 * scale)
-                hairline
-                    .padding(.top, 2 * scale)
-                footer
-                    .padding(.top, 18 * scale)
-            }
-            .padding(.horizontal, CollectionSharePosterLayout.horizontalPadding * scale)
-            .padding(.top, 22 * scale)
-            .padding(.bottom, 24 * scale)
-            .frame(width: canvasWidth, height: canvasHeight, alignment: .top)
         }
-        .frame(width: canvasWidth, height: canvasHeight)
         .clipped()
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.Layout.collectionSharePosterRadius * scale, style: .continuous))
         .overlay {
@@ -80,7 +78,7 @@ struct CollectionShareCardView: View {
         } else if CollectionShareGrid.usesFan(for: snapshot.watchCount) {
             fanHero
         } else {
-            twoRowHero
+            gridHero
         }
     }
 
@@ -115,29 +113,81 @@ struct CollectionShareCardView: View {
         .frame(height: (center * fit) + 8 * scale)
     }
 
-    private var twoRowHero: some View {
-        let columns = CollectionShareGrid.columnCount(for: snapshot.watchCount)
-        let artwork = AppTheme.Layout.collectionShareGridArtwork * scale
-        return VStack(spacing: -artwork * 0.12) {
-            ForEach(Array(watchRows(columns: columns).enumerated()), id: \.offset) { _, row in
-                HStack(spacing: -artwork * 0.18) {
+    private var gridHero: some View {
+        let count = snapshot.watchCount
+        let artwork = CollectionSharePosterLayout.gridArtwork(for: count) * scale
+        return VStack(spacing: AppTheme.Layout.collectionShareGridRowGap * scale) {
+            ForEach(Array(watchRows.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: CollectionSharePosterLayout.gridSpacing(for: count) * scale) {
                     ForEach(row) { watch in
                         shareArtwork(watch, size: artwork, featured: false)
-                            .frame(maxWidth: .infinity)
-                    }
-                    if row.count < columns {
-                        ForEach(0..<(columns - row.count), id: \.self) { _ in
-                            Color.clear.frame(maxWidth: .infinity)
-                        }
                     }
                 }
             }
         }
         .frame(width: contentWidth)
-        .frame(height: 210 * scale)
+        .frame(height: CollectionSharePosterLayout.gridHeroHeight(for: count) * scale)
     }
 
+    @ViewBuilder
     private var specList: some View {
+        if CollectionShareGrid.usesTwoColumnList(for: snapshot.watchCount) {
+            twoColumnSpecList
+        } else {
+            singleColumnSpecList
+        }
+    }
+
+    /// Reads left to right, in the same order as the hero rows.
+    private var twoColumnSpecList: some View {
+        let watches = snapshot.watches
+        let gap = AppTheme.Layout.collectionShareListColumnGap * scale
+        let cellWidth = (contentWidth - gap) / 2
+        return VStack(spacing: 0) {
+            ForEach(Array(stride(from: 0, to: watches.count, by: 2)), id: \.self) { start in
+                HStack(alignment: .top, spacing: gap) {
+                    ForEach(watches[start..<min(start + 2, watches.count)]) { watch in
+                        compactSpec(watch)
+                            .frame(width: cellWidth, alignment: .leading)
+                    }
+                }
+                .padding(.vertical, 7 * scale)
+                .frame(width: contentWidth, alignment: .leading)
+                if start + 2 < watches.count {
+                    hairline
+                }
+            }
+        }
+    }
+
+    private func compactSpec(_ watch: CollectionShareWatch) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(watch.conciseTitle)
+                .font(AppTheme.Typography.inter(size: 13 * scale, weight: .medium, relativeTo: .subheadline))
+                .tracking(AppTheme.Tracking.tight)
+                .foregroundStyle(snapshot.background.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+            HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
+                Text(WatchNameFormatting.displayBrand(brand: watch.brand, model: watch.model))
+                    .font(AppTheme.Typography.inter(size: 11 * scale, weight: .regular, relativeTo: .caption))
+                    .foregroundStyle(snapshot.background.muted)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if !snapshot.hidesValues {
+                    Text(CurrencyMath.formatUSD(cents: watch.valueCents))
+                        .font(AppTheme.Typography.mono(size: 12 * scale, weight: .medium))
+                        .monospacedDigit()
+                        .tracking(AppTheme.Tracking.numeric)
+                        .foregroundStyle(snapshot.background.ink)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+            }
+        }
+    }
+
+    private var singleColumnSpecList: some View {
         VStack(spacing: 0) {
             ForEach(Array(snapshot.watches.enumerated()), id: \.element.id) { index, watch in
                 HStack(alignment: .center, spacing: AppTheme.Space.sm) {
@@ -230,14 +280,16 @@ struct CollectionShareCardView: View {
         )
     }
 
-    private func watchRows(columns: Int) -> [[CollectionShareWatch]] {
-        stride(from: 0, to: snapshot.watches.count, by: columns).map { start in
-            Array(snapshot.watches[start..<min(start + columns, snapshot.watches.count)])
+    private var watchRows: [[CollectionShareWatch]] {
+        var remaining = snapshot.watches[...]
+        return CollectionShareGrid.rowSizes(for: snapshot.watchCount).map { size in
+            defer { remaining = remaining.dropFirst(size) }
+            return Array(remaining.prefix(size))
         }
     }
 }
 
-/// Studio lighting fill for the 9:16 Story Poster card.
+/// Studio lighting fill for the Story Poster card.
 struct SharePosterBackdrop: View {
     let background: SharePosterBackground
 
@@ -374,22 +426,22 @@ struct CollectionShareStudioView: View {
 
     private var posterPreview: some View {
         GeometryReader { proxy in
-            let inset = AppTheme.Layout.collectionSharePosterInset
-            let maxWidth = max(0, proxy.size.width - (inset * 2))
+            let maxWidth = max(0, proxy.size.width)
+            let cardWidth = AppTheme.Layout.collectionShareCardWidth
+            let estimatedHeight = CollectionSharePosterLayout.estimatedHeight(for: liveSnapshot)
             let scale = min(
-                maxWidth / AppTheme.Layout.collectionShareCardWidth,
-                proxy.size.height / AppTheme.Layout.collectionSharePosterHeight
+                maxWidth / cardWidth,
+                proxy.size.height / max(1, estimatedHeight)
             )
             CollectionShareCardView(
                 snapshot: liveSnapshot,
-                canvasWidth: AppTheme.Layout.collectionShareCardWidth,
-                canvasHeight: AppTheme.Layout.collectionSharePosterHeight,
+                canvasWidth: cardWidth,
                 showsBackground: true
             )
             .scaleEffect(scale, anchor: .center)
             .frame(
-                width: AppTheme.Layout.collectionShareCardWidth * scale,
-                height: AppTheme.Layout.collectionSharePosterHeight * scale
+                width: cardWidth * scale,
+                height: estimatedHeight * scale
             )
             .shadow(color: Color.black.opacity(0.45), radius: 28, y: 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
@@ -529,7 +581,7 @@ struct CollectionShareStudioView: View {
     }
 }
 
-/// Compact editor for poster order and the 6-watch feature cap.
+/// Compact editor for poster order and the 12-watch feature cap.
 struct CollectionShareWatchEditor: View {
     let watches: [CollectionShareWatch]
     @Binding var config: SharePosterConfig
