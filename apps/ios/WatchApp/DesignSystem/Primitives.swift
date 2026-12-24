@@ -652,123 +652,76 @@ struct DemoPill: View {
     }
 }
 
-struct AddWatchActionBar: View {
-    var accessibilityID: String = "collection-add"
-    var action: () -> Void
+/// Square check mark shared by multi-select options and opt-in rows.
+struct CheckboxMark: View {
+    var isChecked: Bool
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var shimmerOffset: CGFloat = -1.2
-    @State private var didCelebrate = false
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .stroke(isChecked ? AppTheme.Color.accent : AppTheme.Color.textSecondary, lineWidth: 2)
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(AppTheme.Color.accent)
+                .opacity(isChecked ? 1 : 0)
+            Image(systemName: "checkmark")
+                .font(AppTheme.Typography.captionEmphasis)
+                .foregroundStyle(AppTheme.Color.buttonLabel)
+                .opacity(isChecked ? 1 : 0)
+        }
+        .frame(width: 22, height: 22)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Collection daily prompt: the last worn watch, a question, and `Log Wear`.
+/// The whole card is one button, so the pill is only its label.
+struct LogWearCard: View {
+    let watch: Watch
+    var caption: String
+    var action: () -> Void
 
     var body: some View {
         Button {
-            Haptics.success()
-            celebrate()
+            Haptics.mediumImpact()
             action()
         } label: {
-            HStack(spacing: SoftEnamelSize.primary.iconLabelSpacing) {
-                Image(systemName: "plus")
-                    .font(.system(size: SoftEnamelSize.primary.iconPointSize, weight: .semibold))
-                    .foregroundStyle(AppTheme.Color.accent)
+            HStack(spacing: AppTheme.Space.sm) {
+                WatchArtworkView(watch: watch, size: AppTheme.Layout.logWearCardArtwork, presentation: .plain)
                     .accessibilityHidden(true)
-                Text("Add Watch")
-                    .font(AppTheme.Typography.headline)
-                    .tracking(AppTheme.Tracking.headline)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("What are you wearing?")
+                        .font(AppTheme.Typography.inter(size: 15, weight: .semibold, relativeTo: .subheadline))
+                        .tracking(AppTheme.Tracking.tight)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                        .minimumScaleFactor(0.85)
+                    Text(caption)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
+                }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text("Log Wear")
+                    .font(AppTheme.Typography.inter(size: 14, weight: .semibold, relativeTo: .subheadline))
+                    .foregroundStyle(AppTheme.Color.buttonLabel)
                     .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, AppTheme.Space.md)
+                    .frame(height: AppTheme.Layout.logWearPillHeight)
+                    .background(AppTheme.Color.buttonFill, in: Capsule())
             }
-            .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.collectionAction)
-            .overlay { shimmer }
+            .padding(.horizontal, AppTheme.Space.sm)
+            .padding(.vertical, AppTheme.Space.xs)
+            .watchInputField(cornerRadius: AppTheme.Radius.md)
+            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
         }
-        .buttonStyle(BrushedSteelButtonStyle())
-        .onAppear(perform: playIdleShimmer)
-        .accessibilityLabel("Add a watch")
-        .accessibilityIdentifier(accessibilityID)
-    }
-
-    @ViewBuilder
-    private var shimmer: some View {
-        if !reduceMotion {
-            GeometryReader { proxy in
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(0),
-                        Color.white.opacity(0.28),
-                        Color.white.opacity(0)
-                    ],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-                .frame(width: proxy.size.width * 0.42)
-                .offset(x: shimmerOffset * proxy.size.width)
-                .blendMode(.plusLighter)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.BrushedSteel.cornerRadius, style: .continuous))
-            .allowsHitTesting(false)
-        }
-    }
-
-    private func playIdleShimmer() {
-        guard !reduceMotion, !didCelebrate else { return }
-        didCelebrate = true
-        shimmerOffset = -1.2
-        withAnimation(.easeInOut(duration: 0.9).delay(0.18)) {
-            shimmerOffset = 1.2
-        }
-    }
-
-    private func celebrate() {
-        guard !reduceMotion else { return }
-        shimmerOffset = -1.2
-        withAnimation(.easeOut(duration: 0.55)) {
-            shimmerOffset = 1.2
-        }
-    }
-}
-
-/// Collection Add + Share sit on one row under the timeframe strip.
-struct CollectionActionRow: View {
-    var onAdd: () -> Void
-    var onShare: () -> Void
-
-    var body: some View {
-        GeometryReader { proxy in
-            let spacing = AppTheme.Space.xs
-            let shareWidth = max(
-                AppTheme.TapTarget.minimum,
-                (proxy.size.width - spacing) * AppTheme.Layout.collectionShareActionWidthRatio
-            )
-            HStack(spacing: spacing) {
-                AddWatchActionBar(action: onAdd)
-                    .frame(maxWidth: .infinity)
-                ShareCollectionActionBar(action: onShare)
-                    .frame(width: shareWidth)
-            }
-        }
-        .frame(height: AppTheme.TapTarget.collectionAction)
-    }
-}
-
-/// Compact Collection share action. Hidden when the collection is empty.
-struct ShareCollectionActionBar: View {
-    var accessibilityID: String = "collection-share"
-    var action: () -> Void
-
-    var body: some View {
-        Button {
-            Haptics.lightImpact()
-            action()
-        } label: {
-            HairlineGhostLabel(
-                content: .iconAndText(icon: "square.and.arrow.up", title: "Share"),
-                size: .compact
-            )
-            .padding(.horizontal, AppTheme.Space.xs)
-            .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.collectionAction)
-        }
-        .buttonStyle(HairlineGhostButtonStyle(shape: .standard))
-        .accessibilityLabel("Share your collection")
-        .accessibilityIdentifier(accessibilityID)
+        .buttonStyle(TactileButtonStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel("Log a wear")
+        .accessibilityValue(caption)
+        .accessibilityIdentifier("collection-log-wear")
     }
 }
 

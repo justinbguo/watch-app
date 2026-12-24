@@ -177,18 +177,12 @@ struct CustomPopupOverlay<Content: View>: View {
     }
 
     private var compactCard: some View {
-        let maxHeight = max(
-            0,
-            UIScreen.main.bounds.height - (AppTheme.Layout.customPopupCardInset * 2)
-        )
-        return ViewThatFits(in: .vertical) {
-            cardBody
-                .fixedSize(horizontal: false, vertical: true)
+        HugsContentHeight {
             ScrollView {
                 cardBody
             }
             .scrollIndicators(.hidden)
-            .frame(maxHeight: maxHeight)
+            .scrollBounceBehavior(.basedOnSize)
         }
         .frame(maxWidth: AppTheme.Layout.customPopupMaxWidth)
         .tactileCard(cornerRadius: AppTheme.Radius.lg)
@@ -298,6 +292,21 @@ struct CustomPopupOverlay<Content: View>: View {
         withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion) ?? AppTheme.Motion.quick) {
             isPresented = false
         }
+    }
+}
+
+/// Sizes a scroll view to its content until space runs out, then lets it scroll.
+/// `ViewThatFits` cannot do this: it swaps views when the keyboard opens, which
+/// drops text focus and closes the keyboard again.
+private struct HugsContentHeight: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let ideal = content.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: ideal.width, height: min(ideal.height, proposal.height ?? ideal.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 

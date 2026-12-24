@@ -195,18 +195,9 @@ struct FeedPost: Identifiable, Codable, Hashable {
         }
     }
 
-    var resolvedRatingTenths: Int {
-        if let ratingTenths {
-            return FeedRating.clampedTenths(ratingTenths)
-        }
-        if let rating {
-            return FeedRating.clampedTenths(rating * 10)
-        }
-        return 0
-    }
-
-    var ratingLabel: String {
-        FeedRating.label(tenths: resolvedRatingTenths)
+    /// `nil` on wear posts, which carry no rating.
+    var ratingLabel: String? {
+        ratingTenths.map(FeedRating.label(tenths:))
     }
 
     var resolvedAuthorName: String {
@@ -258,7 +249,21 @@ struct FeedPostDraft: Hashable {
     var artworkStyle: WatchArtworkStyle?
     var photoData: Data?
     var caption: String
-    var ratingTenths: Int
+    /// `nil` posts without a rating.
+    var ratingTenths: Int?
+
+    static let wearFallbackCaption = "On the wrist today."
+
+    static func wear(of watch: Watch, note: String?) -> FeedPostDraft {
+        FeedPostDraft(
+            watchID: watch.id,
+            watchName: watch.displayName,
+            artworkStyle: watch.artworkStyle,
+            photoData: nil,
+            caption: note ?? wearFallbackCaption,
+            ratingTenths: nil
+        )
+    }
 }
 
 struct ContentReport: Identifiable, Codable, Hashable {

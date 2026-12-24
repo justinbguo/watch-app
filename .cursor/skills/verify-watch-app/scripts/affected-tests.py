@@ -27,7 +27,8 @@ ADD_WATCH = [
 CONFIRM = ADD_WATCH[1:3]
 GRID = ["testCollectionSwitchesToThreeColumnGrid"]
 SHARE = ["testShareCollectionPopupOpensAndDismisses", "testShareStudioFitsEveryHeroLayout"]
-DETAIL = ["testWatchDetailAndEdit"]
+LOG_WEAR = ["testLogWearCountsOnWatchDetailAndPostsToFeed"]
+DETAIL = ["testWatchDetailAndEdit"] + LOG_WEAR
 WISHLIST = ["testWishlistAddAndMoveToCollection", "testEmptyCollectionAndWishlistShowPrompts"]
 CATALOG = ["testWishlistAddOpensHeaderlessBrandCatalog"]
 FEED = ["testFeedUnlockComposeReportAndBlock", "testFeedEmptyWhenAllAuthorsBlockedOffersBlockedUsers"]
@@ -48,13 +49,14 @@ SCREENS = {
     "Features/Collection/CollectionShareRenderer.swift": SHARE,
     "Features/Collection/CollectionWatchGrid.swift": GRID,
     "Features/Collection/WatchProfileView.swift": DETAIL,
-    "Features/Collection/EditWatchSheet.swift": DETAIL,
+    "Features/Collection/EditWatchSheet.swift": DETAIL[:1],
+    "Features/Collection/LogWearSheet.swift": LOG_WEAR,
     "Features/Collection/CollectionView.swift": GRID + [
         "testExploreDemoCollectionLandsOnCollection",
         "testCollectionChartRangeSwitching",
         "testEmptyCollectionAndWishlistShowPrompts",
         "testCameraFirstAddWatchOpensSearchWithManualAdd",
-    ] + SHARE,
+    ] + SHARE + LOG_WEAR,
     "Features/Wishlist/AddWishlistSheet.swift": CATALOG,
     "Features/Wishlist/MoveToCollectionSheet.swift": [WISHLIST[0], "testFreeCapOnWishlistMoveKeepsItem"],
     "Features/Wishlist/": WISHLIST,

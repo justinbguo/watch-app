@@ -158,15 +158,18 @@ final class LocalWatchAppService: SupabaseService {
         track(AnalyticsEvent(name: "watch_deleted", properties: ["watch_id": id.uuidString]))
     }
 
-    func logWear(watchID: UUID, on date: Date) throws -> WearLogEntry {
+    func logWear(watchID: UUID, on date: Date, note: String?) throws -> WearLogEntry {
         let before = store.wearLogs.count
-        let entry = try LocalStoreMutations.logWear(watchID: watchID, on: date, in: &store)
+        let entry = try LocalStoreMutations.logWear(watchID: watchID, on: date, note: note, in: &store)
         persist()
         if store.wearLogs.count > before {
             track(
                 AnalyticsEvent(
                     name: "wear_logged",
-                    properties: ["watch_id": watchID.uuidString]
+                    properties: [
+                        "watch_id": watchID.uuidString,
+                        "has_note": entry.note == nil ? "false" : "true"
+                    ]
                 )
             )
             track(AnalyticsEvent(name: "core_action", properties: ["action": "wear_logged"]))
@@ -322,7 +325,7 @@ final class LocalWatchAppService: SupabaseService {
             AnalyticsEvent(
                 name: "take_posted",
                 properties: [
-                    "rating_tenths": "\(post.resolvedRatingTenths)",
+                    "rating_tenths": post.ratingTenths.map(String.init) ?? "none",
                     "has_photo": photoPath == nil ? "false" : "true"
                 ]
             )

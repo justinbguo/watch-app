@@ -195,7 +195,13 @@ struct WatchProfileView: View {
             detailRow("Box", boxLabel)
             detailRow("Papers", papersLabel)
             detailRow("Reference match", referenceMatchLabel)
-            detailRow("Condition", current.condition ?? "—", showsDivider: current.personalNotes?.isEmpty == false)
+            detailRow("Condition", current.condition ?? "—")
+            detailRow(
+                "Wears",
+                "\(appState.wearLogs(for: current.id).count)",
+                showsDivider: current.personalNotes?.isEmpty == false,
+                accessibilityID: "watch-detail-wears"
+            )
             if let notes = current.personalNotes, !notes.isEmpty {
                 detailRow("Notes", notes, showsDivider: false)
             }
@@ -230,7 +236,12 @@ struct WatchProfileView: View {
         return "\(Int((confidence * 100).rounded()))%"
     }
 
-    private func detailRow(_ title: String, _ value: String, showsDivider: Bool = true) -> some View {
+    private func detailRow(
+        _ title: String,
+        _ value: String,
+        showsDivider: Bool = true,
+        accessibilityID: String? = nil
+    ) -> some View {
         GroupedRow(title: title, showsDivider: showsDivider) {
             Text(value)
                 .font(AppTheme.Typography.mono(size: 16, weight: .medium))
@@ -238,6 +249,7 @@ struct WatchProfileView: View {
                 .tracking(AppTheme.Tracking.numeric)
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .multilineTextAlignment(.trailing)
+                .accessibilityIdentifier(accessibilityID ?? "")
         }
     }
 }

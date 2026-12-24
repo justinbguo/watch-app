@@ -8,6 +8,7 @@ struct CollectionView: View {
     @AppStorage(CollectionViewMode.storageKey) private var viewModeRaw = CollectionViewMode.default.rawValue
     @State private var showAddWatch = false
     @State private var addWatchStage: AddWatchStage = AddWatchFlow.initialStage
+    @State private var showLogWear = false
     @State private var showSharePopup = false
     @State private var shareConfig = SharePosterConfig.make(watches: [CollectionShareWatch]())
     @State private var shareImage: UIImage?
@@ -50,12 +51,11 @@ struct CollectionView: View {
                             .padding(.top, AppTheme.Space.sm)
                             .padding(.vertical, AppTheme.Space.xxs)
 
-                            CollectionActionRow(
-                                onAdd: addWatch,
-                                onShare: openSharePopup
-                            )
-                            .padding(.horizontal, AppTheme.Space.md)
-                            .padding(.top, AppTheme.Space.md)
+                            if let watch = appState.lastWear?.watch ?? logWearWatches.first {
+                                LogWearCard(watch: watch, caption: logWearCaption, action: openLogWear)
+                                    .padding(.horizontal, AppTheme.Space.md)
+                                    .padding(.top, AppTheme.Space.md)
+                            }
 
                             controls
                                 .padding(.horizontal, AppTheme.Space.md)
@@ -106,6 +106,15 @@ struct CollectionView: View {
             AddWatchSheet(onStageChange: { addWatchStage = $0 })
         }
         .customPopup(
+            isPresented: $showLogWear,
+            style: .card,
+            accessibilityID: "log-wear-popup",
+            closeAccessibilityID: "log-wear-popup-close",
+            showsCloseButton: false
+        ) {
+            LogWearSheet(watches: logWearWatches)
+        }
+        .customPopup(
             isPresented: $showSharePopup,
             style: .fullScreen,
             accessibilityID: "collection-share-popup",
@@ -127,7 +136,7 @@ struct CollectionView: View {
             )
         }
         .background {
-            if showSharePopup || showAddWatch {
+            if showSharePopup || showAddWatch || showLogWear {
                 Color.clear.watchHidesTabBar()
             }
         }
@@ -231,7 +240,7 @@ struct CollectionView: View {
     }
 
     private var controls: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: AppTheme.Space.xs) {
             ScrollView(.horizontal) {
                 HStack(spacing: AppTheme.Space.sm) {
                     ForEach(CollectionSort.allCases) { option in
@@ -249,7 +258,23 @@ struct CollectionView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .animation(AppTheme.Motion.snappy, value: sort)
 
-            CollectionViewModeSwitcher(mode: viewModeBinding)
+            HStack(spacing: 0) {
+                BareHeaderIconButton(
+                    systemImage: "plus",
+                    accessibilityID: "collection-add",
+                    accessibilityLabel: "Add a watch",
+                    action: addWatch
+                )
+                CollectionViewModeSwitcher(mode: viewModeBinding)
+                BareHeaderIconButton(
+                    systemImage: "square.and.arrow.up",
+                    accessibilityID: "collection-share",
+                    accessibilityLabel: "Share your collection",
+                    action: openSharePopup
+                )
+            }
+            // Lines the last glyph up with the prices below, not its 44 pt target.
+            .padding(.trailing, -AppTheme.Space.sm)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -313,6 +338,26 @@ struct CollectionView: View {
         } else {
             appState.presentPaywall(.featureGate)
         }
+    }
+
+    private var logWearWatches: [Watch] {
+        PortfolioAggregator.sortedWatches(
+            appState.watches,
+            valuations: appState.valuations,
+            sort: .recentlyAdded,
+            query: ""
+        )
+    }
+
+    private var logWearCaption: String {
+        guard let lastWear = appState.lastWear else { return "Log your first wear" }
+        let model = WatchNameFormatting.displayModel(brand: lastWear.watch.brand, model: lastWear.watch.model)
+        return Calendar.current.isDateInToday(lastWear.wornOn) ? "Today: \(model)" : "Last worn: \(model)"
+    }
+
+    private func openLogWear() {
+        appState.track("wear_log_opened")
+        showLogWear = true
     }
 
     private func openSharePopup() {

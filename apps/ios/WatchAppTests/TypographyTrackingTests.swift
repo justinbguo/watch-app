@@ -36,7 +36,6 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertEqual(AppTheme.Layout.collectionTwoColumnTileHeight, 190)
         XCTAssertGreaterThan(AppTheme.Layout.collectionTwoColumnArtwork, AppTheme.Layout.collectionThreeColumnArtwork)
         XCTAssertEqual(AppTheme.Layout.collectionShareCardWidth, 390)
-        XCTAssertEqual(AppTheme.TapTarget.collectionAction, 45)
         XCTAssertEqual(AppTheme.TapTarget.feedMessage, 32)
         XCTAssertEqual(AppTheme.TapTarget.sharePosterAction, 49)
         XCTAssertEqual(AppTheme.Layout.cameraViewfinder, 348)
@@ -50,7 +49,6 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertEqual(AppTheme.Layout.feedPostWatchArtwork, 220)
         XCTAssertEqual(AppTheme.Layout.onboardingHero, 132)
         XCTAssertEqual(AppTheme.Layout.onboardingBenefitIcon, 28)
-        XCTAssertEqual(AppTheme.Layout.collectionShareActionWidthRatio, 0.26, accuracy: 0.001)
         XCTAssertEqual(AppTheme.Layout.profileBioCharacterLimit, 160)
         XCTAssertEqual(AppTheme.Layout.buildingWatchArtwork, 196)
         XCTAssertEqual(AppTheme.Layout.catalogAllArtwork, 156)
@@ -58,7 +56,6 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertEqual(AppTheme.Layout.paywallHeroFlank, 124)
         XCTAssertGreaterThan(AppTheme.Layout.paywallHeroCenter, AppTheme.Layout.paywallHeroFlank)
         XCTAssertEqual(AppTheme.Layout.paywallFooterSize, 11)
-        XCTAssertEqual(AppTheme.Layout.customPopupCardInset, 24)
         XCTAssertEqual(AppTheme.Layout.collectionShareHeroArtwork, 220)
         XCTAssertEqual(AppTheme.Layout.collectionShareTrioArtwork, 202)
         XCTAssertGreaterThan(AppTheme.Layout.collectionShareHeroArtwork, AppTheme.Layout.collectionShareTrioArtwork)
@@ -174,31 +171,6 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertTrue(fonts.contains("\(AppTheme.Typography.interBoldName).ttf"))
         XCTAssertTrue(fonts.contains("\(AppTheme.Typography.jetBrainsMonoMediumName).ttf"))
         XCTAssertTrue(fonts.contains("\(AppTheme.Typography.jetBrainsMonoBoldName).ttf"))
-    }
-}
-
-final class BrushedSteelButtonTests: XCTestCase {
-    func testBrushedSteelTokensMatchTheAddWatchBoard() {
-        XCTAssertEqual(AppTheme.BrushedSteel.topLightHex, 0xFBFBF9)
-        XCTAssertEqual(AppTheme.BrushedSteel.bottomLightHex, 0xECEFE9)
-        XCTAssertEqual(AppTheme.BrushedSteel.topDarkHex, 0x25302A)
-        XCTAssertEqual(AppTheme.BrushedSteel.bottomDarkHex, 0x19221D)
-        XCTAssertEqual(AppTheme.BrushedSteel.cornerRadius, 14)
-        XCTAssertEqual(AppTheme.BrushedSteel.lightStrokeOpacity, 0.14, accuracy: 0.001)
-        XCTAssertEqual(AppTheme.BrushedSteel.darkStrokeOpacity, 0.16, accuracy: 0.001)
-    }
-
-    func testBrushedSteelIsNeutralChromeNotEmeraldEnamel() {
-        XCTAssertNotEqual(AppTheme.BrushedSteel.topLightHex, AppTheme.SoftEnamel.emeraldTopHex)
-        XCTAssertNotEqual(AppTheme.BrushedSteel.bottomLightHex, AppTheme.SoftEnamel.emeraldBottomHex)
-        XCTAssertGreaterThan(AppTheme.BrushedSteel.topLightHex, AppTheme.BrushedSteel.bottomLightHex)
-        XCTAssertGreaterThan(AppTheme.BrushedSteel.topDarkHex, AppTheme.BrushedSteel.bottomDarkHex)
-    }
-
-    func testBrushedSteelPressSinksAndShrinksShadow() {
-        XCTAssertLessThan(AppTheme.BrushedSteel.shadowPressedRadius, AppTheme.BrushedSteel.shadowRadius)
-        XCTAssertLessThan(AppTheme.BrushedSteel.shadowPressedY, AppTheme.BrushedSteel.shadowY)
-        XCTAssertEqual(AppTheme.SoftEnamel.pressedScale, 0.97, accuracy: 0.001)
     }
 }
 

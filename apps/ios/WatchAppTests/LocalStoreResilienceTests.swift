@@ -83,7 +83,7 @@ final class LocalStoreResilienceTests: XCTestCase {
                 historicalSeries: []
             )
         )
-        _ = try seed.logWear(watchID: saved.id, on: Date())
+        _ = try seed.logWear(watchID: saved.id, on: Date(), note: nil)
 
         let storeURL = directory.appendingPathComponent("store.json")
         let decoded = try JSONDecoder.iso8601.decode(LocalStore.self, from: Data(contentsOf: storeURL))

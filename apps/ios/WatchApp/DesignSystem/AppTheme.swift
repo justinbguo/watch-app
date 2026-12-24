@@ -170,43 +170,6 @@ enum AppTheme {
         }
     }
 
-    /// Collection `Add Watch` satin steel. Quiet metallic chrome, not enamel.
-    /// The `plus` keeps the brand emerald through `Color.accent`.
-    enum BrushedSteel {
-        static let topLightHex: UInt32 = 0xFBFBF9
-        static let bottomLightHex: UInt32 = 0xECEFE9
-        static let topDarkHex: UInt32 = 0x25302A
-        static let bottomDarkHex: UInt32 = 0x19221D
-        static let pressedTopLightHex: UInt32 = 0xF0F2EE
-        static let pressedBottomLightHex: UInt32 = 0xE2E7E1
-        static let pressedTopDarkHex: UInt32 = 0x1E2822
-        static let pressedBottomDarkHex: UInt32 = 0x141C18
-
-        static let top = SoftEnamel.adaptive(light: topLightHex, dark: topDarkHex)
-        static let bottom = SoftEnamel.adaptive(light: bottomLightHex, dark: bottomDarkHex)
-        static let pressedTop = SoftEnamel.adaptive(light: pressedTopLightHex, dark: pressedTopDarkHex)
-        static let pressedBottom = SoftEnamel.adaptive(light: pressedBottomLightHex, dark: pressedBottomDarkHex)
-
-        static let cornerRadius: CGFloat = 14
-        static let strokeLineWidth: CGFloat = 1
-        static let lightStrokeOpacity: Double = 0.14
-        static let darkStrokeOpacity: Double = 0.16
-        static let lightHighlightOpacity: Double = 0.65
-        static let darkHighlightOpacity: Double = 0.08
-        static let lightShadowOpacity: Double = 0.06
-        static let darkShadowOpacity: Double = 0.28
-        static let shadowRadius: CGFloat = 4
-        static let shadowPressedRadius: CGFloat = 2
-        static let shadowY: CGFloat = 2
-        static let shadowPressedY: CGFloat = 1
-
-        static func stroke(for colorScheme: ColorScheme) -> SwiftUI.Color {
-            colorScheme == .dark
-                ? SwiftUI.Color.white.opacity(darkStrokeOpacity)
-                : SwiftUI.Color.black.opacity(lightStrokeOpacity)
-        }
-    }
-
     /// Collector Pass Tray tokens. Neutral matte surfaces, never a muddy green wash.
     enum InviteTray {
         static let darkSurfaceHex: UInt32 = 0x111212
@@ -427,8 +390,6 @@ enum AppTheme {
     enum TapTarget {
         static let minimum: CGFloat = 44
         static let button: CGFloat = 54
-        /// Slim Collection Add Watch / Share row.
-        static let collectionAction: CGFloat = 45
         /// Compact Feed Message control. Hit target still expands to 44 pt.
         static let feedMessage: CGFloat = 32
         /// Full-width Share poster CTA.
@@ -516,7 +477,6 @@ enum AppTheme {
         static let customPopupMaxWidth: CGFloat = 360
         /// Compact pop-up cards hug content and never stretch past this inset
         /// from the overlay edges.
-        static let customPopupCardInset: CGFloat = 24
         static let paywallHeroFlank: CGFloat = 124
         static let paywallHeroCenter: CGFloat = 160
         static let paywallHeroOverlap: CGFloat = 40
@@ -543,7 +503,10 @@ enum AppTheme {
         static let wishlistDiscoverCardHeight: CGFloat = 236
         static let feedPostArtworkHeight: CGFloat = 268
         static let feedPostWatchArtwork: CGFloat = 220
-        static let collectionShareActionWidthRatio: CGFloat = 0.26
+        /// Watch tiles in the Log Wear picker.
+        static let logWearTileWidth: CGFloat = 116
+        static let logWearCardArtwork: CGFloat = 56
+        static let logWearPillHeight: CGFloat = 36
         static let profileBioCharacterLimit: Int = 160
         /// Welcome-screen hero watch. Kept below the Dynamic Island with safe-area padding.
         static let onboardingHero: CGFloat = 132

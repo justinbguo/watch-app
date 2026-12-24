@@ -7,11 +7,13 @@ struct WearLogEntry: Identifiable, Codable, Hashable {
     var watchID: UUID
     var wornOn: Date
     var createdAt: Date
+    var note: String?
 
     enum CodingKeys: String, CodingKey {
         case id
         case watchID = "watch_id"
         case wornOn = "worn_on"
         case createdAt = "created_at"
+        case note
     }
 }

@@ -161,17 +161,7 @@ struct OptionCard: View {
                     .frame(width: 10, height: 10)
                     .opacity(isSelected ? 1 : 0)
             } else {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .stroke(isSelected ? AppTheme.Color.accent : AppTheme.Color.textSecondary, lineWidth: 2)
-                    .frame(width: 22, height: 22)
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(AppTheme.Color.accent)
-                    .frame(width: 22, height: 22)
-                    .opacity(isSelected ? 1 : 0)
-                Image(systemName: "checkmark")
-                    .font(AppTheme.Typography.captionEmphasis)
-                    .foregroundStyle(AppTheme.Color.buttonLabel)
-                    .opacity(isSelected ? 1 : 0)
+                CheckboxMark(isChecked: isSelected)
             }
         }
         .accessibilityHidden(true)

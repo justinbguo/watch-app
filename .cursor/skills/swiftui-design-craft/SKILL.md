@@ -99,6 +99,6 @@ This skill adds native craft that TimeBox has not already locked. It does not re
 | Stagger 100 ms (Jakub) | `30`–`80` ms, rare first-run or success moments only. |
 | Equal-height grids / hero metric (Impeccable) | Equal-height 2/3-col watch cards, the onboarding brand grid, and the Collection portfolio hero are intentional product surfaces. Avoid generic feature-card grids. |
 | Emoji as UI icons (Impeccable) | Never use emoji as UI icons. Tap-to-react emoji in Messaging is user content and stays. |
-| Expressive effects (`bolder` / `overdrive`) | Stay inside TimeBox's delight budget: first-run and celebratory moments such as Add Watch shimmer. Zero motion on high-frequency tabs. |
+| Expressive effects (`bolder` / `overdrive`) | Stay inside TimeBox's delight budget: first-run and celebratory moments such as the cold-start watch burst. Zero motion on high-frequency tabs. |
 
 Attribution for adapted principles lives in `NOTICE.md`.
