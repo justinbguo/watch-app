@@ -35,6 +35,8 @@ Annual: $119.88/year, shown as $9.99/mo with "Billed $119.88/year" and a Save 50
 | Unit + schema contract tests | `xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp -destination 'platform=iOS Simulator,id=<UDID>' -only-testing:WatchAppTests` |
 | UI verification (affected journeys + unit tests) | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh` |
 | Preview the selection | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --list` |
+| Share poster mockups, 1-15 watches | `.cursor/skills/verify-watch-app/scripts/share-mockups.sh` (`--studio` adds share-screen shots) |
+| Open the app with N watches | `.cursor/skills/verify-watch-app/scripts/share-mockups.sh --open 9` |
 | UI verification for a committed branch | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --base main` |
 
 Pick a simulator UDID from `xcrun simctl list devices available`. Do not assume a device name exists on every Mac or GitHub runner.
@@ -135,7 +137,7 @@ UI audit polish keeps Annual selected with a quiet Monthly `$19.99/mo` anchor, c
 
 Simulator polish keeps Collection sort pills in a clipped leading strip beside sibling Search and view-mode icons, drops the Feed subtitle under the `Feed` header, renders Watch Detail back as a bare chevron, and wraps Wishlist card titles onto two lines with no ellipsis.
 
-Editorial UI polish restyles Collection and Wishlist grids as studio tiles with floating captions, switches Collection timeframes and sort to Editorial Rail, switches Wishlist tabs to Matte Chalk, slims Collection CTAs to 45 pt, moves the view-mode toggle left of `Value`, compacts Feed Message, and opens Share Collection as a full-screen poster capped at 6 watches with backdrop, reorder, and hide-values editing. Share Collection now floats a studio-lit 9:16 Story Poster on pure black, with a tight overlapped hero cluster and hairline-ruled rows.
+Editorial UI polish restyles Collection and Wishlist grids as studio tiles with floating captions, switches Collection timeframes and sort to Editorial Rail, switches Wishlist tabs to Matte Chalk, slims Collection CTAs to 45 pt, moves the view-mode toggle left of `Value`, compacts Feed Message, and opens Share Collection as a full-screen poster capped at 12 watches with backdrop, reorder, and hide-values editing. Share Collection now floats a studio-lit, content-height Story Poster on pure black, with a tight overlapped hero cluster and hairline-ruled rows.
 
 Typography is Inter for headings, titles, labels, captions, buttons, and Feed text, with JetBrains Mono reserved for prices, references, and numeric metrics. Bundled cuts live in `apps/ios/WatchApp/Resources/Fonts/` and register in `UIAppFonts`.
 
@@ -147,7 +149,7 @@ Cold start spins the `LaunchLogo` cube, bursts it open into 14 scattered `splash
 
 Watch Detail shows name, price, and gain first, then a split row above Details: the watch on the left, a scrubbable value chart on the right. Dragging the chart shows that point's price and date above it. Bare pencil and trash icons sit top-right.
 
-Current verification: `WatchAppTests` 190 tests, `WatchAppUITests` 23 tests.
+Current verification: `WatchAppTests` 194 tests, `WatchAppUITests` 24 tests.
 
 Collector Pass Tray is the locked Feed invite gate: a bottom-anchored custom tray with a pyramid of three friend slots, a split invite-code row, a white Share invite CTA, and a muted redeem action.
 

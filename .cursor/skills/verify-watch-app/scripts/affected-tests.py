@@ -26,7 +26,7 @@ ADD_WATCH = [
 ]
 CONFIRM = ADD_WATCH[1:3]
 GRID = ["testCollectionSwitchesToThreeColumnGrid"]
-SHARE = ["testShareCollectionPopupOpensAndDismisses"]
+SHARE = ["testShareCollectionPopupOpensAndDismisses", "testShareStudioFitsEveryHeroLayout"]
 DETAIL = ["testWatchDetailAndEdit"]
 WISHLIST = ["testWishlistAddAndMoveToCollection", "testEmptyCollectionAndWishlistShowPrompts"]
 CATALOG = ["testWishlistAddOpensHeaderlessBrandCatalog"]

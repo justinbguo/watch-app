@@ -9,7 +9,7 @@ The app runs on `LocalWatchAppService`, so no backend or API keys are needed. Th
 
 The Xcode project is generated from `apps/ios/project.yml`. If a new Swift file is missing from the build, run `apps/ios/scripts/generate-project.sh` and retry. Do not hand-edit `project.pbxproj`.
 
-Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `CatalogBrandMappingTests`, `PricingCatalogTests`, `ProfilePreferencesTests`, `TypographyTrackingTests`, `SoftEnamelButtonTests`, `BrushedSteelButtonTests`, `HairlineGhostButtonTests`, `StudioWatchTileProportionTests`, `WatchNameFormattingTests`, `WishlistAddFlowTests`, `WishlistDiscoveryTests`, `WatchCatalogTests`, `AddWatchFlowTests`, `ConfirmWatchPresentationTests`, `MessagingStoreTests`, `CollectionViewModeTests`, `CollectionShareRendererTests`, `WatchScanFlowTests`, demo-cap coverage in `CollectionWishlistServiceTests`, chart formatting coverage in `PortfolioAggregatorTests`, Feed preview-gate coverage in `FeedProfileServiceTests`, and paywall / reminder copy coverage in `PricingCatalogTests`, live in `WatchAppTests` (190 tests). `WatchAppUITests` has 23 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
+Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `CatalogBrandMappingTests`, `PricingCatalogTests`, `ProfilePreferencesTests`, `TypographyTrackingTests`, `SoftEnamelButtonTests`, `BrushedSteelButtonTests`, `HairlineGhostButtonTests`, `StudioWatchTileProportionTests`, `WatchNameFormattingTests`, `WishlistAddFlowTests`, `WishlistDiscoveryTests`, `WatchCatalogTests`, `AddWatchFlowTests`, `ConfirmWatchPresentationTests`, `MessagingStoreTests`, `CollectionViewModeTests`, `CollectionShareRendererTests`, `WatchScanFlowTests`, demo-cap coverage in `CollectionWishlistServiceTests`, chart formatting coverage in `PortfolioAggregatorTests`, Feed preview-gate coverage in `FeedProfileServiceTests`, and paywall / reminder copy coverage in `PricingCatalogTests`, live in `WatchAppTests` (194 tests). `WatchAppUITests` has 24 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
 
 ## Scope
 
@@ -30,6 +30,7 @@ Launch arguments:
 
 - `-UITestMode` resets the local JSON store so each test starts clean.
 - `-UITestSkipOnboarding` marks onboarding complete and opens the tab shell.
+- `-UITestCollectionCount N` seeds N sample watches on the unlimited plan. It needs `-UITestMode`.
 
 Tab and Feed tests pass both arguments. The onboarding test passes only `-UITestMode`.
 
@@ -97,6 +98,16 @@ Run from the repo root:
 ```
 
 Each run includes `WatchAppTests` when app code changed. Use `--all` only when the user asks or before a release.
+
+After a Share Collection change, render the posters and read the contact sheet:
+
+```bash
+.cursor/skills/verify-watch-app/scripts/share-mockups.sh           # 1-15 watches plus a contact sheet
+.cursor/skills/verify-watch-app/scripts/share-mockups.sh --studio  # also the share screen at 1, 3, 6, 7, 9, 12, and 15
+.cursor/skills/verify-watch-app/scripts/share-mockups.sh --open 9  # open the app with 9 watches
+```
+
+`--open` resets the app's local data in that simulator.
 
 Set `WATCH_SIM` to pick a device and `WATCH_VERIFY_OUT` to change the evidence folder. The script exits non-zero when the tests fail.
 

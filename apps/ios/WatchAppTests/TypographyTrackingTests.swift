@@ -36,7 +36,6 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertEqual(AppTheme.Layout.collectionTwoColumnTileHeight, 190)
         XCTAssertGreaterThan(AppTheme.Layout.collectionTwoColumnArtwork, AppTheme.Layout.collectionThreeColumnArtwork)
         XCTAssertEqual(AppTheme.Layout.collectionShareCardWidth, 390)
-        XCTAssertEqual(AppTheme.Layout.collectionSharePosterHeight, 693)
         XCTAssertEqual(AppTheme.TapTarget.collectionAction, 45)
         XCTAssertEqual(AppTheme.TapTarget.feedMessage, 32)
         XCTAssertEqual(AppTheme.TapTarget.sharePosterAction, 49)

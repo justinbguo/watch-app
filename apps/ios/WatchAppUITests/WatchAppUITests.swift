@@ -217,6 +217,26 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(collectionWatchRow("Rolex").waitForExistence(timeout: 5))
     }
 
+    func testShareStudioFitsEveryHeroLayout() throws {
+        for count in [1, 3, 6, 7, 9, 12, 15] {
+            app.launchArguments = ["-UITestMode", "-UITestSkipOnboarding", "-UITestCollectionCount", "\(count)"]
+            app.launch()
+            let share = app.buttons["collection-share"]
+            XCTAssertTrue(share.waitForExistence(timeout: 5), "Share missing with \(count) watches")
+            share.tap()
+            let brand = app.descendants(matching: .any)["collection-share-brand"].firstMatch
+            let total = app.staticTexts["collection-share-value"]
+            let privacy = app.buttons["collection-share-privacy"]
+            XCTAssertTrue(total.waitForExistence(timeout: 5), "Poster missing with \(count) watches")
+            XCTAssertTrue(privacy.waitForExistence(timeout: 3))
+            attachScreenshot(named: String(format: "share-studio-%02d", count))
+            XCTAssertGreaterThan(brand.frame.minY, app.buttons["collection-share-close"].frame.midY, "Poster covers close with \(count) watches")
+            XCTAssertLessThan(total.frame.maxY, privacy.frame.minY, "Poster covers controls with \(count) watches")
+            XCTAssertLessThan(total.frame.maxX, app.frame.maxX, "Poster runs off screen with \(count) watches")
+            XCTAssertEqual(app.staticTexts["collection-share-more"].exists, count > 12)
+        }
+    }
+
     func testShareCollectionPopupOpensAndDismisses() throws {
         launchDemoCollection()
         let share = app.buttons["collection-share"]
@@ -237,7 +257,7 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "collection-share-popup")
         app.buttons["collection-share-edit"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["collection-share-editor"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["3 / 6 selected"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["3 / 12 selected"].waitForExistence(timeout: 3))
         attachScreenshot(named: "collection-share-editor")
         app.buttons["collection-share-editor-close"].tap()
         let editor = app.descendants(matching: .any)["collection-share-editor"]

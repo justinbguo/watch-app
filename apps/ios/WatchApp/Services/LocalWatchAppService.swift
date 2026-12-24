@@ -61,6 +61,9 @@ final class LocalWatchAppService: SupabaseService {
             snapshot.onboarding.notificationPromptShown = true
             service.persistOnboarding(snapshot.onboarding, profile: snapshot.profile)
         }
+        if let count = LaunchConfiguration.collectionCount {
+            service.seedCollection(count: count)
+        }
         return service
     }
 
@@ -473,24 +476,37 @@ final class LocalWatchAppService: SupabaseService {
         store.onboarding.notificationPromptShown = true
         persist()
         for reference in SampleWatchCatalog.demoCollectionReferences {
-            let result = reference.identification(confidence: reference.sampleConfidence)
-            let draft = WatchDraft(
-                brand: result.brand,
-                model: result.model,
-                reference: result.referenceNumber,
-                costCents: max(0, result.estimatedMarketValueCents - 35_000),
-                identificationStatus: .identified,
-                identificationConfidence: result.confidence,
-                artworkStyle: result.artworkStyle,
-                photoPath: nil,
-                estimatedMarketValueCents: result.estimatedMarketValueCents,
-                historicalSeries: result.historicalSeries
-            )
-            _ = try? addWatch(draft)
+            addSample(reference)
         }
         store.onboarding.usedDemoCollection = true
         persist()
         track(AnalyticsEvent(name: "onboarding_completed", properties: ["path": "demo"]))
+    }
+
+    /// Test-only seed past the paid caps. Repeats the catalog after 14 watches.
+    func seedCollection(count: Int) {
+        LocalStoreMutations.setPlan(.premiumAnnual, offer: .listPrice, in: &store)
+        let catalog = SampleWatchCatalog.all
+        for index in 0..<count {
+            addSample(catalog[index % catalog.count])
+        }
+    }
+
+    private func addSample(_ reference: SampleWatchReference) {
+        let result = reference.identification(confidence: reference.sampleConfidence)
+        let draft = WatchDraft(
+            brand: result.brand,
+            model: result.model,
+            reference: result.referenceNumber,
+            costCents: max(0, result.estimatedMarketValueCents - 35_000),
+            identificationStatus: .identified,
+            identificationConfidence: result.confidence,
+            artworkStyle: result.artworkStyle,
+            photoPath: nil,
+            estimatedMarketValueCents: result.estimatedMarketValueCents,
+            historicalSeries: result.historicalSeries
+        )
+        _ = try? addWatch(draft)
     }
 
     func resetForTesting() {

@@ -496,13 +496,18 @@ enum AppTheme {
         static let studioTileArtworkFill: CGFloat = 0.95
         static let studioTileHeartPadding: CGFloat = 10
         static let collectionShareCardWidth: CGFloat = 390
-        static let collectionSharePosterHeight: CGFloat = 693
         static let collectionSharePreviewMaxHeight: CGFloat = 693
         static let collectionShareHeroArtwork: CGFloat = 220
         static let collectionSharePairArtwork: CGFloat = 196
         static let collectionShareTrioArtwork: CGFloat = 202
         static let collectionShareFlankScale: CGFloat = 0.88
-        static let collectionShareGridArtwork: CGFloat = 128
+        static let collectionShareGridArtwork: CGFloat = 112
+        /// Seven or eight watches, four across.
+        static let collectionShareGridMediumArtwork: CGFloat = 104
+        /// Nine to twelve watches, three rows.
+        static let collectionShareGridSmallArtwork: CGFloat = 84
+        static let collectionShareGridRowGap: CGFloat = 12
+        static let collectionShareListColumnGap: CGFloat = 20
         static let collectionShareMark: CGFloat = 22
         static let collectionSharePosterInset: CGFloat = 16
         static let collectionSharePosterRadius: CGFloat = 28
@@ -539,7 +544,6 @@ enum AppTheme {
         static let feedPostArtworkHeight: CGFloat = 268
         static let feedPostWatchArtwork: CGFloat = 220
         static let collectionShareActionWidthRatio: CGFloat = 0.26
-        static let sharePosterMaxWatches: Int = 6
         static let profileBioCharacterLimit: Int = 160
         /// Welcome-screen hero watch. Kept below the Dynamic Island with safe-area padding.
         static let onboardingHero: CGFloat = 132
