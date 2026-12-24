@@ -12,7 +12,6 @@ struct PortfolioChartView: View {
     var accessibilityLabel: String = "Portfolio value chart"
 
     @State private var lastHapticIndex: Int?
-
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
@@ -70,16 +69,15 @@ struct PortfolioChartView: View {
                 }
             }
             .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        updateSelection(x: value.location.x, width: size.width)
-                    }
-                    .onEnded { _ in
+            .overlay {
+                ChartScrubSurface(
+                    onScrub: { updateSelection(x: $0, width: size.width) },
+                    onEnd: {
                         selectedPoint = nil
                         lastHapticIndex = nil
                     }
-            )
+                )
+            }
         }
         .frame(height: height)
         .onAppear {
@@ -158,6 +156,62 @@ struct PortfolioChartView: View {
             lastHapticIndex = index
         }
         selectedPoint = point
+    }
+}
+
+/// Scrubs on a horizontal drag or a short hold. A vertical drag fails here, so
+/// the enclosing scroll view gets it. A SwiftUI `DragGesture` with no minimum
+/// distance claims every touch and blocks scrolling.
+private struct ChartScrubSurface: UIViewRepresentable {
+    var onScrub: (CGFloat) -> Void
+    var onEnd: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.backgroundColor = .clear
+        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handle))
+        pan.maximumNumberOfTouches = 1
+        let hold = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handle))
+        hold.minimumPressDuration = 0.15
+        for recognizer in [pan, hold] {
+            recognizer.delegate = context.coordinator
+            view.addGestureRecognizer(recognizer)
+        }
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        context.coordinator.parent = self
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        /// Leaves the left edge to the swipe-back gesture.
+        private static let backSwipeEdge: CGFloat = 20
+        var parent: ChartScrubSurface
+
+        init(_ parent: ChartScrubSurface) {
+            self.parent = parent
+        }
+
+        @objc func handle(_ recognizer: UIGestureRecognizer) {
+            switch recognizer.state {
+            case .began, .changed:
+                parent.onScrub(recognizer.location(in: recognizer.view).x)
+            case .ended, .cancelled, .failed:
+                parent.onEnd()
+            default:
+                break
+            }
+        }
+
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
+            let velocity = pan.velocity(in: pan.view)
+            let startX = pan.location(in: nil).x - pan.translation(in: nil).x
+            return startX > Self.backSwipeEdge && abs(velocity.x) > abs(velocity.y)
+        }
     }
 }
 

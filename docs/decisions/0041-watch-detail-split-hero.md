@@ -4,7 +4,7 @@ Date: 2026-12-24
 
 ## Status
 
-Accepted. Supersedes the Watch Detail caption in 0030 and the Watch Detail button placement in 0034.
+Superseded in layout by 0045. Supersedes the Watch Detail caption in 0030 and the Watch Detail button placement in 0034.
 
 ## Context
 
