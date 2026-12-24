@@ -117,6 +117,13 @@ enum WatchmakerBrand: String, CaseIterable, Hashable, Identifiable {
         }
     }
 
+    /// Catalog watches say `Casio`, while onboarding lists `Casio / G-Shock`.
+    static func logoAssetName(forWatchBrand value: String?) -> String? {
+        if let brand = named(value) { return brand.logoAssetName }
+        let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return trimmed == "casio" || trimmed == "g-shock" ? casioGShock.logoAssetName : nil
+    }
+
     static func demoWatch(forFavoriteBrand name: String?) -> SampleWatchReference {
         named(name)?.demoWatch ?? SampleWatchCatalog.rolexSubmariner
     }

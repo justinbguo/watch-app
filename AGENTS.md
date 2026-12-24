@@ -147,9 +147,9 @@ Add Watch camera uses Option 3 Minimalist Halide HUD: full-screen preview, white
 
 Cold start spins the `LaunchLogo` cube, bursts it open into 14 scattered `splash-<slug>` watches, springs past full spread, snaps everything back in, and rests on the logo for 1.5 seconds (about 4.5 seconds total); Reduce Motion keeps a plain fade.
 
-Watch Detail shows name, price, and gain first, then a split row above Details: the watch on the left, a scrubbable value chart on the right. Dragging the chart shows that point's price and date above it. Bare pencil and trash icons sit top-right.
+Watch Detail sets the watch on a deep green stage. A sheet below it, scrolling with the watch, holds the name, maker logo, price, gain, a full-width scrubbable chart, a timeframe rail, and plain detail rows. Dragging the chart swaps the price and gain for that point's price and date. Bare pencil and trash icons sit top-right.
 
-Current verification: `WatchAppTests` 194 tests, `WatchAppUITests` 24 tests.
+Current verification: `WatchAppTests` 195 tests, `WatchAppUITests` 24 tests.
 
 Collector Pass Tray is the locked Feed invite gate: a bottom-anchored custom tray with a pyramid of three friend slots, a split invite-code row, a white Share invite CTA, and a muted redeem action.
 

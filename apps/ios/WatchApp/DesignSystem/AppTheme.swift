@@ -207,6 +207,17 @@ enum AppTheme {
         }
     }
 
+    /// Watch Detail stage. Fixed colors: the stage stays green in Light and Dark.
+    enum WatchStage {
+        static let core = SwiftUI.Color(uiColor: UIColor(hex: 0x1B5A40))
+        static let mid = SwiftUI.Color(uiColor: UIColor(hex: 0x0B3324))
+        static let edge = SwiftUI.Color(uiColor: UIColor(hex: 0x061C14))
+        static let ink = SwiftUI.Color(uiColor: UIColor(hex: 0xF2F7F4))
+        static let destructive = SwiftUI.Color(uiColor: UIColor(hex: 0xE08A82))
+        static let sheetRadius: CGFloat = 28
+        static let sheetOverrun: CGFloat = 600
+    }
+
     /// Collector Pass Tray tokens. Neutral matte surfaces, never a muddy green wash.
     enum InviteTray {
         static let darkSurfaceHex: UInt32 = 0x111212
@@ -454,8 +465,9 @@ enum AppTheme {
         static let watchRowVerticalPadding: CGFloat = 10
         static let catalogLineArtwork: CGFloat = 148
         static let confirmWatchArtwork: CGFloat = 108
-        static let watchDetailHero: CGFloat = 200
-        static let watchDetailChartHeight: CGFloat = 140
+        static let watchDetailHero: CGFloat = 280
+        static let watchDetailChartHeight: CGFloat = 120
+        static let watchDetailBrandLogo: CGFloat = 60
         static let wishlistHeaderArtwork: CGFloat = 96
         static let moveWatchArtwork: CGFloat = 88
         static let brandTabUnderline: CGFloat = 2
