@@ -16,8 +16,10 @@ Accepted. Reverses the wear-log removal in 0020 and supersedes 0040: Brushed Ste
 - `Share` becomes a bare icon right of the view switcher and keeps the `collection-share` identifier.
 - `BrushedSteel` tokens, fill, style, and tests are deleted because nothing else used them.
 - Add Watch becomes a bare `plus` left of the view switcher and keeps the `collection-add` identifier.
-- `LogWearSheet` is a compact pop-up: pick a watch, add an optional description, and opt in to a Feed post.
-- `Post to Feed` starts unchecked, so a wear stays private unless the collector chooses otherwise. It is disabled while the Feed is locked.
+- `LogWearSheet` is a full-screen, 3-slide flow: pick a watch, take an optional wrist shot, then add an optional description and opt in to a Feed post. Its CTAs are flat capsules, not Soft Enamel.
+- After a wear today, `LogWearTodayCard` replaces the prompt with the photo, note, and a rotating emoji.
+- `Post to Feed` starts unchecked, so a wear stays private unless the collector chooses otherwise. It works while the Feed is locked, but posting does not unlock the Feed: that still takes 3 friends.
+- A wear links to its post through `feed_post_id`. The post shares the wear's photo and description, and later edits update it instead of posting twice.
 - A watch counts one wear per calendar day. A second log that day replaces the description.
 - Wear posts have no rating. `FeedPostDraft.ratingTenths` is optional, and `FeedPostCard` hides an absent rating. An empty description posts as `On the wrist today.`
 - The wear saves before the post, so a failed post never loses it.
@@ -26,6 +28,6 @@ Accepted. Reverses the wear-log removal in 0020 and supersedes 0040: Brushed Ste
 
 ## Consequences
 
-- `WearLogEntry` gains an optional `note`. Older `store.json` files decode without it.
+- `WearLogEntry` gains optional `note`, `photo_path`, and `feed_post_id`. Older `store.json` files decode without it.
 - Wears stay on the device. `0001_initial_schema.sql` has no `wear_logs` table, so a live backend needs a migration.
 - Deleting a watch deletes its wears. Replacing the demo collection clears demo wears.

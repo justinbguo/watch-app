@@ -158,9 +158,19 @@ final class LocalWatchAppService: SupabaseService {
         track(AnalyticsEvent(name: "watch_deleted", properties: ["watch_id": id.uuidString]))
     }
 
-    func logWear(watchID: UUID, on date: Date, note: String?) throws -> WearLogEntry {
+    func logWear(watchID: UUID, on date: Date, note: String?, photoData: Data? = nil) throws -> WearLogEntry {
         let before = store.wearLogs.count
-        let entry = try LocalStoreMutations.logWear(watchID: watchID, on: date, note: note, in: &store)
+        var photoPath: String?
+        if let photoData {
+            photoPath = try savePhoto(photoData, watchID: UUID())
+        }
+        let entry = try LocalStoreMutations.logWear(
+            watchID: watchID,
+            on: date,
+            note: note,
+            photoPath: photoPath,
+            in: &store
+        )
         persist()
         if store.wearLogs.count > before {
             track(
@@ -168,7 +178,8 @@ final class LocalWatchAppService: SupabaseService {
                     name: "wear_logged",
                     properties: [
                         "watch_id": watchID.uuidString,
-                        "has_note": entry.note == nil ? "false" : "true"
+                        "has_note": entry.note == nil ? "false" : "true",
+                        "has_photo": entry.photoPath == nil ? "false" : "true"
                     ]
                 )
             )
@@ -331,6 +342,27 @@ final class LocalWatchAppService: SupabaseService {
             )
         )
         track(AnalyticsEvent(name: "core_action", properties: ["action": "take_posted"]))
+        return post
+    }
+
+    func postWear(entryID: UUID) throws -> FeedPost {
+        let before = store.feedPosts.count
+        let post = try LocalStoreMutations.postWear(entryID: entryID, in: &store)
+        persist()
+        let isNew = store.feedPosts.count > before
+        track(
+            AnalyticsEvent(
+                name: isNew ? "take_posted" : "take_updated",
+                properties: [
+                    "source": "wear",
+                    "rating_tenths": "none",
+                    "has_photo": post.photoPath == nil ? "false" : "true"
+                ]
+            )
+        )
+        if isNew {
+            track(AnalyticsEvent(name: "core_action", properties: ["action": "take_posted"]))
+        }
         return post
     }
 

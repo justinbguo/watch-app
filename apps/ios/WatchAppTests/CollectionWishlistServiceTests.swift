@@ -94,14 +94,39 @@ final class CollectionWishlistServiceTests: XCTestCase {
     }
 
     @MainActor
-    func testLogWearKeepsTheWearWhenTheFeedIsLocked() throws {
+    func testLogWearPostsWhileFeedStaysLockedUntilThreeInvites() throws {
         let service = LocalWatchAppService(directory: directory)
         let watch = try addSample(SampleWatchCatalog.omegaSpeedmaster, to: service)
         let state = AppState(service: service)
-        XCTAssertThrowsError(try state.logWearToday(watch: watch, note: "", postsToFeed: true)) { error in
-            XCTAssertEqual(error as? LocalStoreError, .feedLocked)
-        }
+        try state.logWearToday(watch: watch, note: "First wear", postsToFeed: true)
         XCTAssertEqual(state.wearLogs(for: watch.id).count, 1)
+        XCTAssertFalse(state.isFeedUnlocked, "Posting a wear does not unlock the Feed")
+        XCTAssertTrue(
+            FeedPreviewGate.previewPosts(state.feedPosts, unlocked: false).contains { $0.description == "First wear" },
+            "A locked Feed still shows the collector's own post"
+        )
+    }
+
+    @MainActor
+    func testWearPostCarriesPhotoAndUpdatesInPlace() throws {
+        let service = LocalWatchAppService(directory: directory)
+        let watch = try addSample(SampleWatchCatalog.omegaSpeedmaster, to: service)
+        let state = AppState(service: service)
+        let photo = Data("wrist shot".utf8)
+        let before = state.feedPosts.count
+
+        try state.logWearToday(watch: watch, note: "Dinner", photoData: photo, postsToFeed: true)
+        let post = try XCTUnwrap(state.feedPosts.first)
+        XCTAssertEqual(post.description, "Dinner")
+        XCTAssertEqual(post.photoPath.flatMap { state.photoData(for: $0) }, photo)
+        XCTAssertTrue(state.isPostedToFeed(state.wearToday(for: watch.id)))
+
+        try state.logWearToday(watch: watch, note: "Dinner, then a show", postsToFeed: true)
+        let reloaded = AppState(service: LocalWatchAppService(directory: directory))
+        XCTAssertEqual(reloaded.feedPosts.count, before + 1, "An edit must not post twice")
+        let updated = try XCTUnwrap(reloaded.feedPosts.first { $0.id == post.id })
+        XCTAssertEqual(updated.description, "Dinner, then a show")
+        XCTAssertEqual(updated.photoPath.flatMap { reloaded.photoData(for: $0) }, photo, "An edit keeps the photo")
     }
 
     func testWishlistReorderPersistsRank() throws {

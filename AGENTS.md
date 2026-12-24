@@ -81,7 +81,7 @@ Intentional client-only fields, documented in that test:
 
 - `Watch.artwork_style` and `Watch.currency_code`
 - `WishlistItem.currency_code`, `WishlistItem.rank`, and `WishlistItem.artwork_style`
-- `WearLogEntry`, including its optional `note` (`wear_logs` is not a table in `0001_initial_schema.sql`; entries persist in the local JSON store)
+- `WearLogEntry`, including its optional `note`, `photo_path`, and `feed_post_id` (`wear_logs` is not a table in `0001_initial_schema.sql`; entries persist in the local JSON store)
 - `Profile.handle` (local collector handle; `profiles` has no handle column yet)
 - `FeedPost` display fields: `author_display_name`, `author_handle`, `watch_name`, `artwork_style`, `photo_path`, `rating_tenths`, `like_count`, `liked_by_me`. Postgres `feed_posts.rating` stays a 1...10 smallint; the client stores 0.0...10.0 ratings as integer tenths.
 - `Referral.invitee_display_name` and `BlockedUser.display_name` / `BlockedUser.handle`
@@ -149,7 +149,9 @@ Cold start spins the `LaunchLogo` cube, bursts it open into 14 scattered `splash
 
 Watch Detail sets the watch on a deep green stage. A sheet below it, scrolling with the watch, holds the name, maker logo, price, gain, a full-width scrubbable chart, a timeframe rail, and plain detail rows. Dragging the chart swaps the price and gain for that point's price and date. Bare pencil and trash icons sit top-right.
 
-Current verification: `WatchAppTests` 195 tests, `WatchAppUITests` 24 tests.
+Collection `Log Wear` opens a full-screen 3-slide flow: pick a watch, add an optional wrist shot, then add an optional description and check `Post to Feed` (off by default, allowed while the Feed is locked). The post carries the wear's photo and description, and later edits update it. After a wear today, `LogWearTodayCard` replaces the prompt with the photo, note, and a rotating emoji. Watch Detail counts wears in a `Wears` row under `Condition`, one per watch per day. Editorial Rail sort tabs lead the watch-list header row; a bare `plus` that opens Add Watch, the cycling view-mode icon, and a bare `Share` icon sit at the trailing edge. See `docs/decisions/0045-log-wear.md`.
+
+Current verification: `WatchAppTests` 196 tests, `WatchAppUITests` 25 tests.
 
 Collector Pass Tray is the locked Feed invite gate: a bottom-anchored custom tray with a pyramid of three friend slots, a split invite-code row, a white Share invite CTA, and a muted redeem action.
 

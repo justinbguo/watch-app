@@ -51,11 +51,7 @@ struct CollectionView: View {
                             .padding(.top, AppTheme.Space.sm)
                             .padding(.vertical, AppTheme.Space.xxs)
 
-                            if let watch = appState.lastWear?.watch ?? logWearWatches.first {
-                                LogWearCard(watch: watch, caption: logWearCaption, action: openLogWear)
-                                    .padding(.horizontal, AppTheme.Space.md)
-                                    .padding(.top, AppTheme.Space.md)
-                            }
+                            logWearSection
 
                             controls
                                 .padding(.horizontal, AppTheme.Space.md)
@@ -107,10 +103,12 @@ struct CollectionView: View {
         }
         .customPopup(
             isPresented: $showLogWear,
-            style: .card,
+            style: .fullScreen,
             accessibilityID: "log-wear-popup",
             closeAccessibilityID: "log-wear-popup-close",
-            showsCloseButton: false
+            showsCloseButton: false,
+            allowsBackdropDismiss: false,
+            allowsDragDismiss: false
         ) {
             LogWearSheet(watches: logWearWatches)
         }
@@ -139,6 +137,25 @@ struct CollectionView: View {
             if showSharePopup || showAddWatch || showLogWear {
                 Color.clear.watchHidesTabBar()
             }
+        }
+    }
+
+    @ViewBuilder
+    private var logWearSection: some View {
+        if let today = appState.todaysWear {
+            LogWearTodayCard(
+                watch: today.watch,
+                entry: today.entry,
+                photoData: today.entry.photoPath.flatMap { appState.photoData(for: $0) },
+                accessibilityCaption: logWearCaption,
+                action: openLogWear
+            )
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.top, AppTheme.Space.md)
+        } else if let watch = appState.lastWear?.watch ?? logWearWatches.first {
+            LogWearCard(watch: watch, caption: logWearCaption, action: openLogWear)
+                .padding(.horizontal, AppTheme.Space.md)
+                .padding(.top, AppTheme.Space.md)
         }
     }
 

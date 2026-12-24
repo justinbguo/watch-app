@@ -8,6 +8,9 @@ struct WearLogEntry: Identifiable, Codable, Hashable {
     var wornOn: Date
     var createdAt: Date
     var note: String?
+    var photoPath: String? = nil
+    /// The Feed post made from this wear. Later edits update that post.
+    var feedPostID: UUID? = nil
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -15,5 +18,7 @@ struct WearLogEntry: Identifiable, Codable, Hashable {
         case wornOn = "worn_on"
         case createdAt = "created_at"
         case note
+        case photoPath = "photo_path"
+        case feedPostID = "feed_post_id"
     }
 }

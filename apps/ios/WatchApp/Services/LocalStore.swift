@@ -318,6 +318,7 @@ enum LocalStoreMutations {
         watchID: UUID,
         on date: Date,
         note: String? = nil,
+        photoPath: String? = nil,
         in store: inout LocalStore,
         now: Date = Date(),
         calendar: Calendar = Calendar(identifier: .gregorian)
@@ -327,14 +328,24 @@ enum LocalStoreMutations {
         }
         let trimmed = note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let resolvedNote = trimmed.isEmpty ? nil : trimmed
-        // One wear per watch per day. Logging again only replaces that day's note.
+        // One wear per watch per day. Logging again replaces that day's note and photo.
         if let index = store.wearLogs.firstIndex(where: {
             $0.watchID == watchID && calendar.isDate($0.wornOn, inSameDayAs: date)
         }) {
             store.wearLogs[index].note = resolvedNote
+            if let photoPath {
+                store.wearLogs[index].photoPath = photoPath
+            }
             return store.wearLogs[index]
         }
-        let entry = WearLogEntry(id: UUID(), watchID: watchID, wornOn: date, createdAt: now, note: resolvedNote)
+        let entry = WearLogEntry(
+            id: UUID(),
+            watchID: watchID,
+            wornOn: date,
+            createdAt: now,
+            note: resolvedNote,
+            photoPath: photoPath
+        )
         store.wearLogs.append(entry)
         return entry
     }
@@ -394,7 +405,7 @@ enum LocalStoreMutations {
         in store: inout LocalStore,
         now: Date = Date()
     ) throws -> FeedPost {
-        guard store.isFeedUnlocked else { throw LocalStoreError.feedLocked }
+        guard store.isFeedUnlocked || draft.allowsWhileLocked else { throw LocalStoreError.feedLocked }
         let caption = draft.caption.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !caption.isEmpty else { throw LocalStoreError.invalidFeedPost }
         let tenths = draft.ratingTenths
@@ -432,6 +443,26 @@ enum LocalStoreMutations {
             likedByMe: false
         )
         store.feedPosts.insert(post, at: 0)
+        return post
+    }
+
+    /// Shares a wear's photo and description. A wear that already has a post
+    /// updates it, so editing today's wear never posts twice.
+    static func postWear(entryID: UUID, in store: inout LocalStore, now: Date = Date()) throws -> FeedPost {
+        guard let entryIndex = store.wearLogs.firstIndex(where: { $0.id == entryID }),
+              let watch = store.watches.first(where: { $0.id == store.wearLogs[entryIndex].watchID }) else {
+            throw LocalStoreError.watchNotFound
+        }
+        let entry = store.wearLogs[entryIndex]
+        let draft = FeedPostDraft.wear(of: watch, note: entry.note)
+        if let postIndex = store.feedPosts.firstIndex(where: { $0.id == entry.feedPostID }) {
+            store.feedPosts[postIndex].description = draft.caption
+            store.feedPosts[postIndex].photoPath = entry.photoPath
+            store.feedPosts[postIndex].updatedAt = now
+            return store.feedPosts[postIndex]
+        }
+        let post = try createFeedPost(draft, photoPath: entry.photoPath, in: &store, now: now)
+        store.wearLogs[entryIndex].feedPostID = post.id
         return post
     }
 
