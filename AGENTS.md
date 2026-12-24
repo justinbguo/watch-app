@@ -141,7 +141,9 @@ Hairline Ghost is the canonical secondary button style. Two-column Collection an
 
 Add Watch camera uses Option 3 Minimalist Halide HUD: full-screen preview, white shutter, and a quiet mode rail into Search, Browse, and Manual.
 
-Current verification: `WatchAppTests` 183 tests, `WatchAppUITests` 23 tests.
+Cold start spins the `LaunchLogo` cube, bursts it open into 14 scattered `splash-<slug>` watches, springs past full spread, snaps everything back in, and rests on the logo for 1.5 seconds (about 4.5 seconds total); Reduce Motion keeps a plain fade.
+
+Current verification: `WatchAppTests` 187 tests, `WatchAppUITests` 23 tests.
 
 Collector Pass Tray is the locked Feed invite gate: a bottom-anchored custom tray with a pyramid of three friend slots, a split invite-code row, a white Share invite CTA, and a muted redeem action.
 

@@ -257,7 +257,7 @@ Key characteristics:
 - Inter for language, JetBrains Mono for money and references.
 - Press, spring, and haptic feedback that confirm touch without decorating the session.
 - Home-screen icon: white isometric `TB` cube on `#006039`, Soft Tuck top and `B` faces, three straight-line cuts on the `B` right edge.
-- Cold start: full-bleed `#006039` launch screen and a brief Soft Tuck splash overlay, then the app. No white flash. Launch and overlay share one 168 pt `LaunchLogo`, both centered on the full screen.
+- Cold start: full-bleed `#006039` launch screen, then the Soft Tuck cube spins, bursts open into 14 watches, pulls them back in, and rests as the plain logo before the app fades in. No white flash. Launch and overlay share one 168 pt `LaunchLogo`, both centered on the full screen.
 
 ## App icon
 
@@ -335,6 +335,7 @@ Frequency gate:
 - Tab switches, scrolling, and other high-frequency actions stay immediate. Tabs are peers: do not slide between them. `RootTabView` already swaps a mounted `ZStack`.
 - Press feedback is near-imperceptible: `SoftEnamelButtonStyle` scales to `0.97`, settles 1 pt, darkens the enamel, and tightens the glow with `AppTheme.Motion.press`. Hairline Ghost secondary buttons use opacity and a light press tint with `AppTheme.Motion.quick`, and they do not bounce. Cards and option tiles keep `TactileButtonStyle`.
 - Sheets, paywalls, onboarding steps, and the personalizing slide may use standard or editorial timing.
+- Cold start takes the delight budget: `SplashOverlay` spins the cube two turns, splits it along its three faces at 1 s, and throws out 14 watches on a spring that overshoots and settles by 1.65 s. At 1.75 s they stretch outward, then snap back by 2.3 s. The cube wobbles on impact and rests as the plain logo from 2.75 s to 4.25 s. Watches elongate up to 30% along their path at speed, a splash-only effect. `mediumImpact()` fires on the burst and on the close. Watches scatter at mixed sizes, tilts, and strap shapes, never in rows, and none overlap at full spread. Splash watches use `splash-<slug>` angled views and never flip fully, because a full flip exposes a flat cutout. They start at 0.2 scale behind the cube, a splash-only exception to the scale-in rule. Reduce Motion keeps the still cube and a fade. Timing lives in `SplashBurst`.
 - First-run and success moments may take the delight budget. Personalizing holds about 3.8 seconds in normal launches and about 1.6 seconds under `-UITestMode`.
 
 SwiftUI springs and timing:
