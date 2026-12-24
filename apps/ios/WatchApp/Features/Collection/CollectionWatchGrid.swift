@@ -14,17 +14,9 @@ struct CollectionViewModeSwitcher: View {
             }
         } label: {
             Image(systemName: mode.systemImage)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .offset(SoftEnamelGlyph.opticalOffset(for: mode.systemImage))
-                .frame(
-                    width: AppTheme.Layout.collectionViewToggleSize,
-                    height: AppTheme.Layout.collectionViewToggleSize
-                )
-                .overlay {
-                    RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous)
-                        .strokeBorder(AppTheme.Color.viewToggleOutline, lineWidth: AppTheme.Stroke.hairline)
-                }
                 .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
                 .contentShape(Rectangle())
                 .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
@@ -43,7 +35,13 @@ struct CollectionViewModeSwitcher: View {
 struct CollectionWatchCard: View {
     let watch: Watch
     var valueCents: Int
+    var gainCents: Int
+    var tenthsOfPercent: Int?
     var mode: CollectionViewMode
+
+    private var deltaText: String {
+        PortfolioChartFormatting.deltaLine(cents: gainCents, tenthsOfPercent: tenthsOfPercent)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
@@ -58,12 +56,14 @@ struct CollectionWatchCard: View {
             EditorialFloatingCaption(
                 title: title,
                 priceText: CurrencyMath.formatUSD(cents: valueCents),
+                deltaText: deltaText,
+                deltaCents: gainCents,
                 compact: isThreeColumn
             )
         }
         .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .top)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(watch.displayName), \(CurrencyMath.formatUSD(cents: valueCents))")
+        .accessibilityLabel("\(watch.displayName), \(CurrencyMath.formatUSD(cents: valueCents)), \(deltaText)")
         .accessibilityIdentifier(accessibilityID)
     }
 

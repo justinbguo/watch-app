@@ -406,10 +406,12 @@ struct StudioWatchTile<Artwork: View>: View {
     }
 }
 
-/// Editorial floating caption under a studio tile: quiet title, then mono price.
+/// Editorial floating caption under a studio tile: quiet title, mono price, and optional gain/loss delta.
 struct EditorialFloatingCaption: View {
     let title: String
     var priceText: String
+    var deltaText: String? = nil
+    var deltaCents: Int? = nil
     var compact: Bool = false
 
     var body: some View {
@@ -430,7 +432,22 @@ struct EditorialFloatingCaption: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if let deltaText, !deltaText.isEmpty {
+                Text(deltaText)
+                    .font(AppTheme.Typography.mono(size: compact ? 11 : 12, weight: .medium))
+                    .monospacedDigit()
+                    .tracking(AppTheme.Tracking.numeric)
+                    .foregroundStyle(deltaColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
+    }
+
+    private var deltaColor: Color {
+        guard let deltaCents else { return AppTheme.Color.textSecondary }
+        return deltaCents >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative
     }
 }
 
@@ -649,15 +666,21 @@ struct AddWatchActionBar: View {
             celebrate()
             action()
         } label: {
-            SoftEnamelLabel(
-                content: .iconAndText(icon: "plus", title: "Add Watch"),
-                size: .primary,
-                kind: .emerald
-            )
+            HStack(spacing: SoftEnamelSize.primary.iconLabelSpacing) {
+                Image(systemName: "plus")
+                    .font(.system(size: SoftEnamelSize.primary.iconPointSize, weight: .semibold))
+                    .foregroundStyle(AppTheme.Color.accent)
+                    .accessibilityHidden(true)
+                Text("Add Watch")
+                    .font(AppTheme.Typography.headline)
+                    .tracking(AppTheme.Tracking.headline)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .lineLimit(1)
+            }
             .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.collectionAction)
             .overlay { shimmer }
         }
-        .buttonStyle(SoftEnamelButtonStyle(kind: .emerald, shape: .roundedRect(AppTheme.Radius.md)))
+        .buttonStyle(BrushedSteelButtonStyle())
         .onAppear(perform: playIdleShimmer)
         .accessibilityLabel("Add a watch")
         .accessibilityIdentifier(accessibilityID)
@@ -680,7 +703,7 @@ struct AddWatchActionBar: View {
                 .offset(x: shimmerOffset * proxy.size.width)
                 .blendMode(.plusLighter)
             }
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.BrushedSteel.cornerRadius, style: .continuous))
             .allowsHitTesting(false)
         }
     }

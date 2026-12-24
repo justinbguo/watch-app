@@ -28,7 +28,7 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertEqual(AppTheme.Layout.watchRowVerticalPadding, 10)
         XCTAssertEqual(AppTheme.Layout.catalogLineArtwork, 148)
         XCTAssertEqual(AppTheme.Layout.confirmWatchArtwork, 108)
-        XCTAssertEqual(AppTheme.Layout.watchDetailHero, 248)
+        XCTAssertEqual(AppTheme.Layout.watchDetailHero, 200)
         XCTAssertGreaterThan(AppTheme.Layout.watchRowArtwork, 72)
         XCTAssertEqual(AppTheme.Layout.bottomDockButton, 44)
         XCTAssertEqual(AppTheme.Layout.collectionThreeColumnArtwork, 100)
@@ -175,6 +175,31 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertTrue(fonts.contains("\(AppTheme.Typography.interBoldName).ttf"))
         XCTAssertTrue(fonts.contains("\(AppTheme.Typography.jetBrainsMonoMediumName).ttf"))
         XCTAssertTrue(fonts.contains("\(AppTheme.Typography.jetBrainsMonoBoldName).ttf"))
+    }
+}
+
+final class BrushedSteelButtonTests: XCTestCase {
+    func testBrushedSteelTokensMatchTheAddWatchBoard() {
+        XCTAssertEqual(AppTheme.BrushedSteel.topLightHex, 0xFBFBF9)
+        XCTAssertEqual(AppTheme.BrushedSteel.bottomLightHex, 0xECEFE9)
+        XCTAssertEqual(AppTheme.BrushedSteel.topDarkHex, 0x25302A)
+        XCTAssertEqual(AppTheme.BrushedSteel.bottomDarkHex, 0x19221D)
+        XCTAssertEqual(AppTheme.BrushedSteel.cornerRadius, 14)
+        XCTAssertEqual(AppTheme.BrushedSteel.lightStrokeOpacity, 0.14, accuracy: 0.001)
+        XCTAssertEqual(AppTheme.BrushedSteel.darkStrokeOpacity, 0.16, accuracy: 0.001)
+    }
+
+    func testBrushedSteelIsNeutralChromeNotEmeraldEnamel() {
+        XCTAssertNotEqual(AppTheme.BrushedSteel.topLightHex, AppTheme.SoftEnamel.emeraldTopHex)
+        XCTAssertNotEqual(AppTheme.BrushedSteel.bottomLightHex, AppTheme.SoftEnamel.emeraldBottomHex)
+        XCTAssertGreaterThan(AppTheme.BrushedSteel.topLightHex, AppTheme.BrushedSteel.bottomLightHex)
+        XCTAssertGreaterThan(AppTheme.BrushedSteel.topDarkHex, AppTheme.BrushedSteel.bottomDarkHex)
+    }
+
+    func testBrushedSteelPressSinksAndShrinksShadow() {
+        XCTAssertLessThan(AppTheme.BrushedSteel.shadowPressedRadius, AppTheme.BrushedSteel.shadowRadius)
+        XCTAssertLessThan(AppTheme.BrushedSteel.shadowPressedY, AppTheme.BrushedSteel.shadowY)
+        XCTAssertEqual(AppTheme.SoftEnamel.pressedScale, 0.97, accuracy: 0.001)
     }
 }
 

@@ -283,10 +283,28 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertFalse(app.buttons["log-wear-today"].exists)
         XCTAssertFalse(app.staticTexts["Value over time"].exists)
         XCTAssertFalse(app.navigationBars["Watch"].exists)
+        XCTAssertFalse(app.staticTexts["Estimated market value"].exists)
+        XCTAssertFalse(app.staticTexts["Gain / loss"].exists)
+        XCTAssertFalse(app.staticTexts["Return"].exists)
+        let chart = app.descendants(matching: .any)["watch-valuation-chart"].firstMatch
+        XCTAssertTrue(chart.waitForExistence(timeout: 3), "Watch value chart missing")
+        XCTAssertGreaterThan(chart.frame.minX, app.frame.midX - 24, "Chart should sit beside the watch")
+        XCTAssertGreaterThan(
+            chart.frame.minY,
+            app.descendants(matching: .any)["watch-detail-value"].firstMatch.frame.maxY,
+            "Chart should sit below the price"
+        )
         attachScreenshot(named: "watch-detail")
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).press(
+            forDuration: 0.2,
+            thenDragTo: chart.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)),
+            withVelocity: .slow,
+            thenHoldForDuration: 2
+        )
 
+        XCTAssertTrue(app.buttons["watch-delete"].isHittable, "Delete icon should sit in the header")
         let edit = app.buttons["watch-edit"]
-        scrollUntilHittable(edit)
+        XCTAssertTrue(edit.isHittable, "Edit icon should sit in the header")
         XCTAssertTrue(edit.waitForExistence(timeout: 5), "Edit Watch button missing")
         edit.tap()
         XCTAssertTrue(

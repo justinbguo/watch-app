@@ -8,6 +8,7 @@ struct WatchProfileView: View {
 
     @State private var showEdit = false
     @State private var showDeleteConfirm = false
+    @State private var scrubbedPoint: PortfolioPoint?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -20,6 +21,21 @@ struct WatchProfileView: View {
                     dismiss()
                 }
                 Spacer(minLength: 0)
+                BareHeaderIconButton(
+                    systemImage: "pencil",
+                    accessibilityID: "watch-edit",
+                    accessibilityLabel: "Edit watch"
+                ) {
+                    showEdit = true
+                }
+                BareHeaderIconButton(
+                    systemImage: "trash",
+                    accessibilityID: "watch-delete",
+                    accessibilityLabel: "Remove from collection",
+                    foreground: AppTheme.Color.negative
+                ) {
+                    showDeleteConfirm = true
+                }
             }
             .padding(.horizontal, AppTheme.Space.xs)
             .padding(.top, AppTheme.Space.xs)
@@ -28,21 +44,7 @@ struct WatchProfileView: View {
                 VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
                     hero
                         .padding(.horizontal, AppTheme.Space.md)
-                    valuationSection
-                        .padding(.horizontal, AppTheme.Space.md)
                     detailsSection
-                    SecondaryButton(title: "Edit", systemImage: "pencil", accessibilityID: "watch-edit") {
-                        showEdit = true
-                    }
-                    .padding(.horizontal, AppTheme.Space.md)
-                    TertiaryDestructiveButton(
-                        title: "Remove from collection",
-                        systemImage: "trash",
-                        accessibilityID: "watch-delete"
-                    ) {
-                        showDeleteConfirm = true
-                    }
-                    .padding(.horizontal, AppTheme.Space.md)
                 }
                 .padding(.top, AppTheme.Space.sm)
                 .padding(.bottom, AppTheme.Space.xl)
@@ -89,14 +91,6 @@ struct WatchProfileView: View {
 
     private var hero: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-            WatchArtworkView(
-                watch: current,
-                size: AppTheme.Layout.watchDetailHero,
-                presentation: .hero,
-                photoData: current.photoPaths.first.flatMap { appState.photoData(for: $0) }
-            )
-            .frame(maxWidth: .infinity)
-
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                 Text(WatchNameFormatting.displayTitle(brand: current.brand, model: current.model))
                     .font(AppTheme.Typography.title)
@@ -125,32 +119,78 @@ struct WatchProfileView: View {
                         .foregroundStyle(gain >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative)
                 }
             }
+
+            HStack(spacing: AppTheme.Space.md) {
+                artwork
+                if !chartPoints.isEmpty {
+                    valueChart
+                }
+            }
+            .frame(height: AppTheme.Layout.watchDetailHero)
         }
     }
 
-    private var valuationSection: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-            if appState.latestValuation(for: current.id) != nil {
-                SparklineView(values: appState.series(for: current.id).map(\.estimatedValueCents))
-                    .frame(height: 72)
-                    .accessibilityIdentifier("watch-valuation-chart")
-                Text("Estimated market value")
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Color.textTertiary)
-                    .accessibilityIdentifier("watch-detail-estimate-caption")
+    /// The overlay pins the column width. Collector photos scale to fill and
+    /// would otherwise push into the chart.
+    private var artwork: some View {
+        Color.clear
+            .overlay {
+                WatchArtworkView(
+                    watch: current,
+                    size: AppTheme.Layout.watchDetailHero,
+                    presentation: .hero,
+                    photoData: current.photoPaths.first.flatMap { appState.photoData(for: $0) }
+                )
             }
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+    }
+
+    private var chartPoints: [PortfolioPoint] {
+        appState.series(for: current.id).map {
+            PortfolioPoint(date: $0.valuedAt, valueCents: $0.estimatedValueCents)
+        }
+    }
+
+    private var valueChart: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+            chartReadout
+            PortfolioChartView(
+                points: chartPoints,
+                height: AppTheme.Layout.watchDetailChartHeight,
+                selectedPoint: $scrubbedPoint,
+                accessibilityID: "watch-valuation-chart",
+                accessibilityLabel: "Watch value chart"
+            )
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// Stays laid out while hidden so the chart does not jump when a scrub starts.
+    @ViewBuilder
+    private var chartReadout: some View {
+        if let point = PortfolioChartFormatting.displayedPoint(in: chartPoints, selected: scrubbedPoint) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
+                Text(CurrencyMath.formatUSD(cents: point.valueCents))
+                    .font(AppTheme.Typography.mono(size: 16, weight: .bold))
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                Text(PortfolioChartFormatting.scrubDateLabel(point.date))
+                    .font(AppTheme.Typography.mono(size: 12, weight: .medium))
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+            }
+            .monospacedDigit()
+            .tracking(AppTheme.Tracking.numeric)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .opacity(scrubbedPoint == nil ? 0 : 1)
+            .accessibilityElement(children: .combine)
+            .accessibilityHidden(scrubbedPoint == nil)
+            .accessibilityIdentifier("watch-chart-selection")
         }
     }
 
     private var detailsSection: some View {
         GroupedSection(title: "Details") {
             detailRow("Cost basis", current.costCents.map { CurrencyMath.formatUSD(cents: $0) } ?? "—")
-            if let cost = current.costCents, let value = appState.latestValuation(for: current.id)?.estimatedValueCents {
-                detailRow("Gain / loss", CurrencyMath.formatSignedUSD(cents: CurrencyMath.gainLossCents(valueCents: value, costCents: cost)))
-                if let percent = CurrencyMath.gainLossTenthsOfPercent(valueCents: value, costCents: cost) {
-                    detailRow("Return", CurrencyMath.formatPercent(tenthsOfPercent: percent))
-                }
-            }
             detailRow("Purchased", purchaseDateLabel)
             detailRow("Box", boxLabel)
             detailRow("Papers", papersLabel)
