@@ -121,7 +121,69 @@ final class WatchAppUITests: XCTestCase {
             || app.staticTexts["Omega"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.descendants(matching: .any)["collection-demo-pill"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["collection-add"].waitForExistence(timeout: 3))
+        XCTAssertLessThan(
+            app.buttons["collection-add"].frame.maxX,
+            app.buttons["collection-view-switcher"].frame.midX,
+            "Add should sit left of the view switcher"
+        )
+        XCTAssertGreaterThan(
+            app.buttons["collection-share"].frame.minX,
+            app.buttons["collection-view-switcher"].frame.midX,
+            "Share should sit right of the view switcher"
+        )
+        XCTAssertEqual(app.buttons["collection-log-wear"].value as? String, "Log your first wear")
         attachScreenshot(named: "demo-collection")
+    }
+
+    func testLogWearCountsOnWatchDetailAndPostsToFeed() throws {
+        launchDemoCollection()
+        app.buttons["collection-log-wear"].tap()
+        XCTAssertTrue(app.staticTexts["log-wear-title"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["log-wear-save"].isEnabled, "Save needs a watch")
+        XCTAssertFalse(app.buttons["log-wear-post"].isEnabled, "A locked Feed cannot take posts")
+        attachScreenshot(named: "log-wear-feed-locked")
+        app.buttons["log-wear-close"].tap()
+
+        unlockFeedFromProfile()
+        tapTab("Collection")
+        app.buttons["collection-log-wear"].tap()
+        let rolexTile = app.buttons["log-wear-watch-Rolex"]
+        XCTAssertTrue(rolexTile.waitForExistence(timeout: 5))
+        rolexTile.tap()
+        let post = app.buttons["log-wear-post"]
+        XCTAssertEqual(post.value as? String, "Not checked")
+        post.tap()
+        XCTAssertEqual(post.value as? String, "Checked")
+        attachScreenshot(named: "log-wear-ready")
+        let note = app.descendants(matching: .any)["log-wear-note"].firstMatch
+        note.tap()
+        note.typeText("Rainy commute.")
+        attachScreenshot(named: "log-wear-keyboard")
+        XCTAssertTrue(app.buttons["log-wear-save"].isHittable, "Save must stay reachable above the keyboard")
+        app.buttons["log-wear-save"].tap()
+        XCTAssertTrue(app.staticTexts["log-wear-title"].waitForNonExistence(timeout: 5))
+
+        XCTAssertEqual(app.buttons["collection-log-wear"].value as? String, "Today: Submariner")
+        attachScreenshot(named: "collection-worn-today")
+        app.buttons["collection-log-wear"].tap()
+        XCTAssertTrue(rolexTile.waitForExistence(timeout: 5))
+        XCTAssertTrue(rolexTile.label.contains("worn today"))
+        attachScreenshot(named: "log-wear-worn-today")
+        app.buttons["log-wear-close"].tap()
+
+        let rolex = collectionWatchRow("Rolex")
+        scrollUntilClearOfTabBar(rolex)
+        rolex.tap()
+        let wears = app.staticTexts["watch-detail-wears"]
+        XCTAssertTrue(wears.waitForExistence(timeout: 5))
+        XCTAssertEqual(wears.label, "1")
+        app.swipeUp()
+        attachScreenshot(named: "watch-detail-wears")
+        app.buttons["watch-detail-back"].tap()
+
+        tapTab("Feed")
+        XCTAssertTrue(app.staticTexts["Rainy commute."].waitForExistence(timeout: 5))
+        attachScreenshot(named: "feed-wear-post")
     }
 
     func testWishlistAddOpensHeaderlessBrandCatalog() throws {
@@ -195,6 +257,8 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["collection-sort-value"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["collection-sort-gain"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["collection-sort-recent"].waitForExistence(timeout: 3))
+        // Value sort puts the Rolex card in the first grid row, above the tab bar.
+        app.buttons["collection-sort-value"].tap()
         let switcher = app.buttons["collection-view-switcher"]
         scrollUntilHittable(switcher)
         XCTAssertTrue(switcher.waitForExistence(timeout: 5))
@@ -296,8 +360,7 @@ final class WatchAppUITests: XCTestCase {
         rolex.tap()
         XCTAssertTrue(app.descendants(matching: .any)["watch-detail-name"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["Wear log"].exists)
-        XCTAssertFalse(app.buttons["log-wear-today"].exists)
+        XCTAssertEqual(app.staticTexts["watch-detail-wears"].label, "0")
         XCTAssertFalse(app.staticTexts["Value over time"].exists)
         XCTAssertFalse(app.navigationBars["Watch"].exists)
         XCTAssertFalse(app.staticTexts["Estimated market value"].exists)

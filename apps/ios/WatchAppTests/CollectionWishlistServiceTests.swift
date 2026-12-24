@@ -41,17 +41,67 @@ final class CollectionWishlistServiceTests: XCTestCase {
     func testWearLoggingPersistsAndDedupesSameDay() throws {
         let service = LocalWatchAppService(directory: directory)
         let saved = try addSample(SampleWatchCatalog.omegaSpeedmaster, to: service)
-        let first = try service.logWear(watchID: saved.id, on: Date())
-        let second = try service.logWear(watchID: saved.id, on: Date())
+        let first = try service.logWear(watchID: saved.id, on: Date(), note: "  Dinner out ")
+        XCTAssertEqual(first.note, "Dinner out")
+        let second = try service.logWear(watchID: saved.id, on: Date(), note: "Dinner, then a show")
         XCTAssertEqual(first.id, second.id)
         XCTAssertEqual(service.loadSnapshot().wearLogs.count, 1)
 
         let reloaded = LocalWatchAppService(directory: directory)
         XCTAssertEqual(reloaded.loadSnapshot().wearLogs.count, 1)
         XCTAssertEqual(reloaded.loadSnapshot().wearLogs.first?.watchID, saved.id)
+        XCTAssertEqual(reloaded.loadSnapshot().wearLogs.first?.note, "Dinner, then a show")
 
         try service.deleteWatch(id: saved.id)
         XCTAssertTrue(service.loadSnapshot().wearLogs.isEmpty)
+    }
+
+    func testWearsCountOncePerDayPerWatch() throws {
+        let service = LocalWatchAppService(directory: directory)
+        let omega = try addSample(SampleWatchCatalog.omegaSpeedmaster, to: service)
+        let rolex = try addSample(SampleWatchCatalog.rolexSubmariner, to: service)
+        let today = Date()
+        let yesterday = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: -1, to: today))
+        _ = try service.logWear(watchID: omega.id, on: yesterday, note: nil)
+        _ = try service.logWear(watchID: omega.id, on: today, note: nil)
+        _ = try service.logWear(watchID: rolex.id, on: today, note: "   ")
+
+        let logs = service.loadSnapshot().wearLogs
+        XCTAssertEqual(logs.filter { $0.watchID == omega.id }.count, 2)
+        XCTAssertEqual(logs.filter { $0.watchID == rolex.id }.count, 1)
+        XCTAssertNil(logs.first { $0.watchID == rolex.id }?.note)
+    }
+
+    @MainActor
+    func testLogWearPostsToFeedOnlyWhenOptedIn() throws {
+        let service = LocalWatchAppService(directory: directory)
+        let watch = try addSample(SampleWatchCatalog.omegaSpeedmaster, to: service)
+        service.setTesterFeedProgress(3)
+        let state = AppState(service: service)
+        let before = state.feedPosts.count
+
+        try state.logWearToday(watch: watch, note: "Rainy commute", postsToFeed: false)
+        XCTAssertEqual(state.feedPosts.count, before)
+        XCTAssertEqual(state.wearToday(for: watch.id)?.note, "Rainy commute")
+
+        try state.logWearToday(watch: watch, note: "", postsToFeed: true)
+        let post = try XCTUnwrap(state.feedPosts.first { $0.watchID == watch.id })
+        XCTAssertEqual(state.feedPosts.count, before + 1)
+        XCTAssertEqual(post.description, FeedPostDraft.wearFallbackCaption)
+        XCTAssertNil(post.ratingLabel)
+        XCTAssertEqual(state.wearLogs(for: watch.id).count, 1)
+        XCTAssertEqual(state.lastWear?.watch.id, watch.id)
+    }
+
+    @MainActor
+    func testLogWearKeepsTheWearWhenTheFeedIsLocked() throws {
+        let service = LocalWatchAppService(directory: directory)
+        let watch = try addSample(SampleWatchCatalog.omegaSpeedmaster, to: service)
+        let state = AppState(service: service)
+        XCTAssertThrowsError(try state.logWearToday(watch: watch, note: "", postsToFeed: true)) { error in
+            XCTAssertEqual(error as? LocalStoreError, .feedLocked)
+        }
+        XCTAssertEqual(state.wearLogs(for: watch.id).count, 1)
     }
 
     func testWishlistReorderPersistsRank() throws {

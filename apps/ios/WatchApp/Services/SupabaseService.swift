@@ -31,7 +31,7 @@ protocol SupabaseService: AnyObject {
     func addWatch(_ draft: WatchDraft) throws -> Watch
     func updateWatch(_ watch: Watch) throws
     func deleteWatch(id: UUID) throws
-    func logWear(watchID: UUID, on date: Date) throws -> WearLogEntry
+    func logWear(watchID: UUID, on date: Date, note: String?) throws -> WearLogEntry
     func addWishlistItem(_ draft: WishlistDraft) throws -> WishlistItem
     func updateWishlistItem(_ item: WishlistItem) throws
     func deleteWishlistItem(id: UUID) throws
@@ -102,8 +102,8 @@ final class StubSupabaseService: SupabaseService {
         LocalStoreMutations.deleteWatch(id: id, from: &store)
     }
 
-    func logWear(watchID: UUID, on date: Date) throws -> WearLogEntry {
-        try LocalStoreMutations.logWear(watchID: watchID, on: date, in: &store)
+    func logWear(watchID: UUID, on date: Date, note: String?) throws -> WearLogEntry {
+        try LocalStoreMutations.logWear(watchID: watchID, on: date, note: note, in: &store)
     }
 
     func addWishlistItem(_ draft: WishlistDraft) throws -> WishlistItem {

@@ -438,8 +438,6 @@ enum AppTheme {
     enum TapTarget {
         static let minimum: CGFloat = 44
         static let button: CGFloat = 54
-        /// Slim Collection Add Watch / Share row.
-        static let collectionAction: CGFloat = 45
         /// Compact Feed Message control. Hit target still expands to 44 pt.
         static let feedMessage: CGFloat = 32
         /// Full-width Share poster CTA.
@@ -528,7 +526,6 @@ enum AppTheme {
         static let customPopupMaxWidth: CGFloat = 360
         /// Compact pop-up cards hug content and never stretch past this inset
         /// from the overlay edges.
-        static let customPopupCardInset: CGFloat = 24
         static let paywallHeroFlank: CGFloat = 124
         static let paywallHeroCenter: CGFloat = 160
         static let paywallHeroOverlap: CGFloat = 40
@@ -555,7 +552,10 @@ enum AppTheme {
         static let wishlistDiscoverCardHeight: CGFloat = 236
         static let feedPostArtworkHeight: CGFloat = 268
         static let feedPostWatchArtwork: CGFloat = 220
-        static let collectionShareActionWidthRatio: CGFloat = 0.26
+        /// Watch tiles in the Log Wear picker.
+        static let logWearTileWidth: CGFloat = 116
+        static let logWearCardArtwork: CGFloat = 56
+        static let logWearPillHeight: CGFloat = 36
         static let profileBioCharacterLimit: Int = 160
         /// Welcome-screen hero watch. Kept below the Dynamic Island with safe-area padding.
         static let onboardingHero: CGFloat = 132

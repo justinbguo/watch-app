@@ -22,12 +22,14 @@ struct FeedPostCard: View {
                         .lineLimit(1)
                 }
                 Spacer(minLength: AppTheme.Space.xs)
-                Text(post.ratingLabel)
-                    .font(AppTheme.Typography.mono(size: 18, weight: .medium))
-                    .monospacedDigit()
-                    .tracking(AppTheme.Tracking.numeric)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .accessibilityLabel("Rating \(post.ratingLabel) out of 10")
+                if let ratingLabel = post.ratingLabel {
+                    Text(ratingLabel)
+                        .font(AppTheme.Typography.mono(size: 18, weight: .medium))
+                        .monospacedDigit()
+                        .tracking(AppTheme.Tracking.numeric)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                        .accessibilityLabel("Rating \(ratingLabel) out of 10")
+                }
                 BareHeaderIconButton(
                     systemImage: "ellipsis",
                     accessibilityID: "feed-post-menu-\(post.resolvedHandle)",

@@ -317,6 +317,7 @@ enum LocalStoreMutations {
     static func logWear(
         watchID: UUID,
         on date: Date,
+        note: String? = nil,
         in store: inout LocalStore,
         now: Date = Date(),
         calendar: Calendar = Calendar(identifier: .gregorian)
@@ -324,12 +325,16 @@ enum LocalStoreMutations {
         guard store.watches.contains(where: { $0.id == watchID }) else {
             throw LocalStoreError.watchNotFound
         }
-        if let existing = store.wearLogs.first(where: {
+        let trimmed = note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let resolvedNote = trimmed.isEmpty ? nil : trimmed
+        // One wear per watch per day. Logging again only replaces that day's note.
+        if let index = store.wearLogs.firstIndex(where: {
             $0.watchID == watchID && calendar.isDate($0.wornOn, inSameDayAs: date)
         }) {
-            return existing
+            store.wearLogs[index].note = resolvedNote
+            return store.wearLogs[index]
         }
-        let entry = WearLogEntry(id: UUID(), watchID: watchID, wornOn: date, createdAt: now)
+        let entry = WearLogEntry(id: UUID(), watchID: watchID, wornOn: date, createdAt: now, note: resolvedNote)
         store.wearLogs.append(entry)
         return entry
     }
@@ -392,8 +397,8 @@ enum LocalStoreMutations {
         guard store.isFeedUnlocked else { throw LocalStoreError.feedLocked }
         let caption = draft.caption.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !caption.isEmpty else { throw LocalStoreError.invalidFeedPost }
-        let tenths = FeedRating.clampedTenths(draft.ratingTenths)
-        guard tenths == draft.ratingTenths else { throw LocalStoreError.invalidRating }
+        let tenths = draft.ratingTenths
+        if let tenths, FeedRating.clampedTenths(tenths) != tenths { throw LocalStoreError.invalidRating }
 
         var watchName = draft.watchName
         var artwork = draft.artworkStyle
@@ -413,7 +418,7 @@ enum LocalStoreMutations {
             watchID: watchID,
             wishlistItemID: nil,
             imageURL: nil,
-            rating: FeedRating.schemaRating(fromTenths: tenths),
+            rating: tenths.flatMap(FeedRating.schemaRating(fromTenths:)),
             description: caption,
             createdAt: now,
             updatedAt: now,

@@ -291,11 +291,22 @@ final class AppState: ObservableObject {
         refresh()
     }
 
-    @discardableResult
-    func logWearToday(watchID: UUID) throws -> WearLogEntry {
-        let entry = try service.logWear(watchID: watchID, on: Date())
-        refresh()
-        return entry
+    var lastWear: (watch: Watch, wornOn: Date)? {
+        guard let entry = wearLogs.max(by: { $0.wornOn < $1.wornOn }),
+              let watch = watches.first(where: { $0.id == entry.watchID }) else { return nil }
+        return (watch, entry.wornOn)
+    }
+
+    func wearToday(for watchID: UUID) -> WearLogEntry? {
+        wearLogs(for: watchID).first { Calendar.current.isDateInToday($0.wornOn) }
+    }
+
+    /// Logs the wear first, so a failed Feed post never loses it.
+    func logWearToday(watch: Watch, note: String, postsToFeed: Bool) throws {
+        defer { refresh() }
+        let entry = try service.logWear(watchID: watch.id, on: Date(), note: note)
+        guard postsToFeed else { return }
+        _ = try service.createFeedPost(.wear(of: watch, note: entry.note))
     }
 
     @discardableResult
