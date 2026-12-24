@@ -1,0 +1,35 @@
+---
+description: Git workflow for every change in this repo: one worktree and branch per task, explicit-path commits, separate PRs.
+alwaysApply: true
+---
+
+# Git worktree workflow
+
+Apply this to every change, unless the user names a different branch or asks to work in the current checkout.
+
+## Start each task in its own worktree
+
+1. Run `git fetch origin`.
+2. Create a worktree from `origin/main`, not from the current branch:
+   `git worktree add ../watch-app-<task> -b <type>/<task> origin/main`
+3. Make all edits, builds, and tests inside that worktree.
+4. Do not commit to, or stage files in, a checkout that holds another agent's or the user's uncommitted work.
+
+Branch names follow the Conventional Commit type: `feat/…`, `fix/…`, `docs/…`, `refactor/…`.
+
+## Commit
+
+- Stage only files the task changed: `git add <path> …`. Never `git add -A` or `git add .`.
+- Before committing, run `git status` and `git diff --cached --stat`. Confirm that the staged files belong to this task.
+- Follow the Conventional Commits rule.
+
+## Push and PR
+
+- Push only the task branch: `git push -u origin <branch>`. Never push to `main`.
+- Open PRs as drafts with the `AI` label, using `.github/pull_request_template.md`.
+- Do not mark a PR ready for review. Do not merge.
+
+## Finish
+
+- After the PR merges, remove the worktree: `git worktree remove ../watch-app-<task>`.
+- If the user asks you to work on an existing branch, such as `collection-changes`, that is the exception. Commit only that task's files on that branch.

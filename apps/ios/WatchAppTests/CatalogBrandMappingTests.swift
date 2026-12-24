@@ -66,6 +66,15 @@ final class CatalogBrandMappingTests: XCTestCase {
         )
     }
 
+    func testEveryCatalogWatchHasABrandLogo() {
+        for sample in SampleWatchCatalog.all {
+            let logo = WatchmakerBrand.logoAssetName(forWatchBrand: sample.brand)
+            XCTAssertNotNil(logo.flatMap { UIImage(named: $0) }, sample.brand)
+        }
+        XCTAssertNil(WatchmakerBrand.logoAssetName(forWatchBrand: "Unknown Maker"))
+        XCTAssertNil(WatchmakerBrand.logoAssetName(forWatchBrand: nil))
+    }
+
     func testPrimaryPaywallCloseRoutesToRescueOncePerSession() {
         XCTAssertEqual(
             PaywallFlow.destinationAfterPrimaryClose(rescueOfferedThisSession: false),

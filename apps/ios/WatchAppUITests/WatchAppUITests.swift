@@ -368,7 +368,7 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Return"].exists)
         let chart = app.descendants(matching: .any)["watch-valuation-chart"].firstMatch
         XCTAssertTrue(chart.waitForExistence(timeout: 3), "Watch value chart missing")
-        XCTAssertGreaterThan(chart.frame.minX, app.frame.midX - 24, "Chart should sit beside the watch")
+        XCTAssertEqual(chart.frame.width, app.frame.width, accuracy: 3, "Chart should span the sheet")
         XCTAssertGreaterThan(
             chart.frame.minY,
             app.descendants(matching: .any)["watch-detail-value"].firstMatch.frame.maxY,
@@ -381,6 +381,23 @@ final class WatchAppUITests: XCTestCase {
             withVelocity: .slow,
             thenHoldForDuration: 2
         )
+        app.buttons["watch-range-ALL"].tap()
+        XCTAssertTrue(app.buttons["watch-range-ALL"].isSelected)
+        let name = app.descendants(matching: .any)["watch-detail-name"].firstMatch
+        let restingY = name.frame.minY
+        let chartCenter = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        chartCenter.press(
+            forDuration: 0.02,
+            thenDragTo: chartCenter.withOffset(CGVector(dx: 0, dy: -320)),
+            withVelocity: .default,
+            thenHoldForDuration: 0
+        )
+        XCTAssertLessThan(name.frame.minY, restingY - 100, "A drag up from the chart should scroll the page")
+        XCTAssertFalse(
+            app.descendants(matching: .any)["watch-chart-selection"].exists,
+            "A scroll that starts on the chart should not leave a stale price"
+        )
+        attachScreenshot(named: "watch-detail-scrolled")
 
         XCTAssertTrue(app.buttons["watch-delete"].isHittable, "Delete icon should sit in the header")
         let edit = app.buttons["watch-edit"]
