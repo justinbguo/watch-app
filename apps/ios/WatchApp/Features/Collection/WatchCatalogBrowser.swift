@@ -2,7 +2,7 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
-/// Headerless brand-segmented catalog used by Collection and Wishlist add flows.
+/// Headerless brand-segmented catalog used by the Wishlist add flow.
 struct WatchCatalogBrowser: View {
     @Binding var query: String
     var searchAccessibilityID: String
@@ -11,12 +11,10 @@ struct WatchCatalogBrowser: View {
     var customTitle: String
     var customAccessibilityID: String
     var catalogRowPrefix: String
-    var showsCameraLeading: Bool = true
     var onSelectReference: (SampleWatchReference) -> Void
     var onCustom: () -> Void
     var onPhoto: (Data) -> Void
     var onDismiss: () -> Void
-    var onBack: (() -> Void)? = nil
 
     @State private var selectedBrand = WatchCatalog.allBrandsTitle
     @State private var selectedLine: WatchCatalogLine?
@@ -32,21 +30,6 @@ struct WatchCatalogBrowser: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let onBack {
-                HStack {
-                    CircularIconButton(
-                        systemImage: "chevron.left",
-                        accessibilityID: "add-watch-catalog-back",
-                        accessibilityLabel: "Back to camera",
-                        action: onBack
-                    )
-                    Spacer()
-                    CloseIconButton(accessibilityID: dismissAccessibilityID, action: onDismiss)
-                }
-                .padding(.horizontal, AppTheme.Space.md)
-                .padding(.top, AppTheme.Space.xs)
-            }
-
             BrandSegmentTabs(
                 brands: [WatchCatalog.allBrandsTitle] + WatchCatalog.brands,
                 selection: $selectedBrand
@@ -82,18 +65,12 @@ struct WatchCatalogBrowser: View {
             BottomSearchDock(
                 query: $query,
                 placeholder: "Search watches or ref...",
-                leadingSystemImage: showsCameraLeading ? "camera" : "chevron.left",
-                leadingAccessibilityLabel: showsCameraLeading ? "Take a picture" : "Back to camera",
-                leadingAccessibilityID: showsCameraLeading ? cameraAccessibilityID : "add-watch-camera",
+                leadingSystemImage: "camera",
+                leadingAccessibilityLabel: "Take a picture",
+                leadingAccessibilityID: cameraAccessibilityID,
                 searchAccessibilityID: searchAccessibilityID,
-                dismissAccessibilityID: onBack == nil ? dismissAccessibilityID : "add-watch-catalog-dock-close",
-                onLeading: {
-                    if showsCameraLeading {
-                        beginCapture()
-                    } else {
-                        onBack?()
-                    }
-                },
+                dismissAccessibilityID: dismissAccessibilityID,
+                onLeading: beginCapture,
                 onDismiss: onDismiss
             )
         }

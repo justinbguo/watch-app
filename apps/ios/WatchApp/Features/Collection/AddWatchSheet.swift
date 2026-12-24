@@ -41,8 +41,6 @@ struct AddWatchSheet: View {
                         identify()
                     },
                     onSearch: { move(to: AddWatchFlow.stageAfterOpeningSearch()) },
-                    onCatalog: { move(to: AddWatchFlow.stageAfterOpeningCatalog()) },
-                    onManual: openManualConfirm,
                     onDismiss: close
                 )
             case .search:
@@ -50,27 +48,7 @@ struct AddWatchSheet: View {
                     query: $query,
                     onSelectReference: selectSample,
                     onBack: { move(to: .camera) },
-                    onDismiss: close
-                )
-            case .catalog:
-                WatchCatalogBrowser(
-                    query: $query,
-                    searchAccessibilityID: "add-watch-search",
-                    cameraAccessibilityID: "add-watch-camera",
-                    dismissAccessibilityID: "add-watch-close",
-                    customTitle: "Enter manually",
-                    customAccessibilityID: "enter-manually",
-                    catalogRowPrefix: "add-watch-catalog-",
-                    showsCameraLeading: false,
-                    onSelectReference: selectSample,
-                    onCustom: openManualConfirm,
-                    onPhoto: { data in
-                        sampleID = nil
-                        photoData = data
-                        identify()
-                    },
-                    onDismiss: close,
-                    onBack: { move(to: .camera) }
+                    onManual: openManualConfirm
                 )
             case .building:
                 BuildingCollectionView(
@@ -225,7 +203,7 @@ struct AddWatchSearchView: View {
     @Binding var query: String
     var onSelectReference: (SampleWatchReference) -> Void
     var onBack: () -> Void
-    var onDismiss: () -> Void
+    var onManual: () -> Void
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -251,7 +229,12 @@ struct AddWatchSearchView: View {
                 .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
                 .watchSearchField()
 
-                CloseIconButton(accessibilityID: "add-watch-close", action: onDismiss)
+                BareHeaderIconButton(
+                    systemImage: "plus",
+                    accessibilityID: "enter-manually",
+                    accessibilityLabel: "Enter watch manually",
+                    action: onManual
+                )
             }
             .padding(.horizontal, AppTheme.Space.md)
             .padding(.top, AppTheme.Space.sm)
@@ -338,28 +321,19 @@ struct AddWatchSearchView: View {
 
 
 /// Camera-first Add Watch stage. Option 3 Halide HUD: full-bleed preview,
-/// bare close / torch, centered reticle, white shutter, and a quiet mode rail.
+/// bare close / torch, centered reticle, white shutter, and one Search glyph.
 struct AddWatchCaptureView: View {
     var onSample: (SampleWatchReference) -> Void
     var onPhoto: (Data) -> Void
     var onSearch: () -> Void
-    var onCatalog: () -> Void
-    var onManual: () -> Void
     var onDismiss: () -> Void
 
-    @State private var sampleIndex = 0
     @State private var pickerItem: PhotosPickerItem?
     @State private var showPhotoPicker = false
     @State private var cameraAuthorized = false
     @State private var capturedPreview: UIImage?
     @State private var torchOn = false
     @State private var libraryThumbnail: UIImage?
-
-    private var samples: [SampleWatchReference] { SampleWatchCatalog.all }
-
-    private var currentSample: SampleWatchReference {
-        samples[sampleIndex % max(samples.count, 1)]
-    }
 
     private var usesSimulatorCapture: Bool {
         #if targetEnvironment(simulator)
@@ -383,11 +357,10 @@ struct AddWatchCaptureView: View {
                 reticle
                 Spacer(minLength: AppTheme.Space.md)
                 shutterRow
-                modeRail
             }
             .padding(.horizontal, AppTheme.Space.md)
             .padding(.top, AppTheme.Space.xs)
-            .padding(.bottom, AppTheme.Space.sm)
+            .padding(.bottom, AppTheme.Space.xl)
         }
         .background(Color.black.ignoresSafeArea())
         .preferredColorScheme(.dark)
@@ -417,7 +390,7 @@ struct AddWatchCaptureView: View {
                     .resizable()
                     .scaledToFill()
             } else if usesSimulatorCapture {
-                simulatorPreview
+                Color.black
             } else if cameraAuthorized {
                 CameraPreviewView(torchOn: torchOn) { data in
                     if let data {
@@ -480,35 +453,6 @@ struct AddWatchCaptureView: View {
         }
     }
 
-    private var simulatorPreview: some View {
-        Button {
-            sampleIndex = (sampleIndex + 1) % max(samples.count, 1)
-            Haptics.selection()
-        } label: {
-            ZStack {
-                LinearGradient(
-                    colors: [Color(white: 0.16), Color.black],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                WatchArtworkView(
-                    sample: currentSample,
-                    size: AppTheme.Layout.cameraSimulatorArtwork,
-                    presentation: .plain
-                )
-            }
-        }
-        .buttonStyle(SoftEnamelTextButtonStyle())
-        .accessibilityIdentifier("add-watch-simulator-preview")
-        .accessibilityLabel("Next sample watch")
-        .overlay(alignment: .topLeading) {
-            Color.clear
-                .frame(width: 1, height: 1)
-                .accessibilityElement()
-                .accessibilityIdentifier("add-watch-next-sample")
-        }
-    }
-
     private var cameraDenied: some View {
         VStack(spacing: AppTheme.Space.sm) {
             Text("Camera access is off")
@@ -560,11 +504,10 @@ struct AddWatchCaptureView: View {
                 systemImage: "magnifyingglass",
                 accessibilityID: "add-watch-open-search",
                 accessibilityLabel: "Search",
+                glyphSize: AppTheme.Layout.cameraSearchGlyph,
                 action: onSearch
             )
         }
-        .padding(.horizontal, AppTheme.Space.sm)
-        .padding(.bottom, AppTheme.Space.sm)
     }
 
     private var libraryThumb: some View {
@@ -591,80 +534,10 @@ struct AddWatchCaptureView: View {
         .contentShape(Rectangle())
     }
 
-    private var modeRail: some View {
-        HStack(spacing: AppTheme.Space.xs) {
-            modeItem(
-                title: "Camera",
-                selected: true,
-                accessibilityID: "add-watch-mode-camera",
-                action: {}
-            )
-            modeDot
-            modeItem(
-                title: "Search",
-                selected: false,
-                accessibilityID: "add-watch-mode-search",
-                action: onSearch
-            )
-            modeDot
-            modeItem(
-                title: "Browse",
-                selected: false,
-                accessibilityID: "add-watch-open-catalog",
-                action: onCatalog
-            )
-            modeDot
-            modeItem(
-                title: "Manual",
-                selected: false,
-                accessibilityID: "enter-manually",
-                action: onManual
-            )
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.bottom, AppTheme.Space.xs)
-    }
-
-    private var modeDot: some View {
-        Text("·")
-            .font(AppTheme.Typography.inter(size: 13, weight: .medium, relativeTo: .caption))
-            .foregroundStyle(Color.white.opacity(0.38))
-            .accessibilityHidden(true)
-    }
-
-    private func modeItem(
-        title: String,
-        selected: Bool,
-        accessibilityID: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button {
-            Haptics.selection()
-            action()
-        } label: {
-            VStack(spacing: 4) {
-                Text(title)
-                    .font(AppTheme.Typography.inter(size: 13, weight: .medium, relativeTo: .caption))
-                    .foregroundStyle(selected ? Color.white : Color.white.opacity(0.48))
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-                Circle()
-                    .fill(selected ? Color.white : Color.clear)
-                    .frame(width: AppTheme.Layout.cameraModeDot, height: AppTheme.Layout.cameraModeDot)
-            }
-            .frame(minWidth: AppTheme.TapTarget.minimum, minHeight: AppTheme.TapTarget.minimum)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(SoftEnamelTextButtonStyle())
-        .accessibilityLabel(title)
-        .accessibilityIdentifier(accessibilityID)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
     private func fireShutter() {
         Haptics.mediumImpact()
         if usesSimulatorCapture {
-            onSample(currentSample)
+            onSample(SampleWatchCatalog.rolexSubmariner)
             return
         }
         NotificationCenter.default.post(name: .timeboxCaptureWatchPhoto, object: nil)
@@ -690,6 +563,7 @@ private struct CameraHUDIconButton: View {
     let systemImage: String
     var accessibilityID: String
     var accessibilityLabel: String
+    var glyphSize: CGFloat = AppTheme.Layout.cameraHUDGlyph
     var isActive: Bool = false
     var action: () -> Void
 
@@ -699,7 +573,7 @@ private struct CameraHUDIconButton: View {
             action()
         } label: {
             Image(systemName: systemImage)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.system(size: glyphSize, weight: .semibold))
                 .foregroundStyle(Color.white.opacity(isActive ? 1 : 0.92))
                 .offset(SoftEnamelGlyph.opticalOffset(for: systemImage))
                 .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)

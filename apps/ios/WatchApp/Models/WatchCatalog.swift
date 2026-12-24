@@ -224,11 +224,10 @@ enum WatchCatalog {
 }
 
 // MARK: - Pass 5C Add Watch flow
-/// Camera-first Add Watch stages. Search and catalog stay one tap away.
+/// Camera-first Add Watch stages. Search stays one tap away and leads to manual entry.
 enum AddWatchStage: String, Equatable, CaseIterable {
     case camera
     case search
-    case catalog
     case building
     case result
     case confirm
@@ -238,22 +237,14 @@ enum AddWatchFlow {
     static let initialStage: AddWatchStage = .camera
     /// Option 3 Halide HUD caption under the viewfinder reticle.
     static let cameraAlignCaption = "Align watch dial"
-    /// Bottom mode rail labels. Camera stays selected on the capture stage.
-    static let cameraModeTitles = ["Camera", "Search", "Browse", "Manual"]
 
     static func stageAfterOpeningSearch() -> AddWatchStage { .search }
-
-    static func stageAfterOpeningCatalog() -> AddWatchStage { .catalog }
 
     static func stageAfterCapture() -> AddWatchStage { .building }
 
     static func stageAfterIdentification() -> AddWatchStage { .result }
 
     static func stageAfterResult() -> AddWatchStage { .confirm }
-
-    static func returnsToCamera(from stage: AddWatchStage) -> Bool {
-        stage == .search || stage == .catalog
-    }
 
     /// Camera capture fills the screen. Later Add Watch stages keep the full card.
     static func usesFullScreenChrome(for stage: AddWatchStage) -> Bool {

@@ -11,6 +11,17 @@ The Xcode project is generated from `apps/ios/project.yml`. If a new Swift file 
 
 Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `CatalogBrandMappingTests`, `PricingCatalogTests`, `ProfilePreferencesTests`, `TypographyTrackingTests`, `SoftEnamelButtonTests`, `BrushedSteelButtonTests`, `HairlineGhostButtonTests`, `StudioWatchTileProportionTests`, `WatchNameFormattingTests`, `WishlistAddFlowTests`, `WishlistDiscoveryTests`, `WatchCatalogTests`, `AddWatchFlowTests`, `ConfirmWatchPresentationTests`, `MessagingStoreTests`, `CollectionViewModeTests`, `CollectionShareRendererTests`, `WatchScanFlowTests`, demo-cap coverage in `CollectionWishlistServiceTests`, chart formatting coverage in `PortfolioAggregatorTests`, Feed preview-gate coverage in `FeedProfileServiceTests`, and paywall / reminder copy coverage in `PricingCatalogTests`, live in `WatchAppTests` (190 tests). `WatchAppUITests` has 23 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
 
+## Scope
+
+Verify only what the change can affect. The helper picks the journeys from the diff:
+
+- A screen file runs the journeys listed for it in `SCREENS` (`scripts/affected-tests.py`).
+- A shared file (`DesignSystem/`, `Models/`, `Services/`) is traced from the changed symbol to the screens that use it.
+- The app shell, build settings, and changes it cannot trace run every journey.
+- A docs-only change runs nothing.
+
+Read the reasons it prints. If a journey you expect is missing, fix `SCREENS`. Add every new screen and journey there. Tracing matches names in text, so a common name can select too much.
+
 ## Launch
 
 The test run is the launch. `xcodebuild test` builds the app, boots a simulator if needed, installs the app, and starts the test bundle.
@@ -45,7 +56,7 @@ The harness is XCUITest (`apps/ios/WatchAppUITests/WatchAppUITests.swift`). Sele
 - Feed blocked empty: `feed-manage-blocked`, `feed-empty-compose`
 - Messages: `feed-messages`, inbox title `Messages`, `messages-search`, `message-thread-@maya.wrist`, `message-thread-header`, `message-composer-input`, `message-composer-send`, `message-react-🔥`
 - Collection: `collection-add` (`Add Watch` on the shared action row), `collection-share` (`Share`), `collection-empty-add`, `collection-demo-pill`, `collection-search-button`, `collection-search`, `collection-view-switcher` (one cycling button left of `Value`; tap to move list → two-column → three-column → list), `watch-card-<brand>`, `collection-share-popup`, `collection-share-card`, `collection-share-value`, `collection-share-privacy`, `collection-share-edit`, `collection-share-editor`, `collection-share-action`, `collection-share-close`
-- Add Watch: camera-first Halide HUD `add-watch-camera-stage`, caption `Align watch dial`, `add-watch-shutter`, `add-watch-open-search`, `add-watch-open-catalog` (visible label `Browse`), `enter-manually` (`Manual`), `add-watch-torch`, `add-watch-search`, `add-watch-close`. Catalog: `brand-segment-tabs`, `brand-tab-All`, `brand-tab-Rolex`, `brand-tab-Grand-Seiko`, `catalog-all-grouped`, `catalog-brand-Rolex`, `catalog-line-rolex-submariner`. If a brand tab is off-screen, drag at the tab strip until it sits on screen.
+- Add Watch: camera-first Halide HUD `add-watch-camera-stage`, caption `Align watch dial`, `add-watch-shutter`, `add-watch-open-search`, `add-watch-torch`, `add-watch-close`. Search: `add-watch-search`, `add-watch-search-back`, `enter-manually` (top-right `plus`), and no `add-watch-close`. Wishlist catalog (`wishlist-add`): `brand-segment-tabs`, `brand-tab-All`, `brand-tab-Rolex`, `brand-tab-Grand-Seiko`, `catalog-all-grouped`, `catalog-brand-Rolex`, `catalog-line-rolex-submariner`. If a brand tab is off-screen, drag at the tab strip until it sits on screen.
 - Paywall: `paywall-title`, `paywall-subtitle`, `paywall-annual`, `paywall-monthly`, `paywall-start-trial`, `paywall-close`, `paywall-limit-context`, `paywall-restore`, `paywall-terms`, `paywall-privacy`. Primary prices read `$9.99/mo` / `Billed $119.88/year` and `$19.99/mo` / `Billed monthly`. Annual shows a `Save 50%` pill and stays selected beside the quiet Monthly anchor. The trial CTA sits above compact footer copy. Dismiss with the bare top-right `xmark` (`paywall-close`).
 - Rescue paywall: `rescue-title`, `rescue-save-badge`, `rescue-annual`, `rescue-claim`, `rescue-continue-free`, `rescue-close`, `rescue-gift`. Annual rescue shows `$6.49/mo` and `Billed annually at $77.88/year`. Headline is `A welcome gift for your collection`. Rescue `X` continues free.
 - Onboarding: `hook-get-started`, `onboarding-back`, `question-continue`, `brand-Rolex`, `scan-watch`, `scan-identifying-continue`, `scan-result-continue`, `social-proof-continue`, `personalizing-title`, `paywall-close`, then `rescue-close`. The scan try title is `Try Identify`. Required question titles include `What brings you to TimeBox?`, `Choose your favorite brand`, `How long have you collected?`, `How often do you check prices?`, and `Where do you normally buy your watches?`.
@@ -79,8 +90,13 @@ The helper shuts down the simulator only if this run booted it. It never kills p
 Run from the repo root:
 
 ```bash
-.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh
+.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh              # uncommitted changes
+.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --base main  # committed work too
+.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --list       # preview, no run
+.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --all        # every journey
 ```
+
+Each run includes `WatchAppTests` when app code changed. Use `--all` only when the user asks or before a release.
 
 Set `WATCH_SIM` to pick a device and `WATCH_VERIFY_OUT` to change the evidence folder. The script exits non-zero when the tests fail.
 

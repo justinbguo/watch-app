@@ -99,31 +99,24 @@ final class ConfirmWatchPresentationTests: XCTestCase {
 }
 
 final class AddWatchFlowTests: XCTestCase {
-    func testAddWatchStartsOnCameraThenSearchOrCatalog() {
+    func testAddWatchStartsOnCameraThenSearch() {
         XCTAssertEqual(AddWatchFlow.initialStage, .camera)
         XCTAssertEqual(AddWatchFlow.stageAfterOpeningSearch(), .search)
-        XCTAssertEqual(AddWatchFlow.stageAfterOpeningCatalog(), .catalog)
         XCTAssertEqual(AddWatchFlow.stageAfterCapture(), .building)
         XCTAssertEqual(AddWatchFlow.stageAfterIdentification(), .result)
         XCTAssertEqual(AddWatchFlow.stageAfterResult(), .confirm)
-        XCTAssertTrue(AddWatchFlow.returnsToCamera(from: .search))
-        XCTAssertTrue(AddWatchFlow.returnsToCamera(from: .catalog))
-        XCTAssertFalse(AddWatchFlow.returnsToCamera(from: .camera))
     }
 
     func testAddWatchCameraUsesFullScreenHalideChrome() {
         XCTAssertTrue(AddWatchFlow.usesFullScreenChrome(for: .camera))
         XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .search))
-        XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .catalog))
         XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .building))
         XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .result))
         XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .confirm))
         XCTAssertEqual(AddWatchFlow.cameraAlignCaption, "Align watch dial")
-        XCTAssertEqual(AddWatchFlow.cameraModeTitles, ["Camera", "Search", "Browse", "Manual"])
-        XCTAssertTrue(AddWatchFlow.cameraModeTitles.allSatisfy { !$0.contains("\n") && $0.count <= 6 })
     }
 
-    func testAddWatchCameraSourceKeepsHalideHUDAndExistingIdentifiers() throws {
+    func testAddWatchCameraSourceKeepsOneSearchAndNoModeRail() throws {
         var root = URL(fileURLWithPath: #filePath)
         var capture: URL?
         while root.path != "/" {
@@ -134,21 +127,25 @@ final class AddWatchFlowTests: XCTestCase {
             }
             root.deleteLastPathComponent()
         }
-        let source = try String(contentsOf: try XCTUnwrap(capture), encoding: .utf8)
+        let file = try String(contentsOf: try XCTUnwrap(capture), encoding: .utf8)
+        let start = try XCTUnwrap(file.range(of: "struct AddWatchCaptureView"))
+        let end = try XCTUnwrap(file.range(of: "private struct CameraHUDIconButton"))
+        let source = String(file[start.lowerBound..<end.lowerBound])
         XCTAssertTrue(source.contains("Align watch dial") || source.contains("cameraAlignCaption"))
         XCTAssertTrue(source.contains("add-watch-camera-stage"))
         XCTAssertTrue(source.contains("add-watch-shutter"))
+        XCTAssertEqual(source.components(separatedBy: "action: onSearch").count - 1, 1)
         XCTAssertTrue(source.contains("add-watch-open-search"))
-        XCTAssertTrue(source.contains("add-watch-open-catalog"))
-        XCTAssertTrue(source.contains("enter-manually"))
+        XCTAssertFalse(source.contains("add-watch-open-catalog"))
+        XCTAssertFalse(source.contains("modeRail"))
+        XCTAssertFalse(source.contains("WatchArtworkView"))
+        XCTAssertFalse(source.contains("enter-manually"))
         XCTAssertTrue(source.contains("add-watch-close"))
         XCTAssertTrue(source.contains("add-watch-torch"))
         XCTAssertTrue(source.contains("add-watch-library"))
         XCTAssertFalse(source.contains("Photograph the watch"))
         XCTAssertFalse(source.contains("Fill the frame with the dial"))
         XCTAssertFalse(source.contains("AppTheme.Color.accent, lineWidth: 4"))
-        XCTAssertTrue(source.contains(".lineLimit(1)"))
-        XCTAssertTrue(source.contains(".fixedSize(horizontal: true, vertical: false)"))
     }
 
     func testCustomPopupStylesCoverCardAndFullCardFlows() {

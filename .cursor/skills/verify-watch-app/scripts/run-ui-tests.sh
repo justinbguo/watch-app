@@ -1,7 +1,24 @@
 #!/usr/bin/env bash
-# Run WatchAppUITests on an iPhone simulator and export screenshots.
+# Run the UI journeys a change can affect, plus WatchAppTests, and export screenshots.
+#   run-ui-tests.sh              uncommitted changes
+#   run-ui-tests.sh --base main  everything since the merge base with main
+#   run-ui-tests.sh --all        every journey
+#   --list                       print the selection without running it
 # Needs full permissions: the sandbox blocks CoreSimulator.
 set -euo pipefail
+
+ALL=0
+LIST=0
+BASE=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --all) ALL=1 ;;
+    --list) LIST=1 ;;
+    --base) BASE="${2:?--base needs a git ref}"; shift ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
 
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
 RUN_ID="$(date +%Y%m%d-%H%M%S)"
@@ -25,6 +42,26 @@ pick_simulator() {
   UDID="$(printf '%s\n' "$line" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')"
 }
 
+# Select
+if [ "$ALL" = "1" ]; then
+  TARGETS="WatchAppTests
+WatchAppUITests"
+else
+  TARGETS="$(python3 "$(dirname "$0")/affected-tests.py" ${BASE:+--base "$BASE"})"
+fi
+if [ "$LIST" = "1" ]; then
+  printf '%s\n' "$TARGETS"
+  exit 0
+fi
+if [ -z "$TARGETS" ]; then
+  echo "No app changes to verify. Use --base <ref> for committed work or --all for every journey."
+  exit 0
+fi
+ONLY=()
+while IFS= read -r target; do
+  ONLY+=("-only-testing:$target")
+done <<< "$TARGETS"
+
 # Doctor
 command -v xcodebuild >/dev/null || { echo "xcodebuild not found" >&2; exit 2; }
 pick_simulator
@@ -42,7 +79,7 @@ xcodebuild test \
   -project "$PROJECT" \
   -scheme WatchApp \
   -destination "platform=iOS Simulator,id=$UDID" \
-  -only-testing:WatchAppUITests \
+  "${ONLY[@]}" \
   -resultBundlePath "$OUT/run.xcresult" \
   > "$OUT/xcodebuild.log" 2>&1 || status=$?
 
@@ -54,6 +91,8 @@ xcrun xcresulttool export attachments \
 {
   echo "device: $DEVICE ($UDID)"
   echo "exit: $status"
+  echo "targets:"
+  printf '  %s\n' "${ONLY[@]#-only-testing:}"
   grep -E "Executed [0-9]+ tests?, with|\*\* TEST (SUCCEEDED|FAILED) \*\*" "$OUT/xcodebuild.log" | tail -2
   echo "screens: $OUT/screens"
 } | tee "$OUT/summary.txt"
