@@ -118,6 +118,68 @@ final class WatchArtworkAssetTests: XCTestCase {
         XCTAssertEqual(image?.size.height, AppTheme.Layout.splashLogo)
     }
 
+    func testSplashStartsOnTheLaunchScreenFrameAndEndsClear() {
+        XCTAssertEqual(SplashBurst.logo(at: 0), SplashBurst.Pose())
+        XCTAssertEqual(SplashBurst.overlayOpacity(at: 0), 1)
+        XCTAssertEqual(SplashBurst.overlayOpacity(at: SplashBurst.duration), 0)
+        for face in SplashCubeFace.allCases {
+            XCTAssertEqual(SplashBurst.face(face, at: 0).offset, .zero)
+        }
+    }
+
+    func testSplashRestsOnTheWholeLogoForOneAndAHalfSeconds() {
+        XCTAssertGreaterThanOrEqual(SplashBurst.fadeStart - SplashBurst.settleEnd, 1.499)
+        for time in [SplashBurst.settleEnd, SplashBurst.fadeStart] {
+            XCTAssertEqual(SplashBurst.logo(at: time).scale, 1, accuracy: 0.001)
+            XCTAssertEqual(SplashBurst.overlayOpacity(at: time), 1)
+            for face in SplashCubeFace.allCases {
+                XCTAssertEqual(SplashBurst.face(face, at: time).offset, .zero)
+            }
+        }
+    }
+
+    func testSplashThrowsEveryBundledWatchOutAndPullsItBack() async {
+        let watches = await SplashBurst.decodedWatches()
+        XCTAssertEqual(watches.count, SplashBurst.slots.count)
+        XCTAssertEqual(Set(SplashBurst.slots.map(\.id)), Set(SampleWatchCatalog.all.map(\.id)))
+        let size = CGSize(width: 393, height: 852)
+        for index in watches.indices {
+            func distance(at time: TimeInterval) -> CGFloat {
+                let offset = SplashBurst.watch(index, at: time, in: size).offset
+                return hypot(offset.width, offset.height)
+            }
+            XCTAssertEqual(distance(at: SplashBurst.burstTime), 0, accuracy: 0.001)
+            XCTAssertGreaterThan(distance(at: SplashBurst.fullyOpen), 30)
+            XCTAssertEqual(distance(at: SplashBurst.fullyOpen), distance(at: SplashBurst.suckStart), accuracy: 0.001)
+            XCTAssertEqual(distance(at: SplashBurst.closeTime), 0, accuracy: 0.001)
+            func peak(from start: TimeInterval, to end: TimeInterval) -> CGFloat {
+                stride(from: start, to: end, by: 0.01).map(distance).max() ?? 0
+            }
+            let rest = distance(at: SplashBurst.fullyOpen)
+            XCTAssertGreaterThan(peak(from: SplashBurst.burstTime, to: SplashBurst.fullyOpen), rest * 1.08)
+            XCTAssertGreaterThan(peak(from: SplashBurst.suckStart, to: SplashBurst.closeTime), rest * 1.05)
+        }
+    }
+
+    func testSplashWatchesStaySpreadOutAndOnScreen() {
+        for size in [CGSize(width: 375, height: 667), CGSize(width: 393, height: 852), CGSize(width: 440, height: 956)] {
+            let screen = CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height)
+            let centers = SplashBurst.slots.indices.map {
+                SplashBurst.watch($0, at: SplashBurst.fullyOpen, in: size).offset
+            }
+            for (index, center) in centers.enumerated() {
+                XCTAssertTrue(
+                    screen.insetBy(dx: 40, dy: 40).contains(CGPoint(x: center.width, y: center.height)),
+                    "\(SplashBurst.slots[index].id) leaves a \(size) screen"
+                )
+                for other in centers.indices where other > index {
+                    let gap = hypot(center.width - centers[other].width, center.height - centers[other].height)
+                    XCTAssertGreaterThan(gap, 70, "\(SplashBurst.slots[index].id) crowds \(SplashBurst.slots[other].id)")
+                }
+            }
+        }
+    }
+
     func testHapticsStayDisabledInTests() {
         XCTAssertFalse(Haptics.isEnabled)
         Haptics.selection()
