@@ -1,4 +1,4 @@
-# 0040. Watch Detail splits the watch and its value chart
+# 0041. Watch Detail splits the watch and its value chart
 
 Date: 2026-12-24
 
