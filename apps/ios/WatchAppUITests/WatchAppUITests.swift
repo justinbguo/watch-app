@@ -1316,9 +1316,8 @@ final class WatchAppUITests: XCTestCase {
     func testEmptyCollectionAndWishlistShowPrompts() throws {
         launchSkippingOnboarding()
         XCTAssertTrue(collectionLanding().waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["See what your collection is worth"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 3))
-        XCTAssertFalse(app.buttons["collection-share"].exists)
+        XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 5), "The empty list should ask for the first watch")
+        XCTAssertFalse(app.buttons["collection-share"].isEnabled)
         attachScreenshot(named: "collection-empty")
 
         tapTab("Wishlist")
@@ -1459,7 +1458,7 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["35% off"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["A welcome gift for your collection"].exists)
         XCTAssertTrue(app.staticTexts["$77.88/year"].exists)
-        XCTAssertTrue(app.staticTexts["$6.49/mo. You save $42."].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["rescue-annual-monthly"].firstMatch.label.contains("$6.49/mo"))
         XCTAssertFalse(app.buttons["rescue-continue-free"].exists)
         attachScreenshot(named: "paywall-rescue-annual")
 

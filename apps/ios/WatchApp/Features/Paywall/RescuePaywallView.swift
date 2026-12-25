@@ -13,6 +13,8 @@ struct RescuePaywallView: View {
     @State private var showsOffer = false
     @State private var shake: CGFloat = 0
     @State private var openedAt: Date?
+    /// The lid drops back on, so the offer shows a whole gift.
+    @State private var isRewrapped = false
 
     private let pricing = PricingCatalog.annual
 
@@ -101,79 +103,136 @@ struct RescuePaywallView: View {
     // MARK: Offer
 
     private var offer: some View {
-        OnboardingStagePage {
-            VStack(spacing: 0) {
-                GiftBox(isOpen: true)
-                    .frame(width: 168, height: 168)
-                    .padding(.top, AppTheme.Space.sm)
-                    .accessibilityHidden(true)
-                Text("\(PricingCatalog.rescueDiscountPercent)% off")
-                    .font(AppTheme.Typography.inter(size: 76, weight: .bold, relativeTo: .largeTitle))
-                    .tracking(-4)
-                    .foregroundStyle(AppTheme.Gift.gold)
-                    .shadow(color: AppTheme.Gift.gold.opacity(0.45), radius: 24)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .accessibilityIdentifier("rescue-save-badge")
-                Text("your first year")
-                    .font(AppTheme.Typography.title3)
-                    .foregroundStyle(AppTheme.WatchStage.ink)
+        ScrollView {
+            VStack(spacing: AppTheme.Space.lg) {
+                VStack(spacing: 0) {
+                    GiftBox(isOpen: !isRewrapped)
+                        .frame(width: 196, height: 196)
+                        .accessibilityHidden(true)
+                    Text("\(PricingCatalog.rescueDiscountPercent)% off")
+                        .font(AppTheme.Typography.inter(size: 76, weight: .bold, relativeTo: .largeTitle))
+                        .tracking(-4)
+                        .foregroundStyle(AppTheme.Gift.gold)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .accessibilityIdentifier("rescue-save-badge")
+                    Text("your first year of TimeBox")
+                        .font(AppTheme.Typography.title3)
+                        .foregroundStyle(AppTheme.WatchStage.ink)
+                }
+                voucher.staggeredEntrance(4)
             }
             .padding(.horizontal, AppTheme.Space.lg)
-        } sheet: {
-            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-                OnboardingSheetHeader(
-                    title: "A welcome gift for your collection",
-                    subtitle: PaywallCopy.valueLine,
-                    titleID: "rescue-title"
-                )
-                price
+            .padding(.top, AppTheme.Space.xl)
+            .padding(.bottom, AppTheme.Space.md)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom, spacing: 0) { offerFooter }
+        .transition(reduceMotion ? .opacity : .scale(scale: 0.9, anchor: UnitPoint(x: 0.5, y: 0.35)).combined(with: .opacity))
+        .task { await rewrap() }
+    }
+
+    private var offerFooter: some View {
+        VStack(spacing: AppTheme.Space.xs) {
+            Button {
+                Haptics.heavyImpact()
+                onClaim()
+            } label: {
+                Text("Claim \(PricingCatalog.rescueDiscountPercent)% off")
+                    .font(AppTheme.Typography.headline)
+                    .foregroundStyle(AppTheme.StageTag.ink)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(AppTheme.Gift.gold, in: Capsule())
             }
-        } footer: {
-            PrimaryButton(title: "Claim \(PricingCatalog.rescueDiscountPercent)% off", accessibilityID: "rescue-claim", action: onClaim)
+            .buttonStyle(TactileButtonStyle())
+            .accessibilityIdentifier("rescue-claim")
             Text(PaywallCopy.rescueDisclosure(pricing: pricing, trialDays: EntitlementState.trialLengthDays))
                 .font(AppTheme.Typography.paywallFooter)
-                .foregroundStyle(AppTheme.Color.textSecondary)
+                .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.75))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, AppTheme.Space.xs)
                 .accessibilityIdentifier("rescue-billing-disclosure")
             PaywallFooterLinks(legalDocument: $legalDocument, onRestore: onRestore)
         }
-        .transition(reduceMotion ? .opacity : .scale(scale: 0.7, anchor: UnitPoint(x: 0.5, y: 0.35)).combined(with: .opacity))
+        .padding(.horizontal, AppTheme.Space.lg)
+        .padding(.top, AppTheme.Space.sm)
+        .background(AppTheme.WatchStage.edge.ignoresSafeArea(edges: .bottom))
+        .environment(\.colorScheme, .dark)
     }
 
-    private var price: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.sm) { amounts }
-                VStack(alignment: .leading, spacing: AppTheme.Space.xxs) { amounts }
+    /// Two-part ticket: the price on top, what it works out to below the perforation.
+    private var voucher: some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                Text("A welcome gift for your collection")
+                    .font(AppTheme.Typography.watchRowTitle)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("rescue-title")
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.sm) { amounts }
+                    VStack(alignment: .leading, spacing: AppTheme.Space.xxs) { amounts }
+                }
+                Text(PaywallCopy.valueLine)
+                    .font(AppTheme.Typography.feedMeta)
+                    .opacity(0.7)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Text("\(pricing.rescue.monthlyDisplay). You save \(CurrencyMath.formatUSD(cents: pricing.rescueSavingsCents)).")
-                .font(AppTheme.Typography.mono(size: 14, weight: .medium))
-                .tracking(AppTheme.Tracking.numeric)
-                .foregroundStyle(AppTheme.Color.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("rescue-annual-monthly")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(AppTheme.Space.md)
+            HStack(spacing: AppTheme.Space.md) {
+                stub("Works out to", pricing.rescue.monthlyDisplay)
+                    .accessibilityIdentifier("rescue-annual-monthly")
+                stub("You save", CurrencyMath.formatUSD(cents: pricing.rescueSavingsCents))
+            }
+            .padding(AppTheme.Space.md)
+            .overlay(alignment: .top) {
+                Line()
+                    .stroke(AppTheme.StageTag.ink.opacity(0.3), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
+                    .frame(height: 1.5)
+                    .padding(.horizontal, AppTheme.Space.lg)
+            }
+            .background {
+                HStack {
+                    Circle().frame(width: 22, height: 22).offset(x: -11)
+                    Spacer()
+                    Circle().frame(width: 22, height: 22).offset(x: 11)
+                }
+                .foregroundStyle(AppTheme.WatchStage.mid)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .offset(y: -11)
+            }
         }
-        .padding(AppTheme.Space.md)
+        .foregroundStyle(AppTheme.StageTag.ink)
+        .background(AppTheme.Gift.paper)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
+        .shadow(color: .black.opacity(0.35), radius: 20, y: 12)
+    }
+
+    private func stub(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(AppTheme.Typography.caption).opacity(0.7)
+            Text(value)
+                .font(AppTheme.Typography.mono(size: 18, weight: .bold))
+                .tracking(AppTheme.Tracking.numeric)
+        }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppTheme.Color.accentMuted, in: RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
     private var amounts: some View {
         Text(pricing.rescue.annualDisplay)
-            .font(AppTheme.Typography.mono(size: 28, weight: .bold))
+            .font(AppTheme.Typography.mono(size: 32, weight: .bold))
             .tracking(AppTheme.Tracking.hero)
-            .foregroundStyle(AppTheme.Color.textPrimary)
             .fixedSize()
             .accessibilityIdentifier("rescue-annual")
         Text(pricing.list.annualDisplay)
-            .font(AppTheme.Typography.mono(size: 15, weight: .medium))
+            .font(AppTheme.Typography.mono(size: 14, weight: .medium))
             .tracking(AppTheme.Tracking.numeric)
-            .foregroundStyle(AppTheme.Color.textSecondary)
             .strikethrough()
+            .opacity(0.6)
             .fixedSize()
             .accessibilityLabel("Was \(pricing.list.annualDisplay)")
     }
@@ -197,6 +256,14 @@ struct RescuePaywallView: View {
         }
     }
 
+    private func rewrap() async {
+        try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 450))
+        if Task.isCancelled { return }
+        withAnimation(reduceMotion ? AppTheme.Motion.quick : .spring(response: 0.5, dampingFraction: 0.68)) { isRewrapped = true }
+        try? await Task.sleep(for: .milliseconds(220))
+        if !Task.isCancelled { Haptics.mediumImpact() }
+    }
+
     private func open() {
         guard hasLanded, !isOpen else { return }
         Haptics.heavyImpact()
@@ -206,6 +273,15 @@ struct RescuePaywallView: View {
             try? await Task.sleep(for: .milliseconds(reduceMotion ? 150 : 620))
             Haptics.success()
             withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion)) { showsOffer = true }
+        }
+    }
+}
+
+private struct Line: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
         }
     }
 }

@@ -53,7 +53,7 @@ struct PaywallView: View {
     }
 
     private var primaryPaywall: some View {
-        OnboardingStagePage {
+        OnboardingStagePage(footerPadding: AppTheme.Space.xs) {
             WatchFan(watches: fanWatches, front: $frontWatch, reach: 2)
                 .frame(maxHeight: 260)
                 .accessibilityLabel("Watches")

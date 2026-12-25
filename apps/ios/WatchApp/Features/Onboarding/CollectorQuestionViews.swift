@@ -68,9 +68,21 @@ struct CollectionSizeView: View {
                 }
             }
         }
-        .padding(AppTheme.Space.sm)
-        .background { WatchDetailStage() }
+        .padding(AppTheme.Space.md)
+        .background {
+            ZStack {
+                LinearGradient(
+                    colors: [AppTheme.WatchBox.light, AppTheme.WatchBox.mid, AppTheme.WatchBox.dark],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                RoundedRectangle(cornerRadius: AppTheme.Radius.lg - 6, style: .continuous)
+                    .stroke(AppTheme.WatchBox.cushion.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                    .padding(6)
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
+        .shadow(color: .black.opacity(0.25), radius: 14, y: 10)
         .overlay {
             GeometryReader { proxy in
                 Color.clear
@@ -92,7 +104,7 @@ struct CollectionSizeView: View {
         let samples = SampleWatchCatalog.all
         let isFilled = index < count
         return RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous)
-            .fill(AppTheme.WatchStage.ink.opacity(isFilled ? 0.16 : 0.06))
+            .fill(isFilled ? AppTheme.WatchBox.cushion : AppTheme.WatchBox.slot.opacity(0.7))
             .aspectRatio(0.86, contentMode: .fit)
             .overlay {
                 GeometryReader { proxy in

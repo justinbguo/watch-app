@@ -303,40 +303,49 @@ struct PriceAlertsView: View {
     }
 }
 
-/// A stack of sample posts to swipe and like.
+/// Sample posts side by side. The next one peeks in, and the row nudges once to show that it moves.
 struct CommunityView: View {
     var onContinue: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var index = 0
+    @State private var current: UUID?
     @State private var liked: Set<UUID> = []
-    @State private var drag: CGSize = .zero
+    @State private var nudge: CGFloat = 0
 
-    private let posts = FeedSeed.posts()
+    private let posts: [FeedPost]
+
+    init(onContinue: @escaping () -> Void) {
+        self.onContinue = onContinue
+        posts = Array(FeedSeed.posts().prefix(4))
+        _current = State(initialValue: posts.first?.id)
+    }
 
     var body: some View {
         OnboardingStagePage {
-            ZStack {
-                ForEach((0..<3).reversed(), id: \.self) { depth in
-                    let post = posts[(index + depth) % posts.count]
-                    card(post)
-                        .scaleEffect(1 - CGFloat(depth) * 0.06, anchor: .bottom)
-                        .offset(y: CGFloat(depth) * 14)
-                        .opacity(depth == 2 ? 0.5 : 1)
-                        .offset(depth == 0 ? drag : .zero)
-                        .rotationEffect(.degrees(depth == 0 && !reduceMotion ? Double(drag.width) / 24 : 0))
-                        .allowsHitTesting(depth == 0)
-                        .accessibilityHidden(depth != 0)
-                        .id(post.id)
+            VStack(spacing: AppTheme.Space.md) {
+                ScrollView(.horizontal) {
+                    HStack(spacing: AppTheme.Space.sm) {
+                        ForEach(posts) { post in
+                            card(post)
+                                .containerRelativeFrame(.horizontal) { width, _ in width - 2 * AppTheme.Space.md }
+                                .scrollTransition(.interactive) { content, phase in
+                                    content
+                                        .scaleEffect(phase.isIdentity ? 1 : 0.95)
+                                        .opacity(phase.isIdentity ? 1 : 0.7)
+                                }
+                        }
+                    }
+                    .scrollTargetLayout()
+                    .offset(x: nudge)
                 }
+                .scrollTargetBehavior(.viewAligned)
+                .scrollPosition(id: $current)
+                .contentMargins(.horizontal, AppTheme.Space.xl, for: .scrollContent)
+                .scrollIndicators(.hidden)
+                .scrollClipDisabled()
+                dots
             }
-            .padding(.horizontal, AppTheme.Space.md)
-            .padding(.bottom, AppTheme.Space.lg)
-            .gesture(
-                DragGesture(minimumDistance: 12)
-                    .onChanged { drag = CGSize(width: $0.translation.width, height: 0) }
-                    .onEnded { settle($0) }
-            )
+            .frame(maxHeight: .infinity)
         } sheet: {
             OnboardingSheetHeader(
                 title: OnboardingCopy.communityTitle,
@@ -346,6 +355,20 @@ struct CommunityView: View {
         } footer: {
             PrimaryButton(title: "Continue", accessibilityID: "community-continue", action: onContinue)
         }
+        .onChange(of: current) { Haptics.selection() }
+        .task { await hint() }
+    }
+
+    private var dots: some View {
+        HStack(spacing: 6) {
+            ForEach(posts) { post in
+                Capsule()
+                    .fill(AppTheme.WatchStage.ink.opacity(post.id == current ? 1 : 0.35))
+                    .frame(width: post.id == current ? 18 : 6, height: 6)
+            }
+        }
+        .animation(AppTheme.Motion.snappy, value: current)
+        .accessibilityHidden(true)
     }
 
     private func card(_ post: FeedPost) -> some View {
@@ -376,10 +399,10 @@ struct CommunityView: View {
                 .accessibilityLabel(isLiked ? "Unlike" : "Like")
                 .accessibilityIdentifier("community-like")
             }
-            if let watch = Self.watch(for: post) {
-                CatalogWatchArtwork(sample: watch, size: 224)
+            if let watch = SampleWatchCatalog.all.first(where: { $0.displayName == post.watchName }) {
+                CatalogWatchArtwork(sample: watch, size: 264)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, AppTheme.Space.xs)
+                    .padding(.vertical, AppTheme.Space.md)
                     .background(
                         AppTheme.Color.studioTile,
                         in: RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous)
@@ -396,10 +419,6 @@ struct CommunityView: View {
         .shadow(color: .black.opacity(0.2), radius: 12, y: 6)
     }
 
-    private static func watch(for post: FeedPost) -> SampleWatchReference? {
-        SampleWatchCatalog.all.first { $0.displayName == post.watchName }
-    }
-
     private func like(_ post: FeedPost) {
         withAnimation(AppTheme.Motion.press) {
             if liked.remove(post.id) == nil {
@@ -411,17 +430,16 @@ struct CommunityView: View {
         }
     }
 
-    private func settle(_ value: DragGesture.Value) {
-        let isFlung = abs(value.predictedEndTranslation.width) > 140
-        guard isFlung else {
-            withAnimation(AppTheme.Motion.snappy) { drag = .zero }
-            return
-        }
-        Haptics.lightImpact()
-        let direction: CGFloat = value.predictedEndTranslation.width > 0 ? 1 : -1
-        withAnimation(.easeOut(duration: 0.18)) { drag = CGSize(width: direction * 480, height: 0) } completion: {
-            drag = .zero
-            withAnimation(AppTheme.Motion.snappy) { index += 1 }
+    /// Slides toward the next post and back, unless the collector already swiped.
+    private func hint() async {
+        guard !reduceMotion, !LaunchConfiguration.isUITestMode else { return }
+        try? await Task.sleep(for: .milliseconds(900))
+        for _ in 0..<2 {
+            guard !Task.isCancelled, current == posts.first?.id else { return }
+            withAnimation(.easeInOut(duration: 0.45)) { nudge = -56 }
+            try? await Task.sleep(for: .milliseconds(480))
+            withAnimation(AppTheme.Motion.reveal) { nudge = 0 }
+            try? await Task.sleep(for: .milliseconds(1_600))
         }
     }
 }
