@@ -68,6 +68,97 @@ enum FeedSeed {
         ]
     }
 
+    static let maya = MessageCollector(id: mayaID, displayName: "Maya Chen", handle: "@maya.wrist")
+    static let julian = MessageCollector(id: julianID, displayName: "Julian Park", handle: "@julian.collects")
+    static let elena = MessageCollector(id: elenaID, displayName: "Elena Rossi", handle: "@elena.daily")
+    static let noah = MessageCollector(id: noahID, displayName: "Noah Alvarez", handle: "@noah.keeps")
+
+    static let profiles: [CollectorProfile] = [
+        makeProfile(
+            maya,
+            bio: "One watch on, two in the box. Mostly steel sports.",
+            watches: [SampleWatchCatalog.rolexSubmariner, SampleWatchCatalog.grandSeikoSnowflake, SampleWatchCatalog.casioGShock]
+        ),
+        makeProfile(
+            julian,
+            bio: "Chronographs and the stories behind them.",
+            watches: [SampleWatchCatalog.omegaSpeedmaster, SampleWatchCatalog.tagHeuerMonaco, SampleWatchCatalog.breitlingNavitimer]
+        ),
+        makeProfile(
+            elena,
+            bio: "Daily wearer. If it can't take a scratch, it stays home.",
+            watches: [SampleWatchCatalog.tudorBlackBay58, SampleWatchCatalog.seikoSKX]
+        ),
+        makeProfile(
+            noah,
+            bio: "Shaped cases, short straps, long lunches.",
+            watches: [SampleWatchCatalog.cartierSantos, SampleWatchCatalog.jlcReverso]
+        )
+    ]
+
+    /// Comments are timed from their post, so stores seeded by an older build
+    /// still read in order.
+    static func comments(for posts: [FeedPost]) -> [FeedComment] {
+        let created = Dictionary(posts.map { ($0.id, $0.createdAt) }, uniquingKeysWith: { first, _ in first })
+        return commentLines.compactMap { line in
+            guard let postedAt = created[line.postID] else { return nil }
+            return FeedComment(
+                id: commentID(line.number),
+                postID: line.postID,
+                parentID: line.parent.map(commentID),
+                author: line.author,
+                body: line.body,
+                createdAt: postedAt.addingTimeInterval(TimeInterval(line.minutesAfterPost * 60)),
+                likeCount: line.likes
+            )
+        }
+    }
+
+    private struct CommentLine {
+        var number: Int
+        var postID: UUID
+        var parent: Int? = nil
+        var author: MessageCollector
+        var minutesAfterPost: Int
+        var likes: Int
+        var body: String
+    }
+
+    private static let commentLines: [CommentLine] = [
+        CommentLine(number: 1, postID: mayaPostID, author: julian, minutesAfterPost: 12, likes: 4,
+                    body: "No date is the right call. How is the bracelet after a full week?"),
+        CommentLine(number: 2, postID: mayaPostID, parent: 1, author: maya, minutesAfterPost: 19, likes: 2,
+                    body: "@julian.collects Settled in. I took one link out and left the clasp alone."),
+        CommentLine(number: 3, postID: mayaPostID, parent: 1, author: elena, minutesAfterPost: 31, likes: 1,
+                    body: "@maya.wrist Same here, one link and done."),
+        CommentLine(number: 4, postID: mayaPostID, parent: 1, author: noah, minutesAfterPost: 44, likes: 0,
+                    body: "Now I need to go resize mine."),
+        CommentLine(number: 5, postID: mayaPostID, author: noah, minutesAfterPost: 58, likes: 3,
+                    body: "Sunday light on a black dial never misses."),
+        CommentLine(number: 6, postID: julianPostID, author: maya, minutesAfterPost: 25, likes: 5,
+                    body: "Hesalite has a warmth sapphire can't copy."),
+        CommentLine(number: 7, postID: julianPostID, parent: 6, author: julian, minutesAfterPost: 40, likes: 2,
+                    body: "@maya.wrist Scratches and all. Polish comes out twice a year."),
+        CommentLine(number: 8, postID: elenaPostID, author: noah, minutesAfterPost: 65, likes: 1,
+                    body: "39 mm is the sweet spot. Does it slide under a cuff?"),
+        CommentLine(number: 9, postID: elenaPostID, parent: 8, author: elena, minutesAfterPost: 80, likes: 1,
+                    body: "@noah.keeps Easily. The case is thinner than it looks."),
+        CommentLine(number: 10, postID: noahPostID, author: elena, minutesAfterPost: 90, likes: 2,
+                    body: "Linen and a square case. Noted.")
+    ]
+
+    private static func commentID(_ number: Int) -> UUID {
+        UUID(uuidString: String(format: "00000000-0000-0000-0000-00000000d%03d", number))!
+    }
+
+    private static func makeProfile(
+        _ collector: MessageCollector,
+        bio: String,
+        watches: [SampleWatchReference]
+    ) -> CollectorProfile {
+        CollectorProfile(collector: collector, bio: bio, watches: watches.map(CollectorWatch.init(sample:)))
+    }
+
     private static func makePost(
         id: UUID,
         authorID: UUID,
@@ -120,18 +211,11 @@ enum FeedPreviewGate {
         unlocked ? [] : Array(posts.dropFirst(previewPostLimit))
     }
 
-    static func shouldPresentOverlay(
-        unlocked: Bool,
-        scrolledPastPreview: Bool,
-        dismissedUntilPreviewLeaves: Bool,
-        tabActive: Bool = true
-    ) -> Bool {
-        tabActive && !unlocked && scrolledPastPreview && !dismissedUntilPreviewLeaves
-    }
-
-    /// Overlay presentation can relayout the preview trigger. Only refresh
-    /// scroll / dismiss state while the invite card is closed.
-    static func shouldRefreshPreviewTrigger(overlayVisible: Bool) -> Bool {
-        !overlayVisible
+    /// Posts a collector may open. Links from profiles and notifications must
+    /// not reach a post the locked Feed hides.
+    static func openablePosts(_ posts: [FeedPost], unlocked: Bool, viewerID: UUID) -> [FeedPost] {
+        guard !unlocked else { return posts }
+        let previewIDs = Set(previewPosts(posts, unlocked: false).map(\.id))
+        return posts.filter { previewIDs.contains($0.id) || $0.authorID == viewerID }
     }
 }

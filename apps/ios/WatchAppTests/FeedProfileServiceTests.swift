@@ -116,7 +116,7 @@ final class FeedProfileServiceTests: XCTestCase {
         let unliked = try service.toggleLike(postID: target.id)
         XCTAssertFalse(unliked.likedByMe)
 
-        let report = try service.reportPost(postID: target.id, reason: "Spam or scam", details: nil)
+        let report = try service.reportContent(ReportTarget(type: .post, id: target.id), reason: "Spam or scam", details: nil)
         XCTAssertEqual(report.targetType, .post)
         XCTAssertEqual(service.loadSnapshot().reports.count, 1)
 
@@ -222,47 +222,6 @@ final class FeedProfileServiceTests: XCTestCase {
             posts.map(\.id)
         )
         XCTAssertTrue(FeedPreviewGate.teaserPosts(posts, unlocked: true).isEmpty)
-        XCTAssertFalse(
-            FeedPreviewGate.shouldPresentOverlay(
-                unlocked: true,
-                scrolledPastPreview: true,
-                dismissedUntilPreviewLeaves: false
-            )
-        )
-    }
-
-    func testInviteOverlayWaitsUntilTheCollectorScrollsPastThePreview() {
-        XCTAssertFalse(
-            FeedPreviewGate.shouldPresentOverlay(
-                unlocked: false,
-                scrolledPastPreview: false,
-                dismissedUntilPreviewLeaves: false
-            )
-        )
-        XCTAssertTrue(
-            FeedPreviewGate.shouldPresentOverlay(
-                unlocked: false,
-                scrolledPastPreview: true,
-                dismissedUntilPreviewLeaves: false
-            )
-        )
-        XCTAssertFalse(
-            FeedPreviewGate.shouldPresentOverlay(
-                unlocked: false,
-                scrolledPastPreview: true,
-                dismissedUntilPreviewLeaves: true
-            )
-        )
-        XCTAssertFalse(
-            FeedPreviewGate.shouldPresentOverlay(
-                unlocked: false,
-                scrolledPastPreview: true,
-                dismissedUntilPreviewLeaves: false,
-                tabActive: false
-            )
-        )
-        XCTAssertTrue(FeedPreviewGate.shouldRefreshPreviewTrigger(overlayVisible: false))
-        XCTAssertFalse(FeedPreviewGate.shouldRefreshPreviewTrigger(overlayVisible: true))
     }
 
     func testLockedStoreSeedsPreviewPostsAndKeepsComposeLocked() throws {

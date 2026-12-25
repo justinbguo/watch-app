@@ -6,8 +6,8 @@
 - Your account: mock `Continue with Apple` and `Continue with Google` rows with leading marks, plus the Terms and Privacy caption. Scroll clearance keeps tester controls above the floating tab bar.
 - Collection: icon-led rows for watches, a single `Portfolio value` row, and friends invited `X/3`. The Portfolio value subtitle reads `Sample data` only when the collection has at least one watch.
 - Preferences: Haptics toggle, Currency (`USD`), Appearance (`System`), and Restore Purchases.
-- Account: Edit Profile, Blocked Users, and Delete Account with a two-step confirmation that wipes local state and returns to the onboarding hook.
-- Tester controls: feed lock switcher, Monthly / Annual / rescue tier switcher, Load Demo Collection, Reset to Onboarding. Identifiers stay on each button (`tester-load-demo`, `tester-feed-3`).
+- Account: View public profile (`profile-public`), Edit Profile (rejects a taken handle with `profile-edit-handle-error`), Blocked Users, and Delete Account with a two-step confirmation that wipes local state and returns to the onboarding hook.
+- Tester controls: feed lock switcher, `tester-feed-activity` (simulated likes and comments), Monthly / Annual / rescue tier switcher, Load Demo Collection, Reset to Onboarding. Identifiers stay on each button (`tester-load-demo`, `tester-feed-3`).
 
 ## How to get to it (user POV)
 
@@ -28,7 +28,7 @@ app.alerts.buttons["Delete Account"].tap()
 XCTAssertTrue(app.staticTexts["See what your collection is worth"].waitForExistence(timeout: 5))
 ```
 
-Covered by `testProfileStatsEditAndDeleteAccount`. `testPrimaryPaywallDismissShowsRescueThenContinueFree` opens the paywall from `profile-upgrade`. `testCaptureTenCoreScreens` walks the 10 MVP screens for visual proof.
+Covered by `testProfileStatsEditAndDeleteAccount` and `testPublicProfileFromProfileTab`. `testPrimaryPaywallDismissShowsRescueThenContinueFree` opens the paywall from `profile-upgrade`. `testCaptureTenCoreScreens` walks the 10 MVP screens for visual proof.
 
 ## Gotchas
 

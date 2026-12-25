@@ -1237,6 +1237,15 @@ struct PaywallPlanSurfaceModifier: ViewModifier {
     }
 }
 
+struct HeaderIcon: Identifiable {
+    /// Also the accessibility identifier.
+    var id: String
+    var systemImage: String
+    var label: String
+    var showsBadge: Bool = false
+    var action: () -> Void
+}
+
 struct TabScreenHeader: View {
     let title: String
     var accessibilityID: String
@@ -1250,11 +1259,7 @@ struct TabScreenHeader: View {
     var leadingAccessibilityID: String? = nil
     var leadingAction: (() -> Void)? = nil
     var secondaryTitle: String? = nil
-    var trailingIconSystemImage: String? = nil
-    var trailingIconAccessibilityID: String? = nil
-    var trailingIconAccessibilityLabel: String? = nil
-    var trailingIconShowsBadge: Bool = false
-    var trailingIconAction: (() -> Void)? = nil
+    var trailingIcons: [HeaderIcon] = []
 
     var body: some View {
         HStack(alignment: .center, spacing: AppTheme.Space.sm) {
@@ -1301,18 +1306,22 @@ struct TabScreenHeader: View {
 
             Spacer(minLength: AppTheme.Space.sm)
 
-            if let trailingIconAction, let trailingIconSystemImage {
-                ZStack(alignment: .topTrailing) {
-                    CircularIconButton(
-                        systemImage: trailingIconSystemImage,
-                        kind: .porcelainNeutral,
-                        accessibilityID: trailingIconAccessibilityID ?? "header-trailing-icon",
-                        accessibilityLabel: trailingIconAccessibilityLabel ?? "Messages",
-                        action: trailingIconAction
-                    )
-                    if trailingIconShowsBadge {
-                        UnreadBadgeDot()
-                            .offset(x: -8, y: 8)
+            if !trailingIcons.isEmpty {
+                HStack(spacing: 0) {
+                    ForEach(trailingIcons) { icon in
+                        ZStack(alignment: .topTrailing) {
+                            CircularIconButton(
+                                systemImage: icon.systemImage,
+                                kind: .porcelainNeutral,
+                                accessibilityID: icon.id,
+                                accessibilityLabel: icon.showsBadge ? "\(icon.label), unread" : icon.label,
+                                action: icon.action
+                            )
+                            if icon.showsBadge {
+                                UnreadBadgeDot()
+                                    .offset(x: -8, y: 8)
+                            }
+                        }
                     }
                 }
             }

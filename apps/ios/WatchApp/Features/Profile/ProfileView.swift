@@ -2,13 +2,14 @@ import SwiftUI
 
 struct ProfileView: View {
     @EnvironmentObject private var appState: AppState
-    @State private var presentedSheet: ProfilePresentedSheet?
+    @StateObject private var router = SocialRouter()
+    @State private var simulatedCount: Int?
     @State private var showDeleteStepOne = false
     @State private var showDeleteStepTwo = false
     @State private var restoreMessage: String?
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $router.path) {
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
@@ -27,8 +28,9 @@ struct ProfileView: View {
             }
             .watchScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
+            .socialDestinations()
             .background {
-                if presentedSheet != nil {
+                if router.hasPopup {
                     Color.clear.watchHidesTabBar()
                 }
             }
@@ -51,19 +53,7 @@ struct ProfileView: View {
                 Text("This cannot be undone. TimeBox returns to the opening screen.")
             }
         }
-        .customPopup(
-            item: $presentedSheet,
-            style: .card,
-            accessibilityID: "profile-edit-popup",
-            closeAccessibilityID: "profile-edit-popup-close",
-            showsCloseButton: false
-        ) { sheet in
-            switch sheet {
-            case .editProfile:
-                EditProfileSheet()
-                    .environmentObject(appState)
-            }
-        }
+        .socialPopups(router)
     }
 
     private var summaryHeader: some View {
@@ -266,7 +256,21 @@ struct ProfileView: View {
         GroupedSection(title: "Account") {
             Button {
                 Haptics.lightImpact()
-                presentedSheet = .editProfile
+                router.open(.collector(appState.profile.id))
+            } label: {
+                GroupedRow(title: "View public profile", systemImage: "person.crop.circle") {
+                    Image(systemName: "chevron.right")
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Color.textTertiary)
+                }
+            }
+            .buttonStyle(.plain)
+            .contentShape(Rectangle())
+            .accessibilityIdentifier("profile-public")
+
+            Button {
+                Haptics.lightImpact()
+                router.profileSheet = .editProfile
             } label: {
                 GroupedRow(title: "Edit Profile", systemImage: "pencil") {
                     Image(systemName: "chevron.right")
@@ -327,6 +331,18 @@ struct ProfileView: View {
                     testerChip("3/3 Unlocked", id: "tester-feed-3") {
                         appState.setTesterFeedProgress(3)
                     }
+                }
+
+                SecondaryButton(title: "Simulate likes and comments", accessibilityID: "tester-feed-activity") {
+                    simulatedCount = appState.simulateFeedActivity()
+                }
+                if let simulatedCount {
+                    Text(simulatedCount == 0
+                        ? "Every sample collector is blocked."
+                        : "Added \(simulatedCount). Open the bell in Feed.")
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
+                        .accessibilityIdentifier("tester-feed-activity-result")
                 }
 
                 Text("Subscription tier")

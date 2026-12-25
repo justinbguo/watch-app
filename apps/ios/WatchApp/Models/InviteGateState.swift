@@ -93,6 +93,10 @@ enum InviteRedeemError: Error, Equatable {
 enum CollectorPassTray {
     static let title = "Unlock the Feed"
     static let subtitle = "Invite 3 collector friends to join TimeBox."
+    static let unlockedTitle = "Feed unlocked"
+    static let unlockedSubtitle = "All three friends joined. Enjoy the takes."
+    /// Long enough to see the last slot fill before the tray closes itself.
+    static let unlockedHold: Duration = .milliseconds(1_200)
     static let yourCodeLabel = "Your code"
     static let copyTitle = "Copy"
     static let copiedTitle = "Copied"

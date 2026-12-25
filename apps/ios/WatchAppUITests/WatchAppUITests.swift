@@ -524,6 +524,220 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "collection-after-move")
     }
 
+    func testLockedFeedStopsAtTheWallAndUnlocksFromTheTray() throws {
+        launchSkippingOnboarding()
+        tapTab("Feed")
+        let title = app.staticTexts["Unlock the Feed"]
+
+        for visit in 1...3 {
+            XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
+            XCTAssertFalse(title.exists, "The tray opened before any scroll on visit \(visit)")
+            revealLockedFeedInviteOverlay()
+            app.buttons["feed-invite-close"].tap()
+            XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+            if visit == 1 {
+                attachScreenshot(named: "feed-wall")
+                XCTAssertTrue(app.buttons["feed-gate-invite"].isHittable, "The wall should rest above the tab bar")
+                app.swipeUp()
+                XCTAssertTrue(title.waitForExistence(timeout: 5), "Pulling past the wall should reopen the tray")
+                app.buttons["feed-invite-close"].tap()
+                XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+            }
+            tapTab("Collection")
+            tapTab("Feed")
+        }
+
+        revealLockedFeedInviteOverlay()
+        let join = app.buttons["tester-simulate-friend"]
+        join.tap()
+        join.tap()
+        attachScreenshot(named: "feed-tray-two-joined")
+        join.tap()
+        attachScreenshot(named: "feed-tray-unlocked")
+        XCTAssertTrue(
+            app.descendants(matching: .any)["feed-invite-overlay"].waitForNonExistence(timeout: 5),
+            "The tray should close itself after the third friend joins"
+        )
+        XCTAssertTrue(app.buttons["feed-compose"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["feed-gate-invite"].exists)
+        attachScreenshot(named: "feed-unlocked-from-tray")
+    }
+
+    func testCommentReplyMentionAndCollectorProfile() throws {
+        launchSkippingOnboarding()
+        tapTab("Feed")
+
+        let post = app.buttons["feed-post-@maya.wrist"]
+        XCTAssertTrue(post.waitForExistence(timeout: 5))
+        post.tap()
+        XCTAssertTrue(app.navigationBars["Post"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["post-detail-unlock"].waitForExistence(timeout: 3), "A locked Feed is read-only")
+        XCTAssertFalse(app.buttons["comment-reply-@julian.collects"].exists)
+        attachScreenshot(named: "post-detail-locked")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        unlockFeedFromProfile()
+        tapTab("Feed")
+        app.buttons["feed-comment-@maya.wrist"].tap()
+        let composer = commentComposer()
+        composer.tap()
+        composer.typeText("Ask @no")
+        let noah = app.buttons["mention-suggestion-@noah.keeps"]
+        XCTAssertTrue(noah.waitForExistence(timeout: 3))
+        attachScreenshot(named: "comment-mention-suggestions")
+        noah.tap()
+        app.buttons["comment-composer-send"].tap()
+        XCTAssertTrue(commentBody(containing: "Ask @noah.keeps").waitForExistence(timeout: 5))
+        attachScreenshot(named: "comment-posted")
+
+        let reply = app.buttons["comment-reply-@julian.collects"].firstMatch
+        for _ in 0..<4 where !reply.isHittable { app.swipeDown() }
+        reply.tap()
+        XCTAssertTrue(app.staticTexts["comment-reply-banner"].waitForExistence(timeout: 3))
+        composer.typeText("half links help.")
+        attachScreenshot(named: "comment-replying")
+        app.buttons["comment-composer-send"].tap()
+        XCTAssertTrue(commentBody(containing: "@julian.collects half links help.").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["comment-more-replies"].exists, "Your reply should open its thread")
+        attachScreenshot(named: "comment-thread")
+
+        let author = app.buttons["comment-author-@noah.keeps"].firstMatch
+        for _ in 0..<4 where !author.isHittable { app.swipeUp() }
+        author.tap()
+        XCTAssertTrue(app.staticTexts["collector-name"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["collector-handle"].label, "@noah.keeps")
+        attachScreenshot(named: "collector-profile-posts")
+        app.buttons["collector-tab-collection"].tap()
+        attachScreenshot(named: "collector-profile-collection")
+
+        app.buttons["collector-menu"].tap()
+        XCTAssertTrue(app.buttons["Report Profile"].firstMatch.waitForExistence(timeout: 3))
+        app.buttons["Block User"].firstMatch.tap()
+        XCTAssertTrue(app.alerts.buttons["Block User"].firstMatch.waitForExistence(timeout: 3))
+        app.alerts.buttons["Block User"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Post"].waitForExistence(timeout: 5), "Blocking should leave the profile")
+        XCTAssertFalse(app.buttons["comment-author-@noah.keeps"].exists)
+    }
+
+    func testNotificationsBellOpensTheComment() throws {
+        launchSkippingOnboarding()
+        tapTab("Feed")
+        app.buttons["feed-notifications"].tap()
+        XCTAssertTrue(app.staticTexts["No notifications yet"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "notifications-empty")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        tapTab("Profile")
+        scrollToTesterControls()
+        let simulate = app.buttons["tester-feed-activity"]
+        scrollUntilHittable(simulate)
+        simulate.tap()
+        XCTAssertTrue(app.staticTexts["tester-feed-activity-result"].waitForExistence(timeout: 3))
+
+        tapTab("Feed")
+        let bell = app.buttons["feed-notifications"]
+        XCTAssertEqual(bell.label, "Notifications, unread")
+        attachScreenshot(named: "feed-bell-unread")
+        bell.tap()
+        let mention = app.buttons["notification-mention"].firstMatch
+        XCTAssertTrue(mention.waitForExistence(timeout: 5))
+        attachScreenshot(named: "notifications")
+        mention.tap()
+        XCTAssertTrue(app.navigationBars["Post"].waitForExistence(timeout: 5))
+        XCTAssertTrue(commentBody(containing: "you would like this one").waitForExistence(timeout: 5))
+        attachScreenshot(named: "notification-comment")
+
+        let mentionBody = commentBody(containing: "@julian.collects Settled in")
+        XCTAssertTrue(mentionBody.isHittable)
+        mentionBody.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: 40, dy: 10))
+            .tap()
+        XCTAssertTrue(app.staticTexts["collector-handle"].waitForExistence(timeout: 5), "@username should open a profile")
+        XCTAssertEqual(app.staticTexts["collector-handle"].label, "@julian.collects")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Post"].waitForExistence(timeout: 5))
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(bell.waitForExistence(timeout: 5))
+        XCTAssertEqual(bell.label, "Notifications")
+    }
+
+    func testNotificationsListLikesCommentsAndReplies() throws {
+        launchSkippingOnboarding()
+        tapTab("Profile")
+        scrollToTesterControls()
+        app.buttons["tester-load-demo"].tap()
+        app.buttons["tester-feed-3"].tap()
+
+        tapTab("Feed")
+        app.buttons["feed-compose"].tap()
+        let caption = app.textViews["feed-compose-caption"]
+        if !caption.waitForExistence(timeout: 3) || !caption.isHittable { app.swipeUp() }
+        caption.tap()
+        caption.typeText("Night shot after the unlock.")
+        app.buttons["feed-compose-publish"].tap()
+
+        let text = app.staticTexts["Night shot after the unlock."]
+        XCTAssertTrue(text.waitForExistence(timeout: 5))
+        scrollUntilClearOfTabBar(text)
+        text.tap()
+        XCTAssertTrue(app.navigationBars["Post"].waitForExistence(timeout: 5), "Tapping a caption should open the post")
+        let composer = commentComposer()
+        composer.tap()
+        composer.typeText("Lume shot next.")
+        app.buttons["comment-composer-send"].tap()
+        XCTAssertTrue(commentBody(containing: "Lume shot next.").waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        tapTab("Profile")
+        let simulate = app.buttons["tester-feed-activity"]
+        scrollUntilHittable(simulate)
+        simulate.tap()
+
+        tapTab("Feed")
+        app.buttons["feed-notifications"].tap()
+        for kind in ["like", "comment", "reply"] {
+            XCTAssertTrue(app.buttons["notification-\(kind)"].firstMatch.waitForExistence(timeout: 5), "Missing \(kind)")
+        }
+        attachScreenshot(named: "notifications-all-kinds")
+        app.buttons["notification-reply"].firstMatch.tap()
+        XCTAssertTrue(commentBody(containing: "That is the one I would keep").waitForExistence(timeout: 5))
+        attachScreenshot(named: "notification-reply-target")
+    }
+
+    func testPublicProfileFromProfileTab() throws {
+        launchSkippingOnboarding()
+        tapTab("Profile")
+        let row = app.buttons["profile-public"]
+        scrollUntilClearOfTabBar(row)
+        row.tap()
+        XCTAssertTrue(app.staticTexts["collector-name"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["collector-menu"].exists, "You cannot report yourself")
+        attachScreenshot(named: "public-profile-mine")
+        app.buttons["collector-edit"].tap()
+        let handle = app.textFields["profile-edit-handle"]
+        XCTAssertTrue(handle.waitForExistence(timeout: 5))
+        handle.tap()
+        handle.clearAndType("@maya.wrist")
+        app.buttons["profile-save"].tap()
+        XCTAssertTrue(app.staticTexts["profile-edit-handle-error"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "profile-handle-taken")
+    }
+
+    private func commentComposer() -> XCUIElement {
+        let field = app.textFields["comment-composer-input"]
+        if field.waitForExistence(timeout: 5) { return field }
+        return app.textViews["comment-composer-input"]
+    }
+
+    private func commentBody(containing text: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'comment-body' AND label CONTAINS %@", text))
+            .firstMatch
+    }
+
     func testMessagesInboxAndSendFromFeedPost() throws {
         launchSkippingOnboarding()
         tapTab("Feed")

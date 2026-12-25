@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MessageThreadView: View {
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var router: SocialRouter
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let threadID: UUID
 
@@ -27,21 +28,27 @@ struct MessageThreadView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 if let thread {
-                    HStack(spacing: AppTheme.Space.xs) {
-                        CollectorAvatar(name: thread.collector.resolvedDisplayName, size: 32)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(thread.collector.resolvedDisplayName)
-                                .font(AppTheme.Typography.headline)
-                                .tracking(AppTheme.Tracking.headline)
-                                .foregroundStyle(AppTheme.Color.textPrimary)
-                                .lineLimit(1)
-                            Text(thread.collector.resolvedHandle)
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(AppTheme.Color.textSecondary)
-                                .lineLimit(1)
+                    Button {
+                        Haptics.lightImpact()
+                        router.open(.collector(thread.collector.id))
+                    } label: {
+                        HStack(spacing: AppTheme.Space.xs) {
+                            CollectorAvatar(name: thread.collector.resolvedDisplayName, size: 32)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(thread.collector.resolvedDisplayName)
+                                    .font(AppTheme.Typography.headline)
+                                    .tracking(AppTheme.Tracking.headline)
+                                    .foregroundStyle(AppTheme.Color.textPrimary)
+                                    .lineLimit(1)
+                                Text(thread.collector.resolvedHandle)
+                                    .font(AppTheme.Typography.caption)
+                                    .foregroundStyle(AppTheme.Color.textSecondary)
+                                    .lineLimit(1)
+                            }
                         }
                     }
-                    .accessibilityElement(children: .combine)
+                    .buttonStyle(SoftEnamelTextButtonStyle())
+                    .accessibilityHint("Opens their profile")
                     .accessibilityIdentifier("message-thread-header")
                 }
             }

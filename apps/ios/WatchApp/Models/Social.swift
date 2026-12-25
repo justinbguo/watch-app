@@ -311,6 +311,13 @@ struct ContentReport: Identifiable, Codable, Hashable {
         "Misleading watch details",
         "Something else"
     ]
+
+    static let collectorReasons = [
+        "Spam or scam",
+        "Harassment",
+        "Hate or threats",
+        "Something else"
+    ]
 }
 
 struct UserBlock: Codable, Hashable {

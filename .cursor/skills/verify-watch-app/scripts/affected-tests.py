@@ -36,7 +36,10 @@ WISHLIST = [
     "testWishlistDetailSavesAnUnsavedWatch",
 ]
 FEED = ["testFeedUnlockComposeReportAndBlock", "testFeedEmptyWhenAllAuthorsBlockedOffersBlockedUsers"]
-GATE = ["testFeedShowsInviteGateWithNoFriendsJoined"]
+GATE = ["testFeedShowsInviteGateWithNoFriendsJoined", "testLockedFeedStopsAtTheWallAndUnlocksFromTheTray"]
+SOCIAL = ["testCommentReplyMentionAndCollectorProfile"]
+BELL = ["testNotificationsBellOpensTheComment", "testNotificationsListLikesCommentsAndReplies"]
+PUBLIC_PROFILE = ["testPublicProfileFromProfileTab"]
 MESSAGES = ["testMessagesInboxAndSendFromFeedPost"]
 PROFILE = ["testProfileStatsEditAndDeleteAccount"]
 PAYWALL = [
@@ -67,10 +70,16 @@ SCREENS = {
     "Features/Feed/MessagesInboxView.swift": MESSAGES,
     "Features/Feed/MessageThreadView.swift": MESSAGES,
     "Features/Feed/ComposePostSheet.swift": FEED[:1],
-    "Features/Feed/ReportPostSheet.swift": FEED[:1],
-    "Features/Feed/": FEED + GATE,
+    "Features/Feed/ReportContentSheet.swift": FEED[:1],
+    "Features/Feed/PostDetailView.swift": SOCIAL + BELL,
+    "Features/Feed/CommentViews.swift": SOCIAL + BELL,
+    "Features/Feed/MentionText.swift": SOCIAL,
+    "Features/Feed/CollectorProfileView.swift": SOCIAL + PUBLIC_PROFILE,
+    "Features/Feed/NotificationsView.swift": BELL,
+    "Features/Feed/SocialRouter.swift": FEED + GATE + MESSAGES + SOCIAL + BELL + PUBLIC_PROFILE,
+    "Features/Feed/": FEED + GATE + SOCIAL,
     "Features/Profile/BlockedUsersView.swift": FEED[1:],
-    "Features/Profile/": PROFILE,
+    "Features/Profile/": PROFILE + PUBLIC_PROFILE,
     "Features/Paywall/": PAYWALL + ONBOARDING,
     "Features/Onboarding/AhaMomentView.swift": CONFIRM,
     "Features/Onboarding/BuildingCollectionView.swift": CONFIRM[:1],

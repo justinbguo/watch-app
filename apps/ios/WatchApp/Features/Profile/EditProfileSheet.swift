@@ -7,6 +7,7 @@ struct EditProfileSheet: View {
     @State private var displayName = ""
     @State private var handle = ""
     @State private var bio = ""
+    @State private var handleError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.md) {
@@ -23,6 +24,13 @@ struct EditProfileSheet: View {
 
             LabeledField(title: "Display name", text: $displayName, accessibilityID: "profile-edit-name")
             LabeledField(title: "Handle", text: $handle, accessibilityID: "profile-edit-handle")
+                .onChange(of: handle) { _, _ in handleError = nil }
+            if let handleError {
+                Text(handleError)
+                    .font(AppTheme.Typography.feedMeta)
+                    .foregroundStyle(AppTheme.Color.negative)
+                    .accessibilityIdentifier("profile-edit-handle-error")
+            }
 
             VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
                 HStack {
@@ -53,6 +61,10 @@ struct EditProfileSheet: View {
             }
 
             PrimaryButton(title: "Save profile", accessibilityID: "profile-save") {
+                guard appState.isHandleAvailable(handle) else {
+                    handleError = "\(Profile.normalizedHandle(handle)) is taken. Try another handle."
+                    return
+                }
                 appState.updateProfile(displayName: displayName, handle: handle, bio: bio)
                 close()
             }

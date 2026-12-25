@@ -20,6 +20,8 @@ final class AppState: ObservableObject {
     @Published var blockedUsers: [BlockedUser]
     @Published var dailyWearReminderEnabled: Bool
     @Published var preferences: CollectorPreferences
+    @Published var comments: [FeedComment]
+    @Published var notifications: [FeedNotification]
     @Published var paywallPlacement: PaywallPlacement?
     @Published var showNotificationPrompt = false
     @Published var messageThreads: [MessageThread]
@@ -54,6 +56,8 @@ final class AppState: ObservableObject {
         self.blockedUsers = snapshot.blockedUsers
         self.dailyWearReminderEnabled = snapshot.dailyWearReminderEnabled
         self.preferences = snapshot.preferences
+        self.comments = snapshot.comments
+        self.notifications = snapshot.notifications
         Haptics.userEnabled = snapshot.preferences.hapticsEnabled
         service.track(AnalyticsEvent(name: "app_opened"))
         refresh()
@@ -181,6 +185,8 @@ final class AppState: ObservableObject {
         blockedUsers = snapshot.blockedUsers
         dailyWearReminderEnabled = snapshot.dailyWearReminderEnabled
         preferences = snapshot.preferences
+        comments = snapshot.comments
+        notifications = snapshot.notifications
         Haptics.userEnabled = snapshot.preferences.hapticsEnabled
         refreshMessaging()
     }
@@ -431,17 +437,118 @@ final class AppState: ObservableObject {
         refresh()
     }
 
-    func reportPost(postID: UUID, reason: String, details: String? = nil) throws {
-        _ = try service.reportPost(postID: postID, reason: reason, details: details)
+    func reportContent(_ target: ReportTarget, reason: String, details: String? = nil) throws {
+        _ = try service.reportContent(target, reason: reason, details: details)
         refresh()
     }
 
-    func blockUser(from post: FeedPost) throws {
+    func blockUser(_ collector: MessageCollector) throws {
         _ = try service.blockUser(
-            blockedID: post.authorID,
-            displayName: post.resolvedAuthorName,
-            handle: post.resolvedHandle
+            blockedID: collector.id,
+            displayName: collector.resolvedDisplayName,
+            handle: collector.resolvedHandle
         )
+        refresh()
+    }
+
+    // MARK: - Comments
+
+    func commentThreads(for postID: UUID) -> [CommentThread] {
+        CommentThread.threads(from: comments.filter { $0.postID == postID })
+    }
+
+    func commentCount(for postID: UUID) -> Int {
+        comments.reduce(0) { $0 + ($1.postID == postID ? 1 : 0) }
+    }
+
+    func canComment(on post: FeedPost) -> Bool {
+        isFeedUnlocked || post.authorID == profile.id
+    }
+
+    @discardableResult
+    func addComment(postID: UUID, replyingTo replyID: UUID?, body: String) throws -> FeedComment {
+        let comment = try service.addComment(postID: postID, replyingTo: replyID, body: body)
+        refresh()
+        return comment
+    }
+
+    func toggleCommentLike(commentID: UUID) throws {
+        _ = try service.toggleCommentLike(commentID: commentID)
+        refresh()
+    }
+
+    func deleteComment(commentID: UUID) throws {
+        try service.deleteComment(commentID: commentID)
+        refresh()
+    }
+
+    // MARK: - Collectors
+
+    var currentCollector: MessageCollector {
+        MessageCollector(
+            id: profile.id,
+            displayName: profile.resolvedDisplayName,
+            handle: profile.resolvedHandle
+        )
+    }
+
+    /// Everyone but you and collectors you blocked.
+    var otherCollectors: [MessageCollector] {
+        let blocked = Set(blockedUsers.map(\.blockedID))
+        return FeedSeed.profiles.map(\.collector).filter { !blocked.contains($0.id) }
+    }
+
+    func collector(handle: String) -> MessageCollector? {
+        let normalized = Profile.normalizedHandle(handle)
+        return ([currentCollector] + otherCollectors).first { $0.resolvedHandle == normalized }
+    }
+
+    func collectorProfile(id: UUID) -> CollectorProfile? {
+        if id == profile.id {
+            return CollectorProfile(
+                collector: currentCollector,
+                bio: profile.bio,
+                watches: watches.map(CollectorWatch.init(watch:))
+            )
+        }
+        guard otherCollectors.contains(where: { $0.id == id }) else { return nil }
+        return FeedSeed.profiles.first { $0.id == id }
+    }
+
+    /// Mentions resolve by handle, so two collectors cannot share one.
+    func isHandleAvailable(_ handle: String) -> Bool {
+        let normalized = Profile.normalizedHandle(handle)
+        return !FeedSeed.profiles.contains { $0.collector.resolvedHandle == normalized }
+    }
+
+    var openablePosts: [FeedPost] {
+        FeedPreviewGate.openablePosts(feedPosts, unlocked: isFeedUnlocked, viewerID: profile.id)
+    }
+
+    // MARK: - Notifications
+
+    var unreadNotificationCount: Int {
+        notifications.reduce(0) { $0 + ($1.isRead ? 0 : 1) }
+    }
+
+    func markNotificationsRead() {
+        service.markNotificationsRead()
+        refresh()
+    }
+
+    @discardableResult
+    func simulateFeedActivity() -> Int {
+        let created = service.simulateFeedActivity()
+        refresh()
+        return created.count
+    }
+
+    /// Tester control: fills the next invite slot the way a real friend would.
+    func simulateFriendJoined() {
+        guard let next = LocalStoreMutations.testerInviteeIDs.first(where: {
+            !inviteGate.acceptedInviteeIDs.contains($0)
+        }) else { return }
+        _ = service.redeemInvite(inviteeID: next)
         refresh()
     }
 

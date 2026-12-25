@@ -656,12 +656,17 @@ struct CollectorAvatar: View {
 
     var body: some View {
         Text(String(name.prefix(1)))
-            .font(size >= 40 ? AppTheme.Typography.headline : AppTheme.Typography.captionEmphasis)
+            .font(font)
             .foregroundStyle(AppTheme.Color.textPrimary)
             .frame(width: size, height: size)
             .background(AppTheme.Color.accentMuted)
             .clipShape(Circle())
             .accessibilityHidden(true)
+    }
+
+    private var font: Font {
+        if size >= AppTheme.Layout.collectorProfileAvatar { return AppTheme.Typography.title }
+        return size >= 40 ? AppTheme.Typography.headline : AppTheme.Typography.captionEmphasis
     }
 }
 
@@ -761,6 +766,7 @@ struct MessageComposerBar: View {
     var placeholder: String = "Message"
     var inputAccessibilityID: String = "message-composer-input"
     var sendAccessibilityID: String = "message-composer-send"
+    var focus: FocusState<Bool>.Binding? = nil
     var onSend: () -> Void
 
     private var canSend: Bool {
@@ -777,6 +783,7 @@ struct MessageComposerBar: View {
                 .padding(.vertical, 10)
                 .frame(minHeight: AppTheme.Layout.messageComposerMinHeight)
                 .watchInputField(cornerRadius: AppTheme.Radius.lg)
+                .modifier(OptionalFocus(binding: focus))
                 .accessibilityIdentifier(inputAccessibilityID)
 
             CircularIconButton(
@@ -798,3 +805,14 @@ struct MessageComposerBar: View {
     }
 }
 
+private struct OptionalFocus: ViewModifier {
+    var binding: FocusState<Bool>.Binding?
+
+    func body(content: Content) -> some View {
+        if let binding {
+            content.focused(binding)
+        } else {
+            content
+        }
+    }
+}

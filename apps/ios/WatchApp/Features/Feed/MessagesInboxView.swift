@@ -2,9 +2,8 @@ import SwiftUI
 
 struct MessagesInboxView: View {
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var router: SocialRouter
     @State private var query = ""
-
-    var onOpenThread: (UUID) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,7 +27,7 @@ struct MessagesInboxView: View {
                         ForEach(Array(filteredThreads.enumerated()), id: \.element.id) { index, thread in
                             Button {
                                 Haptics.lightImpact()
-                                onOpenThread(thread.id)
+                                router.open(.thread(thread.id))
                             } label: {
                                 MessageThreadRow(
                                     thread: thread,

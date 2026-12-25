@@ -17,6 +17,9 @@ struct LocalStore: Codable {
     var dailyWearReminderEnabled: Bool
     var feedSeeded: Bool
     var preferences: CollectorPreferences
+    var comments: [FeedComment]
+    var commentsSeeded: Bool
+    var notifications: [FeedNotification]
 
     enum CodingKeys: String, CodingKey {
         case profile
@@ -35,6 +38,9 @@ struct LocalStore: Codable {
         case dailyWearReminderEnabled
         case feedSeeded
         case preferences
+        case comments
+        case commentsSeeded
+        case notifications
     }
 
     init(
@@ -53,7 +59,10 @@ struct LocalStore: Codable {
         blockedUsers: [BlockedUser] = [],
         dailyWearReminderEnabled: Bool = false,
         feedSeeded: Bool = false,
-        preferences: CollectorPreferences = .default
+        preferences: CollectorPreferences = .default,
+        comments: [FeedComment] = [],
+        commentsSeeded: Bool = false,
+        notifications: [FeedNotification] = []
     ) {
         self.profile = profile
         self.watches = watches
@@ -71,6 +80,9 @@ struct LocalStore: Codable {
         self.dailyWearReminderEnabled = dailyWearReminderEnabled
         self.feedSeeded = feedSeeded
         self.preferences = preferences
+        self.comments = comments
+        self.commentsSeeded = commentsSeeded
+        self.notifications = notifications
     }
 
     init(from decoder: Decoder) throws {
@@ -91,6 +103,9 @@ struct LocalStore: Codable {
         dailyWearReminderEnabled = try container.decodeIfPresent(Bool.self, forKey: .dailyWearReminderEnabled) ?? false
         feedSeeded = try container.decodeIfPresent(Bool.self, forKey: .feedSeeded) ?? false
         preferences = try container.decodeIfPresent(CollectorPreferences.self, forKey: .preferences) ?? .default
+        comments = try container.decodeIfPresent([FeedComment].self, forKey: .comments) ?? []
+        commentsSeeded = try container.decodeIfPresent(Bool.self, forKey: .commentsSeeded) ?? false
+        notifications = try container.decodeIfPresent([FeedNotification].self, forKey: .notifications) ?? []
     }
 
     static func fresh(now: Date = Date()) -> LocalStore {
@@ -137,6 +152,27 @@ struct LocalStore: Codable {
             .sorted { $0.createdAt > $1.createdAt }
     }
 
+    /// Hiding a blocked collector's comment also hides the replies under it.
+    var visibleComments: [FeedComment] {
+        let allowed = comments.filter { !blockedIDs.contains($0.author.id) }
+        let allowedIDs = Set(allowed.map(\.id))
+        return allowed.filter { comment in comment.parentID.map(allowedIDs.contains) ?? true }
+    }
+
+    var visibleNotifications: [FeedNotification] {
+        notifications
+            .filter { !blockedIDs.contains($0.actor.id) }
+            .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    var currentCollector: MessageCollector {
+        MessageCollector(
+            id: profile.id,
+            displayName: profile.resolvedDisplayName,
+            handle: profile.resolvedHandle
+        )
+    }
+
     var isFeedUnlocked: Bool {
         profile.feedUnlockedAt != nil || inviteGate.isUnlocked
     }
@@ -150,6 +186,9 @@ enum LocalStoreError: Error, Equatable {
     case invalidFeedPost
     case invalidRating
     case postNotFound
+    case commentNotFound
+    case invalidComment
+    case collectorNotFound
     case cannotBlockSelf
     case userNotBlocked
 }
@@ -365,12 +404,20 @@ enum LocalStoreMutations {
     }
 
     static func seedFeedIfNeeded(in store: inout LocalStore, now: Date = Date()) {
+        defer { seedCommentsIfNeeded(in: &store) }
         if store.feedSeeded { return }
         let existingIDs = Set(store.feedPosts.map(\.id))
         for post in FeedSeed.posts(now: now) where !existingIDs.contains(post.id) {
             store.feedPosts.append(post)
         }
         store.feedSeeded = true
+    }
+
+    /// Tracked apart from `feedSeeded` so stores from older builds get comments too.
+    private static func seedCommentsIfNeeded(in store: inout LocalStore) {
+        if store.commentsSeeded { return }
+        store.comments.append(contentsOf: FeedSeed.comments(for: store.feedPosts))
+        store.commentsSeeded = true
     }
 
     static func redeemFriendCode(_ rawCode: String, in store: inout LocalStore, now: Date = Date()) throws -> Referral {
@@ -484,21 +531,160 @@ enum LocalStoreMutations {
         return post
     }
 
-    static func reportPost(
+    /// A locked collector can still answer comments on their own wear posts.
+    static func canComment(on post: FeedPost, in store: LocalStore) -> Bool {
+        store.isFeedUnlocked || post.authorID == store.profile.id
+    }
+
+    static func addComment(
         postID: UUID,
+        replyingTo replyID: UUID?,
+        body: String,
+        in store: inout LocalStore,
+        now: Date = Date()
+    ) throws -> FeedComment {
+        guard let post = store.feedPosts.first(where: { $0.id == postID }) else {
+            throw LocalStoreError.postNotFound
+        }
+        guard canComment(on: post, in: store) else { throw LocalStoreError.feedLocked }
+        let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= FeedComment.characterLimit else {
+            throw LocalStoreError.invalidComment
+        }
+        var parentID: UUID?
+        if let replyID {
+            guard let target = store.comments.first(where: { $0.id == replyID && $0.postID == postID }) else {
+                throw LocalStoreError.commentNotFound
+            }
+            parentID = target.parentID ?? target.id
+        }
+        let comment = FeedComment(
+            id: UUID(),
+            postID: postID,
+            parentID: parentID,
+            author: store.currentCollector,
+            body: trimmed,
+            createdAt: now
+        )
+        store.comments.append(comment)
+        return comment
+    }
+
+    static func toggleCommentLike(commentID: UUID, in store: inout LocalStore) throws -> FeedComment {
+        guard let index = store.comments.firstIndex(where: { $0.id == commentID }) else {
+            throw LocalStoreError.commentNotFound
+        }
+        store.comments[index].likedByMe.toggle()
+        let change = store.comments[index].likedByMe ? 1 : -1
+        store.comments[index].likeCount = max(0, store.comments[index].likeCount + change)
+        return store.comments[index]
+    }
+
+    /// Only the author can delete. Replies under a deleted comment go with it.
+    static func deleteComment(commentID: UUID, in store: inout LocalStore) throws {
+        guard store.comments.contains(where: { $0.id == commentID && $0.author.id == store.profile.id }) else {
+            throw LocalStoreError.commentNotFound
+        }
+        let removed = Set(store.comments.filter { $0.id == commentID || $0.parentID == commentID }.map(\.id))
+        store.comments.removeAll { removed.contains($0.id) }
+        store.notifications.removeAll { $0.commentID.map(removed.contains) ?? false }
+    }
+
+    static func markNotificationsRead(in store: inout LocalStore) {
+        for index in store.notifications.indices {
+            store.notifications[index].isRead = true
+        }
+    }
+
+    /// Tester control. Sample collectors like and comment on your newest post and
+    /// answer your newest comment. With neither, one mentions you on a sample post.
+    static func simulateFeedActivity(in store: inout LocalStore, now: Date = Date()) -> [FeedNotification] {
+        let actors = FeedSeed.profiles.map(\.collector).filter { !store.blockedIDs.contains($0.id) }
+        guard !actors.isEmpty else { return [] }
+        let round = store.notifications.count
+        func actor(_ offset: Int) -> MessageCollector { actors[(round + offset) % actors.count] }
+
+        let me = store.currentCollector
+        var created: [FeedNotification] = []
+
+        func notify(_ kind: FeedNotification.Kind, _ actor: MessageCollector, postID: UUID, commentID: UUID? = nil) {
+            created.append(
+                FeedNotification(
+                    id: UUID(),
+                    kind: kind,
+                    actor: actor,
+                    postID: postID,
+                    commentID: commentID,
+                    createdAt: now.addingTimeInterval(TimeInterval(created.count))
+                )
+            )
+        }
+        func comment(_ body: String, by actor: MessageCollector, postID: UUID, parentID: UUID? = nil) -> UUID {
+            let comment = FeedComment(
+                id: UUID(), postID: postID, parentID: parentID, author: actor, body: body, createdAt: now
+            )
+            store.comments.append(comment)
+            return comment.id
+        }
+
+        let myNewestComment = store.comments
+            .filter { $0.author.id == me.id }
+            .max { $0.createdAt < $1.createdAt }
+
+        if let index = store.feedPosts.indices
+            .filter({ store.feedPosts[$0].authorID == me.id })
+            .max(by: { store.feedPosts[$0].createdAt < store.feedPosts[$1].createdAt }) {
+            let postID = store.feedPosts[index].id
+            store.feedPosts[index].likeCount += 1
+            notify(.like, actor(0), postID: postID)
+            let id = comment("That one wears well. How long have you had it?", by: actor(1), postID: postID)
+            notify(.comment, actor(1), postID: postID, commentID: id)
+        }
+        if let mine = myNewestComment {
+            let id = comment(
+                "\(me.resolvedHandle) Agreed. That is the one I would keep.",
+                by: actor(2),
+                postID: mine.postID,
+                parentID: mine.parentID ?? mine.id
+            )
+            notify(.reply, actor(2), postID: mine.postID, commentID: id)
+        }
+        if created.isEmpty, let post = store.visibleFeedPosts.first {
+            let id = comment("\(me.resolvedHandle) you would like this one.", by: actor(1), postID: post.id)
+            notify(.mention, actor(1), postID: post.id, commentID: id)
+        }
+        store.notifications.append(contentsOf: created)
+        return created
+    }
+
+    static func reportContent(
+        _ target: ReportTarget,
         reason: String,
         details: String?,
         in store: inout LocalStore,
         now: Date = Date()
     ) throws -> ContentReport {
-        guard store.feedPosts.contains(where: { $0.id == postID }) else {
-            throw LocalStoreError.postNotFound
+        switch target.type {
+        case .post:
+            guard store.feedPosts.contains(where: { $0.id == target.id }) else {
+                throw LocalStoreError.postNotFound
+            }
+        case .comment:
+            guard store.comments.contains(where: { $0.id == target.id }) else {
+                throw LocalStoreError.commentNotFound
+            }
+        case .profile:
+            guard FeedSeed.profiles.contains(where: { $0.id == target.id }) else {
+                throw LocalStoreError.collectorNotFound
+            }
+        case .message:
+            break
         }
         let report = ContentReport(
             id: UUID(),
             reporterID: store.profile.id,
-            targetType: .post,
-            targetID: postID,
+            targetType: target.type,
+            targetID: target.id,
             reason: reason,
             details: details,
             status: .open,
@@ -550,6 +736,16 @@ enum LocalStoreMutations {
         let trimmedBio = bio?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         store.profile.bio = trimmedBio.isEmpty ? nil : trimmedBio
         store.profile.updatedAt = now
+
+        // Posts and comments store the author's name, so a rename must reach them.
+        let me = store.currentCollector
+        for index in store.feedPosts.indices where store.feedPosts[index].authorID == me.id {
+            store.feedPosts[index].authorDisplayName = me.displayName
+            store.feedPosts[index].authorHandle = me.handle
+        }
+        for index in store.comments.indices where store.comments[index].author.id == me.id {
+            store.comments[index].author = me
+        }
     }
 
     static func setFeedProgress(_ count: Int, in store: inout LocalStore, now: Date = Date()) {

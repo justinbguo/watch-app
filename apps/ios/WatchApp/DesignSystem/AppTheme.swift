@@ -550,6 +550,16 @@ enum AppTheme {
         static let wishlistDiscoverCardHeight: CGFloat = 236
         static let feedPostArtworkHeight: CGFloat = 268
         static let feedPostWatchArtwork: CGFloat = 220
+        /// Fixed end of the locked Feed, so the invite tray always opens at the same point.
+        static let feedGateTeaserHeight: CGFloat = 220
+        static let commentAvatar: CGFloat = 32
+        static let commentReplyAvatar: CGFloat = 24
+        /// Replies line up with the text column of the comment above them.
+        static let commentReplyIndent: CGFloat = commentAvatar + Space.sm
+        static let commentThreadSpacing: CGFloat = 24
+        static let commentReplySpacing: CGFloat = 16
+        static let collectorProfileAvatar: CGFloat = 72
+        static let notificationThumb: CGFloat = 44
         /// Watch tiles in the Log Wear picker.
         static let logWearTileWidth: CGFloat = 116
         static let logWearCardArtwork: CGFloat = 56
