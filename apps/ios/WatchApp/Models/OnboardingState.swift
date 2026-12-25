@@ -30,8 +30,7 @@ struct OnboardingState: Codable, Hashable {
         case collectionYears
         case watchCount
         case favoriteBrand
-        case pickWatch
-        case reveal
+        case brandInsight
         case collectionWorth
         case priceAlerts
         case priceCheckFrequency
@@ -44,6 +43,8 @@ struct OnboardingState: Codable, Hashable {
         case paywall
         case done
         // Legacy steps kept so older local stores still decode.
+        case pickWatch
+        case reveal
         case purchasePrice
         case plan
         case buyLocation
@@ -145,10 +146,9 @@ struct OnboardingAnswers: Codable, Hashable {
     var collectionYears: String?
     var priceCheckFrequency: String?
     var watchIntent: WatchIntent
-    /// Catalog ID of the watch valued during onboarding.
+    /// Legacy. Older versions picked and saved a watch during onboarding.
     var firstWatchID: String?
     var firstWatchCostCents: Int?
-    /// True once the watch is in Collection or Wishlist, so a relaunch never adds it twice.
     var firstWatchSaved: Bool
     var name: String?
     /// Apple rejects apps that ask for a name it already shared, so only the username is asked.
@@ -268,8 +268,9 @@ struct OnboardingAnswers: Codable, Hashable {
         ("$5,000 – $15,000", 500_000, 1_500_000),
         ("$15,000+", 1_500_000, nil)
     ]
-    var firstWatch: SampleWatchReference? {
-        firstWatchID.flatMap { WatchCatalog.reference(id: $0) }
+    /// A watch from the favorite brand, for artwork. The collector never said they own it.
+    var favoriteSample: SampleWatchReference? {
+        WatchmakerBrand.named(resolvedFavoriteBrand)?.renderedWatches.first
     }
 
     var goal: CollectorGoal? {
@@ -280,15 +281,8 @@ struct OnboardingAnswers: Codable, Hashable {
         favoriteBrand ?? favoriteMakers.first
     }
 
-    /// A new maker clears the watch, and a new watch clears its price.
     mutating func selectFavoriteBrand(_ value: String) {
-        if value != resolvedFavoriteBrand { selectFirstWatch(nil) }
         favoriteBrand = value
         favoriteMakers = [value]
-    }
-
-    mutating func selectFirstWatch(_ id: String?) {
-        if id != firstWatchID { firstWatchCostCents = nil }
-        firstWatchID = id
     }
 }

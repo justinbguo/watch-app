@@ -27,7 +27,7 @@ struct OnboardingFlowView: View {
     }
 
     private var isOnStage: Bool {
-        [.hook, .scanTry, .reveal, .collectionWorth, .priceAlerts, .community, .personalizing].contains(step)
+        [.hook, .scanTry, .brandInsight, .collectionWorth, .priceAlerts, .community, .personalizing].contains(step)
     }
 
     private var background: some View {
@@ -94,40 +94,15 @@ struct OnboardingFlowView: View {
                 finish(choice: CollectionSize.answer(count))
             }
         case .favoriteBrand:
-            BrandPickerView(
-                intent: answers.watchIntent,
-                selected: answers.resolvedFavoriteBrand,
-                onSelect: { brand in
-                    choose(brand.displayName) { $0.selectFavoriteBrand(brand.displayName) }
-                },
-                onSwitchIntent: {
-                    setIntent(answers.watchIntent == .own ? .want : .own)
-                }
-            )
-        case .pickWatch:
-            if let brand = WatchmakerBrand.named(answers.resolvedFavoriteBrand) {
-                WatchPickView(
-                    brand: brand,
-                    intent: answers.watchIntent,
-                    selectedID: answers.firstWatchID,
-                    onSelect: { sample in
-                        choose(sample.id) { $0.selectFirstWatch(sample.id) }
-                    },
-                    onNotListed: {
-                        appState.track("onboarding_watch_not_listed", properties: ["brand": brand.displayName])
-                        setIntent(.want)
-                    }
-                )
+            BrandPickerView(selected: answers.resolvedFavoriteBrand) { brand in
+                choose(brand.displayName) { $0.selectFavoriteBrand(brand.displayName) }
             }
-        case .reveal:
-            if let sample = answers.firstWatch {
-                WatchRevealView(sample: sample, intent: answers.watchIntent) {
-                    finish(choice: answers.watchIntent.rawValue)
-                }
-                .onAppear { recordFirstValue(sample, source: answers.watchIntent.rawValue) }
+        case .brandInsight:
+            if let brand = WatchmakerBrand.named(answers.resolvedFavoriteBrand) {
+                BrandInsightView(brand: brand) { finish(choice: "continue") }
             }
         case .collectionWorth:
-            CollectionWorthView(firstWatch: answers.firstWatch) { finish(choice: "continue") }
+            CollectionWorthView(favorite: answers.favoriteSample) { finish(choice: "continue") }
         case .priceAlerts:
             PriceAlertsView { finish(choice: "continue") }
         case .priceCheckFrequency:
@@ -158,8 +133,7 @@ struct OnboardingFlowView: View {
                     appState.updateProfile(displayName: name, handle: username, bio: appState.profile.bio)
                     Haptics.success()
                     finish(choice: "entered")
-                },
-                onSkip: { finish(choice: "skipped") }
+                }
             )
         case .age:
             ChoiceQuestionView(
@@ -168,21 +142,17 @@ struct OnboardingFlowView: View {
                 titleID: "age-title",
                 options: AgeRange.allCases.map { OnboardingOption(id: $0.rawValue, title: $0.title) },
                 selectedID: answers.ageRange?.rawValue,
-                idPrefix: "age",
-                skipTitle: OnboardingCopy.ageSkip,
-                onSelect: { id in choose(id) { $0.ageRange = AgeRange(rawValue: id) } },
-                onSkip: {
-                    update { $0.ageRange = nil }
-                    finish(choice: "skipped")
-                }
-            )
+                idPrefix: "age"
+            ) { id in
+                choose(id) { $0.ageRange = AgeRange(rawValue: id) }
+            }
         case .collectorGoal:
             ChoiceQuestionView(
                 title: OnboardingCopy.goalTitle,
                 subtitle: OnboardingCopy.goalSubtitle,
                 titleID: "goal-title",
                 options: CollectorGoal.allCases.map {
-                    OnboardingOption(id: "\($0)", title: $0.rawValue, iconName: $0.iconName)
+                    OnboardingOption(id: "\($0)", title: $0.rawValue, symbolName: $0.symbolName)
                 },
                 selectedID: answers.goal.map { "\($0)" },
                 idPrefix: "goal"
@@ -191,15 +161,15 @@ struct OnboardingFlowView: View {
             }
         case .personalizing:
             PersonalizingView(
-                watch: answers.firstWatch,
-                items: OnboardingCopy.personalizingItems(answers: answers, handle: claimedHandle),
+                watch: answers.favoriteSample,
+                facts: OnboardingCopy.personalizingFacts(answers: answers, handle: claimedHandle),
+                stages: OnboardingCopy.personalizingStages(answers: answers),
                 readyTitle: OnboardingCopy.readyTitle(name: answers.name),
-                onStart: { answers = appState.saveFirstWatch(from: answers) },
                 onFinished: { finish(choice: "ready") }
             )
         case .paywall:
             PaywallView(placement: .onboardingEnd) {
-                appState.completeOnboarding(path: answers.watchIntent == .own ? "first_watch" : "first_wish")
+                appState.completeOnboarding(path: answers.watchIntent == .own ? "owner" : "first_time")
             }
         default:
             HookView(
@@ -215,8 +185,7 @@ struct OnboardingFlowView: View {
                     Haptics.success()
                     finish(choice: "apple")
                 },
-                onStart: { finish(choice: appState.preferences.signedInWithApple ? "signed_in" : "no_account") },
-                onExploreDemo: appState.exploreDemoCollection
+                onStart: { finish(choice: "signed_in") }
             )
         }
     }
@@ -245,12 +214,6 @@ struct OnboardingFlowView: View {
     private func update(_ change: (inout OnboardingAnswers) -> Void) {
         change(&answers)
         appState.applyAnswers(answers)
-    }
-
-    private func setIntent(_ intent: WatchIntent) {
-        withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.snappy, reduceMotion: reduceMotion)) {
-            update { $0.watchIntent = intent }
-        }
     }
 
     /// Shows the selected state for a moment, then advances.

@@ -14,7 +14,7 @@ struct OnboardingStepPage<Content: View, Footer: View>: View {
                 VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                     Text(title)
                         .font(AppTheme.Typography.stepTitle)
-                        .tracking(AppTheme.Tracking.title)
+                        .tracking(AppTheme.Tracking.stepTitle)
                         .foregroundStyle(AppTheme.Color.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier(titleID)
@@ -135,13 +135,12 @@ struct OnboardingSheetHeader: View {
     let title: String
     let subtitle: String
     let titleID: String
-    var titleFont = AppTheme.Typography.stepTitle
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
             Text(title)
-                .font(titleFont)
-                .tracking(AppTheme.Tracking.title)
+                .font(AppTheme.Typography.stepTitle)
+                .tracking(AppTheme.Tracking.stepTitle)
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier(titleID)
@@ -156,7 +155,7 @@ struct OnboardingSheetHeader: View {
 struct OnboardingOption: Identifiable {
     let id: String
     let title: String
-    var iconName: String?
+    var symbolName: String?
 }
 
 /// One-tap answers. Rows arrive one after another the first time a question shows.
@@ -181,8 +180,12 @@ struct OnboardingOptionList: View {
             onSelect(option.id)
         } label: {
             HStack(spacing: AppTheme.Space.sm) {
-                if let iconName = option.iconName {
-                    StyleAIcon(name: iconName, size: 40)
+                if let symbolName = option.symbolName {
+                    Image(systemName: symbolName)
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(AppTheme.Color.accent)
+                        .frame(width: 28)
+                        .accessibilityHidden(true)
                 }
                 Text(option.title)
                     .font(AppTheme.Typography.body)
@@ -193,7 +196,7 @@ struct OnboardingOptionList: View {
             }
             .padding(.horizontal, AppTheme.Space.md)
             .padding(.vertical, AppTheme.Space.sm)
-            .frame(maxWidth: .infinity, minHeight: option.iconName == nil ? 56 : 64, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
             .background(isSelected ? AppTheme.Color.accentMuted : Color.clear)
             .tactileOption(isSelected: isSelected)
         }

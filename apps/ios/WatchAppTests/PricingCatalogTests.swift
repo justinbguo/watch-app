@@ -105,7 +105,7 @@ final class PricingCatalogTests: XCTestCase {
         XCTAssertEqual(Set(titles).count, CollectorGoal.allCases.count)
         XCTAssertEqual(PaywallCopy.title(goal: nil), PaywallCopy.defaultTitle)
         XCTAssertEqual(EntitlementState.Plan.free.watchLimit, 3)
-        XCTAssertEqual(PaywallCopy.valueBullets.first, "Hold 10 watches instead of 3")
+        XCTAssertTrue(PaywallCopy.valueLine.hasPrefix("Hold 10 watches instead of 3"))
     }
 
     func testPaywallTimelineShowsTheReminderAndTheChargeDates() throws {
@@ -117,7 +117,7 @@ final class PricingCatalogTests: XCTestCase {
             TrialReminder.shortDate(try XCTUnwrap(calendar.date(byAdding: .day, value: 5, to: now))),
             TrialReminder.shortDate(try XCTUnwrap(calendar.date(byAdding: .day, value: 7, to: now)))
         ])
-        XCTAssertTrue(steps[1].detail.contains("if you allow notifications"))
+        XCTAssertTrue(steps[1].detail.contains("if you allow it"))
         XCTAssertTrue(steps[2].detail.hasPrefix("$119.88/year"))
     }
 

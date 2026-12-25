@@ -16,7 +16,9 @@ struct SampleScanView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isScanning = false
     @State private var stage = 0
-    @State private var isSweeping = false
+    /// 0 at the top of the watch, 1 at the bottom.
+    @State private var sweep: CGFloat = 0
+    @State private var isMatched = false
     @GestureState private var drag: CGFloat = 0
 
     var body: some View {
@@ -28,7 +30,7 @@ struct SampleScanView: View {
             }
         } sheet: {
             OnboardingSheetHeader(
-                title: isScanning ? OnboardingCopy.scanStages[stage] : OnboardingCopy.scanTitle,
+                title: headline,
                 subtitle: isScanning ? selected.displayName : OnboardingCopy.scanSubtitle,
                 titleID: "scan-title"
             )
@@ -49,8 +51,23 @@ struct SampleScanView: View {
         }
     }
 
+    private var headline: String {
+        if isMatched { return OnboardingCopy.scanMatched }
+        return isScanning ? OnboardingCopy.scanStages[stage] : OnboardingCopy.scanTitle
+    }
+
     private var viewfinder: some View {
         StageWatch(sample: selected)
+            .saturation(isScanning ? 0 : 1)
+            .brightness(isScanning ? -0.3 : 0)
+            .overlay {
+                if isScanning {
+                    StageWatch(sample: selected)
+                        .mask(alignment: .top) {
+                            Rectangle().scaleEffect(y: reduceMotion ? 1 : sweep, anchor: .top)
+                        }
+                }
+            }
             .id(selected.id)
             .transition(.opacity.combined(with: .scale(scale: 0.95)))
             .offset(x: drag * 0.5)
@@ -60,17 +77,19 @@ struct SampleScanView: View {
                     ZStack {
                         ViewfinderCorners()
                             .stroke(
-                                AppTheme.WatchStage.ink.opacity(isScanning ? 1 : 0.6),
-                                style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round)
+                                isMatched ? AppTheme.Color.emerald : AppTheme.WatchStage.ink.opacity(isScanning ? 1 : 0.6),
+                                style: StrokeStyle(lineWidth: isMatched ? 4 : 3, lineCap: .round, lineJoin: .round)
                             )
-                            .scaleEffect(isScanning ? 0.94 : 1)
-                        if isScanning, !reduceMotion {
-                            sweepLine.offset(y: (isSweeping ? 0.44 : -0.44) * side)
+                            .scaleEffect(isMatched ? 0.96 : isScanning ? 1.02 : 1)
+                        if isScanning, !isMatched, !reduceMotion {
+                            sweepLine.offset(y: (sweep - 0.5) * proxy.size.height)
                         }
+                        if isScanning { facts }
                     }
                     .frame(width: side, height: side)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                .environment(\.colorScheme, .dark)
                 .allowsHitTesting(false)
             }
             .contentShape(Rectangle())
@@ -90,15 +109,53 @@ struct SampleScanView: View {
             .accessibilityAdjustableAction { step($0 == .increment ? 1 : -1) }
     }
 
+    /// A thin bright line with its glow trailing above it.
     private var sweepLine: some View {
-        LinearGradient(
-            colors: [AppTheme.Color.emerald.opacity(0), AppTheme.Color.emerald.opacity(0.5), AppTheme.Color.emerald.opacity(0)],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .frame(height: 64)
-        .overlay { Rectangle().fill(AppTheme.WatchStage.ink).frame(height: 2) }
-        .environment(\.colorScheme, .dark)
+        Capsule()
+            .fill(AppTheme.WatchStage.ink)
+            .frame(height: 2)
+            .shadow(color: AppTheme.Color.emerald, radius: 8)
+            .background(alignment: .bottom) {
+                LinearGradient(
+                    colors: [AppTheme.Color.emerald.opacity(0), AppTheme.Color.emerald.opacity(0.35)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 72)
+            }
+            .mask {
+                LinearGradient(
+                    stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.2),
+                            .init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                .frame(height: 160)
+            }
+    }
+
+    /// What the scan has read so far, each beside the part of the watch the line just passed.
+    private var facts: some View {
+        ZStack {
+            fact(selected.referenceNumber, stage: 0, alignment: .topLeading)
+            fact(selected.caseSize, stage: 1, alignment: .trailing)
+            fact(selected.movement, stage: 2, alignment: .bottomLeading)
+        }
+        .padding(.vertical, AppTheme.Space.xl)
+    }
+
+    private func fact(_ text: String, stage factStage: Int, alignment: Alignment) -> some View {
+        let isRead = isMatched || stage > factStage
+        return Text(text)
+            .font(AppTheme.Typography.mono(size: 13, weight: .semibold))
+            .foregroundStyle(AppTheme.WatchStage.ink)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(.black.opacity(0.72), in: Capsule())
+            .scaleEffect(isRead || reduceMotion ? 1 : 0.7)
+            .opacity(isRead ? 1 : 0)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
     }
 
     private var thumbnails: some View {
@@ -138,22 +195,27 @@ struct SampleScanView: View {
         }
     }
 
-    /// Ticks get stronger as the match gets closer.
+    /// One pass down the watch. Ticks get stronger as the match gets closer.
     private func scan() async {
         let ticks = 8
         let stages = OnboardingCopy.scanStages.count
         let interval = LaunchConfiguration.scanIdentifyingStageDelayNanoseconds / UInt64(ticks)
-        withAnimation(.easeInOut(duration: 0.72).repeatForever(autoreverses: true)) { isSweeping = true }
+        let duration = Double(interval) * Double(ticks * stages) / 1_000_000_000
+        withAnimation(.easeInOut(duration: duration)) { sweep = 1 }
         for tick in 0..<(ticks * stages) {
             if tick % ticks == 0 {
-                withAnimation(AppTheme.Motion.quick) { stage = tick / ticks }
+                withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.snappy, reduceMotion: reduceMotion)) {
+                    stage = tick / ticks
+                }
             }
             Haptics.tick(0.25 + 0.6 * Double(tick) / Double(ticks * stages))
             try? await Task.sleep(nanoseconds: interval)
             if Task.isCancelled { return }
         }
         Haptics.heavyImpact()
-        onScanned()
+        withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.snappy, reduceMotion: reduceMotion)) { isMatched = true }
+        try? await Task.sleep(nanoseconds: LaunchConfiguration.scanMatchHoldNanoseconds)
+        if !Task.isCancelled { onScanned() }
     }
 }
 

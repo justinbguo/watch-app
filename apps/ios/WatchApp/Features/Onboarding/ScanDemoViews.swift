@@ -281,11 +281,11 @@ struct WatchScanResultView: View {
                         .frame(height: AppTheme.Layout.scanChartHeight)
                         .accessibilityIdentifier("scan-result-chart")
 
+                    aboutNote
+
                     attributeGrid
 
                     pricingTiers
-
-                    aboutNote
                 }
                 .padding(.horizontal, AppTheme.Space.lg)
                 .padding(.top, AppTheme.Space.md)
@@ -461,7 +461,6 @@ struct WatchScanOdometerText: View {
             .foregroundStyle(AppTheme.Color.accent)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
-            .contentTransition(.numericText())
             .onAppear(perform: roll)
             .accessibilityLabel(WatchScanOdometer.formattedUSD(cents: targetCents))
     }
@@ -474,15 +473,13 @@ struct WatchScanOdometerText: View {
         }
         displayedCents = WatchScanOdometer.startCents
         landed = false
-        let frames = 18
+        let frames = 36
         Task {
             for frame in 1...frames {
                 let progress = Double(frame) / Double(frames)
                 try? await Task.sleep(nanoseconds: UInt64((WatchScanOdometer.duration / Double(frames)) * 1_000_000_000))
                 await MainActor.run {
-                    withAnimation(AppTheme.Motion.quick) {
-                        displayedCents = WatchScanOdometer.displayedCents(progress: progress, targetCents: target)
-                    }
+                    displayedCents = WatchScanOdometer.displayedCents(progress: progress, targetCents: target)
                 }
             }
             await MainActor.run {

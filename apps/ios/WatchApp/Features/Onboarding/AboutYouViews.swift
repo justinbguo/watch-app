@@ -55,7 +55,6 @@ struct NameView: View {
     let asksForName: Bool
     var isAvailable: (String) -> Bool
     var onSave: (_ name: String, _ username: String) -> Void
-    var onSkip: () -> Void
 
     @State private var name = ""
     @State private var username = ""
@@ -120,7 +119,6 @@ struct NameView: View {
                 isEnabled: canSave,
                 action: save
             )
-            TextLinkButton(title: OnboardingCopy.skip, accessibilityID: "name-skip", action: onSkip)
         }
         .onAppear {
             name = savedName ?? ""

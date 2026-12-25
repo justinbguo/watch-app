@@ -5,7 +5,6 @@ struct HookView: View {
     let isSignedIn: Bool
     var onAppleSignIn: (String?) -> Void
     var onStart: () -> Void
-    var onExploreDemo: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var index = 0
@@ -46,8 +45,7 @@ struct HookView: View {
             OnboardingSheetHeader(
                 title: OnboardingCopy.hookTitle,
                 subtitle: OnboardingCopy.hookSubtitle,
-                titleID: "hook-title",
-                titleFont: AppTheme.Typography.display
+                titleID: "hook-title"
             )
         } footer: {
             if isSignedIn {
@@ -63,10 +61,7 @@ struct HookView: View {
                         .accessibilityIdentifier("hook-apple-error")
                 }
                 AppleSignInButton(onSignIn: onAppleSignIn, onFailure: { appleFailed = true })
-                    .padding(.bottom, AppTheme.Space.xs)
-                SecondaryButton(title: OnboardingCopy.hookNoAccount, accessibilityID: "hook-get-started", action: onStart)
             }
-            TextLinkButton(title: OnboardingCopy.hookDemo, accessibilityID: "hook-explore-demo", action: onExploreDemo)
         }
         .task { await cycle() }
     }

@@ -190,6 +190,11 @@ enum AppTheme {
         static let sheetOverrun: CGFloat = 600
     }
 
+    /// The rescue offer. Gold matches the ribbon on the gift art.
+    enum Gift {
+        static let gold = SwiftUI.Color(uiColor: UIColor(hex: 0xF1D48F))
+    }
+
     /// Collector Pass Tray tokens. Neutral matte surfaces, never a muddy green wash.
     enum InviteTray {
         static let darkSurfaceHex: UInt32 = 0x111212
@@ -356,6 +361,8 @@ enum AppTheme {
     enum Tracking {
         /// Large hero balances, about -1.1 pt.
         static let hero: CGFloat = -1.1
+        /// 28 pt step headlines in onboarding and on the paywall.
+        static let stepTitle: CGFloat = -1.1
         /// Screen titles and section headers. Tighter than body headlines.
         static let title: CGFloat = -0.6
         /// Prices, deltas, and watch references.
@@ -500,7 +507,6 @@ enum AppTheme {
         /// Compact pop-up cards hug content and never stretch past this inset
         /// from the overlay edges.
         /// The collector's own watch beside the paywall headline.
-        static let paywallWatch: CGFloat = 92
         static let paywallFooterSize: CGFloat = 11
         static let cameraViewfinder: CGFloat = 348
         static let cameraShutter: CGFloat = 72

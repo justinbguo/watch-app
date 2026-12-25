@@ -8,17 +8,13 @@ struct ChoiceQuestionView: View {
     let options: [OnboardingOption]
     let selectedID: String?
     let idPrefix: String
-    var skipTitle: String?
     var onSelect: (String) -> Void
-    var onSkip: () -> Void = {}
 
     var body: some View {
         OnboardingStepPage(title: title, subtitle: subtitle, titleID: titleID) {
             OnboardingOptionList(options: options, selectedID: selectedID, idPrefix: idPrefix, onSelect: onSelect)
         } footer: {
-            if let skipTitle {
-                TextLinkButton(title: skipTitle, accessibilityID: "\(idPrefix)-skip", action: onSkip)
-            }
+            EmptyView()
         }
     }
 }

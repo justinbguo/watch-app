@@ -88,6 +88,9 @@ final class LocalWatchAppService: SupabaseService {
             snapshot.onboarding.notificationPromptShown = true
             service.persistOnboarding(snapshot.onboarding, profile: snapshot.profile)
         }
+        if LaunchConfiguration.seedsDemoCollection {
+            service.seedDemoCollection()
+        }
         if let count = LaunchConfiguration.collectionCount {
             service.seedCollection(count: count, plan: LaunchConfiguration.seedsFreePlan ? .free : .premiumAnnual)
         }

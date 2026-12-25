@@ -2,10 +2,9 @@ import XCTest
 @testable import WatchApp
 
 final class OnboardingFlowTests: XCTestCase {
-    private func answers(_ intent: WatchIntent = .own, watch: String? = "omega-speedmaster-professional") -> OnboardingAnswers {
-        var answers = OnboardingAnswers(watchIntent: intent)
+    private func answers() -> OnboardingAnswers {
+        var answers = OnboardingAnswers.empty
         answers.selectFavoriteBrand("Omega")
-        answers.selectFirstWatch(watch)
         return answers
     }
 
@@ -17,18 +16,18 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(OnboardingFlow.next(after: .priceAlerts), .priceCheckFrequency)
         XCTAssertEqual(OnboardingFlow.previous(before: .name), .community)
         XCTAssertNil(OnboardingFlow.previous(before: .hook))
-        XCTAssertNil(OnboardingFlow.previous(before: .personalizing), "The watch is already saved")
+        XCTAssertNil(OnboardingFlow.previous(before: .personalizing))
         XCTAssertNil(OnboardingFlow.previous(before: .paywall))
         XCTAssertEqual(OnboardingFlow.progress(for: .collectorGoal), 1)
-        XCTAssertLessThan(OnboardingFlow.progress(for: .scanTry), OnboardingFlow.progress(for: .reveal))
+        XCTAssertLessThan(OnboardingFlow.progress(for: .scanTry), OnboardingFlow.progress(for: .brandInsight))
     }
 
     func testRelaunchResumesOnAStepThatCanBeAnswered() {
         XCTAssertEqual(OnboardingFlow.resumeStep(.collectorGoal, answers: answers()), .collectorGoal)
-        XCTAssertEqual(OnboardingFlow.resumeStep(.reveal, answers: answers(watch: nil)), .pickWatch)
+        XCTAssertEqual(OnboardingFlow.resumeStep(.brandInsight, answers: .empty), .favoriteBrand)
         XCTAssertEqual(OnboardingFlow.resumeStep(.personalizing, answers: .empty), .favoriteBrand)
         XCTAssertEqual(OnboardingFlow.resumeStep(.watchCount, answers: .empty), .watchCount)
-        for legacy in [OnboardingState.Step.plan, .purchasePrice, .makers, .done] {
+        for legacy in [OnboardingState.Step.plan, .pickWatch, .reveal, .purchasePrice, .makers, .done] {
             XCTAssertEqual(OnboardingFlow.resumeStep(legacy, answers: answers()), .hook, legacy.rawValue)
         }
     }
@@ -46,10 +45,11 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(OnboardingCopy.readyTitle(name: answers.name), "You’re all set, Sam")
         XCTAssertEqual(OnboardingCopy.readyTitle(name: nil), "You’re all set")
         XCTAssertEqual(
-            OnboardingCopy.personalizingItems(answers: answers, handle: "@sam.lee"),
-            ["Adding your Speedmaster Professional", "Finding more Omega for you", "Setting up @sam.lee", "Choosing your first steps"]
+            OnboardingCopy.personalizingFacts(answers: answers, handle: "@sam.lee"),
+            ["@sam.lee", "Omega", "20+ watches", "12 prices"]
         )
-        XCTAssertEqual(OnboardingCopy.personalizingItems(answers: .empty, handle: nil), ["Choosing your first steps"])
+        XCTAssertEqual(OnboardingCopy.personalizingFacts(answers: .empty, handle: nil), [])
+        XCTAssertEqual(OnboardingCopy.personalizingStages(answers: .empty), ["Reading your answers", "Choosing your first steps"])
         XCTAssertNil(AppleSignInButton.displayName(PersonNameComponents()))
     }
 
@@ -61,10 +61,15 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(OnboardingCopy.usernameNote("al", isTaken: false), "Use at least 3 characters.")
     }
 
-    func testYearChangeReadsAsGoodNewsForABuyer() {
-        XCTAssertEqual(OnboardingCopy.yearChange(cents: 13_580, intent: .own), "Up $136 in a year")
-        XCTAssertEqual(OnboardingCopy.yearChange(cents: -62_000, intent: .own), "Down $620 in a year")
-        XCTAssertEqual(OnboardingCopy.yearChange(cents: -62_000, intent: .want), "$620 cheaper than a year ago")
+    func testEveryMakerHasAHeadlineAnAverageAndArtwork() {
+        XCTAssertEqual(OnboardingCopy.brandHeadline("Rolex", tenths: 64), "Rolex is up 6.4% in a year")
+        XCTAssertEqual(OnboardingCopy.brandHeadline("Panerai", tenths: -12), "Panerai is down 1.2% in a year")
+        for brand in WatchmakerBrand.withCatalogWatches {
+            XCTAssertFalse(brand.renderedWatches.isEmpty, brand.displayName)
+            XCTAssertGreaterThan(brand.averagePriceCents, 0, brand.displayName)
+        }
+        XCTAssertGreaterThanOrEqual(WatchmakerBrand.rolex.renderedWatches.count, 4)
+        XCTAssertEqual(answers().favoriteSample?.brand, "Omega")
     }
 
     func testBezelTurnsTheShortWayAcrossTheSeam() {
@@ -74,17 +79,6 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(TrackedPrices.label(50), "50+")
     }
 
-    func testChangingTheMakerOrWatchClearsWhatDependsOnIt() {
-        var answers = answers()
-        answers.firstWatchCostCents = 600_000
-        answers.selectFavoriteBrand("Omega")
-        XCTAssertEqual(answers.firstWatchCostCents, 600_000)
-        answers.selectFirstWatch("omega-seamaster-300m")
-        XCTAssertNil(answers.firstWatchCostCents)
-        answers.selectFavoriteBrand("Tudor")
-        XCTAssertNil(answers.firstWatchID)
-    }
-
     func testEveryMakerTileLeadsToAWatch() {
         XCTAssertEqual(WatchmakerBrand.withCatalogWatches.count, 14)
         XCTAssertFalse(WatchmakerBrand.withCatalogWatches.contains(.hamilton))
@@ -92,16 +86,18 @@ final class OnboardingFlowTests: XCTestCase {
             XCTAssertFalse(brand.catalogWatches.isEmpty, brand.displayName)
         }
         for goal in CollectorGoal.allCases {
-            XCTAssertTrue(StyleAIconName.all.contains(goal.iconName))
+            XCTAssertNotNil(UIImage(systemName: goal.symbolName), goal.symbolName)
         }
     }
 
-    func testChecklistStartsPartlyDoneAndReadsRealProgress() {
+    func testChecklistReadsRealProgress() {
         func make(_ intent: WatchIntent, _ goal: CollectorGoal?, _ progress: SetupChecklist.Progress) -> SetupChecklist {
-            SetupChecklist.make(intent: intent, goal: goal, firstWatchName: "Submariner", progress: progress)
+            SetupChecklist.make(intent: intent, goal: goal, progress: progress)
         }
         let start = make(.own, .trackValue, .init(ownedCount: 1))
         XCTAssertEqual(start.doneCount, 1)
+        XCTAssertEqual(make(.own, .trackValue, .init()).next?.step, .addOwnedWatch)
+        XCTAssertEqual(make(.want, nil, .init()).next?.step, .saveWishlistWatch)
         XCTAssertEqual(start.next?.step, .addCost)
         XCTAssertEqual(make(.own, .trackValue, .init(ownedCount: 1, hasCost: true)).next?.step, .addSecondWatch)
         XCTAssertEqual(make(.own, .nextGrail, .init(ownedCount: 1)).next?.step, .saveWishlistWatch)
@@ -138,8 +134,6 @@ final class OnboardingFlowTests: XCTestCase {
         answers.selectFavoriteBrand("Grand Seiko")
         answers.collectionYears = "10+ years"
         answers.priceCheckFrequency = "Monthly"
-        answers.selectFirstWatch("grand-seiko-snowflake")
-        answers.firstWatchCostCents = 410_000
         snapshot.onboarding.answers = answers
         first.persistOnboarding(snapshot.onboarding, profile: snapshot.profile)
 
@@ -151,9 +145,6 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(restored.answers.favoriteMakers, ["Grand Seiko"])
         XCTAssertEqual(restored.answers.collectionYears, "10+ years")
         XCTAssertEqual(restored.answers.priceCheckFrequency, "Monthly")
-        XCTAssertEqual(restored.answers.firstWatch?.brand, "Grand Seiko")
-        XCTAssertEqual(restored.answers.firstWatchCostCents, 410_000)
-        XCTAssertFalse(restored.answers.firstWatchSaved)
         XCTAssertEqual(restored.favoriteMakers, ["Grand Seiko"])
     }
 
@@ -227,6 +218,7 @@ final class WatchScanFlowTests: XCTestCase {
         var previous = 0
         for step in 0...20 {
             let value = WatchScanOdometer.displayedCents(progress: Double(step) / 20, targetCents: target)
+            XCTAssertEqual(value % 100, 0, "Cents never show while the number rolls")
             XCTAssertGreaterThanOrEqual(value, previous)
             XCTAssertLessThanOrEqual(value, target)
             previous = value
@@ -305,7 +297,7 @@ final class WatchScanFlowTests: XCTestCase {
             "message-thread",
             "messages-inbox",
             "tab-header-profile",
-            "paywall-value-bullets",
+            "paywall-timeline",
             "floating-icon-tab-bar"
         ]
 

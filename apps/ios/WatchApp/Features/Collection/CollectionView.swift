@@ -173,7 +173,9 @@ struct CollectionView: View {
 
     @ViewBuilder
     private var setupSection: some View {
-        if let checklist = appState.setupChecklist, let next = checklist.next {
+        // The empty state already asks for the first watch.
+        if let checklist = appState.setupChecklist, let next = checklist.next,
+           !(appState.watches.isEmpty && next.step == .addOwnedWatch) {
             SetupNextStepCard(
                 checklist: checklist,
                 next: next,
@@ -192,9 +194,9 @@ struct CollectionView: View {
     private func openSetup(_ step: SetupChecklist.Step) {
         appState.track("setup_step_opened", properties: ["step": step.rawValue])
         switch step {
-        case .valueFirstWatch, .addOwnedWatch, .addSecondWatch:
+        case .addOwnedWatch, .addSecondWatch:
             addWatch()
-        case .saveFirstWatch, .saveWishlistWatch, .setTargetPrice:
+        case .saveWishlistWatch, .setTargetPrice:
             tabSelection?.select(.wishlist)
         case .addCost, .addBoxAndPapers:
             path = appState.watches.last.map { [$0] } ?? []

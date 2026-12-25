@@ -6,8 +6,8 @@ import UIKit
 enum CustomPopupStyle: String, Equatable {
     case card
     case fullCard
-    /// Edge-to-edge overlay with no outer card frame. Used by Share Collection
-    /// and the Add Watch camera HUD.
+    /// Edge-to-edge overlay with no outer card frame. Used by Share Collection,
+    /// the Add Watch camera HUD, and the paywall.
     case fullScreen
     /// Bottom-anchored tray. Used by the edit screens and the Collector Pass invite gate.
     case tray

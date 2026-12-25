@@ -399,55 +399,14 @@ final class AppState: ObservableObject {
         track("onboarding_completed", properties: ["path": path])
     }
 
-    /// Puts the watch from onboarding in Collection or Wishlist. Runs once per install.
-    func saveFirstWatch(from answers: OnboardingAnswers) -> OnboardingAnswers {
-        guard !answers.firstWatchSaved, let sample = answers.firstWatch else { return answers }
-        do {
-            switch answers.watchIntent {
-            case .own:
-                let match = sample.identification(confidence: sample.sampleConfidence)
-                try addWatch(WatchDraft(
-                    brand: match.brand,
-                    model: match.model,
-                    reference: match.referenceNumber,
-                    costCents: answers.firstWatchCostCents,
-                    identificationStatus: .identified,
-                    identificationConfidence: match.confidence,
-                    artworkStyle: match.artworkStyle,
-                    photoPath: nil,
-                    estimatedMarketValueCents: match.estimatedMarketValueCents,
-                    historicalSeries: match.historicalSeries
-                ))
-            case .want:
-                try addWishlistItem(WishlistDraft(
-                    brand: sample.brand,
-                    model: sample.model,
-                    reference: sample.referenceNumber,
-                    estimatedPriceCents: sample.estimatedMarketValueCents,
-                    notes: nil,
-                    artworkStyle: sample.artworkStyle,
-                    catalogID: sample.id
-                ))
-            }
-        } catch {
-            track("first_watch_save_failed", properties: ["intent": answers.watchIntent.rawValue])
-            return answers
-        }
-        var saved = answers
-        saved.firstWatchSaved = true
-        applyAnswers(saved)
-        return saved
-    }
-
     /// First-week steps for Collection. `nil` once finished, dismissed, or never started.
     var setupChecklist: SetupChecklist? {
         let answers = onboarding.answers
         guard onboarding.completed, !onboarding.setupDismissed, !isDemoCollection,
-              answers.firstWatchSaved, let first = answers.firstWatch else { return nil }
+              answers.watchCount != nil else { return nil }
         let checklist = SetupChecklist.make(
             intent: answers.watchIntent,
             goal: answers.goal,
-            firstWatchName: first.model,
             progress: SetupChecklist.Progress(
                 ownedCount: watches.count,
                 hasCost: watches.contains { $0.costCents != nil },
@@ -469,12 +428,6 @@ final class AppState: ObservableObject {
         track("setup_dismissed", properties: ["done": "\(setupChecklist?.doneCount ?? 0)"])
         onboarding.setupDismissed = true
         saveOnboarding()
-    }
-
-    func exploreDemoCollection() {
-        service.seedDemoCollection()
-        refresh()
-        track("onboarding_completed", properties: ["path": "demo"])
     }
 
     func startTrial(plan: EntitlementState.Plan, offer: EntitlementState.Offer = .listPrice) {

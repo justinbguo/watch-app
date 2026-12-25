@@ -60,9 +60,6 @@ final class AppStateTrackTests: XCTestCase {
     }
 
     func testDemoAndResetPublishTheirChanges() {
-        assertPublishes("demo", event: "onboarding_completed") { state.exploreDemoCollection() }
-        XCTAssertTrue(state.isDemoCollection)
-
         assertPublishes("reset", event: "tester_reset_onboarding") { state.resetToOnboarding() }
         XCTAssertTrue(state.shouldShowOnboarding)
         XCTAssertTrue(state.watches.isEmpty)
@@ -85,20 +82,14 @@ final class AppStateTrackTests: XCTestCase {
         XCTAssertFalse(state.showNotificationPrompt)
     }
 
-    func testOnboardingSavesTheFirstWatchOnce() throws {
+    func testChecklistWaitsForOnboardingAndOpensOnTheFirstWatch() {
+        XCTAssertNil(state.setupChecklist, "Skipped onboarding has no checklist")
         var answers = OnboardingAnswers.empty
-        answers.selectFavoriteBrand("Rolex")
-        answers.selectFirstWatch(SampleWatchCatalog.rolexSubmariner.id)
-        answers.collectorGoal = CollectorGoal.trackValue.rawValue
-        let saved = state.saveFirstWatch(from: answers)
-        XCTAssertTrue(state.saveFirstWatch(from: saved).firstWatchSaved)
-        XCTAssertEqual(state.watches.map(\.model), ["Submariner"])
-        let watch = try XCTUnwrap(state.watches.first)
-        XCTAssertNil(state.gainLoss(for: watch), "A watch with no cost has no gain")
-
+        answers.watchCount = CollectionSize.answer(3)
+        state.applyAnswers(answers)
         XCTAssertNil(state.setupChecklist, "The checklist waits for onboarding to end")
-        state.completeOnboarding(path: "first_watch")
-        XCTAssertEqual(state.setupChecklist?.next?.step, .addCost)
+        state.completeOnboarding(path: "owner")
+        XCTAssertEqual(state.setupChecklist?.next?.step, .addOwnedWatch)
         state.dismissSetup()
         XCTAssertNil(state.setupChecklist)
     }
@@ -108,17 +99,6 @@ final class AppStateTrackTests: XCTestCase {
         state.signInWithApple(name: nil)
         XCTAssertTrue(state.preferences.signedInWithApple)
         XCTAssertEqual(state.profile.displayName, "Sam Lee")
-    }
-
-    func testWantedWatchGoesToTheWishlist() {
-        var answers = OnboardingAnswers(watchIntent: .want)
-        answers.selectFavoriteBrand("Tudor")
-        answers.selectFirstWatch(SampleWatchCatalog.tudorBlackBay58.id)
-        _ = state.saveFirstWatch(from: answers)
-        XCTAssertTrue(state.watches.isEmpty)
-        XCTAssertEqual(state.wishlist.map(\.brand), ["Tudor"])
-        state.completeOnboarding(path: "first_wish")
-        XCTAssertEqual(state.setupChecklist?.next?.step, .setTargetPrice)
     }
 
     func testPaywallActionsPublishTheirChanges() {

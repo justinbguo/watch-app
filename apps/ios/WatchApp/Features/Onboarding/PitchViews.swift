@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Tap watches to add them up. The collector's own pick starts selected.
+/// Tap watches to add them up. A watch from the favorite brand starts selected.
 struct CollectionWorthView: View {
-    let firstWatch: SampleWatchReference?
+    let favorite: SampleWatchReference?
     var onContinue: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -10,15 +10,15 @@ struct CollectionWorthView: View {
 
     private let watches: [SampleWatchReference]
 
-    init(firstWatch: SampleWatchReference?, onContinue: @escaping () -> Void) {
-        self.firstWatch = firstWatch
+    init(favorite: SampleWatchReference?, onContinue: @escaping () -> Void) {
+        self.favorite = favorite
         self.onContinue = onContinue
         let samples = [
             SampleWatchCatalog.rolexSubmariner, SampleWatchCatalog.omegaSpeedmaster, SampleWatchCatalog.cartierSantos,
             SampleWatchCatalog.tudorBlackBay58, SampleWatchCatalog.grandSeikoSnowflake, SampleWatchCatalog.jlcReverso
         ]
-        let first = firstWatch.map { [$0] } ?? []
-        watches = Array((first + samples.filter { $0.id != firstWatch?.id }).prefix(6))
+        let first = favorite.map { [$0] } ?? []
+        watches = Array((first + samples.filter { $0.id != favorite?.id }).prefix(6))
         _selected = State(initialValue: Set(first.map(\.id)))
     }
 
@@ -330,7 +330,7 @@ struct CommunityView: View {
                         .id(post.id)
                 }
             }
-            .padding(.horizontal, AppTheme.Space.xl)
+            .padding(.horizontal, AppTheme.Space.md)
             .padding(.bottom, AppTheme.Space.lg)
             .gesture(
                 DragGesture(minimumDistance: 12)
@@ -377,7 +377,7 @@ struct CommunityView: View {
                 .accessibilityIdentifier("community-like")
             }
             if let watch = Self.watch(for: post) {
-                CatalogWatchArtwork(sample: watch, size: 150)
+                CatalogWatchArtwork(sample: watch, size: 224)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, AppTheme.Space.xs)
                     .background(

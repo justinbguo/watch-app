@@ -5,7 +5,7 @@ import Foundation
 enum OnboardingFlow {
     static let steps: [OnboardingState.Step] = [
         .hook, .scanTry, .scanResult,
-        .collectionYears, .watchCount, .favoriteBrand, .pickWatch, .reveal,
+        .collectionYears, .watchCount, .favoriteBrand, .brandInsight,
         .collectionWorth, .priceAlerts, .priceCheckFrequency, .trackedPrices,
         .community, .name, .age, .collectorGoal,
         .personalizing, .paywall, .done
@@ -16,7 +16,7 @@ enum OnboardingFlow {
         return steps[index + 1]
     }
 
-    /// The watch is saved while personalizing, so nothing after that goes back.
+    /// Setup runs while personalizing, so nothing after that goes back.
     static func previous(before step: OnboardingState.Step) -> OnboardingState.Step? {
         guard showsProgress(step), let index = steps.firstIndex(of: step), index > 0 else { return nil }
         return steps[index - 1]
@@ -32,15 +32,13 @@ enum OnboardingFlow {
         return Double(index + 1) / Double(tracked.count)
     }
 
-    /// Where a relaunch resumes. Steps from older versions restart, and steps whose watch is
-    /// missing go back to a screen that can still be answered.
+    /// Where a relaunch resumes. Steps from older versions restart, and steps after
+    /// the brand question go back to it when its answer is missing.
     static func resumeStep(_ saved: OnboardingState.Step, answers: OnboardingAnswers) -> OnboardingState.Step {
         guard saved != .done, let index = steps.firstIndex(of: saved) else { return .hook }
-        for (step, isMissing) in [
-            (OnboardingState.Step.favoriteBrand, answers.resolvedFavoriteBrand == nil),
-            (.pickWatch, answers.firstWatch == nil)
-        ] {
-            if isMissing, let needed = steps.firstIndex(of: step), index > needed { return step }
+        if answers.resolvedFavoriteBrand == nil,
+           let brand = steps.firstIndex(of: .favoriteBrand), index > brand {
+            return .favoriteBrand
         }
         return saved
     }
@@ -72,7 +70,7 @@ enum CollectionSize {
 
 /// The bezel question. The last click means "50 or more".
 enum TrackedPrices {
-    static let range = 1...50
+    static let range = 0...50
     static let start = 5
     static let degreesPerClick = 12.0
 
@@ -132,18 +130,24 @@ enum WatchIntent: String, Codable, Hashable {
 /// Raw values are stored in onboarding answers. Changing one drops the saved answer.
 enum CollectorGoal: String, CaseIterable, Identifiable {
     case trackValue = "Track what my collection is worth"
+    case sellRight = "Know when to sell"
     case fairPrice = "Know if a price is fair"
     case nextGrail = "Find the next grail"
+    case community = "Meet other collectors"
+    case insurance = "Keep a record for insurance"
     case boxAndPapers = "Keep box and papers organized"
 
     var id: String { rawValue }
 
-    var iconName: String {
+    var symbolName: String {
         switch self {
-        case .trackValue: return StyleAIconName.collectionWatch
-        case .fairPrice: return StyleAIconName.priceChart
-        case .nextGrail: return StyleAIconName.grailTrophy
-        case .boxAndPapers: return StyleAIconName.boxPapers
+        case .trackValue: return "chart.line.uptrend.xyaxis"
+        case .sellRight: return "dollarsign.circle"
+        case .fairPrice: return "tag"
+        case .nextGrail: return "magnifyingglass"
+        case .community: return "person.2"
+        case .insurance: return "checkmark.shield"
+        case .boxAndPapers: return "shippingbox"
         }
     }
 }
@@ -152,15 +156,14 @@ enum OnboardingCopy {
     static let hookTitle = "Every watch you own, in one place"
     static let hookSubtitle = "See what they’re worth, know when to sell, and share them with other collectors."
     static let hookAction = "Get started"
-    static let hookNoAccount = "Continue without an account"
-    static let appleFailed = "Apple sign-in didn’t work. Try again, or continue without an account."
-    static let hookDemo = "Look around with sample watches"
+    static let appleFailed = "Apple sign-in didn’t work. Try again."
 
     static let scanTitle = "Scan a watch"
     static let scanSubtitle = "Try it on a sample. Swipe to pick one."
     static let scanAction = "Scan this watch"
     static let scanStages = ["Reading the dial", "Matching the reference", "Building its price history"]
-    static let scanResultAction = "Now let’s find yours"
+    static let scanMatched = "Found it"
+    static let scanResultAction = "Continue"
 
     static let yearsTitle = "How long have you been collecting?"
     static let sizeTitle = "How big is your collection?"
@@ -171,35 +174,15 @@ enum OnboardingCopy {
     static let estimateLabel = "Sample estimate"
     static let revealCaption = "Sample estimate, not a live price."
 
-    static func brandTitle(_ intent: WatchIntent) -> String {
-        intent == .own ? "Who made your favorite?" : "Whose watch do you want?"
+    static let brandTitle = "What’s your favorite brand?"
+    static let brandNote = "On average across the brand. Sample figures, not live prices."
+
+    static func brandHeadline(_ brand: String, tenths: Int) -> String {
+        let percent = String(format: "%.1f%%", Double(abs(tenths)) / 10)
+        return "\(brand) is \(tenths < 0 ? "down" : "up") \(percent) in a year"
     }
 
-    static func intentSwitch(_ intent: WatchIntent) -> String {
-        intent == .own ? "I don’t own a watch yet" : "I own a watch"
-    }
-
-    static func pickTitle(_ intent: WatchIntent, brand: String) -> String {
-        intent == .own ? "Which \(brand) is it?" : "Which \(brand) do you want?"
-    }
-
-    static let notListed = "Mine isn’t listed"
-    static let notListedNote = "We don’t have yours yet. You can add it by hand later. For now, pick one you want."
-
-    /// The money line under the value. A falling price is the buyer's good news.
-    static func yearChange(cents: Int, intent: WatchIntent) -> String {
-        let dollars = Int((Double(abs(cents)) / 100).rounded())
-        let amount = CurrencyMath.formatUSD(cents: dollars * 100)
-        if dollars == 0 { return "Held its value over the past year" }
-        if cents > 0 { return "Up \(amount) in a year" }
-        return intent == .want ? "\(amount) cheaper than a year ago" : "Down \(amount) in a year"
-    }
-
-    static func revealAction(_ intent: WatchIntent) -> String {
-        intent == .own ? "Add to my Collection" : "Save to my Wishlist"
-    }
-
-    static let worthTitle = "You could be sitting on more value than you think"
+    static let worthTitle = "There’s money sitting in your watch box"
     static let worthSubtitle = "Tap watches to add them up. Know your number before you sell, trade, or insure."
     /// BCG, "Luxury Preowned Watches, Your Time Has Come", March 2023.
     static let marketFigure = "$22 billion"
@@ -210,16 +193,15 @@ enum OnboardingCopy {
     static let alertsSubtitle = "The right moment can be worth thousands. Price alerts tell you when a watch hits your number."
 
     static let frequencyTitle = "How often do you check watch prices?"
-    static let trackedTitle = "How many prices would you track?"
+    static let trackedTitle = "How many prices do you usually track?"
     static let trackedSubtitle = "Turn the bezel."
 
     static let communityTitle = "Meet people who get it"
-    static let communitySubtitle = "Post wrist shots, follow collectors, and talk watches. The full Feed opens when three friends join."
+    static let communitySubtitle = "Post wrist shots and talk watches. The full Feed opens when three friends join."
 
     static let nameTitle = "Claim your username"
     static let nameSubtitle = "It’s how other collectors find you."
     static let nameAction = "Claim it"
-    static let skip = "Skip"
 
     static func usernameNote(_ username: String, isTaken: Bool) -> String {
         if username.isEmpty { return "Letters, numbers, dots, and underscores." }
@@ -229,11 +211,11 @@ enum OnboardingCopy {
 
     static let ageTitle = "How old are you?"
     static let ageSubtitle = "It helps us learn who collects. It never shows on your profile."
-    static let ageSkip = "Prefer not to say"
 
     static let goalTitle = "What matters most right now?"
     static let goalSubtitle = "Your answer sets your next step."
 
+    static let readyStatus = "Your TimeBox is ready"
     static let personalizingTitle = "Personalizing your TimeBox"
 
     static func readyTitle(name: String?) -> String {
@@ -241,17 +223,19 @@ enum OnboardingCopy {
         return "You’re all set, \(first)"
     }
 
-    /// Each line names something the app really does with the answers.
-    static func personalizingItems(answers: OnboardingAnswers, handle: String?) -> [String] {
-        var items: [String] = []
-        if let watch = answers.firstWatch {
-            items.append(answers.watchIntent == .own
-                ? "Adding your \(watch.model)"
-                : "Saving the \(watch.model) to your Wishlist")
-        }
-        if let brand = answers.resolvedFavoriteBrand { items.append("Finding more \(brand) for you") }
-        if let handle { items.append("Setting up \(handle)") }
-        items.append("Choosing your first steps")
-        return items
+    /// Each line names something the app does with the answers.
+    static func personalizingStages(answers: OnboardingAnswers) -> [String] {
+        var stages = ["Reading your answers"]
+        if let brand = answers.resolvedFavoriteBrand { stages.append("Finding more \(brand) for you") }
+        stages.append("Choosing your first steps")
+        return stages
+    }
+
+    /// The collector's own answers, shown as they land in the setup.
+    static func personalizingFacts(answers: OnboardingAnswers, handle: String?) -> [String] {
+        let count = CollectionSize.count(from: answers.watchCount)
+        let size: String? = count.map { $0 == 0 ? "First watch ahead" : "\(CollectionSize.answer($0)) \($0 == 1 ? "watch" : "watches")" }
+        let tracked: String? = answers.trackedPriceCount.map { "\(TrackedPrices.label($0)) \($0 == 1 ? "price" : "prices")" }
+        return [handle, answers.resolvedFavoriteBrand, size, answers.collectionYears, tracked, answers.collectorGoal].compactMap { $0 }
     }
 }

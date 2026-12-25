@@ -1,6 +1,6 @@
 import Foundation
 
-/// First-week steps. The onboarding plan previews them and Collection shows the next one.
+/// First-week steps. Collection shows the next one.
 /// Every step reads from saved data, so none can be checked off without doing it.
 struct SetupChecklist: Equatable {
     struct Progress: Equatable {
@@ -13,8 +13,6 @@ struct SetupChecklist: Equatable {
     }
 
     enum Step: String, Identifiable {
-        case valueFirstWatch
-        case saveFirstWatch
         case addOwnedWatch
         case addSecondWatch
         case addCost
@@ -42,20 +40,19 @@ struct SetupChecklist: Equatable {
     static func make(
         intent: WatchIntent,
         goal: CollectorGoal?,
-        firstWatchName: String,
         progress: Progress
     ) -> SetupChecklist {
         var items: [Item]
         switch intent {
         case .own:
             items = [
-                Item(step: .valueFirstWatch, title: "Value your \(firstWatchName)", isDone: true),
+                Item(step: .addOwnedWatch, title: "Add your first watch", isDone: progress.ownedCount >= 1),
                 goalItem(goal, progress: progress),
                 Item(step: .addSecondWatch, title: "Add a second watch", isDone: progress.ownedCount >= 2)
             ]
         case .want:
             items = [
-                Item(step: .saveFirstWatch, title: "Save a \(firstWatchName)", isDone: true),
+                Item(step: .saveWishlistWatch, title: "Save a watch you want", isDone: progress.savedCount >= 1),
                 Item(step: .setTargetPrice, title: "Set your target price", isDone: progress.hasTargetPrice),
                 Item(step: .addOwnedWatch, title: "Add a watch you own", isDone: progress.ownedCount >= 1)
             ]
@@ -66,13 +63,13 @@ struct SetupChecklist: Equatable {
 
     private static func goalItem(_ goal: CollectorGoal?, progress: Progress) -> Item {
         switch goal {
-        case .trackValue, nil:
+        case .trackValue, .sellRight, .community, nil:
             return Item(step: .addCost, title: "Add what you paid", isDone: progress.hasCost)
         case .fairPrice:
             return Item(step: .saveWishlistWatch, title: "Save a watch you’re pricing", isDone: progress.savedCount >= 1)
         case .nextGrail:
             return Item(step: .saveWishlistWatch, title: "Save your next grail", isDone: progress.savedCount >= 1)
-        case .boxAndPapers:
+        case .boxAndPapers, .insurance:
             return Item(step: .addBoxAndPapers, title: "Record its box and papers", isDone: progress.hasBoxOrPapers)
         }
     }

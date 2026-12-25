@@ -28,7 +28,7 @@ struct RootView: View {
         }
         .customPopup(
             item: paywallBinding,
-            style: .fullCard,
+            style: .fullScreen,
             accessibilityID: "paywall-popup",
             closeAccessibilityID: "paywall-popup-close",
             showsCloseButton: false,

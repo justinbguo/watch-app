@@ -58,7 +58,8 @@ final class CatalogBrandMappingTests: XCTestCase {
         for name in StyleAIconName.all {
             XCTAssertNotNil(UIImage(named: name), name)
         }
-        XCTAssertNotNil(UIImage(named: "rescue-gift-3d"))
+        XCTAssertNotNil(UIImage(named: "rescue-gift-lid"))
+        XCTAssertNotNil(UIImage(named: "rescue-gift-base"))
         for brand in WatchmakerBrand.allCases {
             XCTAssertNotNil(UIImage(named: brand.logoAssetName), brand.logoAssetName)
         }
