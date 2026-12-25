@@ -638,11 +638,12 @@ struct RotatingEmoji: View {
     }
 }
 
-/// Compact `#006039` unread mark for inbox rows and the Feed messages icon.
+/// Unread mark for inbox rows, notifications, and the Feed header icons.
+/// Uses `accent`, not `buttonFill`: `#006039` disappears on the Dark background.
 struct UnreadBadgeDot: View {
     var body: some View {
         Circle()
-            .fill(AppTheme.Color.buttonFill)
+            .fill(AppTheme.Color.accent)
             .frame(width: AppTheme.Layout.unreadBadge, height: AppTheme.Layout.unreadBadge)
             .accessibilityHidden(true)
     }
