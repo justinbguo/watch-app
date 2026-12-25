@@ -596,6 +596,8 @@ struct LogWearTodayCard: View {
     let entry: WearLogEntry
     var photoData: Data?
     var accessibilityCaption: String
+    /// True while a pop-up hides the card.
+    var isCovered = false
     var action: () -> Void
 
     var body: some View {
@@ -624,7 +626,7 @@ struct LogWearTodayCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                RotatingEmoji()
+                RotatingEmoji(isCovered: isCovered)
             }
             .padding(AppTheme.Space.sm)
             .watchInputField(cornerRadius: AppTheme.Radius.md)
@@ -660,12 +662,24 @@ struct LogWearTodayCard: View {
 }
 
 /// Decorative emoji that swaps every two seconds. Reduce Motion holds the first.
+/// Tabs stay mounted, so a hidden emoji would keep swapping and redrawing all day.
 struct RotatingEmoji: View {
     static let emojis = ["🔥", "👀", "😍", "⌚️", "💎", "🙌"]
     static let interval: TimeInterval = 2
 
+    var isCovered = false
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isTabActive) private var isTabActive
     @State private var index = 0
+
+    static func rotates(reduceMotion: Bool, isTabActive: Bool, isCovered: Bool) -> Bool {
+        !reduceMotion && isTabActive && !isCovered
+    }
+
+    private var rotates: Bool {
+        Self.rotates(reduceMotion: reduceMotion, isTabActive: isTabActive, isCovered: isCovered)
+    }
 
     var body: some View {
         ZStack {
@@ -676,8 +690,8 @@ struct RotatingEmoji: View {
         }
         .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
         .accessibilityHidden(true)
-        .task(id: reduceMotion) {
-            guard !reduceMotion else { return }
+        .task(id: rotates) {
+            guard rotates else { return }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(Self.interval))
                 guard !Task.isCancelled else { return }
