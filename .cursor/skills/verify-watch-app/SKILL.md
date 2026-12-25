@@ -89,7 +89,7 @@ Proof standards for this app:
 
 ## Cleanup
 
-The helper shuts down the simulator only if this run booted it. It never kills processes by name. Evidence stays in `$WATCH_VERIFY_OUT`. Cleanup does not delete it.
+The helper shuts down the simulator only if this run booted it and `--keep` is off. It never kills processes by name. Evidence stays in `$WATCH_VERIFY_OUT`. Cleanup does not delete it.
 
 ## Helpers
 
@@ -100,7 +100,13 @@ Run from the repo root:
 .cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --base main  # committed work too
 .cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --list       # preview, no run
 .cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --all        # every journey
+.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --only WatchAppTests --keep  # unit tests, simulator stays booted
+.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --only testWatchDetailAndEdit  # one journey
 ```
+
+While you fix a failure, rerun only the failed test with `--only` (repeat it for more tests). Add `--keep` when another run follows, and leave it off the last run so the simulator shuts down.
+
+Use the helper instead of a raw `xcodebuild test`. Runs from every worktree share `/tmp/watch-app-verify.lock`, so they queue instead of competing for CPU and the simulator. A raw `xcodebuild` skips that queue. Do not delete DerivedData to fix a failure before you read `xcodebuild.log`.
 
 Each run includes `WatchAppTests` when app code changed. Use `--all` only when the user asks or before a release.
 
@@ -115,12 +121,6 @@ After a Share Collection change, render the posters and read the contact sheet:
 `--open` resets the app's local data in that simulator.
 
 Set `WATCH_SIM` to pick a device and `WATCH_VERIFY_OUT` to change the evidence folder. The script exits non-zero when the tests fail.
-
-Unit + schema contract tests:
-
-```bash
-xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp -destination "platform=iOS Simulator,id=<UDID>" -only-testing:WatchAppTests
-```
 
 ## Gotchas
 

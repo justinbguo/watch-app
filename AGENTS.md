@@ -32,7 +32,8 @@ Annual: $119.88/year, shown as $9.99/mo with "Billed $119.88/year" and a Save 50
 | Serve Edge Functions | `supabase functions serve` |
 | Regenerate Xcode project | `apps/ios/scripts/generate-project.sh` |
 | Open iOS app | `./apps/ios/scripts/generate-project.sh` then `open apps/ios/WatchApp.xcodeproj` |
-| Unit + schema contract tests | `xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp -destination 'platform=iOS Simulator,id=<UDID>' -only-testing:WatchAppTests` |
+| Unit + schema contract tests | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --only WatchAppTests` |
+| Rerun one failed journey | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --only <testName> --keep` |
 | UI verification (affected journeys + unit tests) | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh` |
 | Preview the selection | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --list` |
 | Share poster mockups, 1-15 watches | `.cursor/skills/verify-watch-app/scripts/share-mockups.sh` (`--studio` adds share-screen shots) |
