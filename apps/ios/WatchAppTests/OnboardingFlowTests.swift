@@ -388,8 +388,6 @@ final class WatchScanFlowTests: XCTestCase {
             "message-thread",
             "messages-inbox",
             "tab-header-profile",
-            "brand-segment-tabs",
-            "watch-catalog-browser",
             "paywall-value-bullets",
             "onboarding-watch-showcase",
             "floating-icon-tab-bar"

@@ -22,15 +22,19 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertGreaterThan(AppTheme.Layout.tabBarClearance, AppTheme.Layout.tabBarHeight)
     }
 
+    func testToastSitsJustAboveTheFloatingBar() {
+        let gap = AppTheme.Layout.toastBottomInset - AppTheme.Layout.tabBarHeight
+        XCTAssertGreaterThanOrEqual(gap, AppTheme.Space.sm)
+        XCTAssertLessThanOrEqual(gap, AppTheme.Space.lg)
+    }
+
     func testPass4LayoutTokensStayCompactAndUniform() {
         XCTAssertEqual(AppTheme.Layout.filterPillHeight, 28)
         XCTAssertEqual(AppTheme.Layout.watchRowArtwork, 84)
         XCTAssertEqual(AppTheme.Layout.watchRowVerticalPadding, 10)
-        XCTAssertEqual(AppTheme.Layout.catalogLineArtwork, 148)
         XCTAssertEqual(AppTheme.Layout.confirmWatchArtwork, 108)
         XCTAssertEqual(AppTheme.Layout.watchDetailHero, 280)
         XCTAssertGreaterThan(AppTheme.Layout.watchRowArtwork, 72)
-        XCTAssertEqual(AppTheme.Layout.bottomDockButton, 44)
         XCTAssertEqual(AppTheme.Layout.collectionThreeColumnArtwork, 100)
         XCTAssertEqual(AppTheme.Layout.collectionThreeColumnCardHeight, 168)
         XCTAssertEqual(AppTheme.Layout.collectionTwoColumnTileHeight, 190)
@@ -51,7 +55,6 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertEqual(AppTheme.Layout.onboardingBenefitIcon, 28)
         XCTAssertEqual(AppTheme.Layout.profileBioCharacterLimit, 160)
         XCTAssertEqual(AppTheme.Layout.buildingWatchArtwork, 196)
-        XCTAssertEqual(AppTheme.Layout.catalogAllArtwork, 156)
         XCTAssertEqual(AppTheme.Layout.paywallHeroCenter, 160)
         XCTAssertEqual(AppTheme.Layout.paywallHeroFlank, 124)
         XCTAssertGreaterThan(AppTheme.Layout.paywallHeroCenter, AppTheme.Layout.paywallHeroFlank)
@@ -206,7 +209,6 @@ final class SoftEnamelButtonTests: XCTestCase {
         XCTAssertEqual(AppTheme.TapTarget.button, 54)
         XCTAssertEqual(AppTheme.Layout.filterPillHeight, 28)
         XCTAssertEqual(AppTheme.Layout.headerPillHeight, 36)
-        XCTAssertEqual(AppTheme.Layout.bottomDockButton, 44)
         XCTAssertEqual(AppTheme.Layout.tabSelectedHeight, 44)
         XCTAssertGreaterThan(AppTheme.TapTarget.minimum, AppTheme.Layout.filterPillHeight)
         XCTAssertGreaterThan(AppTheme.TapTarget.minimum, AppTheme.Layout.headerPillHeight)
@@ -342,7 +344,6 @@ final class StudioWatchTileProportionTests: XCTestCase {
         XCTAssertEqual(AppTheme.Layout.studioTileHorizontalPadding, 8)
         XCTAssertGreaterThanOrEqual(AppTheme.Layout.studioTileArtworkFill, 0.94)
         XCTAssertLessThanOrEqual(AppTheme.Layout.studioTileArtworkFill, 0.96)
-        XCTAssertEqual(AppTheme.Layout.studioTileHeartPadding, 10)
         let filled = AppTheme.Layout.collectionTwoColumnTileHeight * AppTheme.Layout.studioTileArtworkFill
         XCTAssertGreaterThan(
             filled,
@@ -371,14 +372,12 @@ final class StudioWatchTileProportionTests: XCTestCase {
         )
     }
 
-    func testThreeColumnAndCatalogThumbnailsScaleUpWithTheGrid() {
+    func testThreeColumnThumbnailsScaleUpWithTheGrid() {
         XCTAssertEqual(StudioWatchTileShape.square.aspectRatio, 1, accuracy: 0.0001)
         XCTAssertEqual(AppTheme.Layout.studioTileSquareAspect, 1, accuracy: 0.0001)
         XCTAssertGreaterThan(AppTheme.Layout.collectionThreeColumnArtwork, 78)
         XCTAssertGreaterThan(AppTheme.Layout.collectionThreeColumnTileHeight, 108)
         XCTAssertGreaterThan(AppTheme.Layout.watchRowArtwork, 72)
-        XCTAssertGreaterThan(AppTheme.Layout.catalogLineArtwork, 120)
-        XCTAssertGreaterThan(AppTheme.Layout.catalogAllArtwork, 132)
         XCTAssertGreaterThan(AppTheme.Layout.collectionTwoColumnCardHeight, AppTheme.Layout.collectionTwoColumnTileHeight)
         XCTAssertGreaterThan(AppTheme.Layout.wishlistDiscoverCardHeight, AppTheme.Layout.wishlistDiscoverTileHeight)
     }

@@ -1,0 +1,276 @@
+import SwiftUI
+import UIKit
+
+/// Change shown beside the price. Collection measures from cost, Wishlist from the chart range.
+struct WatchDetailChange {
+    var cents: Int
+    var tenthsOfPercent: Int?
+}
+
+/// Shared page for one watch: a pinned header over the green stage, then a sheet with the name,
+/// maker logo, price, chart, and the caller's own content. Collection and Wishlist both use it.
+struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var brand: String?
+    var model: String?
+    var reference: String?
+    /// `nil` hides the price, chart, and timeframes.
+    var valueCents: Int?
+    var points: (PortfolioRange) -> [PortfolioPoint]
+    var change: ([PortfolioPoint]) -> WatchDetailChange
+    @ViewBuilder var artwork: Artwork
+    @ViewBuilder var actions: Actions
+    @ViewBuilder var content: Content
+
+    @State private var scrubbedPoint: PortfolioPoint?
+    @State private var range: PortfolioRange = .oneYear
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            ScrollView {
+                VStack(spacing: AppTheme.Space.lg) {
+                    stage
+                    sheet
+                }
+            }
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+        }
+        .background { WatchDetailStage().ignoresSafeArea() }
+        .background { WatchDetailInteractivePopEnabler() }
+        .watchHidesTabBar()
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
+    }
+
+    /// Pinned over the stage, so the status bar and icons always sit on green.
+    private var header: some View {
+        HStack {
+            BareHeaderIconButton(
+                systemImage: "chevron.left",
+                accessibilityID: "watch-detail-back",
+                accessibilityLabel: "Back",
+                foreground: AppTheme.WatchStage.ink
+            ) {
+                dismiss()
+            }
+            Spacer(minLength: 0)
+            actions
+        }
+        .padding(.horizontal, AppTheme.Space.xs)
+        .padding(.top, AppTheme.Space.xs)
+    }
+
+    /// The overlay pins the width, because collector photos scale to fill.
+    private var stage: some View {
+        Color.clear
+            .frame(height: AppTheme.Layout.watchDetailHero)
+            .overlay { artwork }
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+            .shadow(color: .black.opacity(0.45), radius: 18, y: 14)
+            .padding(.horizontal, AppTheme.Space.md)
+    }
+
+    private var sheet: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            identity
+                .padding(.horizontal, AppTheme.Space.md)
+            if let valueCents {
+                valuation(latestCents: valueCents, points: points(range))
+            }
+            content
+                .padding(.top, AppTheme.Space.sm)
+        }
+        .padding(.top, AppTheme.Space.lg)
+        .padding(.bottom, AppTheme.Space.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(alignment: .top) {
+            // Runs past the content so an overscroll never shows the stage below.
+            UnevenRoundedRectangle(
+                topLeadingRadius: AppTheme.WatchStage.sheetRadius,
+                topTrailingRadius: AppTheme.WatchStage.sheetRadius,
+                style: .continuous
+            )
+            .fill(AppTheme.Color.surface)
+            .padding(.bottom, -AppTheme.WatchStage.sheetOverrun)
+        }
+    }
+
+    private var identity: some View {
+        HStack(alignment: .top, spacing: AppTheme.Space.sm) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
+                Text(WatchNameFormatting.displayTitle(brand: brand, model: model))
+                    .font(AppTheme.Typography.title)
+                    .tracking(AppTheme.Tracking.title)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .accessibilityIdentifier("watch-detail-name")
+                if let reference, !reference.isEmpty {
+                    Text(reference)
+                        .font(AppTheme.Typography.mono(size: 16, weight: .medium))
+                        .monospacedDigit()
+                        .tracking(AppTheme.Tracking.numeric)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
+                }
+            }
+            Spacer(minLength: 0)
+            if let logo = WatchmakerBrand.logoAssetName(forWatchBrand: brand) {
+                BrandLogoView(assetName: logo, size: AppTheme.Layout.watchDetailBrandLogo)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func valuation(latestCents: Int, points: [PortfolioPoint]) -> some View {
+        valueRow(latestCents: latestCents, change: change(points))
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.top, AppTheme.Space.md)
+        PortfolioChartView(
+            points: points,
+            height: AppTheme.Layout.watchDetailChartHeight,
+            isNegative: PortfolioChartFormatting.isNegative(in: points),
+            selectedPoint: $scrubbedPoint,
+            accessibilityID: "watch-valuation-chart",
+            accessibilityLabel: "Watch value chart"
+        )
+        .padding(.top, AppTheme.Space.xs)
+        EditorialRailRow(
+            options: Array(PortfolioRange.allCases),
+            selection: $range,
+            title: { $0.rawValue },
+            accessibilityID: { "watch-range-\($0.rawValue)" },
+            fillsWidth: true
+        )
+        .padding(.horizontal, AppTheme.Space.md)
+    }
+
+    /// While a finger is on the chart, the price and the trailing slot show that
+    /// point's value and date. Both slots keep their height.
+    private func valueRow(latestCents: Int, change: WatchDetailChange) -> some View {
+        HStack(alignment: .center, spacing: AppTheme.Space.sm) {
+            MoneyText(cents: scrubbedPoint?.valueCents ?? latestCents, font: AppTheme.Typography.moneyLarge)
+                .tracking(AppTheme.Tracking.hero)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityIdentifier("watch-detail-value")
+            Spacer(minLength: 0)
+            ZStack(alignment: .trailing) {
+                changeLabel(change)
+                    .opacity(scrubbedPoint == nil ? 1 : 0)
+                    .accessibilityHidden(scrubbedPoint != nil)
+                if let scrubbedPoint {
+                    Text(PortfolioChartFormatting.scrubDateLabel(scrubbedPoint.date))
+                        .foregroundStyle(AppTheme.Color.textSecondary)
+                        .accessibilityIdentifier("watch-chart-selection")
+                }
+            }
+            .font(AppTheme.Typography.mono(size: 14, weight: .medium))
+            .monospacedDigit()
+            .tracking(AppTheme.Tracking.numeric)
+            .fixedSize()
+        }
+    }
+
+    private func changeLabel(_ change: WatchDetailChange) -> some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            Text(CurrencyMath.formatSignedUSD(cents: change.cents))
+            if let percent = change.tenthsOfPercent {
+                Text(CurrencyMath.formatPercent(tenthsOfPercent: percent))
+            }
+        }
+        .foregroundStyle(change.cents >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("watch-detail-gain")
+    }
+}
+
+/// Plain detail row. The sheet is already the surface, so rows never sit in a nested card.
+struct WatchDetailRow: View {
+    let title: String
+    let value: String
+    var showsDivider: Bool = true
+    var accessibilityID: String? = nil
+
+    var body: some View {
+        GroupedRow(title: title, showsDivider: showsDivider) {
+            Text(value)
+                .font(AppTheme.Typography.mono(size: 16, weight: .medium))
+                .monospacedDigit()
+                .tracking(AppTheme.Tracking.numeric)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .multilineTextAlignment(.trailing)
+                .accessibilityIdentifier(accessibilityID ?? "")
+        }
+    }
+}
+
+/// Deep green studio behind the watch. Same in Light and Dark.
+private struct WatchDetailStage: View {
+    var body: some View {
+        RadialGradient(
+            colors: [AppTheme.WatchStage.core, AppTheme.WatchStage.mid, AppTheme.WatchStage.edge],
+            center: UnitPoint(x: 0.5, y: 0.32),
+            startRadius: 0,
+            endRadius: 430
+        )
+        .accessibilityHidden(true)
+    }
+}
+
+/// Restores the edge-swipe back gesture after the system back button is hidden
+/// in favor of a bare chevron.
+private struct WatchDetailInteractivePopEnabler: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> UIViewController {
+        Controller()
+    }
+
+    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
+
+    private final class Controller: UIViewController, UIGestureRecognizerDelegate {
+        private weak var previousDelegate: UIGestureRecognizerDelegate?
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            view.backgroundColor = .clear
+            view.isUserInteractionEnabled = false
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            guard let gesture = resolvedNavigationController?.interactivePopGestureRecognizer else { return }
+            previousDelegate = gesture.delegate
+            gesture.isEnabled = true
+            gesture.delegate = self
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            guard let gesture = resolvedNavigationController?.interactivePopGestureRecognizer else { return }
+            if gesture.delegate === self {
+                gesture.delegate = previousDelegate
+            }
+        }
+
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            (resolvedNavigationController?.viewControllers.count ?? 0) > 1
+        }
+
+        private var resolvedNavigationController: UINavigationController? {
+            var current: UIViewController? = self
+            while let controller = current {
+                if let navigationController = controller.navigationController {
+                    return navigationController
+                }
+                current = controller.parent
+            }
+            return nil
+        }
+    }
+}

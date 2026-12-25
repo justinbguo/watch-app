@@ -1,24 +1,6 @@
 import Foundation
 
-/// A model family under a brand, such as Rolex Submariner or Omega Speedmaster.
-struct WatchCatalogLine: Identifiable, Hashable {
-    var id: String
-    var brand: String
-    var name: String
-    var references: [SampleWatchReference]
-    /// Bundled iconic watch used for the line card when a dedicated PNG exists.
-    var artworkReference: SampleWatchReference?
-
-    var referenceCountLabel: String {
-        references.count == 1 ? "1 ref" : "\(references.count) refs"
-    }
-
-    var accessibilityIdentifier: String {
-        "catalog-line-\(id)"
-    }
-}
-
-/// Brand / line / reference catalog for the headerless Add flow.
+/// Brand and reference catalog for Add Watch search and Wishlist discovery.
 /// The fourteen bundled collectible watches stay in `SampleWatchCatalog.all`.
 /// Extra references reuse those PNGs when the line already has artwork.
 enum WatchCatalog {
@@ -77,62 +59,12 @@ enum WatchCatalog {
         return ordered
     }
 
-    static func lines(brand: String?) -> [WatchCatalogLine] {
-        let scoped: [SampleWatchReference]
-        if let brand, brand != allBrandsTitle {
-            scoped = references.filter {
-                $0.brand.compare(brand, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
-            }
-        } else {
-            scoped = references
-        }
-
-        var grouped: [String: [SampleWatchReference]] = [:]
-        var order: [String] = []
-        for sample in scoped {
-            let key = lineID(brand: sample.brand, line: lineName(for: sample))
-            if grouped[key] == nil {
-                order.append(key)
-                grouped[key] = []
-            }
-            grouped[key, default: []].append(sample)
-        }
-
-        return order.compactMap { key in
-            guard let refs = grouped[key], let first = refs.first else { return nil }
-            let artwork = refs.first { SampleWatchCatalog.reference(id: $0.id) != nil }
-            return WatchCatalogLine(
-                id: key,
-                brand: first.brand,
-                name: lineName(for: first),
-                references: refs,
-                artworkReference: artwork
-            )
-        }
-    }
-
-    static func line(id: String) -> WatchCatalogLine? {
-        lines(brand: nil).first { $0.id == id }
-    }
-
-    /// All-tab catalog grouped in maker order.
-    static func linesGroupedByBrand() -> [WatchCatalogBrandGroup] {
-        brands.map { brand in
-            WatchCatalogBrandGroup(brand: brand, lines: lines(brand: brand))
-        }
-        .filter { !$0.lines.isEmpty }
-    }
-
     static func search(_ query: String) -> [SampleWatchReference] {
-        WishlistAddFlow.filteredCatalog(query: query, catalog: references)
+        WishlistDiscovery.filtered(references, query: query)
     }
 
     static func lineName(for sample: SampleWatchReference) -> String {
         lineNames[sample.id] ?? sample.model
-    }
-
-    static func lineID(brand: String, line: String) -> String {
-        WatchArtworkAsset.normalizedSlug("\(brand)-\(line)")
     }
 
     /// Bundled `watch-<slug>` for a catalog reference, including extra refs that
@@ -249,18 +181,6 @@ enum AddWatchFlow {
     /// Camera capture fills the screen. Later Add Watch stages keep the full card.
     static func usesFullScreenChrome(for stage: AddWatchStage) -> Bool {
         stage == .camera
-    }
-}
-
-/// Groups catalog lines under a brand for the All tab.
-struct WatchCatalogBrandGroup: Identifiable, Hashable {
-    var brand: String
-    var lines: [WatchCatalogLine]
-
-    var id: String { brand }
-
-    var accessibilityIdentifier: String {
-        "catalog-brand-\(brand.replacingOccurrences(of: " ", with: "-"))"
     }
 }
 

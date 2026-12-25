@@ -201,18 +201,75 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "feed-wear-post")
     }
 
-    func testWishlistAddOpensHeaderlessBrandCatalog() throws {
+    func testWishlistHeartSavesAndDetailEditsTarget() throws {
         launchSkippingOnboarding()
         tapTab("Wishlist")
-        XCTAssertTrue(app.buttons["wishlist-add"].waitForExistence(timeout: 5))
-        app.buttons["wishlist-add"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["brand-segment-tabs"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["brand-tab-All"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.descendants(matching: .any)["catalog-brand-Rolex"].waitForExistence(timeout: 3))
-        attachScreenshot(named: "wishlist-catalog")
-        tapBrandTab("brand-tab-Rolex")
-        XCTAssertTrue(app.buttons["catalog-line-rolex-submariner"].waitForExistence(timeout: 5))
-        attachScreenshot(named: "wishlist-catalog-rolex-lines")
+        let card = app.buttons["wishlist-discover-rolex-submariner-124060"]
+        let heart = app.buttons["wishlist-heart-rolex-submariner-124060"]
+        XCTAssertTrue(heart.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["wishlist-add"].exists)
+        heart.tap()
+        XCTAssertFalse(app.descendants(matching: .any)["watch-detail-name"].exists, "The heart should not open the page")
+        let setTarget = app.buttons["wishlist-set-target"]
+        XCTAssertTrue(setTarget.waitForExistence(timeout: 3))
+        let gap = tabButton("Wishlist").frame.minY - setTarget.frame.maxY
+        XCTAssertGreaterThan(gap, 0, "Toast covers the tab bar")
+        XCTAssertLessThan(gap, 48, "Toast floats too far above the tab bar")
+        XCTAssertTrue(heart.isSelected)
+        attachScreenshot(named: "wishlist-toast-saved")
+
+        setTarget.tap()
+        let target = app.textFields["wishlist-price"]
+        XCTAssertTrue(target.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "Set target should focus the field")
+        XCTAssertFalse(app.buttons["wishlist-save"].exists, "Nothing to save yet")
+        target.clearAndType("9500")
+        XCTAssertEqual(app.staticTexts["wishlist-target-caption"].label, "$1,350 below market value.")
+        let save = app.buttons["wishlist-save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 3))
+        XCTAssertTrue(save.isHittable, "Save must stay reachable above the keyboard")
+        let caption = app.staticTexts["wishlist-target-caption"]
+        let clearOfDock = expectation(
+            for: NSPredicate { _, _ in caption.frame.maxY <= save.frame.minY },
+            evaluatedWith: nil
+        )
+        wait(for: [clearOfDock], timeout: 3)
+        attachScreenshot(named: "wishlist-detail-editing")
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        attachScreenshot(named: "wishlist-detail-saved")
+        app.buttons["watch-detail-back"].tap()
+
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.label.contains("$9,500"), card.label)
+        heart.tap()
+        let undo = app.buttons["wishlist-undo-remove"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 3))
+        XCTAssertFalse(heart.isSelected)
+        attachScreenshot(named: "wishlist-toast-removed")
+        undo.tap()
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(card.label.contains("$9,500"), "Undo should restore the target: \(card.label)")
+    }
+
+    func testWishlistDetailSavesAnUnsavedWatch() throws {
+        launchSkippingOnboarding()
+        tapTab("Wishlist")
+        let card = app.buttons["wishlist-discover-rolex-submariner-124060"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        card.tap()
+        XCTAssertTrue(app.staticTexts["watch-detail-name"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["wishlist-detail-heart"].isSelected, "Opening a watch should not save it")
+        XCTAssertFalse(app.buttons["move-to-collection-Rolex"].exists)
+        XCTAssertTrue(app.buttons["wishlist-save"].isHittable)
+        attachScreenshot(named: "wishlist-detail-unsaved")
+        app.swipeUp()
+        attachScreenshot(named: "wishlist-detail-unsaved-fields")
+        app.buttons["wishlist-save"].tap()
+        XCTAssertTrue(app.buttons["move-to-collection-Rolex"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["wishlist-detail-heart"].isSelected)
+        XCTAssertTrue(app.buttons["wishlist-save"].waitForNonExistence(timeout: 5))
+        attachScreenshot(named: "wishlist-detail-saved-fields")
     }
 
     func testCameraFirstAddWatchOpensSearchWithManualAdd() throws {
@@ -451,13 +508,12 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["wishlist-tab-Saved"].waitForExistence(timeout: 5))
         tapWishlistTab("wishlist-tab-Saved")
         XCTAssertTrue(wishlistWatchRow("Grand Seiko").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["wishlist-add"].waitForExistence(timeout: 3))
         attachScreenshot(named: "wishlist-saved")
 
         wishlistWatchRow("Grand Seiko").tap()
-        XCTAssertTrue(app.descendants(matching: .any)["wishlist-detail-name"].waitForExistence(timeout: 5))
-        attachScreenshot(named: "wishlist-saved-popup")
-        app.buttons["move-to-collection-Grand Seiko"].tap()
+        XCTAssertTrue(app.staticTexts["watch-detail-name"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "wishlist-detail")
+        tapMoveToCollection("Grand Seiko")
         XCTAssertTrue(app.buttons["move-confirm"].waitForExistence(timeout: 5))
         attachScreenshot(named: "wishlist-move-popup")
         app.buttons["move-confirm"].tap()
@@ -661,7 +717,6 @@ final class WatchAppUITests: XCTestCase {
         tapTab("Wishlist")
         XCTAssertTrue(app.buttons["wishlist-tab-For-you"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["wishlist-discover-omega-speedmaster-professional"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["wishlist-add"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["wishlist-tab-Saved"].exists)
         attachScreenshot(named: "wishlist-for-you-browse")
     }
@@ -737,14 +792,14 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(wishlistWatchRow("Grand Seiko").waitForExistence(timeout: 5))
 
         wishlistWatchRow("Grand Seiko").tap()
-        XCTAssertTrue(app.buttons["move-to-collection-Grand Seiko"].waitForExistence(timeout: 5))
-        app.buttons["move-to-collection-Grand Seiko"].tap()
+        tapMoveToCollection("Grand Seiko")
         XCTAssertTrue(app.buttons["move-confirm"].waitForExistence(timeout: 5))
         app.buttons["move-confirm"].tap()
         XCTAssertTrue(app.staticTexts["Free holds 3 watches. Upgrade to add another watch to your collection."].waitForExistence(timeout: 5))
         attachScreenshot(named: "paywall-free-cap-wishlist")
         continueFreeThroughRescuePaywall()
 
+        app.buttons["watch-detail-back"].tap()
         tapWishlistTab("wishlist-tab-Saved")
         XCTAssertTrue(wishlistWatchRow("Grand Seiko").waitForExistence(timeout: 5))
         tapTab("Collection")
@@ -916,6 +971,7 @@ final class WatchAppUITests: XCTestCase {
         let rescueClose = app.buttons["rescue-close"]
         XCTAssertTrue(rescueClose.waitForExistence(timeout: 5), "Rescue paywall close button missing")
         rescueClose.tap()
+        XCTAssertTrue(rescueClose.waitForNonExistence(timeout: 5), "Rescue paywall did not close")
     }
 
     private func completeOnboardingQuestions(attachValidationShots: Bool) {
@@ -1014,9 +1070,16 @@ final class WatchAppUITests: XCTestCase {
         app.descendants(matching: .any)["wishlist-row-\(brand)"]
     }
 
+    private func tapMoveToCollection(_ brand: String) {
+        let move = app.buttons["move-to-collection-\(brand)"]
+        XCTAssertTrue(move.waitForExistence(timeout: 5))
+        scrollUntilHittable(move)
+        move.tap()
+    }
+
     private func addGrandSeikoFromWishlistCatalog() {
         tapWishlistTab("wishlist-tab-Grand-Seiko")
-        let snowflake = app.buttons["wishlist-discover-grand-seiko-snowflake"]
+        let snowflake = app.buttons["wishlist-heart-grand-seiko-snowflake"]
         XCTAssertTrue(snowflake.waitForExistence(timeout: 5), "Grand Seiko Snowflake discovery card missing")
         if !snowflake.isHittable {
             app.swipeUp()
@@ -1070,43 +1133,6 @@ final class WatchAppUITests: XCTestCase {
         let button = tabButton(name)
         XCTAssertTrue(button.waitForExistence(timeout: 5), "Missing \(name) tab")
         button.tap()
-    }
-
-    private func tapBrandTab(_ identifier: String) {
-        let tab = app.buttons[identifier]
-        XCTAssertTrue(tab.waitForExistence(timeout: 5), "Missing brand tab \(identifier)")
-        let strip = app.descendants(matching: .any)["brand-segment-tabs"]
-        XCTAssertTrue(strip.waitForExistence(timeout: 3), "Brand segment tabs missing")
-
-        func tabIsOnScreen() -> Bool {
-            let tabFrame = tab.frame
-            return !tabFrame.isEmpty
-                && tabFrame.minX >= 8
-                && tabFrame.maxX <= app.frame.width - 8
-        }
-
-        // Querying isHittable on an off-screen ScrollView child throws
-        // "Activation point invalid" before any swipe can run.
-        for _ in 0..<6 {
-            if tabIsOnScreen() { break }
-            let tabFrame = tab.frame
-            let y = max(tabFrame.midY, 80) / max(app.frame.height, 1)
-            if tabFrame.maxX > app.frame.width - 8 {
-                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: y))
-                let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: y))
-                start.press(forDuration: 0.05, thenDragTo: end)
-            } else if tabFrame.minX < 8 {
-                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: y))
-                let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: y))
-                start.press(forDuration: 0.05, thenDragTo: end)
-            } else {
-                break
-            }
-        }
-
-        XCTAssertTrue(tab.exists, "Brand tab \(identifier) disappeared")
-        XCTAssertTrue(tabIsOnScreen(), "Brand tab \(identifier) stayed off-screen")
-        tab.tap()
     }
 
     private func addOwnedWatchFromSearch(referenceID: String, query: String) {

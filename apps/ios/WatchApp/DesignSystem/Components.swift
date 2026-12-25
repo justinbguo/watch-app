@@ -726,6 +726,7 @@ struct BareHeaderIconButton: View {
     var accessibilityID: String
     var accessibilityLabel: String
     var foreground: Color = AppTheme.Color.textPrimary
+    var glyphSize: CGFloat = 17
     var action: () -> Void
 
     var body: some View {
@@ -734,7 +735,7 @@ struct BareHeaderIconButton: View {
             action()
         } label: {
             Image(systemName: systemImage)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.system(size: glyphSize, weight: .semibold))
                 .foregroundStyle(foreground)
                 .offset(SoftEnamelGlyph.opticalOffset(for: systemImage))
                 .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)

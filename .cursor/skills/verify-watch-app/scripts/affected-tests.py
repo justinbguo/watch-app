@@ -29,8 +29,12 @@ GRID = ["testCollectionSwitchesToThreeColumnGrid"]
 SHARE = ["testShareCollectionPopupOpensAndDismisses", "testShareStudioFitsEveryHeroLayout"]
 LOG_WEAR = ["testLogWearCountsOnWatchDetailAndPostsToFeed"]
 DETAIL = ["testWatchDetailAndEdit"] + LOG_WEAR
-WISHLIST = ["testWishlistAddAndMoveToCollection", "testEmptyCollectionAndWishlistShowPrompts"]
-CATALOG = ["testWishlistAddOpensHeaderlessBrandCatalog"]
+WISHLIST = [
+    "testWishlistAddAndMoveToCollection",
+    "testEmptyCollectionAndWishlistShowPrompts",
+    "testWishlistHeartSavesAndDetailEditsTarget",
+    "testWishlistDetailSavesAnUnsavedWatch",
+]
 FEED = ["testFeedUnlockComposeReportAndBlock", "testFeedEmptyWhenAllAuthorsBlockedOffersBlockedUsers"]
 GATE = ["testFeedShowsInviteGateWithNoFriendsJoined"]
 MESSAGES = ["testMessagesInboxAndSendFromFeedPost"]
@@ -44,7 +48,6 @@ CORE_SCREENS = ["testCaptureTenCoreScreens"]
 # Every file under Features/ belongs here. A trailing "/" covers a folder; exact files win.
 SCREENS = {
     "Features/Collection/AddWatchSheet.swift": ADD_WATCH,
-    "Features/Collection/WatchCatalogBrowser.swift": CATALOG,
     "Features/Collection/CollectionShareCardView.swift": SHARE,
     "Features/Collection/CollectionShareRenderer.swift": SHARE,
     "Features/Collection/CollectionWatchGrid.swift": GRID,
@@ -57,7 +60,6 @@ SCREENS = {
         "testEmptyCollectionAndWishlistShowPrompts",
         "testCameraFirstAddWatchOpensSearchWithManualAdd",
     ] + SHARE + LOG_WEAR,
-    "Features/Wishlist/AddWishlistSheet.swift": CATALOG,
     "Features/Wishlist/MoveToCollectionSheet.swift": [WISHLIST[0], "testFreeCapOnWishlistMoveKeepsItem"],
     "Features/Wishlist/": WISHLIST,
     "Features/Feed/FeedUnlockGateView.swift": GATE,

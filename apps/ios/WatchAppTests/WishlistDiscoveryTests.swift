@@ -1,96 +1,91 @@
 import XCTest
 @testable import WatchApp
 
-final class WishlistAddFlowTests: XCTestCase {
-    func testCatalogSearchMatchesBrandModelAndReference() {
-        XCTAssertEqual(WishlistAddFlow.filteredCatalog(query: "").count, WatchCatalog.references.count)
-        XCTAssertEqual(
-            WishlistAddFlow.filteredCatalog(query: "snowflake").map(\.id),
-            [SampleWatchCatalog.grandSeikoSnowflake.id]
+final class WishlistWatchTests: XCTestCase {
+    private let sample = SampleWatchCatalog.grandSeikoSnowflake
+
+    private func savedItem(target: Int? = 560_000, notes: String? = nil, brand: String = "Grand Seiko") -> WishlistItem {
+        WishlistItem(
+            id: UUID(),
+            userID: UUID(),
+            brand: brand,
+            model: "Snowflake",
+            reference: "SBGA211",
+            photoURL: nil,
+            estimatedPriceCents: target,
+            currencyCode: CurrencyMath.usd,
+            rating: nil,
+            notes: notes,
+            createdAt: Date(),
+            updatedAt: Date()
         )
-        XCTAssertEqual(
-            WishlistAddFlow.filteredCatalog(query: "124060").map(\.id),
-            [SampleWatchCatalog.rolexSubmariner.id]
-        )
-        XCTAssertTrue(WishlistAddFlow.filteredCatalog(query: "no-such-watch").isEmpty)
     }
 
-    func testCatalogDetailsDraftKeepsSampleIdentityAndCustomPrice() {
-        let sample = SampleWatchCatalog.grandSeikoSnowflake
-        let draft = WishlistAddFlow.draft(
-            from: sample,
-            targetPrice: "5400",
-            notes: "  Wait for a full set  "
-        )
-        XCTAssertEqual(draft.brand, "Grand Seiko")
-        XCTAssertEqual(draft.model, "Snowflake")
-        XCTAssertEqual(draft.reference, "SBGA211")
-        XCTAssertEqual(draft.estimatedPriceCents, 540_000)
-        XCTAssertEqual(draft.notes, "Wait for a full set")
-        XCTAssertEqual(draft.catalogID, sample.id)
-        XCTAssertEqual(draft.artworkStyle, sample.artworkStyle)
+    func testCatalogWatchAndItsSavedItemResolveToEachOther() {
+        let item = savedItem()
+        XCTAssertEqual(WishlistWatch(sample: sample).savedItem(in: [item])?.id, item.id)
+        XCTAssertEqual(WishlistWatch(item: item).sample?.id, sample.id)
+        XCTAssertNil(WishlistWatch(sample: SampleWatchCatalog.rolexSubmariner).savedItem(in: [item]))
     }
 
-    func testCatalogDetailsDraftFallsBackToSampleMarketValue() {
-        let sample = SampleWatchCatalog.tudorBlackBay58
-        let draft = WishlistAddFlow.draft(from: sample, targetPrice: "", notes: " ")
-        XCTAssertEqual(draft.estimatedPriceCents, sample.estimatedMarketValueCents)
-        XCTAssertNil(draft.notes)
-        XCTAssertEqual(draft.reference, "M79030N-0001")
+    func testCustomWatchStillMatchesAfterItIsRemovedAndSavedAgain() {
+        let watch = WishlistWatch(item: savedItem(brand: "Kurono"))
+        XCTAssertNil(watch.sample)
+        XCTAssertNil(watch.marketValueCents)
+        let savedAgain = savedItem(brand: "Kurono")
+        XCTAssertEqual(watch.savedItem(in: [savedAgain])?.id, savedAgain.id)
     }
 
-    func testCustomDraftRequiresBrandAndModel() {
-        XCTAssertNil(
-            WishlistAddFlow.customDraft(
-                brand: " ",
-                model: "Explorer",
-                reference: "124270",
-                targetPrice: "7000",
-                notes: ""
-            )
-        )
-        let draft = WishlistAddFlow.customDraft(
-            brand: "Rolex",
-            model: "Explorer",
-            reference: "124270",
-            targetPrice: "7000",
-            notes: "Daily beater"
-        )
-        XCTAssertEqual(draft?.brand, "Rolex")
-        XCTAssertEqual(draft?.model, "Explorer")
-        XCTAssertEqual(draft?.estimatedPriceCents, 700_000)
-        XCTAssertEqual(draft?.notes, "Daily beater")
-        XCTAssertNil(draft?.catalogID)
+    func testFormStartsAtMarketValueThenFollowsTheSavedTarget() {
+        let market = sample.estimatedMarketValueCents
+        XCTAssertEqual(WishlistForm(item: nil, marketValueCents: market).targetCents, market)
+        let item = savedItem(target: 540_050, notes: "Full set")
+        let form = WishlistForm(item: item, marketValueCents: market)
+        XCTAssertEqual(form.targetPrice, "5400.50")
+        XCTAssertFalse(form.differs(from: item), "Opening a saved watch is not an edit")
+        XCTAssertEqual(WishlistForm(item: savedItem(target: nil), marketValueCents: market).targetPrice, "")
     }
 
-    func testTwoStepCatalogSavePersistsTargetPriceAndNotes() throws {
+    func testFormRejectsTextThatIsNotAPrice() {
+        var form = WishlistForm(item: savedItem(), marketValueCents: nil)
+        for bad in ["12.345", "abc", "-50"] {
+            form.targetPrice = bad
+            XCTAssertFalse(form.hasValidTarget, bad)
+        }
+        form.targetPrice = " "
+        XCTAssertTrue(form.hasValidTarget)
+        XCTAssertNil(form.applied(to: savedItem()).estimatedPriceCents)
+    }
+
+    func testTargetCaptionComparesWithMarketValue() {
+        var form = WishlistForm(item: savedItem(target: 540_000), marketValueCents: 580_000)
+        XCTAssertEqual(form.targetCaption(marketValueCents: 580_000), "$400 below market value.")
+        form.targetPrice = "6000"
+        XCTAssertEqual(form.targetCaption(marketValueCents: 580_000), "$200 above market value.")
+        form.targetPrice = "5800"
+        XCTAssertEqual(form.targetCaption(marketValueCents: 580_000), "Same as market value.")
+        form.targetPrice = ""
+        XCTAssertEqual(form.targetCaption(marketValueCents: 580_000), "Set the price you want to pay.")
+    }
+
+    func testSavedTargetAndNotesPersist() throws {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("WatchAppWishlistFlow-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("WatchAppWishlistWatch-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let service = LocalWatchAppService(directory: directory)
-        let sample = SampleWatchCatalog.grandSeikoSnowflake
-        let draft = WishlistAddFlow.draft(from: sample, targetPrice: "5600", notes: "Full set")
-        let saved = try service.addWishlistItem(draft)
-
-        XCTAssertEqual(saved.brand, "Grand Seiko")
-        XCTAssertEqual(saved.model, "Snowflake")
+        let saved = try service.addWishlistItem(
+            WishlistWatch(sample: sample).draft(targetCents: 560_000, notes: "  Full set  ")
+        )
         XCTAssertEqual(saved.estimatedPriceCents, 560_000)
         XCTAssertEqual(saved.notes, "Full set")
-        XCTAssertEqual(service.loadSnapshot().wishlist.count, 1)
-        XCTAssertTrue(service.loadSnapshot().events.contains(where: { $0.name == "wishlist_added" }))
-    }
 
-    func testCatalogSelectionAdvancesToDetailsInTheSameSheet() {
-        XCTAssertTrue(WishlistAddFlow.showsCatalogPicker(for: .catalog, isEditing: false))
-        XCTAssertEqual(WishlistAddFlow.stepAfterSelectingCatalogSample(), .catalogDetails)
-        XCTAssertFalse(WishlistAddFlow.showsCatalogPicker(for: .catalogDetails, isEditing: false))
-        XCTAssertFalse(WishlistAddFlow.showsIdentityFields(for: .catalogDetails, isEditing: false))
-        XCTAssertEqual(WishlistAddFlow.stepAfterLeavingDetails(), .catalog)
-        XCTAssertEqual(WishlistAddFlow.stepAfterChoosingCustom(), .custom)
-        XCTAssertTrue(WishlistAddFlow.showsIdentityFields(for: .custom, isEditing: false))
-        XCTAssertFalse(WishlistAddFlow.showsCatalogPicker(for: .edit, isEditing: true))
-        XCTAssertTrue(WishlistAddFlow.showsIdentityFields(for: .edit, isEditing: true))
+        var form = WishlistForm(item: saved, marketValueCents: sample.estimatedMarketValueCents)
+        form.targetPrice = "5400"
+        try service.updateWishlistItem(form.applied(to: saved))
+        let reloaded = try XCTUnwrap(LocalWatchAppService(directory: directory).loadSnapshot().wishlist.first)
+        XCTAssertEqual(reloaded.estimatedPriceCents, 540_000)
+        XCTAssertEqual(reloaded.notes, "Full set")
     }
 }
 
@@ -169,7 +164,7 @@ final class WishlistDiscoveryTests: XCTestCase {
 
     func testSavedMatchingAndQuickAddDraftUseCatalogIdentity() {
         let sample = SampleWatchCatalog.grandSeikoSnowflake
-        let draft = WishlistDiscovery.draft(from: sample)
+        let draft = WishlistWatch(sample: sample).quickSaveDraft
         XCTAssertEqual(draft.brand, "Grand Seiko")
         XCTAssertEqual(draft.model, "Snowflake")
         XCTAssertEqual(draft.reference, "SBGA211")

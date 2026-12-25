@@ -53,6 +53,19 @@ final class PortfolioAggregatorTests: XCTestCase {
         XCTAssertLessThan(oneMonth.count, all.count)
     }
 
+    func testMarketSeriesTrimsToTheRangeAndKeepsTheLastValue() {
+        let now = Date(timeIntervalSince1970: 1_780_000_000)
+        let history = SampleWatchCatalog.twelveMonthSeries(endingAt: 580_000, seed: "snowflake", now: now)
+        let all = PortfolioAggregator.marketSeries(history, range: .all, now: now)
+        let quarter = PortfolioAggregator.marketSeries(history, range: .threeMonths, now: now)
+        XCTAssertEqual(all.count, 13)
+        XCTAssertEqual(all.last?.valueCents, 580_000)
+        XCTAssertEqual(quarter.last, all.last)
+        XCTAssertLessThan(quarter.count, all.count)
+        XCTAssertGreaterThanOrEqual(quarter.count, 4)
+        XCTAssertTrue(PortfolioAggregator.marketSeries([], range: .all, now: now).isEmpty)
+    }
+
     func testPortfolioSeriesBucketsSameDayWatchesTogether() {
         let owner = UUID()
         let first = makeWatch(owner: owner, brand: "Rolex", cost: 980_000, createdOffset: 0)

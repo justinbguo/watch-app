@@ -448,6 +448,11 @@ enum AppTheme {
         /// Extra scroll clearance so the last control sits above the floating tab bar.
         static let tabBarClearance: CGFloat = 168
         static let tabBarHeight: CGFloat = 58
+        /// Lifts a toast 12 pt above `FloatingIconTabBar`.
+        static let toastBottomInset: CGFloat = 80
+        static let toastArtwork: CGFloat = 44
+        /// Wishlist heart. Centered in a 44 pt target.
+        static let wishlistHeartGlyph: CGFloat = 22
         static let buttonHorizontalPadding: CGFloat = 22
         static let portfolioChartHeight: CGFloat = 228
         static let sampleWatchImageSlot: CGFloat = 132
@@ -461,19 +466,14 @@ enum AppTheme {
         static let tabSelectedHeight: CGFloat = 44
         static let watchRowArtwork: CGFloat = 84
         static let watchRowVerticalPadding: CGFloat = 10
-        static let catalogLineArtwork: CGFloat = 148
         static let confirmWatchArtwork: CGFloat = 108
         static let watchDetailHero: CGFloat = 280
         static let watchDetailChartHeight: CGFloat = 120
         static let watchDetailBrandLogo: CGFloat = 60
-        static let wishlistHeaderArtwork: CGFloat = 96
         static let moveWatchArtwork: CGFloat = 88
-        static let brandTabUnderline: CGFloat = 2
         static let editorialRailUnderline: CGFloat = 2
         static let collectionViewToggleSize: CGFloat = 33
-        static let bottomDockButton: CGFloat = 44
         static let splashLogo: CGFloat = 168
-        static let catalogLineCardHeight: CGFloat = 228
         static let messageAvatar: CGFloat = 44
         static let messageComposerMinHeight: CGFloat = 44
         /// Gap between consecutive message turns.
@@ -504,7 +504,6 @@ enum AppTheme {
         static let studioTileSquareAspect: CGFloat = 1
         /// Watch cutout fill relative to studio tile height.
         static let studioTileArtworkFill: CGFloat = 0.95
-        static let studioTileHeartPadding: CGFloat = 10
         static let collectionShareCardWidth: CGFloat = 390
         static let collectionSharePreviewMaxHeight: CGFloat = 693
         static let collectionShareHeroArtwork: CGFloat = 220
@@ -543,7 +542,6 @@ enum AppTheme {
         static let cameraLibraryThumb: CGFloat = 36
         static let cameraHUDScrimHeight: CGFloat = 240
         static let buildingWatchArtwork: CGFloat = 196
-        static let catalogAllArtwork: CGFloat = 156
         /// Two-column Wishlist discovery cards with generously scaled watch PNGs.
         static let wishlistDiscoverArtwork: CGFloat = 168
         static let wishlistDiscoverTileHeight: CGFloat = 190

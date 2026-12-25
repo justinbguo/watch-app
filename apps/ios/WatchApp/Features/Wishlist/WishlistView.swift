@@ -2,13 +2,12 @@ import SwiftUI
 
 struct WishlistView: View {
     @EnvironmentObject private var appState: AppState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedTab = WishlistDiscovery.forYouTab
     @State private var query = ""
     @State private var searchExpanded = false
-    @State private var showCustomAdd = false
-    @State private var managedItem: WishlistItem?
-    @State private var movingItem: WishlistItem?
-    @State private var toastSample: SampleWatchReference?
+    @State private var path: [WishlistWatch] = []
+    @State private var toast: WishlistToast?
     @State private var toastTask: Task<Void, Never>?
 
     private let columns = [
@@ -17,7 +16,7 @@ struct WishlistView: View {
     ]
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ZStack(alignment: .bottom) {
                 VStack(spacing: 0) {
                     header
@@ -37,61 +36,21 @@ struct WishlistView: View {
                     .watchTabBarClearance()
                 }
 
-                if let toastSample {
-                    WishlistSavedToast(watchName: toastSample.displayName) {
-                        openSavedPopup(for: toastSample)
+                if let toast {
+                    WishlistToastView(toast: toast) {
+                        handleToastAction(toast)
                     }
-                    .padding(.bottom, AppTheme.Layout.tabBarClearance - AppTheme.Space.md)
+                    .id(toast.id)
+                    .padding(.bottom, AppTheme.Layout.toastBottomInset)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .watchScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
-            .background {
-                if showCustomAdd || managedItem != nil || movingItem != nil {
-                    Color.clear.watchHidesTabBar()
-                }
+            .navigationDestination(for: WishlistWatch.self) { watch in
+                WishlistDetailView(watch: watch, saved: watch.savedItem(in: appState.wishlist))
             }
             .onChange(of: appState.wishlist.count) { _, _ in
-                reconcileTabAfterSaveChange()
-            }
-        }
-        .customPopup(
-            isPresented: $showCustomAdd,
-            style: .fullCard,
-            accessibilityID: "wishlist-add-popup",
-            closeAccessibilityID: "wishlist-add-popup-close",
-            showsCloseButton: false
-        ) {
-            AddWishlistSheet()
-        }
-        .customPopup(
-            item: $managedItem,
-            style: .card,
-            accessibilityID: "wishlist-saved-popup",
-            closeAccessibilityID: "wishlist-saved-popup-close"
-        ) { item in
-            WishlistSavedPopup(
-                item: item,
-                onMove: {
-                    managedItem = nil
-                    movingItem = item
-                },
-                onRemoved: {
-                    managedItem = nil
-                    reconcileTabAfterSaveChange()
-                }
-            )
-        }
-        .customPopup(
-            item: $movingItem,
-            style: .fullCard,
-            accessibilityID: "wishlist-move-popup",
-            closeAccessibilityID: "wishlist-move-popup-close",
-            showsCloseButton: false
-        ) { item in
-            MoveToCollectionSheet(item: item) {
-                movingItem = nil
                 reconcileTabAfterSaveChange()
             }
         }
@@ -108,16 +67,6 @@ struct WishlistView: View {
 
             Spacer(minLength: AppTheme.Space.sm)
 
-            if !appState.wishlist.isEmpty {
-                Text("\(appState.wishlist.count)")
-                    .font(AppTheme.Typography.mono(size: 15, weight: .medium))
-                    .monospacedDigit()
-                    .tracking(AppTheme.Tracking.numeric)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-                    .accessibilityIdentifier("wishlist-saved-count")
-                    .accessibilityLabel("\(appState.wishlist.count) saved")
-            }
-
             BareHeaderIconButton(
                 systemImage: searchExpanded ? "xmark" : "magnifyingglass",
                 accessibilityID: searchExpanded ? "wishlist-search-close" : "wishlist-search-button",
@@ -129,14 +78,6 @@ struct WishlistView: View {
                         query = ""
                     }
                 }
-            }
-
-            BareHeaderIconButton(
-                systemImage: "plus",
-                accessibilityID: "wishlist-add",
-                accessibilityLabel: "Add a custom watch"
-            ) {
-                showCustomAdd = true
             }
         }
         .padding(.horizontal, AppTheme.Space.md)
@@ -213,9 +154,16 @@ struct WishlistView: View {
     private var savedGrid: some View {
         LazyVGrid(columns: columns, spacing: AppTheme.Space.sm) {
             ForEach(appState.wishlist) { item in
-                WishlistSavedCard(item: item) {
-                    Haptics.lightImpact()
-                    managedItem = item
+                let watch = WishlistWatch(item: item)
+                WishlistCard(
+                    watch: watch,
+                    title: WatchNameFormatting.displayTitle(brand: item.brand, model: item.model),
+                    priceText: item.estimatedPriceCents.map { CurrencyMath.formatUSD(cents: $0) } ?? "Set target",
+                    isSaved: true,
+                    accessibilityID: "wishlist-row-\(item.brand ?? "watch")",
+                    heartAccessibilityID: "wishlist-row-heart-\(item.brand ?? "watch")"
+                ) {
+                    toggleSaved(watch)
                 }
             }
         }
@@ -245,15 +193,17 @@ struct WishlistView: View {
     private func watchGrid(_ watches: [SampleWatchReference], omitBrand: Bool) -> some View {
         LazyVGrid(columns: columns, spacing: AppTheme.Space.sm) {
             ForEach(watches) { sample in
-                let saved = WishlistDiscovery.savedItem(matching: sample, in: appState.wishlist)
-                WishlistDiscoverCard(
-                    sample: sample,
+                let watch = WishlistWatch(sample: sample)
+                let saved = watch.savedItem(in: appState.wishlist)
+                WishlistCard(
+                    watch: watch,
+                    title: WatchNameFormatting.discoveryCardTitle(brand: sample.brand, model: sample.model, omitBrand: omitBrand),
+                    priceText: CurrencyMath.formatUSD(cents: saved?.estimatedPriceCents ?? sample.estimatedMarketValueCents),
                     isSaved: saved != nil,
-                    valueCents: saved?.estimatedPriceCents ?? sample.estimatedMarketValueCents,
-                    omitBrand: omitBrand,
-                    accessibilityID: "wishlist-discover-\(sample.id)"
+                    accessibilityID: "wishlist-discover-\(sample.id)",
+                    heartAccessibilityID: "wishlist-heart-\(sample.id)"
                 ) {
-                    handleDiscoverTap(sample)
+                    toggleSaved(watch)
                 }
             }
         }
@@ -279,41 +229,51 @@ struct WishlistView: View {
         )
     }
 
-    private func handleDiscoverTap(_ sample: SampleWatchReference) {
-        if let saved = WishlistDiscovery.savedItem(matching: sample, in: appState.wishlist) {
-            Haptics.lightImpact()
-            managedItem = saved
-            return
-        }
-
+    private func toggleSaved(_ watch: WishlistWatch) {
         do {
-            _ = try appState.addWishlistItem(WishlistDiscovery.draft(from: sample))
-            Haptics.lightImpact()
-            showToast(for: sample)
+            if let saved = watch.savedItem(in: appState.wishlist) {
+                try appState.deleteWishlistItem(id: saved.id)
+                show(WishlistToast(kind: .removed, watch: watch, item: saved))
+            } else {
+                let item = try appState.addWishlistItem(watch.quickSaveDraft)
+                show(WishlistToast(kind: .saved, watch: watch, item: item))
+            }
         } catch {
             return
         }
     }
 
-    private func openSavedPopup(for sample: SampleWatchReference) {
-        toastTask?.cancel()
-        toastSample = nil
-        if let saved = WishlistDiscovery.savedItem(matching: sample, in: appState.wishlist) {
-            managedItem = saved
+    private func handleToastAction(_ toast: WishlistToast) {
+        dismissToast()
+        switch toast.kind {
+        case .saved:
+            var watch = toast.watch
+            watch.focusesTarget = true
+            path.append(watch)
+        case .removed:
+            guard toast.watch.savedItem(in: appState.wishlist) == nil else { return }
+            _ = try? appState.addWishlistItem(
+                toast.watch.draft(targetCents: toast.item.estimatedPriceCents, notes: toast.item.notes)
+            )
         }
     }
 
-    private func showToast(for sample: SampleWatchReference) {
+    private func show(_ next: WishlistToast) {
         toastTask?.cancel()
-        withAnimation(AppTheme.Motion.reveal) {
-            toastSample = sample
+        withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion)) {
+            toast = next
         }
         toastTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 3_200_000_000)
+            try? await Task.sleep(for: .seconds(4))
             guard !Task.isCancelled else { return }
-            withAnimation(AppTheme.Motion.quick) {
-                toastSample = nil
-            }
+            dismissToast()
+        }
+    }
+
+    private func dismissToast() {
+        toastTask?.cancel()
+        withAnimation(AppTheme.Motion.quick) {
+            toast = nil
         }
     }
 
@@ -327,229 +287,119 @@ struct WishlistView: View {
     }
 }
 
-/// Equal-height discovery card: transparent watch PNG, Brand + Model, mono value, heart state.
-struct WishlistDiscoverCard: View {
-    let sample: SampleWatchReference
+/// Equal-height card. The watch opens its page; the heart saves or removes it.
+struct WishlistCard: View {
+    let watch: WishlistWatch
+    var title: String
+    var priceText: String
     var isSaved: Bool
-    var valueCents: Int
-    var omitBrand: Bool = false
     var accessibilityID: String
-    var action: () -> Void
+    var heartAccessibilityID: String
+    var onToggleSaved: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        NavigationLink(value: watch) {
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                ZStack(alignment: .topTrailing) {
-                    StudioWatchTile(shape: .portrait) {
-                        WatchArtworkView(
-                            sample: sample,
-                            size: AppTheme.Layout.wishlistDiscoverArtwork,
-                            presentation: .studio
-                        )
-                    }
-
-                    Image(systemName: isSaved ? "heart.fill" : "heart")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(isSaved ? AppTheme.Color.buttonFill : AppTheme.Color.textTertiary)
-                        .offset(SoftEnamelGlyph.opticalOffset(for: isSaved ? "heart.fill" : "heart"))
-                        .padding(AppTheme.Layout.studioTileHeartPadding)
-                        .accessibilityHidden(true)
+                StudioWatchTile(shape: .portrait) {
+                    WatchArtworkView(
+                        style: watch.artworkStyle,
+                        reference: watch.reference,
+                        slug: watch.sample?.id,
+                        brand: watch.brand,
+                        model: watch.model,
+                        size: AppTheme.Layout.wishlistDiscoverArtwork,
+                        presentation: .studio
+                    )
                 }
-
-                EditorialFloatingCaption(
-                    title: WatchNameFormatting.discoveryCardTitle(brand: sample.brand, model: sample.model, omitBrand: omitBrand),
-                    priceText: CurrencyMath.formatUSD(cents: valueCents)
-                )
+                EditorialFloatingCaption(title: title, priceText: priceText)
             }
             .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.wishlistDiscoverCardHeight, alignment: .topLeading)
         }
         .buttonStyle(TactileButtonStyle())
-        .accessibilityLabel(accessibilityLabel)
+        .accessibilityLabel("\(watch.brand) \(watch.model), \(priceText)\(isSaved ? ", saved" : "")")
         .accessibilityIdentifier(accessibilityID)
+        // A sibling of the link, so each keeps its own tap target.
+        .overlay(alignment: .topTrailing) {
+            WishlistHeartButton(
+                isSaved: isSaved,
+                watchName: "\(watch.brand) \(watch.model)",
+                accessibilityID: heartAccessibilityID,
+                action: onToggleSaved
+            )
+        }
+    }
+}
+
+/// Bare heart: ink in Light, white in Dark, filled once saved.
+struct WishlistHeartButton: View {
+    var isSaved: Bool
+    var watchName: String
+    var accessibilityID: String
+    var foreground: Color = AppTheme.Color.textPrimary
+    var action: () -> Void
+
+    var body: some View {
+        BareHeaderIconButton(
+            systemImage: isSaved ? "heart.fill" : "heart",
+            accessibilityID: accessibilityID,
+            accessibilityLabel: isSaved ? "Remove \(watchName) from Wishlist" : "Save \(watchName) to Wishlist",
+            foreground: foreground,
+            glyphSize: AppTheme.Layout.wishlistHeartGlyph,
+            action: action
+        )
         .accessibilityAddTraits(isSaved ? [.isSelected] : [])
     }
-
-    private var accessibilityLabel: String {
-        let saved = isSaved ? ", saved" : ""
-        return "\(sample.displayName), \(CurrencyMath.formatUSD(cents: valueCents))\(saved)"
-    }
 }
 
-/// Saved wishlist card. Tapping opens the compact manage pop-up.
-struct WishlistSavedCard: View {
-    let item: WishlistItem
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                ZStack(alignment: .topTrailing) {
-                    StudioWatchTile(shape: .portrait) {
-                        WatchArtworkView(
-                            item: item,
-                            size: AppTheme.Layout.wishlistDiscoverArtwork,
-                            presentation: .studio
-                        )
-                    }
-
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(AppTheme.Color.buttonFill)
-                        .offset(SoftEnamelGlyph.opticalOffset(for: "heart.fill"))
-                        .padding(AppTheme.Layout.studioTileHeartPadding)
-                        .accessibilityHidden(true)
-                }
-
-                EditorialFloatingCaption(
-                    title: WatchNameFormatting.displayTitle(brand: item.brand, model: item.model),
-                    priceText: item.estimatedPriceCents.map { CurrencyMath.formatUSD(cents: $0) } ?? "Set target"
-                )
-            }
-            .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.wishlistDiscoverCardHeight, alignment: .topLeading)
-        }
-        .buttonStyle(TactileButtonStyle())
-        .accessibilityLabel("\(item.displayName), saved")
-        .accessibilityIdentifier("wishlist-row-\(item.brand ?? "watch")")
+struct WishlistToast: Identifiable {
+    enum Kind {
+        case saved
+        case removed
     }
+
+    let id = UUID()
+    var kind: Kind
+    var watch: WishlistWatch
+    /// The item as it was, so Undo restores its target price and notes.
+    var item: WishlistItem
+
+    var title: String { kind == .saved ? "Saved to Wishlist" : "Removed from Wishlist" }
+    var actionTitle: String { kind == .saved ? "Set target" : "Undo" }
+    var actionAccessibilityID: String { kind == .saved ? "wishlist-set-target" : "wishlist-undo-remove" }
 }
 
-/// Compact saved-watch actions: target price, Move to Collection, and remove.
-struct WishlistSavedPopup: View {
-    @EnvironmentObject private var appState: AppState
-    @Environment(\.watchPresentedDismiss) private var presentedDismiss
-
-    let item: WishlistItem
-    var onMove: () -> Void
-    var onRemoved: () -> Void
-
-    @State private var targetPrice = ""
-    @State private var errorMessage: String?
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-                HStack(spacing: AppTheme.Space.md) {
-                    WatchArtworkView(item: current, size: 72, presentation: .plain)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(WatchNameFormatting.displayTitle(brand: current.brand, model: current.model))
-                            .font(AppTheme.Typography.headline)
-                            .tracking(AppTheme.Tracking.headline)
-                            .foregroundStyle(AppTheme.Color.textPrimary)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.8)
-                            .accessibilityIdentifier("wishlist-detail-name")
-                        if let reference = current.reference, !reference.isEmpty {
-                            Text(reference)
-                                .font(AppTheme.Typography.watchRowReference)
-                                .monospacedDigit()
-                                .tracking(AppTheme.Tracking.numeric)
-                                .foregroundStyle(AppTheme.Color.textSecondary)
-                        }
-                    }
-                }
-
-                LabeledField(
-                    title: "Target price",
-                    text: $targetPrice,
-                    keyboard: .decimalPad,
-                    accessibilityID: "wishlist-price"
-                )
-
-                if let errorMessage {
-                    Text(errorMessage)
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.negative)
-                }
-
-                PrimaryButton(
-                    title: "Save target",
-                    accessibilityID: "wishlist-target-save",
-                    action: saveTarget
-                )
-
-                SecondaryButton(
-                    title: "Move to Collection",
-                    accessibilityID: "move-to-collection-\(current.brand ?? "watch")",
-                    action: onMove
-                )
-
-                TertiaryDestructiveButton(
-                    title: "Remove",
-                    systemImage: "trash",
-                    accessibilityID: "wishlist-delete-\(current.brand ?? "watch")",
-                    action: remove
-                )
-            }
-            .padding(.top, AppTheme.Space.xs)
-        }
-        .scrollIndicators(.hidden)
-        .scrollDismissesKeyboard(.interactively)
-        .frame(maxHeight: 460)
-        .onAppear(perform: populate)
-    }
-
-    private var current: WishlistItem {
-        appState.wishlist.first(where: { $0.id == item.id }) ?? item
-    }
-
-    private func populate() {
-        if let cents = current.estimatedPriceCents {
-            targetPrice = String(cents / 100)
-        }
-    }
-
-    private func saveTarget() {
-        errorMessage = nil
-        var updated = current
-        updated.estimatedPriceCents = CurrencyMath.cents(fromDollarString: targetPrice)
-        do {
-            try appState.updateWishlistItem(updated)
-            Haptics.success()
-            presentedDismiss?()
-        } catch {
-            errorMessage = "Could not save this target price."
-        }
-    }
-
-    private func remove() {
-        do {
-            try appState.deleteWishlistItem(id: current.id)
-            Haptics.lightImpact()
-            presentedDismiss?()
-            onRemoved()
-        } catch {
-            errorMessage = "Could not remove this watch."
-        }
-    }
-}
-
-/// Instant save confirmation with an optional Set target action.
-struct WishlistSavedToast: View {
-    var watchName: String
-    var onSetTarget: () -> Void
+/// Confirmation just above the tab bar: the watch, what happened, and one follow-up.
+struct WishlistToastView: View {
+    let toast: WishlistToast
+    var onAction: () -> Void
 
     var body: some View {
         HStack(spacing: AppTheme.Space.sm) {
-            Image(systemName: "heart.fill")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(AppTheme.Color.accent)
-                .accessibilityHidden(true)
-            Text("Saved \(watchName)")
-                .font(AppTheme.Typography.callout)
-                .foregroundStyle(AppTheme.Color.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Spacer(minLength: AppTheme.Space.xs)
-            Button("Set target") {
-                Haptics.lightImpact()
-                onSetTarget()
+            WatchArtworkView(item: toast.item, size: AppTheme.Layout.toastArtwork, presentation: .plain)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(toast.title)
+                    .font(AppTheme.Typography.inter(size: 15, weight: .semibold, relativeTo: .subheadline))
+                    .tracking(AppTheme.Tracking.tight)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                Text(toast.item.displayName)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
             }
-            .font(AppTheme.Typography.captionEmphasis)
-            .foregroundStyle(AppTheme.Color.accent)
-            .accessibilityIdentifier("wishlist-set-target")
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                Haptics.lightImpact()
+                onAction()
+            } label: {
+                HairlineGhostLabel(content: .text(toast.actionTitle), size: .compact)
+                    .padding(.horizontal, AppTheme.Space.sm)
+                    .frame(minHeight: AppTheme.TapTarget.feedMessage)
+            }
+            .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true))
+            .accessibilityIdentifier(toast.actionAccessibilityID)
         }
-        .padding(.horizontal, AppTheme.Space.md)
-        .padding(.vertical, AppTheme.Space.sm)
+        .padding(.horizontal, AppTheme.Space.sm)
+        .padding(.vertical, AppTheme.Space.xs)
         .tactileCard()
         .padding(.horizontal, AppTheme.Space.md)
         .background(alignment: .topLeading) {
