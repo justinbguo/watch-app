@@ -23,7 +23,6 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
     @ViewBuilder var actions: Actions
     @ViewBuilder var content: Content
 
-    @State private var scrubbedPoint: PortfolioPoint?
     @State private var range: PortfolioRange = .oneYear
 
     var body: some View {
@@ -82,7 +81,13 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
             identity
                 .padding(.horizontal, AppTheme.Space.md)
             if let valueCents {
-                valuation(latestCents: valueCents, points: points(range))
+                let points = points(range)
+                WatchDetailValuation(
+                    latestCents: valueCents,
+                    points: points,
+                    change: change(points),
+                    range: $range
+                )
             }
             content
                 .padding(.top, AppTheme.Space.sm)
@@ -126,10 +131,20 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
             }
         }
     }
+}
 
-    @ViewBuilder
-    private func valuation(latestCents: Int, points: [PortfolioPoint]) -> some View {
-        valueRow(latestCents: latestCents, change: change(points))
+/// Price, chart, and timeframes. Owns the scrub state, so a finger on the chart
+/// redraws this view and not the watch or the rows below.
+private struct WatchDetailValuation: View {
+    let latestCents: Int
+    let points: [PortfolioPoint]
+    let change: WatchDetailChange
+    @Binding var range: PortfolioRange
+
+    @State private var scrubbedPoint: PortfolioPoint?
+
+    var body: some View {
+        valueRow
             .padding(.horizontal, AppTheme.Space.md)
             .padding(.top, AppTheme.Space.md)
         PortfolioChartView(
@@ -153,7 +168,7 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
 
     /// While a finger is on the chart, the price and the trailing slot show that
     /// point's value and date. Both slots keep their height.
-    private func valueRow(latestCents: Int, change: WatchDetailChange) -> some View {
+    private var valueRow: some View {
         HStack(alignment: .center, spacing: AppTheme.Space.sm) {
             MoneyText(cents: scrubbedPoint?.valueCents ?? latestCents, font: AppTheme.Typography.moneyLarge)
                 .tracking(AppTheme.Tracking.hero)
@@ -162,7 +177,7 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
                 .accessibilityIdentifier("watch-detail-value")
             Spacer(minLength: 0)
             ZStack(alignment: .trailing) {
-                changeLabel(change)
+                changeLabel
                     .opacity(scrubbedPoint == nil ? 1 : 0)
                     .accessibilityHidden(scrubbedPoint != nil)
                 if let scrubbedPoint {
@@ -178,7 +193,7 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
         }
     }
 
-    private func changeLabel(_ change: WatchDetailChange) -> some View {
+    private var changeLabel: some View {
         VStack(alignment: .trailing, spacing: 2) {
             Text(CurrencyMath.formatSignedUSD(cents: change.cents))
             if let percent = change.tenthsOfPercent {

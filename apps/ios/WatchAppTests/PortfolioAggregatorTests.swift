@@ -89,6 +89,104 @@ final class PortfolioAggregatorTests: XCTestCase {
         XCTAssertFalse(series.contains(where: { $0.valueCents == 1_085_000 }))
     }
 
+    func testPortfolioSeriesUsesTheLatestSampleOfEachDayInAnyInputOrder() {
+        let watch = makeWatch(owner: UUID(), brand: "Rolex", cost: 1, createdOffset: 0)
+        let valuations = [
+            makeValuation(watchID: watch.id, cents: 500, at: "2025-06-03T09:00:00Z"),
+            makeValuation(watchID: watch.id, cents: 300, at: "2025-06-01T20:00:00Z"),
+            makeValuation(watchID: watch.id, cents: 100, at: "2025-06-01T08:00:00Z"),
+            // Two samples at the same instant: the later one in the input wins.
+            makeValuation(watchID: watch.id, cents: 700, at: "2025-06-03T09:00:00Z"),
+            makeValuation(watchID: watch.id, cents: 200, at: "2025-06-01T12:00:00Z")
+        ]
+        XCTAssertEqual(
+            series([watch], valuations, now: "2025-06-04T12:00:00Z"),
+            [point("2025-06-01T00:00:00Z", 300), point("2025-06-03T00:00:00Z", 700), point("2025-06-04T00:00:00Z", 700)]
+        )
+    }
+
+    func testPortfolioSeriesCountsARepeatedWatchTwice() {
+        let owner = UUID()
+        let first = makeWatch(owner: owner, brand: "Rolex", cost: 1, createdOffset: 0)
+        let second = makeWatch(owner: owner, brand: "Omega", cost: 1, createdOffset: 0)
+        let valuations = [
+            makeValuation(watchID: first.id, cents: 100, at: "2025-06-01T08:00:00Z"),
+            makeValuation(watchID: second.id, cents: 40, at: "2025-06-02T08:00:00Z"),
+            makeValuation(watchID: first.id, cents: 90, at: "2025-06-03T08:00:00Z")
+        ]
+        XCTAssertEqual(
+            series([first, second, first], valuations, now: "2025-06-03T12:00:00Z"),
+            [point("2025-06-01T00:00:00Z", 200), point("2025-06-02T00:00:00Z", 240), point("2025-06-03T00:00:00Z", 220)]
+        )
+    }
+
+    func testPortfolioSeriesIgnoresRemovedWatchesAndCountsUnvaluedOnesAsZero() {
+        let owner = UUID()
+        let valued = makeWatch(owner: owner, brand: "Rolex", cost: 1, createdOffset: 0)
+        let unvalued = makeWatch(owner: owner, brand: "Omega", cost: 1, createdOffset: 0)
+        let valuations = [
+            makeValuation(watchID: UUID(), cents: 9_999, at: "2025-05-20T08:00:00Z"),
+            makeValuation(watchID: valued.id, cents: 100, at: "2025-06-01T08:00:00Z")
+        ]
+        let now = "2025-06-02T12:00:00Z"
+        XCTAssertEqual(
+            series([valued, unvalued], valuations, now: now),
+            [point("2025-06-01T00:00:00Z", 100), point("2025-06-02T00:00:00Z", 100)]
+        )
+        XCTAssertEqual(series([unvalued], valuations, now: now), [point("2025-06-02T00:00:00Z", 0)])
+    }
+
+    /// The chart header shows $0 without points, so only an empty collection may have none.
+    func testPortfolioSeriesIsEmptyOnlyWithoutWatches() {
+        let orphan = makeValuation(watchID: UUID(), cents: 100, at: "2025-06-01T08:00:00Z")
+        let watch = makeWatch(owner: UUID(), brand: "Rolex", cost: 1, createdOffset: 0)
+        for range in PortfolioRange.allCases {
+            XCTAssertEqual(series([], [orphan], range: range, now: "2025-06-02T12:00:00Z"), [])
+            XCTAssertFalse(series([watch], [], range: range, now: "2025-06-02T12:00:00Z").isEmpty)
+        }
+        XCTAssertEqual(PortfolioAggregator.totals(watches: [], valuations: [orphan]).valueCents, 0)
+    }
+
+    func testPortfolioSeriesBucketsLocalDaysAcrossDaylightSaving() {
+        let watch = makeWatch(owner: UUID(), brand: "Rolex", cost: 1, createdOffset: 0)
+        let spring = [
+            makeValuation(watchID: watch.id, cents: 100, at: "2025-03-08T23:30:00-05:00"),
+            makeValuation(watchID: watch.id, cents: 200, at: "2025-03-09T00:30:00-05:00"),
+            makeValuation(watchID: watch.id, cents: 300, at: "2025-03-09T23:30:00-04:00")
+        ]
+        XCTAssertEqual(
+            series([watch], spring, now: "2025-03-10T12:00:00-04:00", zone: "America/New_York"),
+            [point("2025-03-08T00:00:00-05:00", 100), point("2025-03-09T00:00:00-05:00", 300), point("2025-03-10T00:00:00-04:00", 300)]
+        )
+        // 1:30 happens twice on the day the clocks go back.
+        let autumn = [
+            makeValuation(watchID: watch.id, cents: 500, at: "2025-11-02T01:30:00-05:00"),
+            makeValuation(watchID: watch.id, cents: 400, at: "2025-11-02T01:30:00-04:00")
+        ]
+        XCTAssertEqual(
+            series([watch], autumn, now: "2025-11-03T12:00:00-05:00", zone: "America/New_York"),
+            [point("2025-11-02T00:00:00-04:00", 500), point("2025-11-03T00:00:00-05:00", 500)]
+        )
+    }
+
+    func testPortfolioSeriesRangeStartsAtTheLastPointBeforeIt() {
+        let watch = makeWatch(owner: UUID(), brand: "Rolex", cost: 1, createdOffset: 0)
+        let valuations = [
+            makeValuation(watchID: watch.id, cents: 100, at: "2025-01-10T08:00:00Z"),
+            makeValuation(watchID: watch.id, cents: 200, at: "2025-04-10T08:00:00Z"),
+            makeValuation(watchID: watch.id, cents: 300, at: "2025-05-15T08:00:00Z")
+        ]
+        let now = "2025-06-15T12:00:00Z"
+        XCTAssertEqual(
+            series([watch], valuations, range: .oneMonth, now: now),
+            [point("2025-04-10T00:00:00Z", 200), point("2025-05-15T00:00:00Z", 300), point("2025-06-15T00:00:00Z", 300)]
+        )
+        XCTAssertEqual(
+            series([watch], Array(valuations.prefix(2)), range: .oneMonth, now: now),
+            [point("2025-04-10T00:00:00Z", 200), point("2025-06-15T00:00:00Z", 200)]
+        )
+    }
+
     func testSortAndSearch() {
         let owner = UUID()
         let rolex = makeWatch(owner: owner, brand: "Rolex", model: "Submariner", cost: 980_000, createdOffset: 2)
@@ -249,6 +347,36 @@ final class PortfolioAggregatorTests: XCTestCase {
             createdAt: created,
             updatedAt: created
         )
+    }
+
+    private func instant(_ iso: String) -> Date {
+        ISO8601DateFormatter().date(from: iso)!
+    }
+
+    private func point(_ day: String, _ cents: Int) -> PortfolioPoint {
+        PortfolioPoint(date: instant(day), valueCents: cents)
+    }
+
+    private func series(
+        _ watches: [Watch],
+        _ valuations: [WatchValuation],
+        range: PortfolioRange = .all,
+        now: String,
+        zone: String = "UTC"
+    ) -> [PortfolioPoint] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: zone)!
+        return PortfolioAggregator.portfolioSeries(
+            watches: watches,
+            valuations: valuations,
+            range: range,
+            now: instant(now),
+            calendar: calendar
+        )
+    }
+
+    private func makeValuation(watchID: UUID, cents: Int, at iso: String) -> WatchValuation {
+        makeValuation(watchID: watchID, cents: cents, date: instant(iso))
     }
 
     private func makeValuation(watchID: UUID, cents: Int, daysAgo: Int) -> WatchValuation {

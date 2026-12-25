@@ -51,24 +51,29 @@ enum PortfolioAggregator {
         guard !watches.isEmpty else { return [] }
 
         let watchIDs = Set(watches.map(\.id))
-        let relevant = valuations.filter { watchIDs.contains($0.watchID) }
-        // Bucket to calendar days so watches added seconds apart share one portfolio point.
-        var dates = Set(relevant.map { calendar.startOfDay(for: $0.valuedAt) })
-        dates.insert(calendar.startOfDay(for: now))
-
-        let sortedDates = days(dates, in: range, now: now, calendar: calendar)
-
-        if sortedDates.isEmpty {
-            let totals = totals(watches: watches, valuations: valuations)
-            return [PortfolioPoint(date: now, valueCents: totals.valueCents)]
-        }
-
-        return sortedDates.map { date in
-            let value = watches.reduce(0) { partial, watch in
-                partial + valueOnOrBefore(date, watchID: watch.id, valuations: relevant, calendar: calendar)
+        let samples = Dictionary(grouping: valuations.lazy.filter { watchIDs.contains($0.watchID) }, by: \.watchID)
+        // Each sample adds its step from the watch's previous value, so one running
+        // total gives the collection value on any day.
+        // Days bucket samples so watches added seconds apart share one point.
+        var changeByDay = [calendar.startOfDay(for: now): 0]
+        for watch in watches {
+            var previous = 0
+            for sample in (samples[watch.id] ?? []).sorted(by: { $0.valuedAt < $1.valuedAt }) {
+                changeByDay[calendar.startOfDay(for: sample.valuedAt), default: 0] += sample.estimatedValueCents - previous
+                previous = sample.estimatedValueCents
             }
-            return PortfolioPoint(date: date, valueCents: value)
         }
+
+        var total = 0
+        let points = changeByDay.sorted { $0.key < $1.key }.map { day, change in
+            total += change
+            return PortfolioPoint(date: day, valueCents: total)
+        }
+        guard let start = range.startDate(relativeTo: now, calendar: calendar) else { return points }
+        let startDay = calendar.startOfDay(for: start)
+        // Keep the last point before the range so the line starts at the edge.
+        let firstVisible = points.firstIndex { $0.date >= startDay } ?? points.endIndex
+        return Array(points[max(0, firstVisible - 1)...])
     }
 
     /// One watch's market history, bucketed to days and trimmed to a chart range.
@@ -100,20 +105,6 @@ enum PortfolioAggregator {
         let visible = sorted.filter { $0 >= startDay }
         guard let prior = sorted.last(where: { $0 < startDay }) else { return visible }
         return [prior] + visible
-    }
-
-    static func valueOnOrBefore(
-        _ date: Date,
-        watchID: UUID,
-        valuations: [WatchValuation],
-        calendar: Calendar = Calendar(identifier: .gregorian)
-    ) -> Int {
-        let series = series(for: watchID, in: valuations)
-        let day = calendar.startOfDay(for: date)
-        if let match = series.last(where: { calendar.startOfDay(for: $0.valuedAt) <= day }) {
-            return match.estimatedValueCents
-        }
-        return 0
     }
 
     static func sortedWatches(

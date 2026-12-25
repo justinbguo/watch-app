@@ -14,7 +14,6 @@ struct CollectionView: View {
     @State private var shareImage: UIImage?
     @State private var range: PortfolioRange = .oneYear
     @State private var sort: CollectionSort = .recentlyAdded
-    @State private var scrubbedPoint: PortfolioPoint?
 
     var body: some View {
         NavigationStack {
@@ -32,13 +31,11 @@ struct CollectionView: View {
                 } else {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
-                            portfolioHeader
-                            PortfolioChartView(
-                                points: chartPoints,
-                                isNegative: PortfolioChartFormatting.isNegative(in: chartPoints, selected: scrubbedPoint),
-                                selectedPoint: $scrubbedPoint
+                            CollectionPortfolioChart(
+                                points: appState.portfolioSeries(range: range),
+                                range: range,
+                                showsDemoPill: appState.isDemoCollection
                             )
-                            .padding(.top, AppTheme.Space.sm)
 
                             EditorialRailRow(
                                 options: Array(PortfolioRange.allCases),
@@ -57,7 +54,7 @@ struct CollectionView: View {
                                 .padding(.horizontal, AppTheme.Space.md)
                                 .padding(.top, AppTheme.Space.md)
 
-                            watchCollection
+                            watchCollection(visibleWatches)
                         }
                         .padding(.bottom, AppTheme.Layout.tabBarClearance)
                     }
@@ -74,7 +71,6 @@ struct CollectionView: View {
                 Haptics.prepareSelection()
             }
             .onChange(of: range) { _, newValue in
-                scrubbedPoint = nil
                 appState.track("collection_chart_range", properties: ["range": newValue.rawValue])
             }
             .onChange(of: sort) { _, newValue in
@@ -183,30 +179,6 @@ struct CollectionView: View {
         )
     }
 
-    private var chartPoints: [PortfolioPoint] {
-        appState.portfolioSeries(range: range)
-    }
-
-    private var displayedValueCents: Int {
-        PortfolioChartFormatting.displayedValueCents(
-            in: chartPoints,
-            selected: scrubbedPoint,
-            fallbackCents: appState.collectionValueCents
-        )
-    }
-
-    private var deltaCents: Int {
-        PortfolioChartFormatting.deltaCents(in: chartPoints, selected: scrubbedPoint)
-    }
-
-    private var deltaTenths: Int? {
-        PortfolioChartFormatting.deltaTenthsOfPercent(in: chartPoints, selected: scrubbedPoint)
-    }
-
-    private var showsDemoPill: Bool {
-        appState.isDemoCollection
-    }
-
     private var collectionShareWatches: [CollectionShareWatch] {
         CollectionShareSnapshot.watches(from: appState.watches, valuations: appState.valuations)
     }
@@ -218,42 +190,6 @@ struct CollectionView: View {
             hidesValues: shareConfig.hidesValues,
             config: shareConfig
         )
-    }
-
-    private var portfolioHeader: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-            HStack(alignment: .center, spacing: AppTheme.Space.xs) {
-                MoneyText(cents: displayedValueCents, font: AppTheme.Typography.moneyLarge)
-                    .tracking(AppTheme.Tracking.hero)
-                    .accessibilityIdentifier("portfolio-value")
-                if showsDemoPill {
-                    DemoPill()
-                }
-            }
-
-            HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
-                Text(PortfolioChartFormatting.deltaLine(cents: deltaCents, tenthsOfPercent: deltaTenths))
-                    .font(AppTheme.Typography.mono(size: 13, weight: .medium))
-                    .monospacedDigit()
-                    .tracking(AppTheme.Tracking.numeric)
-                    .foregroundStyle(deltaCents >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative)
-                    .accessibilityIdentifier("portfolio-gain-loss")
-
-                Text(scrubCaption)
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-                    .accessibilityIdentifier(scrubbedPoint == nil ? "portfolio-range-label" : "portfolio-chart-selection")
-            }
-        }
-        .padding(.horizontal, AppTheme.Space.md)
-        .padding(.top, AppTheme.Space.md)
-    }
-
-    private var scrubCaption: String {
-        if let scrubbedPoint {
-            return PortfolioChartFormatting.scrubDateLabel(scrubbedPoint.date)
-        }
-        return PortfolioChartFormatting.rangeLabel(for: range)
     }
 
     private var controls: some View {
@@ -297,29 +233,29 @@ struct CollectionView: View {
     }
 
     @ViewBuilder
-    private var watchCollection: some View {
+    private func watchCollection(_ watches: [Watch]) -> some View {
         Group {
             if let columns = viewMode.columnCount {
-                watchGrid(columns: columns)
+                watchGrid(watches, columns: columns)
             } else {
-                watchList
+                watchList(watches)
             }
         }
         .padding(.top, AppTheme.Space.sm)
         .animation(AppTheme.Motion.morph, value: viewMode)
-        .animation(AppTheme.Motion.morph, value: visibleWatches.map(\.id))
+        .animation(AppTheme.Motion.morph, value: watches.map(\.id))
     }
 
-    private var watchList: some View {
+    private func watchList(_ watches: [Watch]) -> some View {
         VStack(spacing: 0) {
-            ForEach(Array(visibleWatches.enumerated()), id: \.element.id) { index, watch in
+            ForEach(Array(watches.enumerated()), id: \.element.id) { index, watch in
                 NavigationLink(value: watch) {
                     WatchListRow(
                         watch: watch,
                         valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents ?? 0,
                         gainCents: PortfolioAggregator.gainLossCents(for: watch, valuations: appState.valuations),
                         tenthsOfPercent: PortfolioAggregator.gainLossTenthsOfPercent(for: watch, valuations: appState.valuations),
-                        showsDivider: index < visibleWatches.count - 1
+                        showsDivider: index < watches.count - 1
                     )
                 }
                 .buttonStyle(.plain)
@@ -327,12 +263,12 @@ struct CollectionView: View {
         }
     }
 
-    private func watchGrid(columns: Int) -> some View {
+    private func watchGrid(_ watches: [Watch], columns: Int) -> some View {
         LazyVGrid(
             columns: Array(repeating: GridItem(.flexible(), spacing: AppTheme.Space.xs, alignment: .top), count: columns),
             spacing: AppTheme.Space.xs
         ) {
-            ForEach(visibleWatches) { watch in
+            ForEach(watches) { watch in
                 NavigationLink(value: watch) {
                     CollectionWatchCard(
                         watch: watch,
@@ -388,5 +324,78 @@ struct CollectionView: View {
 
     private func refreshShareImage() {
         shareImage = CollectionShareRenderer.render(shareSnapshot, colorScheme: colorScheme)
+    }
+}
+
+/// Value, gain, and chart. Owns the scrub state, so a finger on the chart
+/// redraws this view and not the watch list.
+private struct CollectionPortfolioChart: View {
+    let points: [PortfolioPoint]
+    let range: PortfolioRange
+    let showsDemoPill: Bool
+
+    @State private var scrubbedPoint: PortfolioPoint?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            PortfolioChartView(
+                points: points,
+                isNegative: deltaCents < 0,
+                selectedPoint: $scrubbedPoint
+            )
+            .padding(.top, AppTheme.Space.sm)
+        }
+        .onChange(of: range) { _, _ in
+            scrubbedPoint = nil
+        }
+    }
+
+    private var displayedValueCents: Int {
+        PortfolioChartFormatting.displayedValueCents(in: points, selected: scrubbedPoint, fallbackCents: 0)
+    }
+
+    private var deltaCents: Int {
+        PortfolioChartFormatting.deltaCents(in: points, selected: scrubbedPoint)
+    }
+
+    private var deltaTenths: Int? {
+        PortfolioChartFormatting.deltaTenthsOfPercent(in: points, selected: scrubbedPoint)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+            HStack(alignment: .center, spacing: AppTheme.Space.xs) {
+                MoneyText(cents: displayedValueCents, font: AppTheme.Typography.moneyLarge)
+                    .tracking(AppTheme.Tracking.hero)
+                    .accessibilityIdentifier("portfolio-value")
+                if showsDemoPill {
+                    DemoPill()
+                }
+            }
+
+            HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
+                Text(PortfolioChartFormatting.deltaLine(cents: deltaCents, tenthsOfPercent: deltaTenths))
+                    .font(AppTheme.Typography.mono(size: 13, weight: .medium))
+                    .monospacedDigit()
+                    .tracking(AppTheme.Tracking.numeric)
+                    .foregroundStyle(deltaCents >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative)
+                    .accessibilityIdentifier("portfolio-gain-loss")
+
+                Text(scrubCaption)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .accessibilityIdentifier(scrubbedPoint == nil ? "portfolio-range-label" : "portfolio-chart-selection")
+            }
+        }
+        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.top, AppTheme.Space.md)
+    }
+
+    private var scrubCaption: String {
+        if let scrubbedPoint {
+            return PortfolioChartFormatting.scrubDateLabel(scrubbedPoint.date)
+        }
+        return PortfolioChartFormatting.rangeLabel(for: range)
     }
 }
