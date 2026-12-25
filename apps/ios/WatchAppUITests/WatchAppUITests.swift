@@ -484,6 +484,16 @@ final class WatchAppUITests: XCTestCase {
         )
         attachScreenshot(named: "watch-detail-scrolled")
 
+        app.buttons["watch-detail-cost"].tap()
+        let cost = app.textFields["cost-field"]
+        XCTAssertTrue(cost.waitForExistence(timeout: 5), "Cost basis should open its own tray")
+        cost.clearAndType("9000")
+        XCTAssertTrue(app.staticTexts["cost-gain"].label.contains("since you bought it"))
+        attachScreenshot(named: "watch-cost-tray")
+        app.buttons["cost-save"].tap()
+        XCTAssertTrue(cost.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["watch-detail-cost"].value as? String, "$9,000")
+
         XCTAssertTrue(app.buttons["watch-delete"].isHittable, "Delete icon should sit in the header")
         let edit = app.buttons["watch-edit"]
         XCTAssertTrue(edit.isHittable, "Edit icon should sit in the header")

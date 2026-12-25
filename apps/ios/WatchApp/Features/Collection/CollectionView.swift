@@ -10,6 +10,7 @@ struct CollectionView: View {
     @State private var showAddWatch = false
     @State private var addWatchStage: AddWatchStage = AddWatchFlow.initialStage
     @State private var showLogWear = false
+    @State private var costWatch: Watch?
     @State private var path: [Watch] = []
     @State private var showSharePopup = false
     @State private var shareConfig = SharePosterConfig.make(watches: [CollectionShareWatch]())
@@ -108,6 +109,15 @@ struct CollectionView: View {
             AddWatchSheet(onStageChange: { addWatchStage = $0 })
         }
         .customPopup(
+            item: $costWatch,
+            style: .tray,
+            accessibilityID: "cost-popup",
+            closeAccessibilityID: "cost-popup-close",
+            showsCloseButton: false
+        ) { watch in
+            CostBasisTray(watch: watch)
+        }
+        .customPopup(
             isPresented: $showLogWear,
             style: .fullScreen,
             accessibilityID: "log-wear-popup",
@@ -147,7 +157,7 @@ struct CollectionView: View {
     }
 
     private var showsPopup: Bool {
-        showSharePopup || showAddWatch || showLogWear
+        showSharePopup || showAddWatch || showLogWear || costWatch != nil
     }
 
     @ViewBuilder
@@ -198,7 +208,9 @@ struct CollectionView: View {
             addWatch()
         case .saveWishlistWatch, .setTargetPrice:
             tabSelection?.select(.wishlist)
-        case .addCost, .addBoxAndPapers:
+        case .addCost:
+            costWatch = appState.watches.last { $0.costCents == nil } ?? appState.watches.last
+        case .addBoxAndPapers:
             path = appState.watches.last.map { [$0] } ?? []
         case .logWear:
             openLogWear()

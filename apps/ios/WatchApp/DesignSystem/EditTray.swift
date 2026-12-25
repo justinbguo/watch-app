@@ -93,6 +93,8 @@ struct TrayField: View {
     /// More than one line turns the field into a growing text area.
     var lines: ClosedRange<Int> = 1...1
     var characterLimit: Int?
+    /// Opens the keyboard as soon as the tray appears.
+    var startsFocused = false
     var accessibilityID: String
 
     @FocusState private var isFocused: Bool
@@ -126,6 +128,7 @@ struct TrayField: View {
         .contentShape(Rectangle())
         .id(accessibilityID)
         .onTapGesture { isFocused = true }
+        .onAppear { if startsFocused { isFocused = true } }
         .onChange(of: isFocused) { _, focused in
             if focused { reveal(accessibilityID) }
         }
