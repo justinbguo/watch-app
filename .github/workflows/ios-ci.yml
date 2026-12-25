@@ -1,10 +1,14 @@
 name: iOS CI
 
+# macOS runners are scarce. A merge repeats the pull request run, so `main` runs only on demand.
 on:
   pull_request:
-  push:
-    branches:
-      - main
+    paths:
+      - "apps/ios/**"
+      - "supabase/migrations/**"
+      - ".github/workflows/ios-ci.yml"
+      - "!**/*.md"
+  workflow_dispatch:
 
 concurrency:
   group: ios-ci-${{ github.workflow }}-${{ github.ref }}

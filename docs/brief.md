@@ -204,7 +204,7 @@ Add (Playbook):
 - AI rules: calls only from the server; timeout and fallback model; log cost per call; per-user quotas; validate model output.
 - This repo starts on Supabase (Postgres, Auth, Storage, Edge Functions) and SwiftUI for iOS. See `docs/decisions/0001-supabase-backend.md`.
 - The iOS Xcode project is generated from `apps/ios/project.yml` so parallel work does not collide on `project.pbxproj`. See `docs/decisions/0002-xcode-project-structure.md`.
-- `SchemaContractTests` keep Swift models aligned with `supabase/migrations/0001_initial_schema.sql`. GitHub Actions runs `WatchAppTests` on every pull request.
+- `SchemaContractTests` keep Swift models aligned with `supabase/migrations/0001_initial_schema.sql`. GitHub Actions runs `WatchAppTests` on pull requests that change the app, the migrations, or the workflow.
 
 ## 10. Security, privacy and store review
 
