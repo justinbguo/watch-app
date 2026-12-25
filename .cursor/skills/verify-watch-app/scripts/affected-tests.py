@@ -19,8 +19,9 @@ UNIT_TARGET = "WatchAppTests"
 
 ONBOARDING = [
     "testOnboardingHookQuestionsAhaPaywallAndCollection",
-    "testOnboardingWantedWatchTrialAndReminder",
+    "testOnboardingFirstTimerTrialAndReminder",
 ]
+TOUR = ["testTourLightsUpEachStopAndEndsOnCollection"]
 ADD_WATCH = [
     "testCameraFirstAddWatchOpensSearchWithManualAdd",
     "testConfirmWatchKeepsMatchedIdentityReadOnly",
@@ -50,7 +51,7 @@ PROFILE = ["testProfileStatsEditAndDeleteAccount"]
 OWN_POST = ["testEditAndDeleteOwnPost"]
 FOLLOW = ["testFollowCollectorAndSeeFollowLists"]
 PAYWALL = [
-    "testPrimaryPaywallDismissShowsRescueThenContinueFree",
+    "testPrimaryPaywallDismissOpensTheGiftAndXKeepsFree",
     "testRescuePaywallClaimRecordsDiscountedStandard",
 ]
 CORE_SCREENS = ["testCaptureTenCoreScreens"]
@@ -63,13 +64,14 @@ SCREENS = {
     "Features/Collection/CollectionWatchGrid.swift": GRID,
     "Features/Collection/WatchProfileView.swift": DETAIL,
     "Features/Collection/EditWatchSheet.swift": DETAIL[:1],
+    "Features/Collection/CostBasisTray.swift": DETAIL[:1],
     "Features/Collection/LogWearSheet.swift": LOG_WEAR,
     "Features/Collection/CollectionView.swift": GRID + [
-        "testExploreDemoCollectionLandsOnCollection",
+        "testDemoCollectionLandsOnCollection",
         "testCollectionChartRangeSwitching",
         "testEmptyCollectionAndWishlistShowPrompts",
         "testCameraFirstAddWatchOpensSearchWithManualAdd",
-    ] + SHARE + LOG_WEAR + ONBOARDING,
+    ] + SHARE + LOG_WEAR + ONBOARDING + TOUR,
     "Features/Wishlist/MoveToCollectionSheet.swift": [WISHLIST[0], "testFreeCapOnWishlistMoveKeepsItem"],
     "Features/Wishlist/": WISHLIST,
     "Features/Feed/FeedUnlockGateView.swift": GATE,
