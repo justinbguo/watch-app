@@ -1,6 +1,10 @@
-import Foundation
+import UIKit
 
 final class LocalWatchAppService: SupabaseService {
+    static let eventFlushDelay: TimeInterval = 1
+
+    private var pendingEventFlush: DispatchWorkItem?
+    private var resignObserver: NSObjectProtocol?
     private let directory: URL
     private let fileURL: URL
     private let photosDirectory: URL
@@ -44,6 +48,19 @@ final class LocalWatchAppService: SupabaseService {
         self.logger = EventLogger(events: store.events) { _ in }
         LocalStoreMutations.seedFeedIfNeeded(in: &store)
         persist()
+        resignObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.willResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.flushPendingEvents()
+        }
+    }
+
+    deinit {
+        if let resignObserver {
+            NotificationCenter.default.removeObserver(resignObserver)
+        }
     }
 
     static func defaultDirectory() -> URL {
@@ -78,6 +95,19 @@ final class LocalWatchAppService: SupabaseService {
         }
         logger.track(stamped)
         store.events = logger.events
+        scheduleEventFlush()
+    }
+
+    /// Every write encodes the whole store, so a burst of events shares one write.
+    private func scheduleEventFlush() {
+        guard pendingEventFlush == nil else { return }
+        let flush = DispatchWorkItem { [weak self] in self?.flushPendingEvents() }
+        pendingEventFlush = flush
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.eventFlushDelay, execute: flush)
+    }
+
+    func flushPendingEvents() {
+        guard pendingEventFlush != nil else { return }
         persist()
     }
 
@@ -90,6 +120,12 @@ final class LocalWatchAppService: SupabaseService {
     func identifyWatch(sampleID: String?, photoData: Data?) async -> WatchIdentificationResult {
         try? await Task.sleep(nanoseconds: LaunchConfiguration.identificationDelayNanoseconds)
         let result = PlaceholderWatchIdentifier.identify(sampleID: sampleID, photoData: photoData)
+        // This method runs off the main thread; the event flush runs on it.
+        await MainActor.run { trackIdentification(result, sampleID: sampleID) }
+        return result
+    }
+
+    private func trackIdentification(_ result: WatchIdentificationResult, sampleID: String?) {
         track(
             AnalyticsEvent(
                 name: "watch_identified",
@@ -110,7 +146,6 @@ final class LocalWatchAppService: SupabaseService {
                 ]
             )
         )
-        return result
     }
 
     func savePhoto(_ data: Data, watchID: UUID) throws -> String {
@@ -610,6 +645,8 @@ final class LocalWatchAppService: SupabaseService {
     }
 
     private func persist() {
+        pendingEventFlush?.cancel()
+        pendingEventFlush = nil
         store.events = logger.events.isEmpty ? store.events : logger.events
         logger.replace(store.events)
         do {
