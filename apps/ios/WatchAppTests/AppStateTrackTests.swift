@@ -94,6 +94,15 @@ final class AppStateTrackTests: XCTestCase {
         XCTAssertNil(state.setupChecklist)
     }
 
+    func testTourWaitsUntilItIsFinishedAndSurvivesARelaunch() throws {
+        XCTAssertFalse(state.onboarding.tourPending)
+        state.onboarding.tourPending = true
+        let decoded = try JSONDecoder().decode(OnboardingState.self, from: JSONEncoder().encode(state.onboarding))
+        XCTAssertTrue(decoded.tourPending)
+        assertPublishes("tour", event: "tour_finished") { state.finishTour(completed: true, lastStop: "profile") }
+        XCTAssertFalse(state.onboarding.tourPending)
+    }
+
     func testAppleSignInKeepsTheNameWhenAppleSharesNone() {
         state.signInWithApple(name: "Sam Lee")
         state.signInWithApple(name: nil)

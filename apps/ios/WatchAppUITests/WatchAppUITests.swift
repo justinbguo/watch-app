@@ -74,6 +74,23 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "collection-after-onboarding")
     }
 
+    func testTourLightsUpEachStopAndEndsOnCollection() throws {
+        app.launchArguments = ["-UITestMode", "-UITestTour"]
+        app.launch()
+        completeOnboarding(attachShots: false)
+
+        let next = app.buttons["tour-next"]
+        for (index, title) in [
+            "Add a watch", "No watch on you? Search", "See what others wear", "This is you"
+        ].enumerated() {
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5), "Missing tour stop \(title)")
+            attachScreenshot(named: "tour-\(index + 1)")
+            next.tap()
+        }
+        XCTAssertTrue(next.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["collection-empty-add"].isHittable)
+    }
+
     func testOnboardingFirstTimerTrialAndReminder() throws {
         app.launchArguments = ["-UITestMode"]
         app.launch()

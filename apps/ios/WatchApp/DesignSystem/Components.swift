@@ -891,6 +891,7 @@ struct EmptyState: View {
     var actionTitle: String?
     var actionSystemImage: String? = nil
     var actionAccessibilityID: String?
+    var actionTourStop: AppTour.Stop? = nil
     var action: (() -> Void)?
     var secondaryTitle: String?
     var secondaryAccessibilityID: String?
@@ -917,6 +918,7 @@ struct EmptyState: View {
                     accessibilityID: actionAccessibilityID ?? actionTitle,
                     action: action
                 )
+                .tourTarget(actionTourStop)
             }
             if let secondaryTitle, let secondaryAction {
                 SecondaryButton(

@@ -7,6 +7,8 @@ struct OnboardingState: Codable, Hashable {
     var notificationPromptShown: Bool
     var usedDemoCollection: Bool
     var setupDismissed: Bool
+    /// Set when onboarding ends and cleared when the first-run tour closes.
+    var tourPending = false
 
     var watchCountAnswer: String? {
         get { answers.watchCount }
@@ -73,6 +75,7 @@ struct OnboardingState: Codable, Hashable {
         case notificationPromptShown
         case usedDemoCollection
         case setupDismissed
+        case tourPending
     }
 
     init(
@@ -98,6 +101,7 @@ struct OnboardingState: Codable, Hashable {
         notificationPromptShown = try container.decodeIfPresent(Bool.self, forKey: .notificationPromptShown) ?? false
         usedDemoCollection = try container.decodeIfPresent(Bool.self, forKey: .usedDemoCollection) ?? false
         setupDismissed = try container.decodeIfPresent(Bool.self, forKey: .setupDismissed) ?? false
+        tourPending = try container.decodeIfPresent(Bool.self, forKey: .tourPending) ?? false
 
         if let stored = try container.decodeIfPresent(OnboardingAnswers.self, forKey: .answers) {
             answers = stored
@@ -121,6 +125,7 @@ struct OnboardingState: Codable, Hashable {
         try container.encode(notificationPromptShown, forKey: .notificationPromptShown)
         try container.encode(usedDemoCollection, forKey: .usedDemoCollection)
         try container.encode(setupDismissed, forKey: .setupDismissed)
+        try container.encode(tourPending, forKey: .tourPending)
     }
 
     static let fresh = OnboardingState(

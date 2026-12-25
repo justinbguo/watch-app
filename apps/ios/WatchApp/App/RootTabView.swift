@@ -59,6 +59,7 @@ extension EnvironmentValues {
 struct RootTabView: View {
     @StateObject private var tabs = TabSelection()
     @StateObject private var tabBarVisibility = TabBarVisibility()
+    @StateObject private var tour = AppTour()
 
     var body: some View {
         ZStack {
@@ -79,6 +80,13 @@ struct RootTabView: View {
         .overlay(alignment: .bottom) {
             if !tabBarVisibility.isHidden {
                 FloatingIconTabBar(selection: tabs.current, onSelect: tabs.select)
+            }
+        }
+        .environment(\.appTour, tour)
+        .overlay {
+            AppTourOverlay(tour: tour) { tab in
+                // Selecting the open tab would scroll it.
+                if tabs.current != tab { tabs.select(tab) }
             }
         }
     }

@@ -31,6 +31,7 @@ struct CollectionView: View {
                             actionTitle: "Add a watch",
                             actionSystemImage: "plus",
                             actionAccessibilityID: "collection-empty-add",
+                            actionTourStop: .addWatch,
                             action: addWatch
                         )
                     }
@@ -340,6 +341,7 @@ struct CollectionView: View {
                     accessibilityLabel: "Add a watch",
                     action: addWatch
                 )
+                .tourTarget(.addWatch)
                 CollectionViewModeSwitcher(mode: viewModeBinding)
                 BareHeaderIconButton(
                     systemImage: "square.and.arrow.up",

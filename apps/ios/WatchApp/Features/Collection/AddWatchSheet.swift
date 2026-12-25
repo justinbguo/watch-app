@@ -328,6 +328,7 @@ struct AddWatchCaptureView: View {
     var onSearch: () -> Void
     var onDismiss: () -> Void
 
+    @AppStorage("hasUsedCameraSearch") private var hasUsedSearch = false
     @State private var pickerItem: PhotosPickerItem?
     @State private var showPhotoPicker = false
     @State private var cameraAuthorized = false
@@ -504,10 +505,35 @@ struct AddWatchCaptureView: View {
                 systemImage: "magnifyingglass",
                 accessibilityID: "add-watch-open-search",
                 accessibilityLabel: "Search",
-                glyphSize: AppTheme.Layout.cameraSearchGlyph,
-                action: onSearch
-            )
+                glyphSize: AppTheme.Layout.cameraSearchGlyph
+            ) {
+                hasUsedSearch = true
+                onSearch()
+            }
+            .overlay(alignment: .topTrailing) {
+                if !hasUsedSearch { searchTip }
+            }
         }
+    }
+
+    /// Shows until the collector opens search once.
+    private var searchTip: some View {
+        Text("Or search by name")
+            .font(AppTheme.Typography.inter(size: 14, weight: .semibold, relativeTo: .subheadline))
+            .foregroundStyle(.black)
+            .padding(.horizontal, AppTheme.Space.sm)
+            .padding(.vertical, AppTheme.Space.xs)
+            .background(.white, in: Capsule())
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: "arrowtriangle.down.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white)
+                    .offset(x: -16, y: 9)
+            }
+            .fixedSize()
+            .offset(y: -48)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private var libraryThumb: some View {

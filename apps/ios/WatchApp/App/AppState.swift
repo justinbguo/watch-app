@@ -395,8 +395,15 @@ final class AppState: ObservableObject {
     func completeOnboarding(path: String) {
         onboarding.completed = true
         onboarding.currentStep = .done
+        onboarding.tourPending = LaunchConfiguration.showsTour
         saveOnboarding()
         track("onboarding_completed", properties: ["path": path])
+    }
+
+    func finishTour(completed: Bool, lastStop: String?) {
+        onboarding.tourPending = false
+        saveOnboarding()
+        track("tour_finished", properties: ["completed": String(completed), "last_stop": lastStop ?? "none"])
     }
 
     /// First-week steps for Collection. `nil` once finished, dismissed, or never started.

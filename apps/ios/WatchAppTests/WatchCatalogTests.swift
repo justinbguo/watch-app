@@ -106,7 +106,7 @@ final class AddWatchFlowTests: XCTestCase {
         XCTAssertTrue(source.contains("Align watch dial") || source.contains("cameraAlignCaption"))
         XCTAssertTrue(source.contains("add-watch-camera-stage"))
         XCTAssertTrue(source.contains("add-watch-shutter"))
-        XCTAssertEqual(source.components(separatedBy: "action: onSearch").count - 1, 1)
+        XCTAssertEqual(source.components(separatedBy: "onSearch()").count - 1, 1)
         XCTAssertTrue(source.contains("add-watch-open-search"))
         XCTAssertFalse(source.contains("add-watch-open-catalog"))
         XCTAssertFalse(source.contains("modeRail"))
