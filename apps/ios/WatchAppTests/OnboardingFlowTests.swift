@@ -199,12 +199,9 @@ final class WatchScanFlowTests: XCTestCase {
         XCTAssertEqual(WatchScanIdentifyProgress.advancing(completedCount: 9), 3)
     }
 
-    func testIdentifyDurationLandsNearTwoPointFourSeconds() {
-        if LaunchConfiguration.isUITestMode {
-            XCTAssertLessThan(LaunchConfiguration.scanIdentifyingDurationNanoseconds, 1_000_000_000)
-        } else {
-            XCTAssertEqual(LaunchConfiguration.scanIdentifyingDurationNanoseconds, 2_400_000_000)
-        }
+    func testIdentifyingStagesLandNearTwoSeconds() {
+        let total = LaunchConfiguration.scanIdentifyingStageDelayNanoseconds * 3
+        XCTAssertEqual(total, LaunchConfiguration.isUITestMode ? 480_000_000 : 2_160_000_000)
         XCTAssertEqual(WatchScanOdometer.duration, 0.65, accuracy: 0.001)
     }
 
@@ -238,7 +235,6 @@ final class WatchScanFlowTests: XCTestCase {
         XCTAssertEqual(AppTheme.Layout.scanChartHeight, 168)
         XCTAssertEqual(AppTheme.Layout.scanResultHero, 196)
         XCTAssertGreaterThan(AppTheme.Layout.scanResultHero, AppTheme.Layout.confirmWatchArtwork)
-        XCTAssertEqual(AppTheme.Layout.scanIdentifyThumb, 52)
         XCTAssertEqual(AppTheme.Layout.scanAttributePillHeight, 64)
         XCTAssertLessThan(AppTheme.Layout.scanAttributePillHeight, 96)
         XCTAssertEqual(AppTheme.Layout.scanAttributeValueSize, 15)

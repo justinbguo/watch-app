@@ -25,8 +25,10 @@ struct SampleScanView: View {
         OnboardingStagePage {
             VStack(spacing: AppTheme.Space.md) {
                 viewfinder
-                thumbnails
-                    .opacity(isScanning ? 0 : 1)
+                ZStack {
+                    thumbnails.opacity(isScanning ? 0 : 1)
+                    if isScanning { facts }
+                }
             }
         } sheet: {
             OnboardingSheetHeader(
@@ -84,7 +86,6 @@ struct SampleScanView: View {
                         if isScanning, !isMatched, !reduceMotion {
                             sweepLine.offset(y: (sweep - 0.5) * proxy.size.height)
                         }
-                        if isScanning { facts }
                     }
                     .frame(width: side, height: side)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -134,28 +135,36 @@ struct SampleScanView: View {
             }
     }
 
-    /// What the scan has read so far, each beside the part of the watch the line just passed.
+    /// What the scan has read so far. The row sits under the frame, so no tag crosses its corners.
     private var facts: some View {
-        ZStack {
-            fact(selected.referenceNumber, stage: 0, alignment: .topLeading)
-            fact(selected.caseSize, stage: 1, alignment: .trailing)
-            fact(selected.movement, stage: 2, alignment: .bottomLeading)
+        HStack(spacing: AppTheme.Space.xs) {
+            fact("Reference", selected.referenceNumber, stage: 0)
+            fact("Case", selected.caseSize, stage: 1)
+            fact("Movement", selected.movement, stage: 2)
         }
-        .padding(.vertical, AppTheme.Space.xl)
+        .padding(.horizontal, AppTheme.Space.lg)
+        .accessibilityHidden(true)
     }
 
-    private func fact(_ text: String, stage factStage: Int, alignment: Alignment) -> some View {
+    private func fact(_ label: String, _ value: String, stage factStage: Int) -> some View {
         let isRead = isMatched || stage > factStage
-        return Text(text)
-            .font(AppTheme.Typography.mono(size: 13, weight: .semibold))
-            .foregroundStyle(AppTheme.WatchStage.ink)
-            .lineLimit(1)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(.black.opacity(0.72), in: Capsule())
-            .scaleEffect(isRead || reduceMotion ? 1 : 0.7)
-            .opacity(isRead ? 1 : 0)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
+        return VStack(alignment: .leading, spacing: 1) {
+            Text(label)
+                .font(AppTheme.Typography.caption)
+                .opacity(0.7)
+            Text(value)
+                .font(AppTheme.Typography.mono(size: 13, weight: .bold))
+                .tracking(AppTheme.Tracking.numeric)
+                .minimumScaleFactor(0.6)
+        }
+        .lineLimit(1)
+        .foregroundStyle(AppTheme.StageTag.ink)
+        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        .background(AppTheme.StageTag.fill, in: RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous))
+        .scaleEffect(isRead || reduceMotion ? 1 : 0.9)
+        .offset(y: isRead || reduceMotion ? 0 : 10)
+        .opacity(isRead ? 1 : 0)
     }
 
     private var thumbnails: some View {
@@ -220,7 +229,7 @@ struct SampleScanView: View {
 }
 
 /// Four rounded corner brackets.
-private struct ViewfinderCorners: Shape {
+struct ViewfinderCorners: Shape {
     func path(in rect: CGRect) -> Path {
         let arm = min(rect.width, rect.height) * 0.12
         let radius = AppTheme.Layout.cameraReticleRadius

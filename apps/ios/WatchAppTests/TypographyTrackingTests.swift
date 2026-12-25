@@ -32,7 +32,7 @@ final class TypographyTrackingTests: XCTestCase {
         XCTAssertEqual(AppTheme.Layout.filterPillHeight, 28)
         XCTAssertEqual(AppTheme.Layout.watchRowArtwork, 84)
         XCTAssertEqual(AppTheme.Layout.watchRowVerticalPadding, 10)
-        XCTAssertEqual(AppTheme.Layout.confirmWatchArtwork, 108)
+        XCTAssertEqual(AppTheme.Layout.confirmWatchArtwork, 156)
         XCTAssertEqual(AppTheme.Layout.watchDetailHero, 280)
         XCTAssertGreaterThan(AppTheme.Layout.watchRowArtwork, 72)
         XCTAssertEqual(AppTheme.Layout.collectionThreeColumnArtwork, 100)

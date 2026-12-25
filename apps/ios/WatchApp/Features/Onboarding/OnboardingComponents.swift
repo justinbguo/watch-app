@@ -43,13 +43,14 @@ struct OnboardingStepPage<Content: View, Footer: View>: View {
 /// Opaque dock, so scrolled content never shows below the button.
 struct OnboardingFooter<Content: View>: View {
     var background: Color
+    var bottomPadding: CGFloat = AppTheme.Space.lg
     @ViewBuilder var content: Content
 
     var body: some View {
         VStack(spacing: AppTheme.Space.xxs) { content }
             .padding(.horizontal, AppTheme.Space.lg)
             .padding(.top, AppTheme.Space.xs)
-            .padding(.bottom, AppTheme.Space.xs)
+            .padding(.bottom, bottomPadding)
             .frame(maxWidth: .infinity)
             .background(background.ignoresSafeArea(edges: .bottom))
     }
@@ -57,6 +58,9 @@ struct OnboardingFooter<Content: View>: View {
 
 /// Watch on the green stage over a rounded sheet. Welcome and the value screen share it.
 struct OnboardingStagePage<Stage: View, Sheet: View, Footer: View>: View {
+    /// Space above and below the sheet content. A larger value lifts the sheet.
+    var sheetPadding: CGFloat = AppTheme.Space.lg
+    var footerPadding: CGFloat = AppTheme.Space.lg
     @ViewBuilder var stage: Stage
     @ViewBuilder var sheet: Sheet
     @ViewBuilder var footer: Footer
@@ -73,8 +77,8 @@ struct OnboardingStagePage<Stage: View, Sheet: View, Footer: View>: View {
                         .padding(.vertical, AppTheme.Space.md)
                     sheet
                         .padding(.horizontal, AppTheme.Space.lg)
-                        .padding(.top, AppTheme.Space.lg)
-                        .padding(.bottom, AppTheme.Space.md)
+                        .padding(.top, sheetPadding)
+                        .padding(.bottom, max(sheetPadding - AppTheme.Space.xs, AppTheme.Space.md))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background {
                             UnevenRoundedRectangle(
@@ -91,7 +95,7 @@ struct OnboardingStagePage<Stage: View, Sheet: View, Footer: View>: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            OnboardingFooter(background: AppTheme.Color.surface) { footer }
+            OnboardingFooter(background: AppTheme.Color.surface, bottomPadding: footerPadding) { footer }
         }
     }
 }

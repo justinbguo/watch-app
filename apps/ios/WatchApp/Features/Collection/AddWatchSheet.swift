@@ -54,14 +54,15 @@ struct AddWatchSheet: View {
                 BuildingCollectionView(
                     sample: sampleID.flatMap { WatchCatalog.reference(id: $0) },
                     photoData: photoData,
+                    match: (identification?.catalogID ?? sampleID).flatMap { WatchCatalog.reference(id: $0) },
                     onFinished: {
                         identifyingFinished = true
                         finishIdentifyingIfReady()
                     }
                 )
-                .watchScreenBackground()
                 .overlay(alignment: .topTrailing) {
                     CloseIconButton(accessibilityID: "add-watch-close", action: close)
+                        .environment(\.colorScheme, .dark)
                         .padding(AppTheme.Space.md)
                 }
             case .result:
@@ -83,6 +84,7 @@ struct AddWatchSheet: View {
             case .confirm:
                 AhaMomentView(
                     identification: identification,
+                    photoData: photoData,
                     artwork: identification?.artworkStyle ?? .generic,
                     brand: $brand,
                     model: $model,
@@ -97,9 +99,10 @@ struct AddWatchSheet: View {
                     errorMessage: errorMessage,
                     onConfirm: save
                 )
-                .watchScreenBackground()
+                .background { WatchDetailStage().ignoresSafeArea() }
                 .overlay(alignment: .topTrailing) {
                     CloseIconButton(accessibilityID: "add-watch-close", action: close)
+                        .environment(\.colorScheme, .dark)
                         .padding(AppTheme.Space.md)
                 }
             }

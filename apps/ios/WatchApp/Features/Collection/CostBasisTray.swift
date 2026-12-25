@@ -12,7 +12,7 @@ struct CostBasisTray: View {
 
     init(watch: Watch) {
         self.watch = watch
-        _cost = State(initialValue: watch.costCents.map(CurrencyMath.fieldText(cents:)) ?? "")
+        _cost = State(initialValue: watch.costCents.map { CurrencyMath.groupedInput(CurrencyMath.fieldText(cents: $0)) } ?? "")
     }
 
     private var isBlank: Bool { cost.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -28,32 +28,17 @@ struct CostBasisTray: View {
             onClose: close,
             onSave: save
         ) {
-            TrayField(
-                title: WatchNameFormatting.displayTitle(brand: watch.brand, model: watch.model),
+            PriceEntry(
                 text: $cost,
-                keyboard: .decimalPad,
-                usesMono: true,
+                worthCents: appState.latestValuation(for: watch.id)?.estimatedValueCents,
                 startsFocused: true,
-                accessibilityID: "cost-field"
+                fieldID: "cost-field",
+                gainID: "cost-gain"
             )
-            if let note = gainNote {
-                Text(note)
-                    .font(AppTheme.Typography.callout)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("cost-gain")
-            }
             if let errorMessage {
                 TrayError(message: errorMessage, accessibilityID: "cost-error")
             }
         }
-    }
-
-    private var gainNote: String? {
-        guard let value = appState.latestValuation(for: watch.id)?.estimatedValueCents else { return nil }
-        let worth = "Worth \(CurrencyMath.formatUSD(cents: value)) now"
-        guard let costCents, costCents > 0 else { return "\(worth)." }
-        return "\(worth), \(CurrencyMath.formatSignedUSD(cents: value - costCents)) since you bought it."
     }
 
     /// An empty field clears the cost.

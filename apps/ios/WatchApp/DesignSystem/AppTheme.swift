@@ -190,9 +190,26 @@ enum AppTheme {
         static let sheetOverrun: CGFloat = 600
     }
 
+    /// Tags that float over the green stage. Fixed colors, so they stand out in Light and Dark.
+    enum StageTag {
+        static let fill = SwiftUI.Color.white
+        static let highlight = SwiftUI.Color(uiColor: UIColor(hex: 0x9FF0C6))
+        static let ink = SwiftUI.Color(uiColor: UIColor(hex: 0x0B1F17))
+    }
+
+    /// Walnut watch box with cream cushions.
+    enum WatchBox {
+        static let light = SwiftUI.Color(uiColor: UIColor(hex: 0x7A4E2D))
+        static let mid = SwiftUI.Color(uiColor: UIColor(hex: 0x5A3720))
+        static let dark = SwiftUI.Color(uiColor: UIColor(hex: 0x3A2213))
+        static let slot = SwiftUI.Color(uiColor: UIColor(hex: 0x25150B))
+        static let cushion = SwiftUI.Color(uiColor: UIColor(hex: 0xE4CFAF))
+    }
+
     /// The rescue offer. Gold matches the ribbon on the gift art.
     enum Gift {
         static let gold = SwiftUI.Color(uiColor: UIColor(hex: 0xF1D48F))
+        static let paper = SwiftUI.Color(uiColor: UIColor(hex: 0xFBF5E8))
     }
 
     /// Collector Pass Tray tokens. Neutral matte surfaces, never a muddy green wash.
@@ -447,7 +464,7 @@ enum AppTheme {
         static let tabSelectedHeight: CGFloat = 44
         static let watchRowArtwork: CGFloat = 84
         static let watchRowVerticalPadding: CGFloat = 10
-        static let confirmWatchArtwork: CGFloat = 108
+        static let confirmWatchArtwork: CGFloat = 156
         static let watchDetailHero: CGFloat = 280
         static let watchDetailChartHeight: CGFloat = 120
         static let watchDetailBrandLogo: CGFloat = 60
@@ -559,9 +576,9 @@ enum AppTheme {
         static let brandPickerCardHeight: CGFloat = 104
         /// Result reveal hero. Full watch, scaled to fit, never cropped.
         static let scanResultHero: CGFloat = 196
-        /// Identifying header thumbnail.
-        static let scanIdentifyThumb: CGFloat = 52
-        /// Shared identifying shimmer and result price-history chart slot.
+        /// Square photo frame on the identifying stage.
+        static let scanIdentifyFrame: CGFloat = 288
+        /// Result price-history chart slot.
         static let scanChartHeight: CGFloat = 168
         /// Compact attribute pills. Two lines of type, no airy empty card.
         static let scanAttributePillHeight: CGFloat = 64

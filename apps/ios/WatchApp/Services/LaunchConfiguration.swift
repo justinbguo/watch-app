@@ -52,8 +52,7 @@ enum LaunchConfiguration {
         isUITestMode ? 250_000_000 : 1_600_000_000
     }
 
-    /// Three identifying checklist rows. Normal runs land near 2.4s.
-    /// `-UITestMode` stays short and still leaves a Continue fallback on screen.
+    /// One of three identifying steps. Normal runs land near 2.2 s in total.
     static var scanIdentifyingStageDelayNanoseconds: UInt64 {
         isUITestMode ? 160_000_000 : 720_000_000
     }
@@ -61,13 +60,5 @@ enum LaunchConfiguration {
     /// How long the onboarding scan rests on its match.
     static var scanMatchHoldNanoseconds: UInt64 {
         isUITestMode ? 120_000_000 : 800_000_000
-    }
-
-    static var scanIdentifyingHoldNanoseconds: UInt64 {
-        isUITestMode ? 120_000_000 : 240_000_000
-    }
-
-    static var scanIdentifyingDurationNanoseconds: UInt64 {
-        (scanIdentifyingStageDelayNanoseconds * 3) + scanIdentifyingHoldNanoseconds
     }
 }

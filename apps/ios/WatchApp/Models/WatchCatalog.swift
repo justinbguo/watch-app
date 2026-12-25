@@ -190,9 +190,9 @@ enum AddWatchFlow {
 
     static func stageAfterResult() -> AddWatchStage { .confirm }
 
-    /// Camera capture fills the screen. Later Add Watch stages keep the full card.
+    /// The camera and the identifying stage fill the screen. Later stages keep the full card.
     static func usesFullScreenChrome(for stage: AddWatchStage) -> Bool {
-        stage == .camera
+        stage == .camera || stage == .building
     }
 }
 
@@ -207,14 +207,6 @@ enum WatchScanIdentifyStep: Int, CaseIterable, Equatable {
         case .analyzingImage: return "Analyzing image"
         case .identifyingWatch: return "Identifying the watch"
         case .estimatingValue: return "Estimating its value"
-        }
-    }
-
-    var accessibilityIdentifier: String {
-        switch self {
-        case .analyzingImage: return "scan-step-analyzing"
-        case .identifyingWatch: return "scan-step-identifying"
-        case .estimatingValue: return "scan-step-prices"
         }
     }
 }

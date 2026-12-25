@@ -82,7 +82,7 @@ final class AddWatchFlowTests: XCTestCase {
     func testAddWatchCameraUsesFullScreenHalideChrome() {
         XCTAssertTrue(AddWatchFlow.usesFullScreenChrome(for: .camera))
         XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .search))
-        XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .building))
+        XCTAssertTrue(AddWatchFlow.usesFullScreenChrome(for: .building))
         XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .result))
         XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .confirm))
         XCTAssertEqual(AddWatchFlow.cameraAlignCaption, "Align watch dial")

@@ -23,6 +23,7 @@ enum ConfirmWatchPresentation {
 
 struct AhaMomentView: View {
     let identification: WatchIdentificationResult?
+    var photoData: Data?
     let artwork: WatchArtworkStyle
     @Binding var brand: String
     @Binding var model: String
@@ -46,124 +47,217 @@ struct AhaMomentView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-                ZStack(alignment: .topLeading) {
-                VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-                    HStack(alignment: .center, spacing: AppTheme.Space.md) {
-                        WatchArtworkView(
-                            style: artwork,
-                            reference: reference,
-                            slug: WatchArtworkAsset.slug(brand: brand, model: model, reference: reference),
-                            brand: brand,
-                            model: model,
-                            watchName: displayName,
-                            size: AppTheme.Layout.confirmWatchArtwork,
-                            presentation: .plain
-                        )
-                        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                            Text(displayName)
-                                .font(AppTheme.Typography.title3)
-                                .tracking(AppTheme.Tracking.headline)
-                                .foregroundStyle(AppTheme.Color.textPrimary)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .accessibilityIdentifier("aha-title")
-                            if !reference.isEmpty {
-                                Text(reference)
-                                    .font(AppTheme.Typography.mono(size: 13, weight: .medium))
-                                    .monospacedDigit()
-                                    .tracking(AppTheme.Tracking.numeric)
-                                    .foregroundStyle(AppTheme.Color.textSecondary)
-                            }
-                            if let identification, identification.confidence > 0 {
-                                ConfidenceBadge(confidence: identification.confidence)
-                            }
-                        }
-                    }
-
-                    HairlineDivider()
-
-                    HStack {
-                        VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
-                            Text("Estimated value")
-                                .font(AppTheme.Typography.caption)
-                                .foregroundStyle(AppTheme.Color.textSecondary)
-                            MoneyText(cents: watchValueCents, font: AppTheme.Typography.money)
-                                .accessibilityIdentifier("aha-watch-value")
-                        }
-                        Spacer()
-                        SparklineView(values: sparklineValues)
-                            .frame(width: 112, height: 44)
-                    }
-
-                    Text("This estimate is a starting point.")
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
+        OnboardingStagePage(footerPadding: AppTheme.Space.md) {
+            identity
+        } sheet: {
+            VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+                if allowsIdentityEditing { identityFields }
+                section("What did you pay?") {
+                    PriceEntry(
+                        text: $purchasePrice,
+                        worthCents: watchValueCents > 0 ? watchValueCents : nil,
+                        fieldID: "field-cost",
+                        gainID: "aha-watch-value"
+                    )
                 }
-                    Color.clear
-                        .frame(width: 1, height: 1)
-                        .accessibilityElement()
-                        .accessibilityIdentifier("aha-result")
+                section("Notes") {
+                    TrayField(
+                        title: "Where it came from, service history, serial",
+                        text: $notes,
+                        lines: 1...6,
+                        accessibilityID: "field-notes"
+                    )
+                    suggestions
                 }
-
-                VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-                    HStack {
-                        Text(allowsIdentityEditing ? "Enter the watch" : "Confirm")
-                            .font(AppTheme.Typography.headline)
-                            .tracking(AppTheme.Tracking.headline)
-                        Spacer()
-                        Text("Collection")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                        MoneyText(cents: collectionTotalCents, font: AppTheme.Typography.moneyCaption)
-                            .accessibilityIdentifier("aha-collection-total")
-                    }
-
-                    if allowsIdentityEditing {
-                        LabeledField(title: "Brand", text: $brand, accessibilityID: "field-brand")
-                        LabeledField(title: "Model", text: $model, accessibilityID: "field-model")
-                        LabeledField(title: "Reference", text: $reference, accessibilityID: "field-reference")
-                        LabeledField(title: "Estimated value", text: $estimatedValue, keyboard: .decimalPad, accessibilityID: "field-value")
-                    } else {
-                        WatchDisplayFact(title: "Brand", value: brand, accessibilityID: "field-brand")
-                        WatchDisplayFact(title: "Model", value: model, accessibilityID: "field-model")
-                        WatchDisplayFact(title: "Reference", value: reference, monospaced: true, accessibilityID: "field-reference")
-                        WatchDisplayFact(
-                            title: "Estimated value",
-                            value: CurrencyMath.formatUSD(cents: watchValueCents),
-                            monospaced: true,
-                            accessibilityID: "field-value"
-                        )
-                    }
-
-                    LabeledField(title: "Purchase price", text: $purchasePrice, keyboard: .decimalPad, accessibilityID: "field-cost")
-                    WatchNotesEditor(text: $notes, accessibilityID: "field-notes", minHeight: 88)
-                }
-
                 if let errorMessage {
-                    Text(errorMessage)
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.negative)
+                    TrayError(message: errorMessage, accessibilityID: "aha-error")
                 }
-
-                PrimaryButton(title: "Save to collection", accessibilityID: "aha-save", action: onConfirm)
-                    .padding(.top, AppTheme.Space.sm)
             }
-            .padding(.horizontal, AppTheme.Space.lg)
-            .padding(.top, AppTheme.Space.md)
-            .padding(.bottom, AppTheme.Space.xl)
+        } footer: {
+            HStack {
+                Text("Your collection")
+                    .font(AppTheme.Typography.feedMeta)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                Spacer()
+                MoneyText(cents: collectionTotalCents, font: AppTheme.Typography.moneyCaption)
+                    .contentTransition(.numericText())
+                    .accessibilityIdentifier("aha-collection-total")
+            }
+            .padding(.bottom, AppTheme.Space.xs)
+            PrimaryButton(title: "Save to collection", accessibilityID: "aha-save", action: onConfirm)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "aha-result")
+        }
+    }
+
+    // MARK: Stage
+
+    private var identity: some View {
+        VStack(spacing: AppTheme.Space.md) {
+            WatchScanHeroArtwork(
+                sample: photoData == nil ? identification?.catalogID.flatMap { WatchCatalog.reference(id: $0) } : nil,
+                photoData: photoData,
+                size: AppTheme.Layout.confirmWatchArtwork,
+                style: artwork,
+                brand: brand,
+                model: model,
+                reference: reference
+            )
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+            .environment(\.colorScheme, .dark)
+            VStack(spacing: AppTheme.Space.xxs) {
+                if allowsIdentityEditing {
+                    Text(displayName)
+                        .font(AppTheme.Typography.title)
+                        .tracking(AppTheme.Tracking.title)
+                        .accessibilityIdentifier("aha-title")
+                } else {
+                    Text(brand)
+                        .font(AppTheme.Typography.callout)
+                        .opacity(0.75)
+                        .accessibilityIdentifier("field-brand")
+                    Text(WatchNameFormatting.displayModel(brand: brand, model: model))
+                        .font(AppTheme.Typography.title)
+                        .tracking(AppTheme.Tracking.title)
+                        .accessibilityIdentifier("field-model")
+                }
+                if !reference.isEmpty {
+                    Text(reference)
+                        .font(AppTheme.Typography.mono(size: 14, weight: .medium))
+                        .tracking(AppTheme.Tracking.numeric)
+                        .opacity(0.75)
+                        .accessibilityIdentifier("field-reference")
+                }
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .foregroundStyle(AppTheme.WatchStage.ink)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, AppTheme.Space.xl)
+    }
+
+    // MARK: Sheet
+
+    private var identityFields: some View {
+        section("Which watch is it?") {
+            TrayField(title: "Brand", text: $brand, accessibilityID: "field-brand")
+            TrayField(title: "Model", text: $model, accessibilityID: "field-model")
+            HStack(spacing: AppTheme.Space.sm) {
+                TrayField(title: "Reference", text: $reference, usesMono: true, accessibilityID: "field-reference")
+                TrayField(
+                    title: "Estimated value",
+                    text: $estimatedValue,
+                    keyboard: .decimalPad,
+                    usesMono: true,
+                    accessibilityID: "field-value"
+                )
+            }
+        }
+    }
+
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+            Text(title)
+                .font(AppTheme.Typography.title3)
+                .tracking(AppTheme.Tracking.title)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            content()
+        }
+    }
+
+    /// One tap adds or removes a common note.
+    private var suggestions: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: AppTheme.Space.xs) {
+                ForEach(["Bought new", "Pre-owned", "Gift", "Full set", "Just serviced"], id: \.self) { note in
+                    TrayChip(
+                        title: note,
+                        isSelected: noteParts.contains(note),
+                        accessibilityID: "note-\(note)"
+                    ) { toggle(note) }
+                }
+            }
         }
         .scrollIndicators(.hidden)
-        .safeAreaPadding(.top, AppTheme.Space.sm)
+        .scrollClipDisabled()
+    }
+
+    private var noteParts: [String] {
+        notes.components(separatedBy: ", ").filter { !$0.isEmpty }
+    }
+
+    private func toggle(_ note: String) {
+        var parts = noteParts
+        if let index = parts.firstIndex(of: note) { parts.remove(at: index) } else { parts.append(note) }
+        notes = parts.joined(separator: ", ")
     }
 
     private var displayName: String {
         let name = [brand, model].filter { !$0.isEmpty }.joined(separator: " ")
-        return name.isEmpty ? "Confirm the watch" : name
+        return name.isEmpty ? "Add it by hand" : name
+    }
+}
+
+/// A large dollar amount with the gain worked out as the collector types.
+struct PriceEntry: View {
+    @Binding var text: String
+    var worthCents: Int?
+    var startsFocused = false
+    let fieldID: String
+    let gainID: String
+
+    @FocusState private var isFocused: Bool
+
+    private var costCents: Int? { CurrencyMath.cents(fromDollarString: text) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text("$")
+                    .foregroundStyle(text.isEmpty ? AppTheme.Color.textTertiary : AppTheme.Color.textPrimary)
+                    .accessibilityHidden(true)
+                TextField("", text: $text, prompt: Text("0").foregroundStyle(AppTheme.Color.textTertiary))
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .keyboardType(.decimalPad)
+                    .focused($isFocused)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityLabel("Purchase price")
+                    .accessibilityIdentifier(fieldID)
+            }
+            .font(AppTheme.Typography.mono(size: 40, weight: .bold))
+            .tracking(AppTheme.Tracking.hero)
+            if let worthCents {
+                note(worthCents)
+                    .font(AppTheme.Typography.feedMeta)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier(gainID)
+            }
+        }
+        .padding(AppTheme.Space.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppTheme.Color.canvas, in: RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+        .contentShape(Rectangle())
+        .onTapGesture { isFocused = true }
+        .onAppear { if startsFocused { isFocused = true } }
+        // Rewriting the text on each keystroke drops fast deletes.
+        .onChange(of: isFocused) { _, focused in
+            if !focused { text = CurrencyMath.groupedInput(text) }
+        }
     }
 
-    private var sparklineValues: [Int] {
-        let series = identification?.historicalSeries.map(\.valueCents) ?? []
-        return series.isEmpty ? [watchValueCents] : series
+    private func note(_ worth: Int) -> Text {
+        let value = Text("Worth \(CurrencyMath.formatUSD(cents: worth)) now")
+        guard let costCents, costCents > 0 else { return value + Text(".") }
+        let gain = worth - costCents
+        return value + Text(", ")
+            + Text(CurrencyMath.formatSignedUSD(cents: gain))
+                .foregroundStyle(gain < 0 ? AppTheme.Color.negative : AppTheme.Color.positive)
+                .fontWeight(.semibold)
+            + Text(" since you bought it.")
     }
 }
