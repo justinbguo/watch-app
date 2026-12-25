@@ -31,7 +31,7 @@ protocol SupabaseService: AnyObject {
     func addWatch(_ draft: WatchDraft) throws -> Watch
     func updateWatch(_ watch: Watch) throws
     func deleteWatch(id: UUID) throws
-    func logWear(watchID: UUID, on date: Date, note: String?) throws -> WearLogEntry
+    func logWear(watchID: UUID, on date: Date, note: String?, photoData: Data?) throws -> WearLogEntry
     func addWishlistItem(_ draft: WishlistDraft) throws -> WishlistItem
     func updateWishlistItem(_ item: WishlistItem) throws
     func deleteWishlistItem(id: UUID) throws
@@ -44,6 +44,7 @@ protocol SupabaseService: AnyObject {
     func redeemInvite(inviteeID: UUID) -> InviteGateState
     func redeemFriendCode(_ code: String) throws -> Referral
     func createFeedPost(_ draft: FeedPostDraft) throws -> FeedPost
+    func postWear(entryID: UUID) throws -> FeedPost
     func toggleLike(postID: UUID) throws -> FeedPost
     func reportPost(postID: UUID, reason: String, details: String?) throws -> ContentReport
     func blockUser(blockedID: UUID, displayName: String, handle: String) throws -> BlockedUser
@@ -57,6 +58,12 @@ protocol SupabaseService: AnyObject {
     func markNotificationPromptShown()
     func seedDemoCollection()
     func resetForTesting()
+}
+
+extension SupabaseService {
+    func logWear(watchID: UUID, on date: Date, note: String?) throws -> WearLogEntry {
+        try logWear(watchID: watchID, on: date, note: note, photoData: nil)
+    }
 }
 
 final class StubSupabaseService: SupabaseService {
@@ -102,8 +109,18 @@ final class StubSupabaseService: SupabaseService {
         LocalStoreMutations.deleteWatch(id: id, from: &store)
     }
 
-    func logWear(watchID: UUID, on date: Date, note: String?) throws -> WearLogEntry {
-        try LocalStoreMutations.logWear(watchID: watchID, on: date, note: note, in: &store)
+    func logWear(watchID: UUID, on date: Date, note: String?, photoData: Data? = nil) throws -> WearLogEntry {
+        var photoPath: String?
+        if let photoData {
+            photoPath = try savePhoto(photoData, watchID: UUID())
+        }
+        return try LocalStoreMutations.logWear(
+            watchID: watchID,
+            on: date,
+            note: note,
+            photoPath: photoPath,
+            in: &store
+        )
     }
 
     func addWishlistItem(_ draft: WishlistDraft) throws -> WishlistItem {
@@ -155,6 +172,10 @@ final class StubSupabaseService: SupabaseService {
 
     func createFeedPost(_ draft: FeedPostDraft) throws -> FeedPost {
         try LocalStoreMutations.createFeedPost(draft, photoPath: nil, in: &store)
+    }
+
+    func postWear(entryID: UUID) throws -> FeedPost {
+        try LocalStoreMutations.postWear(entryID: entryID, in: &store)
     }
 
     func toggleLike(postID: UUID) throws -> FeedPost {

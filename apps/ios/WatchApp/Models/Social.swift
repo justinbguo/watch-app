@@ -251,6 +251,8 @@ struct FeedPostDraft: Hashable {
     var caption: String
     /// `nil` posts without a rating.
     var ratingTenths: Int?
+    /// Wear logs can post even before the 3-friend Feed unlock.
+    var allowsWhileLocked: Bool = false
 
     static let wearFallbackCaption = "On the wrist today."
 
@@ -261,7 +263,8 @@ struct FeedPostDraft: Hashable {
             artworkStyle: watch.artworkStyle,
             photoData: nil,
             caption: note ?? wearFallbackCaption,
-            ratingTenths: nil
+            ratingTenths: nil,
+            allowsWhileLocked: true
         )
     }
 }

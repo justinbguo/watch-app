@@ -27,9 +27,12 @@ struct WristShotArtworkView: View {
             )
 
             if let photoData, let image = UIImage(data: photoData) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
+                // The overlay keeps a wide photo from stretching the card.
+                Color.clear.overlay {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                }
             } else {
                 WatchArtworkView(
                     style: style,
@@ -45,6 +48,7 @@ struct WristShotArtworkView: View {
         .frame(maxWidth: .infinity)
         .frame(height: height)
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }

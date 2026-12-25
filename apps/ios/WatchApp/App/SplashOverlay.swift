@@ -23,7 +23,7 @@ struct SplashOverlay<Content: View>: View {
 
             if isVisible {
                 TimelineView(.animation(paused: burstStart == nil)) { timeline in
-                    let elapsed = burstStart.map { max(0, timeline.date.timeIntervalSince($0)) } ?? 0
+                    let elapsed = elapsed(at: timeline.date)
                     SplashBurstView(elapsed: elapsed, watches: watches)
                         .opacity(stillOpacity)
                         .allowsHitTesting(elapsed < SplashBurst.fadeStart)
@@ -55,12 +55,29 @@ struct SplashOverlay<Content: View>: View {
         try? await Task.sleep(nanoseconds: 220_000_000)
     }
 
+    /// Holds on the closed cube at `burstTime` if the watches are still decoding.
+    private func elapsed(at date: Date) -> TimeInterval {
+        guard let burstStart else { return 0 }
+        let elapsed = max(0, date.timeIntervalSince(burstStart))
+        return watches.isEmpty ? min(elapsed, SplashBurst.burstTime) : elapsed
+    }
+
     @MainActor
     private func spinAndBurst() async {
-        // Decode before the clock starts, or all 14 PNGs decode on the burst frame and drop it.
-        watches = await SplashBurst.decodedWatches()
-        burstStart = Date()
-        try? await Task.sleep(for: .seconds(SplashBurst.burstTime))
+        // The watches stay hidden until the burst, so they decode while the cube spins.
+        async let decoded = SplashBurst.decodedWatches()
+        let start = Date()
+        burstStart = start
+        let ready = await decoded
+        let wait = SplashBurst.burstTime - Date().timeIntervalSince(start)
+        if wait > 0 {
+            watches = ready
+            try? await Task.sleep(for: .seconds(wait))
+        } else {
+            // A slow decode resumes at the burst instead of skipping into it.
+            burstStart = Date().addingTimeInterval(-SplashBurst.burstTime)
+            watches = ready
+        }
         Haptics.mediumImpact()
         try? await Task.sleep(for: .seconds(SplashBurst.closeTime - SplashBurst.burstTime))
         Haptics.mediumImpact()
@@ -373,12 +390,18 @@ enum SplashBurst {
     }
 
     static func decodedWatches() async -> [SplashWatch] {
-        var watches: [SplashWatch] = []
-        for slot in slots {
-            guard let image = UIImage(named: "splash-\(slot.id)") else { continue }
-            watches.append(SplashWatch(image: await image.byPreparingForDisplay() ?? image))
+        await withTaskGroup(of: (Int, SplashWatch?).self) { group in
+            for (index, slot) in slots.enumerated() {
+                group.addTask {
+                    guard let image = UIImage(named: "splash-\(slot.id)") else { return (index, nil) }
+                    return (index, SplashWatch(image: await image.byPreparingForDisplay() ?? image))
+                }
+            }
+            // Tasks finish in any order; each watch must keep its slot.
+            var watches = [SplashWatch?](repeating: nil, count: slots.count)
+            for await (index, watch) in group { watches[index] = watch }
+            return watches.compactMap { $0 }
         }
-        return watches
     }
 
     private static func progress(_ time: TimeInterval, from start: TimeInterval, to end: TimeInterval) -> Double {

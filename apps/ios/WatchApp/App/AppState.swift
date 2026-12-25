@@ -301,12 +301,25 @@ final class AppState: ObservableObject {
         wearLogs(for: watchID).first { Calendar.current.isDateInToday($0.wornOn) }
     }
 
+    var todaysWear: (watch: Watch, entry: WearLogEntry)? {
+        guard let entry = wearLogs
+            .filter({ Calendar.current.isDateInToday($0.wornOn) })
+            .max(by: { $0.createdAt < $1.createdAt }),
+              let watch = watches.first(where: { $0.id == entry.watchID }) else { return nil }
+        return (watch, entry)
+    }
+
+    func isPostedToFeed(_ entry: WearLogEntry?) -> Bool {
+        guard let postID = entry?.feedPostID else { return false }
+        return feedPosts.contains { $0.id == postID }
+    }
+
     /// Logs the wear first, so a failed Feed post never loses it.
-    func logWearToday(watch: Watch, note: String, postsToFeed: Bool) throws {
+    func logWearToday(watch: Watch, note: String, photoData: Data? = nil, postsToFeed: Bool) throws {
         defer { refresh() }
-        let entry = try service.logWear(watchID: watch.id, on: Date(), note: note)
+        let entry = try service.logWear(watchID: watch.id, on: Date(), note: note, photoData: photoData)
         guard postsToFeed else { return }
-        _ = try service.createFeedPost(.wear(of: watch, note: entry.note))
+        _ = try service.postWear(entryID: entry.id)
     }
 
     @discardableResult

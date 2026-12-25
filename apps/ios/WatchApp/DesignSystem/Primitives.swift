@@ -725,6 +725,106 @@ struct LogWearCard: View {
     }
 }
 
+/// Preview card shown on Collection after logging today's wear.
+/// Replaces the "What are you wearing?" prompt with the logged watch, photo, and note.
+struct LogWearTodayCard: View {
+    let watch: Watch
+    let entry: WearLogEntry
+    var photoData: Data?
+    var accessibilityCaption: String
+    var action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptics.mediumImpact()
+            action()
+        } label: {
+            HStack(spacing: AppTheme.Space.sm) {
+                previewThumb
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("What you got on today")
+                        .font(AppTheme.Typography.captionEmphasis)
+                        .foregroundStyle(AppTheme.Color.accent)
+                    Text(watch.displayName)
+                        .font(AppTheme.Typography.inter(size: 15, weight: .semibold, relativeTo: .subheadline))
+                        .tracking(AppTheme.Tracking.tight)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                        .lineLimit(1)
+                    if let note = entry.note, !note.isEmpty {
+                        Text(note)
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                            .lineLimit(2)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                RotatingEmoji()
+            }
+            .padding(AppTheme.Space.sm)
+            .watchInputField(cornerRadius: AppTheme.Radius.md)
+            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+        }
+        .buttonStyle(TactileButtonStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel("What you got on today: \(watch.displayName)")
+        .accessibilityValue(accessibilityCaption)
+        .accessibilityIdentifier("collection-log-wear")
+    }
+
+    @ViewBuilder
+    private var previewThumb: some View {
+        if let photoData, let uiImage = UIImage(data: photoData) {
+            Image(uiImage: uiImage)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 64, height: 64)
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous))
+                .accessibilityHidden(true)
+        } else {
+            WatchArtworkView(watch: watch, size: 56, presentation: .studio)
+                .frame(width: 64, height: 64)
+                .background(
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous)
+                        .fill(AppTheme.Color.surfaceSecondary.opacity(0.6))
+                )
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// Decorative emoji that swaps every two seconds. Reduce Motion holds the first.
+struct RotatingEmoji: View {
+    static let emojis = ["🔥", "👀", "😍", "⌚️", "💎", "🙌"]
+    static let interval: TimeInterval = 2
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var index = 0
+
+    var body: some View {
+        ZStack {
+            Text(Self.emojis[index])
+                .font(.system(size: 26))
+                .id(index)
+                .transition(.scale(scale: 0.95).combined(with: .opacity))
+        }
+        .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
+        .accessibilityHidden(true)
+        .task(id: reduceMotion) {
+            guard !reduceMotion else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(Self.interval))
+                guard !Task.isCancelled else { return }
+                withAnimation(AppTheme.Motion.snappy) {
+                    index = (index + 1) % Self.emojis.count
+                }
+            }
+        }
+    }
+}
+
 /// Compact `#006039` unread mark for inbox rows and the Feed messages icon.
 struct UnreadBadgeDot: View {
     var body: some View {

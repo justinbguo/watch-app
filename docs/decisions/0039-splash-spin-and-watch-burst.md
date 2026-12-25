@@ -18,7 +18,7 @@ Accepted
 - Rest on the plain logo for 1.5 s after it settles, then fade. The splash ends at 4.5 s.
 - Ship 14 `splash-<slug>` angled views, AI-generated from the front cutouts, each with its own camera angle and strap shape. Use them only in the splash. Small dial text can be wrong, so do not enlarge them or use them as product images.
 - Scatter the watches with positions packed from their real outlines so none overlap at full spread.
-- Decode the images and prerender their shadows before the clock starts so the burst does not drop frames.
+- Decode the images and prerender their shadows in parallel while the cube spins, so the clock starts at once and the burst does not drop frames. A decode slower than the 1 s spin holds the closed cube until it finishes.
 - Keep the choreography in `SplashBurst` as pure functions of elapsed time.
 - Reduce Motion keeps the 0.6 s hold and plain fade. `-UITestMode` still skips the overlay.
 
