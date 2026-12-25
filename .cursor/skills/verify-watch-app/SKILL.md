@@ -31,6 +31,7 @@ Launch arguments:
 - `-UITestMode` resets the local JSON store so each test starts clean.
 - `-UITestSkipOnboarding` marks onboarding complete and opens the tab shell.
 - `-UITestCollectionCount N` seeds N sample watches on the unlimited plan. It needs `-UITestMode`.
+- `-UITestFreePlan` keeps those seeded watches on the Free plan. Use it to start at or near the 3-watch cap.
 
 Tab and Feed tests pass both arguments. The onboarding test passes only `-UITestMode`.
 

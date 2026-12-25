@@ -1078,9 +1078,7 @@ final class WatchAppUITests: XCTestCase {
     }
 
     func testFreeCapOpensPaywallOnAddWatch() throws {
-        launchSkippingOnboarding()
-        addOwnedWatchFromSearch(referenceID: "rolex-submariner-124060", query: "124060")
-        addOwnedWatchFromSearch(referenceID: "omega-speedmaster-professional", query: "Speedmaster")
+        launchOnFreePlan(ownedWatches: 2)
         addOwnedWatchFromSearch(referenceID: "tudor-black-bay-58", query: "Black Bay 58")
         tapTab("Collection")
         XCTAssertTrue(app.buttons["collection-add"].waitForExistence(timeout: 5))
@@ -1094,10 +1092,7 @@ final class WatchAppUITests: XCTestCase {
     }
 
     func testFreeCapOnWishlistMoveKeepsItem() throws {
-        launchSkippingOnboarding()
-        addOwnedWatchFromSearch(referenceID: "rolex-submariner-124060", query: "124060")
-        addOwnedWatchFromSearch(referenceID: "omega-speedmaster-professional", query: "Speedmaster")
-        addOwnedWatchFromSearch(referenceID: "tudor-black-bay-58", query: "Black Bay 58")
+        launchOnFreePlan(ownedWatches: 3)
         tapTab("Wishlist")
         XCTAssertTrue(app.buttons["wishlist-tab-For-you"].waitForExistence(timeout: 5))
         addGrandSeikoFromWishlistCatalog()
@@ -1360,6 +1355,13 @@ final class WatchAppUITests: XCTestCase {
 
     private func launchSkippingOnboarding() {
         app.launchArguments = ["-UITestMode", "-UITestSkipOnboarding"]
+        app.launch()
+    }
+
+    private func launchOnFreePlan(ownedWatches: Int) {
+        app.launchArguments = [
+            "-UITestMode", "-UITestSkipOnboarding", "-UITestFreePlan", "-UITestCollectionCount", "\(ownedWatches)"
+        ]
         app.launch()
     }
 
