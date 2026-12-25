@@ -59,6 +59,14 @@ final class WatchArtworkAssetTests: XCTestCase {
 
     func testBundledCollectibleWatchAssetsResolveFromCatalog() {
         XCTAssertEqual(WatchArtworkAsset.bundledCatalogAssetNames.count, 14)
+        for _ in 0..<2 {
+            XCTAssertNil(
+                WatchArtworkAsset.bundledImageName(
+                    slug: "acme-one", brand: "Acme", model: "One", reference: "1", style: .generic
+                ),
+                "An unknown watch should miss on the first lookup and from the cache"
+            )
+        }
         for sample in SampleWatchCatalog.all {
             let assetName = "watch-\(sample.id)"
             XCTAssertNotNil(

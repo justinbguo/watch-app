@@ -1,3 +1,4 @@
+import os
 import SwiftUI
 import UIKit
 
@@ -261,6 +262,19 @@ enum WatchArtworkAsset {
         return nil
     }
 
+    private struct LookupKey: Hashable {
+        var slug: String?
+        var brand: String?
+        var model: String?
+        var reference: String?
+        var style: WatchArtworkStyle
+        var watchName: String?
+    }
+
+    /// Views resolve artwork on every render, and `UIImage(named:)` does not cache misses.
+    /// Bundled assets never change while the app runs, so entries never go stale.
+    private static let resolvedNames = OSAllocatedUnfairLock(initialState: [LookupKey: String?]())
+
     static func bundledImageName(
         slug: String?,
         brand: String?,
@@ -268,6 +282,27 @@ enum WatchArtworkAsset {
         reference: String?,
         style: WatchArtworkStyle,
         watchName: String? = nil
+    ) -> String? {
+        let key = LookupKey(
+            slug: slug, brand: brand, model: model, reference: reference, style: style, watchName: watchName
+        )
+        if let cached = resolvedNames.withLock({ $0[key] }) {
+            return cached
+        }
+        let name = resolveBundledImageName(
+            slug: slug, brand: brand, model: model, reference: reference, style: style, watchName: watchName
+        )
+        resolvedNames.withLock { $0[key] = .some(name) }
+        return name
+    }
+
+    private static func resolveBundledImageName(
+        slug: String?,
+        brand: String?,
+        model: String?,
+        reference: String?,
+        style: WatchArtworkStyle,
+        watchName: String?
     ) -> String? {
         if let named = candidateAssetNames(
             slug: slug,
