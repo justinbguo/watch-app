@@ -2,8 +2,8 @@
 
 ## Sub-features
 
-- Onboarding welcome: a watch and its sample value on the green stage, "What’s your watch worth?", `Value my watch`, and `Look around with sample watches`.
-- Onboarding steps: maker, watch, value, price paid, goal, plan, paywall. `I don’t own a watch yet` and `Mine isn’t listed` switch to a wanted watch, which skips price and goal. See `docs/onboarding.md`.
+- Onboarding welcome: a watch and its sample value on the green stage, "Every watch you own, in one place", and Sign in with Apple.
+- Onboarding steps: see `docs/onboarding.md`. No step saves a watch, so Collection starts empty and the tour follows.
 - Next-step card (`collection-setup`) under Log Wear after onboarding, until finished or dismissed. Demo collections never show it.
 - Empty state: "See what your collection is worth", with an "Add a watch" action. Collection has no title header.
 - Log a wear: the `What are you wearing?` card (`collection-log-wear`) sits under the chart range pills and shows the last worn watch. The full-screen flow picks a watch (`log-wear-watch-<brand>`, then `log-wear-next`), takes an optional wrist shot (`log-wear-shutter`), then an optional description (`log-wear-note`), and can post to the Feed (`log-wear-post`), locked or not. `log-wear-save` closes it.
@@ -17,14 +17,13 @@
 
 ## How to get to it (user POV)
 
-Launch the app. Complete onboarding, tap Explore Demo Collection, or launch with `-UITestSkipOnboarding`. The Collection tab is selected by default.
+Launch the app. Complete onboarding, launch with `-UITestDemoCollection`, or launch with `-UITestSkipOnboarding`. The Collection tab is selected by default.
 
 ## Driving it with XCUITest
 
 ```swift
-app.launchArguments = ["-UITestMode"]
+app.launchArguments = ["-UITestMode", "-UITestDemoCollection"]
 app.launch()
-app.buttons["hook-explore-demo"].tap()
 XCTAssertTrue(app.descendants(matching: .any)["portfolio-value"].waitForExistence(timeout: 5))
 app.buttons["portfolio-range-ALL"].tap()
 app.descendants(matching: .any)["watch-row-Rolex"].tap()
@@ -33,14 +32,14 @@ app.buttons["watch-edit"].tap()
 XCTAssertTrue(app.descendants(matching: .any)["edit-watch-popup"].waitForExistence(timeout: 5))
 ```
 
-Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection`, `testOnboardingWantedWatchTrialAndReminder`, `testExploreDemoCollectionLandsOnCollection`, `testCollectionAddOpensHeaderlessBrandCatalog`, `testCameraFirstAddWatchSwitchesToSearchAndCatalog`, `testCollectionChartRangeSwitching`, `testCollectionSwitchesToThreeColumnGrid`, `testShareCollectionPopupOpensAndDismisses`, `testWatchDetailAndEdit`, `testLogWearCountsOnWatchDetailAndPostsToFeed`, `testConfirmWatchKeepsMatchedIdentityReadOnly`, `testManualConfirmWatchKeepsIdentityEditable`, `testEmptyCollectionAndWishlistShowPrompts`, `testFreeCapOpensPaywallOnAddWatch`, `testPrimaryPaywallDismissShowsRescueThenContinueFree`, and `testRescuePaywallClaimRecordsDiscountedStandard`. The onboarding journey taps `question-continue` through goal, brand, years, price checks, and buy locations, then `scan-watch` (`Identify`), `scan-result-continue`, `social-proof-continue`, and `personalizing-title` (`Personalizing your experience`). After the primary paywall, tests tap `paywall-close` and then `rescue-close`.
+Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection`, `testOnboardingFirstTimerTrialAndReminder`, `testTourLightsUpEachStopAndEndsOnCollection`, `testDemoCollectionLandsOnCollection`, `testCollectionAddOpensHeaderlessBrandCatalog`, `testCameraFirstAddWatchSwitchesToSearchAndCatalog`, `testCollectionChartRangeSwitching`, `testCollectionSwitchesToThreeColumnGrid`, `testShareCollectionPopupOpensAndDismisses`, `testWatchDetailAndEdit`, `testLogWearCountsOnWatchDetailAndPostsToFeed`, `testConfirmWatchKeepsMatchedIdentityReadOnly`, `testManualConfirmWatchKeepsIdentityEditable`, `testEmptyCollectionAndWishlistShowPrompts`, `testFreeCapOpensPaywallOnAddWatch`, `testPrimaryPaywallDismissOpensTheGiftAndXKeepsFree`, and `testRescuePaywallClaimRecordsDiscountedStandard`. The onboarding journey answers every step in the order `docs/onboarding.md` lists. After the primary paywall, tests tap `paywall-close` and then `rescue-close`.
 
 ## Gotchas
 
 - Adding a watch emits `watch_added` through `EventLogger`. UI tests do not assert events.
 - Empty Collection uses `collection-empty-add`. A filled Collection uses the bare `collection-add` icon and shows `collection-log-wear` and `collection-share`. `-UITestMode` resets Collection to list rows.
 - After a trial starts, the reminder pop-up appears. Dismiss it with `notification-not-now`. Free collectors never see it.
-- The primary paywall no longer has `paywall-continue-free` or `paywall-not-now`. Abandon with `paywall-close`, then leave the rescue offer with `rescue-close` or `rescue-continue-free`.
+- The primary paywall no longer has `paywall-continue-free` or `paywall-not-now`. Abandon with `paywall-close`, then leave the gift with `rescue-close`.
 - Demo Collection seeds three watches. Default sort is Recently Added, so Rolex may sit below the fold. Scroll before tapping `watch-row-Rolex`.
 - Demo watches are sample data. `Add Watch` on a demo collection opens the camera. Free-cap journeys tap `add-watch-open-catalog` and add three owned watches through the catalog before expecting the paywall.
 - A watch counts one wear per day. Logging it again the same day edits the description. There is no `wear_logs` table.
