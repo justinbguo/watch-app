@@ -891,7 +891,6 @@ struct EmptyState: View {
     var actionTitle: String?
     var actionSystemImage: String? = nil
     var actionAccessibilityID: String?
-    var actionTourStop: AppTour.Stop? = nil
     var action: (() -> Void)?
     var secondaryTitle: String?
     var secondaryAccessibilityID: String?
@@ -918,7 +917,6 @@ struct EmptyState: View {
                     accessibilityID: actionAccessibilityID ?? actionTitle,
                     action: action
                 )
-                .tourTarget(actionTourStop)
             }
             if let secondaryTitle, let secondaryAction {
                 SecondaryButton(
@@ -934,21 +932,6 @@ struct EmptyState: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Tokens.Color.background)
         .accessibilityElement(children: .contain)
-    }
-}
-
-struct ConfidenceBadge: View {
-    let confidence: Double
-
-    var body: some View {
-        Text("\(Int((confidence * 100).rounded()))% match")
-            .font(Tokens.Typography.caption.monospacedDigit())
-            .foregroundStyle(Tokens.Color.textPrimary)
-            .padding(.horizontal, Tokens.Space.xs)
-            .padding(.vertical, Tokens.Space.xxs)
-            .background(Tokens.Color.accentMuted)
-            .clipShape(Capsule())
-            .accessibilityLabel("Confidence \(Int((confidence * 100).rounded())) percent")
     }
 }
 
@@ -1266,27 +1249,6 @@ extension View {
 }
 
 /// Read-only identity or value row used on Confirm Watch.
-struct WatchDisplayFact: View {
-    let title: String
-    let value: String
-    var monospaced: Bool = false
-    var accessibilityID: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
-            Text(title)
-                .font(AppTheme.Typography.caption)
-                .foregroundStyle(AppTheme.Color.textSecondary)
-            Text(value.isEmpty ? "—" : value)
-                .font(monospaced ? AppTheme.Typography.mono(size: 17, weight: .medium) : AppTheme.Typography.body)
-                .tracking(monospaced ? AppTheme.Tracking.numeric : 0)
-                .foregroundStyle(AppTheme.Color.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier(accessibilityID)
-        }
-    }
-}
-
 struct WatchNotesEditor: View {
     @Binding var text: String
     var accessibilityID: String

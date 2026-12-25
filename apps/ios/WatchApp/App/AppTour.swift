@@ -113,7 +113,7 @@ struct AppTourOverlay: View {
                         .contentShape(Rectangle())
                         .onTapGesture(perform: next)
                         .accessibilityHidden(true)
-                    RoundedRectangle(cornerRadius: hole.height / 2, style: .continuous)
+                    RoundedRectangle(cornerRadius: TourDim.radius(for: hole), style: .continuous)
                         .stroke(AppTheme.Color.emerald, lineWidth: 2)
                         .frame(width: hole.width, height: hole.height)
                         .offset(x: hole.minX, y: hole.minY)
@@ -216,6 +216,11 @@ struct AppTourOverlay: View {
 private struct TourDim: Shape {
     var hole: CGRect
 
+    /// Round for tabs and buttons, card-shaped for a taller row.
+    static func radius(for hole: CGRect) -> CGFloat {
+        hole.height > 72 ? AppTheme.Radius.md + 6 : hole.height / 2
+    }
+
     var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<CGFloat, CGFloat>> {
         get { .init(.init(hole.minX, hole.minY), .init(hole.width, hole.height)) }
         set {
@@ -225,7 +230,7 @@ private struct TourDim: Shape {
 
     func path(in rect: CGRect) -> Path {
         var path = Path(rect)
-        path.addRoundedRect(in: hole, cornerSize: CGSize(width: hole.height / 2, height: hole.height / 2), style: .continuous)
+        path.addRoundedRect(in: hole, cornerSize: CGSize(width: Self.radius(for: hole), height: Self.radius(for: hole)), style: .continuous)
         return path
     }
 }
