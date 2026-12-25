@@ -34,6 +34,7 @@ struct CollectionView: View {
                             CollectionPortfolioChart(
                                 points: appState.portfolioSeries(range: range),
                                 range: range,
+                                valueCents: appState.collectionValueCents,
                                 showsDemoPill: appState.isDemoCollection
                             )
 
@@ -332,6 +333,7 @@ struct CollectionView: View {
 private struct CollectionPortfolioChart: View {
     let points: [PortfolioPoint]
     let range: PortfolioRange
+    let valueCents: Int
     let showsDemoPill: Bool
 
     @State private var scrubbedPoint: PortfolioPoint?
@@ -352,7 +354,7 @@ private struct CollectionPortfolioChart: View {
     }
 
     private var displayedValueCents: Int {
-        PortfolioChartFormatting.displayedValueCents(in: points, selected: scrubbedPoint, fallbackCents: 0)
+        PortfolioChartFormatting.displayedValueCents(in: points, selected: scrubbedPoint, fallbackCents: valueCents)
     }
 
     private var deltaCents: Int {
