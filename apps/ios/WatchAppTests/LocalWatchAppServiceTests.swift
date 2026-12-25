@@ -30,6 +30,7 @@ final class LocalWatchAppServiceTests: XCTestCase {
         )
         let saved = try first.addWatch(draft)
         XCTAssertEqual(first.loadSnapshot().watches.count, 1)
+        first.flushPendingEvents()
 
         let second = LocalWatchAppService(directory: directory)
         let snapshot = second.loadSnapshot()
@@ -39,6 +40,21 @@ final class LocalWatchAppServiceTests: XCTestCase {
         XCTAssertEqual(snapshot.watches.first?.costCents, 980_000)
         XCTAssertFalse(snapshot.valuations.isEmpty)
         XCTAssertTrue(snapshot.events.contains(where: { $0.name == "watch_added" }))
+    }
+
+    func testEventBurstSharesOneWriteAndSurvivesResigningActive() throws {
+        let service = LocalWatchAppService(directory: directory)
+        let storeURL = directory.appendingPathComponent("store.json")
+        let before = try Data(contentsOf: storeURL)
+        for index in 0..<5 {
+            service.track(AnalyticsEvent(name: "burst_\(index)"))
+        }
+        XCTAssertEqual(try Data(contentsOf: storeURL), before)
+        XCTAssertEqual(service.loadSnapshot().events.suffix(5).map(\.name), (0..<5).map { "burst_\($0)" })
+
+        NotificationCenter.default.post(name: UIApplication.willResignActiveNotification, object: nil)
+        let reloaded = LocalWatchAppService(directory: directory).loadSnapshot()
+        XCTAssertEqual(reloaded.events.suffix(5).map(\.name), (0..<5).map { "burst_\($0)" })
     }
 
     func testPlaceholderIdentificationMatchesSampleAndAllowsManualOverride() {

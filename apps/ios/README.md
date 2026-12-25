@@ -35,7 +35,7 @@ Pick `<UDID>` from `xcrun simctl list devices available`. `SchemaContractTests` 
 
 UI tests: `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh` runs the journeys your uncommitted changes can affect, plus `WatchAppTests`. Add `--base main` for committed work, `--all` for every journey, or `--list` to preview.
 
-GitHub Actions runs `WatchAppTests` on pull requests and on pushes to `main` (`.github/workflows/ios-ci.yml`).
+GitHub Actions runs `WatchAppTests` on Mac Catalyst for pull requests and on the iPhone simulator for pushes to `main` (`.github/workflows/ios-ci.yml`).
 
 ## Layout
 
@@ -46,8 +46,8 @@ GitHub Actions runs `WatchAppTests` on pull requests and on pushes to `main` (`.
 - `WatchApp/Services` — `SupabaseService` protocol and local-first implementation
 - `WatchApp/Features` — data-driven onboarding (`OnboardingFlow`), primary `$/mo` paywall and 35%-off rescue paywall, Collection (Robinhood-style portfolio chart, list / two-column / three-column layouts, share card, detail, Confirm Watch), Wishlist (For you discovery grid, brand tabs, heart to save, detail page with target price and notes, Move to Collection), Feed (invite gate, compose, report, block, messages inbox and 1:1 threads), and Profile (grouped stats, membership, collecting goal, settings, Delete Account)
 - `WatchApp/Resources/Assets.xcassets` — adaptive color tokens, the TimeBox App Icon (`AppIcon.appiconset/timebox-appicon-1024.png`), plus bundled `watch-<slug>` collectible PNGs
-- `WatchAppTests` — 217 unit tests: currency math, `PricingCatalogTests`, portfolio aggregation and chart formatting, local persistence, demo-cap replacement, Feed/Profile services, `MessagingStoreTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `WatchCatalogTests`, `AddWatchFlowTests`, `WishlistDiscoveryTests`, `CollectionViewModeTests`, `CollectionShareRendererTests`, `WatchScanFlowTests`, and `SchemaContractTests`
-- `WatchAppUITests` — 26 XCUITest journeys covering the full onboarding question / validation / personalizing path, empty states, Collection chart, view-mode switching, Log Wear, share pop-up, camera-first Add Watch, and detail, Wishlist heart save, target editing, Undo, and Move to Collection, Free-tier caps, primary paywall to 35%-off rescue, Feed unlock / compose / moderation / blocked empty state, Messages inbox and send, Profile edit and Delete Account, the tab shell, and a 10-screen capture pass
+- `WatchAppTests` — unit tests: currency math, `PricingCatalogTests`, portfolio aggregation and chart formatting, local persistence, demo-cap replacement, Feed/Profile services, `MessagingStoreTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `WatchCatalogTests`, `AddWatchFlowTests`, `WishlistDiscoveryTests`, `CollectionViewModeTests`, `CollectionShareRendererTests`, `WatchScanFlowTests`, and `SchemaContractTests`
+- `WatchAppUITests` — XCUITest journeys covering the full onboarding question / validation / personalizing path, empty states, Collection chart, view-mode switching, Log Wear, share pop-up, camera-first Add Watch, and detail, Wishlist heart save, target editing, Undo, and Move to Collection, Free-tier caps, primary paywall to 35%-off rescue, Feed unlock / compose / moderation / blocked empty state, Messages inbox and send, Profile edit and Delete Account, the tab shell, and a 10-screen capture pass
 
 ## Next
 
