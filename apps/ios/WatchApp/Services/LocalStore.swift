@@ -280,8 +280,9 @@ enum LocalStoreMutations {
             reference.referenceNumber == item.reference
                 || (reference.brand == item.brand && reference.model == item.model)
         }
-        let estimated = item.estimatedPriceCents
-            ?? catalog?.estimatedMarketValueCents
+        // The wishlist price is what the collector wants to pay, so market value wins.
+        let estimated = catalog?.estimatedMarketValueCents
+            ?? item.estimatedPriceCents
             ?? confirmation.costCents
             ?? 0
         let series: [PricePoint]
