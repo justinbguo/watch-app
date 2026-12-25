@@ -177,31 +177,11 @@ final class TypographyTrackingTests: XCTestCase {
     }
 }
 
-final class SoftEnamelButtonTests: XCTestCase {
-    func testEmeraldEnamelTokensMatchTheSoftEnamelBevelBoard() {
-        XCTAssertEqual(AppTheme.SoftEnamel.emeraldTopHex, 0x0D7A4E)
-        XCTAssertEqual(AppTheme.SoftEnamel.emeraldBottomHex, 0x005130)
-        XCTAssertEqual(AppTheme.SoftEnamel.emeraldPressedTopHex, 0x0A6842)
-        XCTAssertEqual(AppTheme.SoftEnamel.emeraldPressedBottomHex, 0x003D24)
-        XCTAssertEqual(AppTheme.SoftEnamel.emeraldDarkTopHex, 0x14945E)
-        XCTAssertEqual(AppTheme.SoftEnamel.emeraldDarkBottomHex, 0x006039)
-    }
-
-    func testPorcelainEnamelTokensStayWarmInLightAndSlateInDark() {
-        XCTAssertEqual(AppTheme.SoftEnamel.porcelainLightTopHex, 0xFFFFFF)
-        XCTAssertEqual(AppTheme.SoftEnamel.porcelainLightBottomHex, 0xEEF3F0)
-        XCTAssertEqual(AppTheme.SoftEnamel.porcelainDarkTopHex, 0x24332C)
-        XCTAssertEqual(AppTheme.SoftEnamel.porcelainDarkBottomHex, 0x17241E)
-        XCTAssertGreaterThan(AppTheme.SoftEnamel.porcelainLightTopHex, AppTheme.SoftEnamel.porcelainLightBottomHex)
-        XCTAssertGreaterThan(AppTheme.SoftEnamel.porcelainDarkTopHex, AppTheme.SoftEnamel.porcelainDarkBottomHex)
-    }
-
-    func testPressPhysicsStayTactileAndCompact() {
-        XCTAssertEqual(AppTheme.SoftEnamel.pressedScale, 0.97, accuracy: 0.001)
-        XCTAssertEqual(AppTheme.SoftEnamel.pressedSettle, 1, accuracy: 0.001)
-        XCTAssertEqual(AppTheme.SoftEnamel.disabledOpacity, 0.45, accuracy: 0.001)
-        XCTAssertLessThan(AppTheme.SoftEnamel.emeraldGlowPressedRadius, AppTheme.SoftEnamel.emeraldGlowRadius)
-        XCTAssertLessThan(AppTheme.SoftEnamel.porcelainShadowPressedRadius, AppTheme.SoftEnamel.porcelainShadowRadius)
+final class FlatButtonTests: XCTestCase {
+    func testPressAndDisabledStatesStayQuiet() {
+        XCTAssertEqual(AppTheme.FlatButton.pressedFillHex, 0x004D2E)
+        XCTAssertEqual(AppTheme.FlatButton.pressedScale, 0.98, accuracy: 0.001)
+        XCTAssertEqual(AppTheme.FlatButton.disabledOpacity, 0.45, accuracy: 0.001)
     }
 
     func testButtonHitTargetsStayAtLeastFortyFourPoints() {
@@ -214,61 +194,53 @@ final class SoftEnamelButtonTests: XCTestCase {
         XCTAssertGreaterThan(AppTheme.TapTarget.minimum, AppTheme.Layout.headerPillHeight)
     }
 
-    func testCompactFilterPillsUseATighterGlowThanPrimaryButtons() {
-        XCTAssertLessThan(AppTheme.SoftEnamel.emeraldGlowCompactRadius, AppTheme.SoftEnamel.emeraldGlowRadius)
-        XCTAssertLessThan(AppTheme.SoftEnamel.porcelainShadowCompactRadius, AppTheme.SoftEnamel.porcelainShadowRadius)
-        XCTAssertLessThanOrEqual(AppTheme.SoftEnamel.emeraldGlowCompactY, AppTheme.SoftEnamel.emeraldGlowY)
-    }
-
     func testContentConfigurationsCoverTextIconAndBareIconLabelPairs() {
-        XCTAssertEqual(SoftEnamelContent.text("Add Watch").title, "Add Watch")
-        XCTAssertNil(SoftEnamelContent.text("Add Watch").systemImage)
-        XCTAssertFalse(SoftEnamelContent.text("Continue").usesBareIcon)
+        XCTAssertEqual(ButtonContent.text("Add Watch").title, "Add Watch")
+        XCTAssertNil(ButtonContent.text("Add Watch").systemImage)
+        XCTAssertFalse(ButtonContent.text("Continue").usesBareIcon)
 
-        XCTAssertEqual(SoftEnamelContent.icon("xmark").systemImage, "xmark")
-        XCTAssertNil(SoftEnamelContent.icon("xmark").title)
-        XCTAssertTrue(SoftEnamelContent.icon("plus").usesBareIcon)
+        XCTAssertEqual(ButtonContent.icon("xmark").systemImage, "xmark")
+        XCTAssertNil(ButtonContent.icon("xmark").title)
+        XCTAssertTrue(ButtonContent.icon("plus").usesBareIcon)
 
-        let pair = SoftEnamelContent.iconAndText(icon: "plus", title: "Add Watch")
+        let pair = ButtonContent.iconAndText(icon: "plus", title: "Add Watch")
         XCTAssertEqual(pair.systemImage, "plus")
         XCTAssertEqual(pair.title, "Add Watch")
         XCTAssertTrue(pair.usesBareIcon)
 
-        let edit = SoftEnamelContent.iconAndText(icon: "pencil", title: "Edit Watch")
+        let edit = ButtonContent.iconAndText(icon: "pencil", title: "Edit Watch")
         XCTAssertTrue(edit.usesBareIcon)
         XCTAssertFalse(edit.usesIconWell)
-        XCTAssertFalse(SoftEnamelContent.isBareAddGlyph("pencil"))
-        let hide = SoftEnamelContent.iconAndText(icon: "eye.slash", title: "Hide values")
+        XCTAssertFalse(ButtonContent.isBareAddGlyph("pencil"))
+        let hide = ButtonContent.iconAndText(icon: "eye.slash", title: "Hide values")
         XCTAssertTrue(hide.usesBareIcon)
         XCTAssertFalse(hide.usesIconWell)
-        let share = SoftEnamelContent.iconAndText(icon: "square.and.arrow.up", title: "Share")
+        let share = ButtonContent.iconAndText(icon: "square.and.arrow.up", title: "Share")
         XCTAssertTrue(share.usesBareIcon)
         XCTAssertFalse(share.usesIconWell)
-        let message = SoftEnamelContent.iconAndText(icon: "bubble.left", title: "Message")
+        let message = ButtonContent.iconAndText(icon: "bubble.left", title: "Message")
         XCTAssertTrue(message.usesBareIcon)
         XCTAssertFalse(message.usesIconWell)
     }
 
     func testOpticalOffsetsNudgeAsymmetricGlyphsWithoutMovingHitTargets() {
-        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "chevron.left"), CGSize(width: -1, height: 0))
-        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "chevron.right"), CGSize(width: 1, height: 0))
-        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "arrow.up"), CGSize(width: 0, height: -0.5))
-        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "paperplane.fill"), CGSize(width: 1, height: -0.5))
-        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "magnifyingglass"), CGSize(width: -0.5, height: -0.5))
-        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "camera"), CGSize(width: 0, height: 0.5))
-        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "pencil"), CGSize(width: 0.5, height: -0.5))
-        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "trash"), CGSize(width: 0, height: 0.5))
-        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "plus"), .zero)
-        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "xmark"), .zero)
-        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "watch.analog"), .zero)
+        XCTAssertEqual(ButtonGlyph.opticalOffset(for: "chevron.left"), CGSize(width: -1, height: 0))
+        XCTAssertEqual(ButtonGlyph.opticalOffset(for: "chevron.right"), CGSize(width: 1, height: 0))
+        XCTAssertEqual(ButtonGlyph.opticalOffset(for: "arrow.up"), CGSize(width: 0, height: -0.5))
+        XCTAssertEqual(ButtonGlyph.opticalOffset(for: "paperplane.fill"), CGSize(width: 1, height: -0.5))
+        XCTAssertEqual(ButtonGlyph.opticalOffset(for: "magnifyingglass"), CGSize(width: -0.5, height: -0.5))
+        XCTAssertEqual(ButtonGlyph.opticalOffset(for: "camera"), CGSize(width: 0, height: 0.5))
+        XCTAssertEqual(ButtonGlyph.opticalOffset(for: "pencil"), CGSize(width: 0.5, height: -0.5))
+        XCTAssertEqual(ButtonGlyph.opticalOffset(for: "trash"), CGSize(width: 0, height: 0.5))
+        XCTAssertEqual(ButtonGlyph.opticalOffset(for: "plus"), .zero)
+        XCTAssertEqual(ButtonGlyph.opticalOffset(for: "xmark"), .zero)
+        XCTAssertEqual(ButtonGlyph.opticalOffset(for: "watch.analog"), .zero)
     }
 
-    func testDestructiveSecondarySharesPorcelainGeometry() {
-        XCTAssertNotEqual(SoftEnamelKind.porcelain, SoftEnamelKind.porcelainDestructive)
-        XCTAssertNotEqual(SoftEnamelKind.porcelain, SoftEnamelKind.porcelainNeutral)
-        XCTAssertEqual(SoftEnamelGlyph.labelColor(kind: .porcelainDestructive), AppTheme.Color.enamelDestructive)
-        XCTAssertEqual(SoftEnamelGlyph.labelColor(kind: .emerald), AppTheme.Color.buttonLabel)
-        XCTAssertEqual(SoftEnamelGlyph.labelColor(kind: .porcelainNeutral), AppTheme.Color.textPrimary)
+    func testLabelColorsFollowTheButtonKind() {
+        XCTAssertEqual(ButtonGlyph.labelColor(kind: .destructive), AppTheme.Color.negative)
+        XCTAssertEqual(ButtonGlyph.labelColor(kind: .emerald), AppTheme.Color.buttonLabel)
+        XCTAssertEqual(ButtonGlyph.labelColor(kind: .quiet), AppTheme.Color.textPrimary)
     }
 }
 
@@ -289,15 +261,13 @@ final class HairlineGhostButtonTests: XCTestCase {
     }
 
     func testHairlineGhostShapesCoverRoundedAndCapsule() {
-        XCTAssertEqual(HairlineGhostShape.standard, .rounded(12))
-        XCTAssertNotEqual(HairlineGhostShape.standard, .capsule)
+        XCTAssertEqual(HairlineGhostShape.standard, .capsule)
         XCTAssertEqual(HairlineGhostShape.rounded(12), .rounded(AppTheme.HairlineGhost.cornerRadius))
     }
 
     func testHairlineGhostPressStaysQuietWithoutBounce() {
         XCTAssertLessThan(AppTheme.HairlineGhost.pressedOpacity, 1)
         XCTAssertGreaterThan(AppTheme.HairlineGhost.pressedFillOpacity, AppTheme.HairlineGhost.fillOpacity)
-        XCTAssertEqual(AppTheme.SoftEnamel.pressedScale, 0.97, accuracy: 0.001)
         XCTAssertNotNil(AppTheme.Motion.quick)
     }
 
@@ -305,23 +275,23 @@ final class HairlineGhostButtonTests: XCTestCase {
         XCTAssertEqual(AppTheme.Typography.interName(for: .medium), "Inter-Medium")
         XCTAssertEqual(HairlineGhostSize.standard.iconPointSize, 15)
         XCTAssertEqual(HairlineGhostSize.compact.iconPointSize, 12)
-        let share = SoftEnamelContent.iconAndText(icon: "square.and.arrow.up", title: "Share")
+        let share = ButtonContent.iconAndText(icon: "square.and.arrow.up", title: "Share")
         XCTAssertTrue(share.usesBareIcon)
         XCTAssertFalse(share.usesIconWell)
-        let message = SoftEnamelContent.iconAndText(icon: "bubble.left", title: "Message")
+        let message = ButtonContent.iconAndText(icon: "bubble.left", title: "Message")
         XCTAssertTrue(message.usesBareIcon)
         XCTAssertFalse(message.usesIconWell)
-        let edit = SoftEnamelContent.iconAndText(icon: "pencil", title: "Edit")
+        let edit = ButtonContent.iconAndText(icon: "pencil", title: "Edit")
         XCTAssertTrue(edit.usesBareIcon)
         XCTAssertFalse(edit.usesIconWell)
     }
 
     func testDestructiveTertiaryStaysASeparateMutedAction() {
-        XCTAssertNotEqual(SoftEnamelKind.emerald, SoftEnamelKind.porcelainDestructive)
-        let remove = SoftEnamelContent.iconAndText(icon: "trash", title: "Remove from collection")
+        XCTAssertNotEqual(FlatButtonKind.emerald, FlatButtonKind.destructive)
+        let remove = ButtonContent.iconAndText(icon: "trash", title: "Remove from collection")
         XCTAssertTrue(remove.usesBareIcon)
         XCTAssertFalse(remove.usesIconWell)
-        XCTAssertEqual(SoftEnamelGlyph.opticalOffset(for: "trash"), CGSize(width: 0, height: 0.5))
+        XCTAssertEqual(ButtonGlyph.opticalOffset(for: "trash"), CGSize(width: 0, height: 0.5))
         XCTAssertEqual(AppTheme.HairlineGhost.strokeWidth, AppTheme.Stroke.hairline)
     }
 }

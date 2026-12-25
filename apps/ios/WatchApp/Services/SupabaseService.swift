@@ -20,6 +20,7 @@ struct AppSnapshot {
     var preferences: CollectorPreferences
     var comments: [FeedComment]
     var notifications: [FeedNotification]
+    var follows: [Follow]
 }
 
 /// Thin boundary around database, auth, and storage.
@@ -46,6 +47,10 @@ protocol SupabaseService: AnyObject {
     func redeemInvite(inviteeID: UUID) -> InviteGateState
     func redeemFriendCode(_ code: String) throws -> Referral
     func createFeedPost(_ draft: FeedPostDraft) throws -> FeedPost
+    func updateFeedPost(id: UUID, with draft: FeedPostDraft) throws -> FeedPost
+    func deleteFeedPost(id: UUID) throws
+    func setFollowing(_ collectorID: UUID, _ isFollowing: Bool) throws
+    func simulateNewFollower() -> MessageCollector?
     func postWear(entryID: UUID) throws -> FeedPost
     func toggleLike(postID: UUID) throws -> FeedPost
     func addComment(postID: UUID, replyingTo replyID: UUID?, body: String) throws -> FeedComment
@@ -56,7 +61,10 @@ protocol SupabaseService: AnyObject {
     func reportContent(_ target: ReportTarget, reason: String, details: String?) throws -> ContentReport
     func blockUser(blockedID: UUID, displayName: String, handle: String) throws -> BlockedUser
     func unblockUser(blockedID: UUID) throws
+    /// `nil` removes the photo.
+    func setAvatar(_ jpeg: Data?) throws
     func updateProfile(displayName: String, handle: String, bio: String?)
+    func setShowsCollectionValue(_ isShown: Bool)
     func setDailyWearReminder(_ enabled: Bool)
     func updatePreferences(_ preferences: CollectorPreferences)
     func setTesterFeedProgress(_ count: Int)
@@ -181,6 +189,22 @@ final class StubSupabaseService: SupabaseService {
         try LocalStoreMutations.createFeedPost(draft, photoPath: nil, in: &store)
     }
 
+    func updateFeedPost(id: UUID, with draft: FeedPostDraft) throws -> FeedPost {
+        try LocalStoreMutations.updateFeedPost(id: id, with: draft, photoPath: draft.keptPhotoPath, in: &store)
+    }
+
+    func deleteFeedPost(id: UUID) throws {
+        _ = try LocalStoreMutations.deleteFeedPost(id: id, in: &store)
+    }
+
+    func setFollowing(_ collectorID: UUID, _ isFollowing: Bool) throws {
+        try LocalStoreMutations.setFollowing(collectorID, isFollowing, in: &store)
+    }
+
+    func simulateNewFollower() -> MessageCollector? {
+        LocalStoreMutations.simulateNewFollower(in: &store)
+    }
+
     func postWear(entryID: UUID) throws -> FeedPost {
         try LocalStoreMutations.postWear(entryID: entryID, in: &store)
     }
@@ -226,8 +250,16 @@ final class StubSupabaseService: SupabaseService {
         try LocalStoreMutations.unblockUser(blockedID: blockedID, in: &store)
     }
 
+    func setAvatar(_ jpeg: Data?) throws {
+        store.profile.avatarURL = jpeg == nil ? nil : "memory://avatar"
+    }
+
     func updateProfile(displayName: String, handle: String, bio: String?) {
         LocalStoreMutations.updateProfile(displayName: displayName, handle: handle, bio: bio, in: &store)
+    }
+
+    func setShowsCollectionValue(_ isShown: Bool) {
+        store.profile.showCollectionValue = isShown
     }
 
     func setDailyWearReminder(_ enabled: Bool) {
@@ -305,7 +337,8 @@ func snapshot(from store: LocalStore) -> AppSnapshot {
         dailyWearReminderEnabled: store.dailyWearReminderEnabled,
         preferences: store.preferences,
         comments: store.visibleComments,
-        notifications: store.visibleNotifications
+        notifications: store.visibleNotifications,
+        follows: store.visibleFollows
     )
 }
 

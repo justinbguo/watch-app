@@ -90,7 +90,7 @@ struct WishlistView: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(AppTheme.Color.textTertiary)
-                .offset(SoftEnamelGlyph.opticalOffset(for: "magnifyingglass"))
+                .offset(ButtonGlyph.opticalOffset(for: "magnifyingglass"))
             TextField("Search watches or ref...", text: $query)
                 .font(AppTheme.Typography.callout)
                 .accessibilityIdentifier("wishlist-search")

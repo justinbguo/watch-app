@@ -30,6 +30,7 @@ final class LocalStoreResilienceTests: XCTestCase {
         XCTAssertEqual(snapshot.entitlementState.plan, .free)
         XCTAssertEqual(snapshot.acceptedInviteCount, 0)
 
+        service.flushPendingEvents()
         let recovered = try Data(contentsOf: storeURL)
         XCTAssertNoThrow(try JSONDecoder.iso8601.decode(LocalStore.self, from: recovered))
         XCTAssertTrue(
@@ -53,12 +54,14 @@ final class LocalStoreResilienceTests: XCTestCase {
             )
         )
         let storeURL = directory.appendingPathComponent("store.json")
+        seed.flushPendingEvents()
         let original = try Data(contentsOf: storeURL)
         try original.prefix(max(8, original.count / 3)).write(to: storeURL)
 
         let recovered = LocalWatchAppService(directory: directory)
         XCTAssertTrue(recovered.loadSnapshot().wishlist.isEmpty)
         XCTAssertFalse(recovered.loadSnapshot().onboarding.completed)
+        recovered.flushPendingEvents()
         XCTAssertNoThrow(
             try JSONDecoder.iso8601.decode(
                 LocalStore.self,
@@ -86,6 +89,7 @@ final class LocalStoreResilienceTests: XCTestCase {
         _ = try seed.logWear(watchID: saved.id, on: Date(), note: nil)
 
         let storeURL = directory.appendingPathComponent("store.json")
+        seed.flushPendingEvents()
         let decoded = try JSONDecoder.iso8601.decode(LocalStore.self, from: Data(contentsOf: storeURL))
         XCTAssertEqual(decoded.wearLogs.count, 1)
         XCTAssertEqual(decoded.wearLogs.first?.watchID, saved.id)

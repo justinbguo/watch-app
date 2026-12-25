@@ -2,12 +2,18 @@
 
 ## Sub-features
 
-- Header: circular avatar, display name, handle, plan label (`profile-membership-copy`: `Free plan`, `Monthly plan`, `Annual plan`, or `Annual plan rescue`), and an `Upgrade` pill (`profile-upgrade`) that opens the paywall in a custom pop-up. There is no `Your Profile` title. `tab-header-profile` stays on this summary row. Edit Profile opens `profile-edit-popup`.
-- Your account: mock `Continue with Apple` and `Continue with Google` rows with leading marks, plus the Terms and Privacy caption. Scroll clearance keeps tester controls above the floating tab bar.
-- Collection: icon-led rows for watches, a single `Portfolio value` row, and friends invited `X/3`. The Portfolio value subtitle reads `Sample data` only when the collection has at least one watch.
-- Preferences: Haptics toggle, Currency (`USD`), Appearance (`System`), and Restore Purchases.
-- Account: View public profile (`profile-public`), Edit Profile (rejects a taken handle with `profile-edit-handle-error`), Blocked Users, and Delete Account with a two-step confirmation that wipes local state and returns to the onboarding hook.
-- Tester controls: feed lock switcher, `tester-feed-activity` (simulated likes and comments), Monthly / Annual / rescue tier switcher, Load Demo Collection, Reset to Onboarding. Identifiers stay on each button (`tester-load-demo`, `tester-feed-3`).
+- Header: avatar, display name, handle, bio, and `profile-settings` (gear). `tab-header-profile` stays on this row. There is no `Your Profile` title.
+- Counts: `profile-post-count`, `profile-followers`, `profile-following`. The last two open the follow list.
+- Rank: `profile-rank` switches to the Leaderboard tab.
+- Today's watch: `profile-wearing` opens Watch Detail. With no wear today, `profile-log-wear` opens Log Wear, or Add Watch when the collection is empty. Other profiles use `collector-wearing` and `collector-no-wear`.
+- Collection value: `profile-stat-value`, captioned `Collection value`, with a lock when `profile-edit-show-value` is off.
+- `profile-edit` opens `profile-edit-popup`. It rejects a taken handle with `profile-edit-handle-error`. `profile-edit-photo` opens the system photo picker and `profile-edit-photo-remove` clears the picture.
+- Tabs: `profile-tab-collection` (`profile-watch` opens Watch Detail), `profile-tab-wishlist` (`profile-wishlist-watch` opens Wishlist detail), and `profile-tab-posts` (`collector-post`, `profile-post-menu`).
+- Settings, Plan: `profile-membership-copy` (`Free plan`, `Monthly plan`, `Annual plan`, or `Annual plan rescue`), `profile-upgrade`, `profile-restore`.
+- Settings, Account: `profile-public`, `profile-stat-friends` (`X/3`), `profile-blocked-users`.
+- Settings, Sign in and Preferences: `profile-continue-apple`, `profile-continue-google`, `profile-appearance`, `profile-haptics`, and a plain Currency row.
+- Settings, Delete Account: two alerts, then local state is wiped and the onboarding hook returns.
+- Settings, Tester controls: feed lock, tier switcher, `tester-feed-activity`, `tester-add-follower`, `tester-load-demo`, `tester-reset-onboarding`.
 
 ## How to get to it (user POV)
 
@@ -18,21 +24,22 @@ Tap the "Profile" tab (person icon).
 ```swift
 app.buttons["tab-profile"].tap()
 XCTAssertTrue(app.descendants(matching: .any)["tab-header-profile"].waitForExistence(timeout: 5))
-XCTAssertTrue(app.staticTexts["Free plan"].waitForExistence(timeout: 5))
 app.buttons["profile-edit"].tap()
 XCTAssertTrue(app.staticTexts["Edit Profile"].waitForExistence(timeout: 5))
 app.buttons["profile-save"].tap()
-app.buttons["profile-delete-account"].tap()
+app.buttons["profile-settings"].tap()
+XCTAssertTrue(app.staticTexts["Free plan"].waitForExistence(timeout: 5))
+app.buttons["profile-delete-account"].tap() // scroll to it first
 app.alerts.buttons["Continue"].tap()
 app.alerts.buttons["Delete Account"].tap()
 XCTAssertTrue(app.staticTexts["See what your collection is worth"].waitForExistence(timeout: 5))
 ```
 
-Covered by `testProfileStatsEditAndDeleteAccount` and `testPublicProfileFromProfileTab`. `testPrimaryPaywallDismissShowsRescueThenContinueFree` opens the paywall from `profile-upgrade`. `testCaptureTenCoreScreens` walks the 10 MVP screens for visual proof.
+Covered by `testProfileStatsEditAndDeleteAccount`, `testPublicProfileFromProfileTab`, `testEditAndDeleteOwnPost`, and `testFollowCollectorAndSeeFollowLists`. `testPrimaryPaywallDismissShowsRescueThenContinueFree` opens the paywall from `profile-upgrade`. `testCaptureTenCoreScreens` walks the 10 MVP screens for visual proof.
 
 ## Gotchas
 
 - A fresh local profile name is "Collector" and the handle is `@collector`.
-- Tester controls sit at the bottom of the Profile scroll view. Swipe up before tapping `tester-feed-3`. Do not look for a parent `profile-tester` identifier.
+- Tester controls sit at the bottom of Settings, which hides the tab bar. Go back before you change tabs. Swipe up before tapping `tester-feed-3`. Do not look for a parent `profile-tester` identifier.
 - Delete Account needs both confirmation alerts. The first uses Continue; the second uses Delete Account.
-- Edit Profile lives in the Account section as `profile-edit`.
+- Edit Profile is on the Profile tab as `profile-edit`, not in Settings.

@@ -11,7 +11,7 @@ struct NotificationsView: View {
             if appState.notifications.isEmpty {
                 EmptyState(
                     title: "No notifications yet",
-                    message: "Likes, comments, replies, and mentions show up here."
+                    message: "Likes, comments, replies, mentions, and new followers show up here."
                 )
             } else {
                 ScrollView {
@@ -42,49 +42,81 @@ struct NotificationsView: View {
         let comment = notification.commentID.flatMap { id in appState.comments.first { $0.id == id } }
         let isUnread = unreadOnArrival.contains(notification.id)
 
-        return Button {
-            Haptics.lightImpact()
-            router.open(.post(notification.postID, commentID: notification.commentID))
-        } label: {
-            HStack(alignment: .top, spacing: AppTheme.Space.sm) {
-                CollectorAvatar(name: notification.actor.resolvedDisplayName, size: 40)
-                VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
-                    Text(headline(notification))
-                        .font(AppTheme.Typography.inter(size: 15, weight: .regular, relativeTo: .callout))
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let comment {
-                        Text(comment.body)
-                            .font(AppTheme.Typography.feedMeta)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                            .lineLimit(2)
+        return HStack(alignment: .top, spacing: AppTheme.Space.sm) {
+            Button { openActor(notification) } label: {
+                CollectorAvatar(name: notification.actor.resolvedDisplayName, collectorID: notification.actor.id, size: 40)
+            }
+            .buttonStyle(QuietButtonStyle())
+            // The name button already offers this to VoiceOver.
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
+                HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
+                    Button { openActor(notification) } label: {
+                        Text(notification.actor.resolvedDisplayName)
+                            .font(AppTheme.Typography.inter(size: 15, weight: .semibold, relativeTo: .callout))
+                            .foregroundStyle(AppTheme.Color.textPrimary)
+                            .lineLimit(1)
+                            .contentShape(Rectangle().inset(by: -AppTheme.Space.xs))
                     }
+                    .buttonStyle(QuietButtonStyle())
+                    .accessibilityHint("Opens profile")
+                    .accessibilityIdentifier("notification-actor-\(notification.kind.rawValue)")
                     Text(CompactTime.label(for: notification.createdAt))
                         .font(AppTheme.Typography.feedMeta)
                         .foregroundStyle(AppTheme.Color.textSecondary)
+                        .rowText()
                 }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: AppTheme.Space.xs)
-                if let post {
-                    PostThumbnail(post: post, size: AppTheme.Layout.notificationThumb)
+                Text(notification.kind.action)
+                    .font(AppTheme.Typography.inter(size: 15, weight: .regular, relativeTo: .callout))
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .rowText()
+                if let comment {
+                    Text(comment.body)
+                        .font(AppTheme.Typography.feedMeta)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
+                        .lineLimit(2)
+                        .rowText()
                 }
-                UnreadBadgeDot()
-                    .opacity(isUnread ? 1 : 0)
-                    .frame(height: AppTheme.Layout.notificationThumb)
             }
-            .padding(.horizontal, AppTheme.Space.md)
-            .padding(.vertical, AppTheme.Space.sm)
-            .contentShape(Rectangle())
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: AppTheme.Space.xs)
+            if let post {
+                PostThumbnail(post: post, size: AppTheme.Layout.notificationThumb)
+                    .rowText()
+            }
+            UnreadBadgeDot()
+                .opacity(isUnread ? 1 : 0)
+                .frame(height: AppTheme.Layout.notificationThumb)
+                .rowText()
         }
-        .buttonStyle(SoftEnamelTextButtonStyle())
-        .accessibilityValue(isUnread ? "Unread" : "")
-        .accessibilityIdentifier("notification-\(notification.kind.rawValue)")
+        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.vertical, AppTheme.Space.sm)
+        // Behind the content, so the avatar and name keep their own taps.
+        .background {
+            Button { openSubject(notification) } label: {
+                Color.clear.contentShape(Rectangle())
+            }
+            .buttonStyle(NotificationRowStyle())
+            .accessibilityLabel(
+                ["\(notification.actor.resolvedDisplayName) \(notification.kind.action)", comment?.body, CompactTime.label(for: notification.createdAt)]
+                    .compactMap { $0 }
+                    .joined(separator: ", ")
+            )
+            .accessibilityValue(isUnread ? "Unread" : "")
+            .accessibilityIdentifier("notification-\(notification.kind.rawValue)")
+        }
     }
 
-    private func headline(_ notification: FeedNotification) -> AttributedString {
-        var name = AttributedString(notification.actor.resolvedDisplayName)
-        name.font = AppTheme.Typography.inter(size: 15, weight: .semibold, relativeTo: .callout)
-        return name + AttributedString(" \(notification.kind.action)")
+    private func openActor(_ notification: FeedNotification) {
+        Haptics.lightImpact()
+        router.open(.collector(notification.actor.id))
+    }
+
+    private func openSubject(_ notification: FeedNotification) {
+        guard let postID = notification.postID else { return openActor(notification) }
+        Haptics.lightImpact()
+        router.open(.post(postID, commentID: notification.commentID))
     }
 
     private func markRead() {
@@ -94,6 +126,20 @@ struct NotificationsView: View {
         if !unread.isEmpty {
             appState.markNotificationsRead()
         }
+    }
+}
+
+private extension View {
+    /// Lets taps reach the row button behind, which also speaks this text.
+    func rowText() -> some View {
+        allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+private struct NotificationRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(AppTheme.Color.textPrimary.opacity(configuration.isPressed ? 0.05 : 0))
     }
 }
 

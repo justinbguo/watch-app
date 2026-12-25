@@ -1,31 +1,36 @@
 import SwiftUI
 
+/// Your own profile. Only this screen shows the price of each watch.
 struct ProfileView: View {
     @EnvironmentObject private var appState: AppState
     @StateObject private var router = SocialRouter()
-    @State private var simulatedCount: Int?
-    @State private var showDeleteStepOne = false
-    @State private var showDeleteStepTwo = false
-    @State private var restoreMessage: String?
+    @State private var section: ProfileSection = .collection
 
     var body: some View {
         NavigationStack(path: $router.path) {
-            VStack(spacing: 0) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-                        summaryHeader
-                        accountSignInSection
-                        collectionSection
-                        preferencesSection
-                        accountSection
-                        testerSection
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+                    header
+                    SecondaryButton(title: "Edit Profile", systemImage: "pencil", accessibilityID: "profile-edit") {
+                        router.profileSheet = .editProfile
                     }
-                    .padding(.top, AppTheme.Space.sm)
-                    .padding(.bottom, AppTheme.Layout.tabBarClearance)
+                    EditorialRailRow(
+                        options: ProfileSection.allCases,
+                        selection: $section,
+                        title: \.rawValue,
+                        accessibilityID: { "profile-tab-\($0.rawValue.lowercased())" }
+                    )
+                    switch section {
+                    case .collection: collection
+                    case .wishlist: wishlist
+                    case .posts: posts
+                    }
                 }
-                .scrollIndicators(.hidden)
-                .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
+                .padding(.horizontal, AppTheme.Space.md)
+                .padding(.top, AppTheme.Space.sm)
+                .padding(.bottom, AppTheme.Layout.tabBarClearance)
             }
+            .scrollIndicators(.hidden)
             .watchScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .socialDestinations()
@@ -34,390 +39,131 @@ struct ProfileView: View {
                     Color.clear.watchHidesTabBar()
                 }
             }
-            .alert("Delete account?", isPresented: $showDeleteStepOne) {
-                Button("Continue", role: .destructive) {
-                    showDeleteStepTwo = true
-                }
-                .accessibilityIdentifier("profile-delete-continue")
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("This removes your collection, feed, invites, and profile from this device.")
-            }
-            .alert("Delete everything?", isPresented: $showDeleteStepTwo) {
-                Button("Delete Account", role: .destructive) {
-                    appState.deleteAccount()
-                }
-                .accessibilityIdentifier("profile-delete-confirm")
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("This cannot be undone. TimeBox returns to the opening screen.")
-            }
         }
         .socialPopups(router)
     }
 
-    private var summaryHeader: some View {
-        HStack(alignment: .center, spacing: AppTheme.Space.sm) {
-            avatar
-            VStack(alignment: .leading, spacing: 2) {
-                Text(appState.profile.resolvedDisplayName)
-                    .font(AppTheme.Typography.headline)
-                    .tracking(AppTheme.Tracking.headline)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .accessibilityIdentifier("profile-display-name")
-                Text(planLabel)
-                    .font(AppTheme.Typography.callout)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-                    .accessibilityIdentifier("profile-membership-copy")
-                Text(appState.profile.resolvedHandle)
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Color.textTertiary)
-                    .accessibilityIdentifier("profile-handle")
+    private var header: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+            VStack(alignment: .trailing, spacing: 0) {
+                BareHeaderIconButton(
+                    systemImage: "gearshape",
+                    accessibilityID: "profile-settings",
+                    accessibilityLabel: "Settings",
+                    glyphSize: 20
+                ) {
+                    router.open(.settings)
+                }
+                CollectorIdentity(
+                    collector: appState.currentCollector,
+                    bio: appState.profile.bio,
+                    nameAccessibilityID: "profile-display-name",
+                    handleAccessibilityID: "profile-handle"
+                ) {
+                    ProfileValue(
+                        cents: appState.collectionValueCents,
+                        isHidden: !appState.profile.showCollectionValue,
+                        accessibilityID: "profile-stat-value"
+                    )
+                }
             }
-            Spacer(minLength: AppTheme.Space.sm)
-            CompactHeaderPillButton(
-                title: "Upgrade",
-                systemImage: "crown.fill",
-                accessibilityID: "profile-upgrade",
-                accessibilityLabel: "Upgrade"
-            ) {
-                appState.presentPaywall(.settingsUpgrade)
-            }
+            CollectorStats(
+                collectorID: appState.profile.id,
+                wearingToday: appState.todaysWear.map { CollectorWatch(watch: $0.watch) },
+                idPrefix: "profile"
+            )
         }
-        .padding(.horizontal, AppTheme.Space.md)
         .background(alignment: .topLeading) {
             AccessibilityStageMarker(identifier: "tab-header-profile")
         }
     }
 
-    private var avatar: some View {
-        ZStack {
-            Circle()
-                .fill(AppTheme.Color.accentMuted)
-            Text(avatarInitials)
-                .font(AppTheme.Typography.headline)
-                .foregroundStyle(AppTheme.Color.accent)
-        }
-        .frame(width: 56, height: 56)
-        .accessibilityHidden(true)
-    }
-
-    private var accountSignInSection: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-            GroupedSection(title: "Your account") {
-                Button {
-                    Haptics.lightImpact()
-                    appState.toggleAppleSignIn()
-                } label: {
-                    GroupedRow(
-                        title: appState.preferences.signedInWithApple ? "Signed in with Apple" : "Continue with Apple",
-                        systemImage: "apple.logo"
+    @ViewBuilder
+    private var collection: some View {
+        if appState.watches.isEmpty {
+            ProfileNote("Watches you add in Collection show up here.")
+        } else {
+            ProfileWatchGrid {
+                ForEach(appState.watches) { watch in
+                    tile(
+                        title: WatchNameFormatting.displayTitle(brand: watch.brand, model: watch.model),
+                        priceText: appState.latestValuation(for: watch.id)
+                            .map { CurrencyMath.formatUSD(cents: $0.estimatedValueCents) } ?? "No value yet",
+                        accessibilityID: "profile-watch",
+                        route: .watch(watch)
                     ) {
-                        Image(systemName: "chevron.right")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(AppTheme.Color.textTertiary)
+                        WatchArtworkView(watch: watch, presentation: .studio)
                     }
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("profile-continue-apple")
+            }
+        }
+    }
 
-                Button {
-                    Haptics.lightImpact()
-                    appState.toggleGoogleSignIn()
-                } label: {
-                    GroupedRow(
-                        title: appState.preferences.signedInWithGoogle ? "Signed in with Google" : "Continue with Google",
-                        leadingAccessory: AnyView(GoogleGMark(size: 22)),
-                        showsDivider: false
+    @ViewBuilder
+    private var wishlist: some View {
+        if appState.wishlist.isEmpty {
+            ProfileNote("Watches you save in Wishlist show up here.")
+        } else {
+            ProfileWatchGrid {
+                ForEach(appState.wishlist) { item in
+                    tile(
+                        title: WatchNameFormatting.displayTitle(brand: item.brand, model: item.model),
+                        priceText: item.estimatedPriceCents.map { CurrencyMath.formatUSD(cents: $0) } ?? "No target",
+                        accessibilityID: "profile-wishlist-watch",
+                        route: .wishlist(WishlistWatch(item: item))
                     ) {
-                        Image(systemName: "chevron.right")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(AppTheme.Color.textTertiary)
+                        WatchArtworkView(
+                            style: item.artworkStyle,
+                            reference: item.reference,
+                            brand: item.brand,
+                            model: item.model,
+                            presentation: .studio
+                        )
                     }
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("profile-continue-google")
-            }
-
-            Text("By continuing you agree to the Terms and Privacy Policy.")
-                .font(AppTheme.Typography.caption)
-                .foregroundStyle(AppTheme.Color.textSecondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, AppTheme.Space.md)
-        }
-    }
-
-    private var collectionSection: some View {
-        GroupedSection(title: "Collection") {
-            GroupedRow(title: "Watches", systemImage: "applewatch") {
-                Text("\(appState.userProfile.watchCount)")
-                    .font(AppTheme.Typography.mono(size: 17, weight: .medium))
-                    .monospacedDigit()
-                    .tracking(AppTheme.Tracking.numeric)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .accessibilityIdentifier("profile-stat-watches")
-            }
-            GroupedRow(
-                title: "Portfolio value",
-                subtitle: appState.watches.isEmpty ? nil : "Sample data",
-                systemImage: "chart.line.uptrend.xyaxis"
-            ) {
-                MoneyText(cents: appState.userProfile.portfolioValueCents, font: AppTheme.Typography.moneyCaption)
-                    .accessibilityIdentifier("profile-stat-value")
-            }
-            GroupedRow(title: "Friends invited", systemImage: "person.2", showsDivider: false) {
-                Text(appState.userProfile.friendsInvitedLabel)
-                    .font(AppTheme.Typography.mono(size: 17, weight: .medium))
-                    .monospacedDigit()
-                    .tracking(AppTheme.Tracking.numeric)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .accessibilityIdentifier("profile-stat-friends")
             }
         }
     }
 
-    private var preferencesSection: some View {
-        GroupedSection(title: "Preferences") {
-            Toggle(isOn: hapticsBinding) {
-                HStack(spacing: AppTheme.Space.sm) {
-                    Image(systemName: "waveform")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(AppTheme.Color.accent)
-                        .frame(width: 28, height: 28)
-                    Text("Haptics")
-                        .font(AppTheme.Typography.body)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                }
-            }
-            .tint(AppTheme.Color.accent)
-            .padding(.horizontal, AppTheme.Space.md)
-            .padding(.vertical, AppTheme.Space.sm)
-            .accessibilityIdentifier("profile-haptics")
-
-            HairlineDivider()
-                .padding(.leading, 52)
-
-            NavigationLink {
-                CurrencySettingsView()
-            } label: {
-                GroupedRow(title: "Currency", systemImage: "dollarsign.circle") {
-                    HStack(spacing: AppTheme.Space.xs) {
-                        Text(appState.preferences.currencyCode)
-                            .font(AppTheme.Typography.mono(size: 15, weight: .medium))
-                            .tracking(AppTheme.Tracking.numeric)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                        Image(systemName: "chevron.right")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(AppTheme.Color.textTertiary)
+    @ViewBuilder
+    private var posts: some View {
+        let mine = appState.feedPosts.filter { $0.authorID == appState.profile.id }
+        if mine.isEmpty {
+            ProfileNote("Post from the Feed, or share a wear, and it shows up here.")
+        } else {
+            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+                ForEach(mine) { post in
+                    CollectorPostRow(post: post, onOpen: { router.open(.post(post.id)) }) {
+                        router.menu = SocialMenu(
+                            target: ReportTarget(type: .post, id: post.id),
+                            author: appState.currentCollector,
+                            isMine: true
+                        )
                     }
                 }
             }
-            .accessibilityIdentifier("profile-currency")
-
-            NavigationLink {
-                AppearanceSettingsView()
-            } label: {
-                GroupedRow(title: "Appearance", systemImage: "circle.lefthalf.filled") {
-                    HStack(spacing: AppTheme.Space.xs) {
-                        Text(appState.preferences.appearance.displayName)
-                            .font(AppTheme.Typography.callout)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                        Image(systemName: "chevron.right")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(AppTheme.Color.textTertiary)
-                    }
-                }
-            }
-            .accessibilityIdentifier("profile-appearance")
-
-            Button {
-                Haptics.lightImpact()
-                appState.restorePurchases()
-                restoreMessage = "Purchases restored for this device."
-            } label: {
-                GroupedRow(
-                    title: "Restore Purchases",
-                    subtitle: restoreMessage,
-                    systemImage: "arrow.clockwise",
-                    showsDivider: false
-                ) {
-                    Image(systemName: "chevron.right")
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.textTertiary)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("profile-restore")
         }
     }
 
-    private var accountSection: some View {
-        GroupedSection(title: "Account") {
-            Button {
-                Haptics.lightImpact()
-                router.open(.collector(appState.profile.id))
-            } label: {
-                GroupedRow(title: "View public profile", systemImage: "person.crop.circle") {
-                    Image(systemName: "chevron.right")
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.textTertiary)
-                }
-            }
-            .buttonStyle(.plain)
-            .contentShape(Rectangle())
-            .accessibilityIdentifier("profile-public")
-
-            Button {
-                Haptics.lightImpact()
-                router.profileSheet = .editProfile
-            } label: {
-                GroupedRow(title: "Edit Profile", systemImage: "pencil") {
-                    Image(systemName: "chevron.right")
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.textTertiary)
-                }
-            }
-            .buttonStyle(.plain)
-            .contentShape(Rectangle())
-            .accessibilityIdentifier("profile-edit")
-
-            NavigationLink {
-                BlockedUsersView()
-            } label: {
-                GroupedRow(title: "Blocked Users", systemImage: "hand.raised") {
-                    HStack(spacing: AppTheme.Space.xs) {
-                        Text("\(appState.blockedUsers.count)")
-                            .font(AppTheme.Typography.caption.monospacedDigit())
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                        Image(systemName: "chevron.right")
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(AppTheme.Color.textTertiary)
-                    }
-                }
-            }
-            .accessibilityIdentifier("profile-blocked-users")
-
-            Button(role: .destructive) {
-                showDeleteStepOne = true
-            } label: {
-                GroupedRow(
-                    title: "Delete Account",
-                    systemImage: "trash",
-                    titleColor: AppTheme.Color.negative,
-                    showsDivider: false
-                ) {
-                    EmptyView()
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("profile-delete-account")
-        }
-    }
-
-    private var testerSection: some View {
-        GroupedSection(title: "Tester controls") {
-            VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-                Text("Feed lock")
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-                HStack(spacing: AppTheme.Space.xs) {
-                    testerChip("0/3 Locked", id: "tester-feed-0") {
-                        appState.setTesterFeedProgress(0)
-                    }
-                    testerChip("2/3 Almost", id: "tester-feed-2") {
-                        appState.setTesterFeedProgress(2)
-                    }
-                    testerChip("3/3 Unlocked", id: "tester-feed-3") {
-                        appState.setTesterFeedProgress(3)
-                    }
-                }
-
-                SecondaryButton(title: "Simulate likes and comments", accessibilityID: "tester-feed-activity") {
-                    simulatedCount = appState.simulateFeedActivity()
-                }
-                if let simulatedCount {
-                    Text(simulatedCount == 0
-                        ? "Every sample collector is blocked."
-                        : "Added \(simulatedCount). Open the bell in Feed.")
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                        .accessibilityIdentifier("tester-feed-activity-result")
-                }
-
-                Text("Subscription tier")
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-                HStack(spacing: AppTheme.Space.xs) {
-                    testerChip("Free", id: "tester-tier-free") {
-                        appState.setTesterPlan(.free)
-                    }
-                    testerChip("Monthly", id: "tester-tier-monthly") {
-                        appState.setTesterPlan(.standardMonthly)
-                    }
-                    testerChip("Annual", id: "tester-tier-annual") {
-                        appState.setTesterPlan(.standardAnnual)
-                    }
-                }
-                HStack(spacing: AppTheme.Space.xs) {
-                    testerChip("Annual 35%", id: "tester-tier-annual-rescue") {
-                        appState.setTesterPlan(.standardAnnual, offer: .rescue)
-                    }
-                    testerChip("Premium", id: "tester-tier-premium") {
-                        appState.setTesterPlan(.premiumAnnual)
-                    }
-                }
-
-                SecondaryButton(title: "Load Demo Collection", accessibilityID: "tester-load-demo") {
-                    appState.loadDemoCollectionFromProfile()
-                }
-                SecondaryButton(title: "Reset to Onboarding", accessibilityID: "tester-reset-onboarding") {
-                    appState.resetToOnboarding()
-                }
-            }
-            .padding(.horizontal, AppTheme.Space.md)
-            .padding(.vertical, AppTheme.Space.sm)
-        }
-    }
-
-    private var hapticsBinding: Binding<Bool> {
-        Binding(
-            get: { appState.preferences.hapticsEnabled },
-            set: { appState.setHapticsEnabled($0) }
-        )
-    }
-
-    private var planLabel: String {
-        if appState.entitlementState.isRescueOffer {
-            return "\(appState.entitlementState.plan.profilePlanLabel) rescue"
-        }
-        return appState.entitlementState.plan.profilePlanLabel
-    }
-
-    private var avatarInitials: String {
-        let name = appState.profile.resolvedDisplayName
-        let parts = name.split(separator: " ")
-        let letters = parts.prefix(2).compactMap { $0.first }
-        if letters.isEmpty {
-            return "C"
-        }
-        return String(letters).uppercased()
-    }
-
-    private func testerChip(_ title: String, id: String, action: @escaping () -> Void) -> some View {
-        Button {
-            Haptics.selection()
-            action()
+    private func tile<Artwork: View>(
+        title: String,
+        priceText: String,
+        accessibilityID: String,
+        route: SocialRoute,
+        @ViewBuilder artwork: () -> Artwork
+    ) -> some View {
+        let artwork = artwork()
+        return Button {
+            Haptics.lightImpact()
+            router.open(route)
         } label: {
-            Text(title)
-                .font(AppTheme.Typography.caption)
-                .foregroundStyle(AppTheme.Color.textPrimary)
-                .padding(.horizontal, AppTheme.Space.xs)
-                .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
-                .background(AppTheme.Color.surface)
-                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous))
+            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                StudioWatchTile { artwork }
+                EditorialFloatingCaption(title: title, priceText: priceText)
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(id)
+        .buttonStyle(TactileButtonStyle())
+        .accessibilityLabel("\(title), \(priceText)")
+        .accessibilityIdentifier(accessibilityID)
     }
 }

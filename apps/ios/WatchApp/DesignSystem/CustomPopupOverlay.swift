@@ -2,14 +2,14 @@ import SwiftUI
 import UIKit
 
 /// Compact cards sit in the middle of the screen. Full cards host multi-step
-/// flows such as Add Watch, Compose, and Edit.
+/// flows such as Add Watch.
 enum CustomPopupStyle: String, Equatable {
     case card
     case fullCard
     /// Edge-to-edge overlay with no outer card frame. Used by Share Collection
     /// and the Add Watch camera HUD.
     case fullScreen
-    /// Bottom-anchored tray. Used by the Feed Collector Pass invite gate.
+    /// Bottom-anchored tray. Used by the edit screens and the Collector Pass invite gate.
     case tray
 
     /// Compact cards hug their content. Full cards fill the overlay on purpose.
@@ -103,7 +103,6 @@ struct CustomPopupOverlay<Content: View>: View {
                 .accessibilityIdentifier(accessibilityID)
         }
         .environment(\.watchPresentedDismiss, WatchPresentedDismissAction(handler: dismiss))
-        .ignoresSafeArea(edges: style == .tray ? .bottom : [])
     }
 
     private var backdrop: some View {
@@ -146,28 +145,24 @@ struct CustomPopupOverlay<Content: View>: View {
         }
     }
 
+    /// Content stays inside the safe area, so it rides above the keyboard. Only the fill runs past it.
     private var tray: some View {
         let shape = UnevenRoundedRectangle(
             topLeadingRadius: AppTheme.InviteTray.topRadius,
-            bottomLeadingRadius: 0,
-            bottomTrailingRadius: 0,
             topTrailingRadius: AppTheme.InviteTray.topRadius,
             style: .continuous
         )
         return content()
             .frame(maxWidth: .infinity)
-            .background(AppTheme.Color.inviteTraySurface)
-            .clipShape(shape)
-            .overlay(alignment: .top) {
-                Rectangle()
-                    .fill(AppTheme.InviteTray.rim(for: colorScheme))
-                    .frame(height: 1)
-                    .allowsHitTesting(false)
+            .background(alignment: .top) {
+                shape
+                    .fill(AppTheme.Color.inviteTraySurface)
+                    .padding(.bottom, -AppTheme.Layout.trayOverrun)
             }
+            .padding(.top, AppTheme.Space.lg)
             .offset(y: max(0, dragOffset))
             .gesture(dragGesture)
             .transition(trayTransition)
-            .ignoresSafeArea(edges: .bottom)
     }
 
     private var fullScreen: some View {
@@ -298,7 +293,7 @@ struct CustomPopupOverlay<Content: View>: View {
 /// Sizes a scroll view to its content until space runs out, then lets it scroll.
 /// `ViewThatFits` cannot do this: it swaps views when the keyboard opens, which
 /// drops text focus and closes the keyboard again.
-private struct HugsContentHeight: Layout {
+struct HugsContentHeight: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let content = subviews.first else { return .zero }
         let ideal = content.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
@@ -397,8 +392,7 @@ private struct CustomPopupPresenter<PopupContent: View>: ViewModifier {
                     ) {
                         popupContent()
                     }
-                    .ignoresSafeArea(edges: style == .tray ? .bottom : [])
-                    .transition(.opacity)
+                                .transition(.opacity)
                     .zIndex(20)
                 }
             }

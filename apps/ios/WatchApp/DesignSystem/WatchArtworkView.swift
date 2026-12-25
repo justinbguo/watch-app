@@ -63,7 +63,7 @@ struct WatchArtworkView: View {
     }
 
     private var resolvedPhoto: Image? {
-        guard let photoData, let image = UIImage(data: photoData) else { return nil }
+        guard let photoData, let image = PhotoCache.image(from: photoData) else { return nil }
         return Image(uiImage: image)
     }
 

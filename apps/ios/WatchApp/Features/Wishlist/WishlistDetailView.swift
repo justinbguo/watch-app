@@ -92,7 +92,7 @@ struct WishlistDetailView: View {
         .animation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion), value: needsSave)
         .customPopup(
             item: $movingItem,
-            style: .fullCard,
+            style: .tray,
             accessibilityID: "wishlist-move-popup",
             closeAccessibilityID: "wishlist-move-popup-close",
             showsCloseButton: false

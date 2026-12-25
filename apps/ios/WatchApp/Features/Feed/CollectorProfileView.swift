@@ -1,19 +1,12 @@
 import SwiftUI
 
-/// Public profile. It never shows prices or collection value.
+/// Public profile. It never shows a watch's price, and shows the collection total only if its owner does.
 struct CollectorProfileView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var router: SocialRouter
     let collectorID: UUID
 
-    @State private var section: ProfileSection = .posts
-
-    private enum ProfileSection: String, CaseIterable, Identifiable {
-        case posts = "Posts"
-        case collection = "Collection"
-
-        var id: String { rawValue }
-    }
+    @State private var section: ProfileSection = .collection
 
     private var isMe: Bool { collectorID == appState.profile.id }
 
@@ -57,8 +50,19 @@ struct CollectorProfileView: View {
                     accessibilityID: { "collector-tab-\($0.rawValue.lowercased())" }
                 )
                 switch section {
+                case .collection:
+                    watches(
+                        profile.watches,
+                        in: .collection,
+                        empty: isMe ? "Watches you add show up here, without prices." : "No watches yet."
+                    )
+                case .wishlist:
+                    watches(
+                        profile.wishlist,
+                        in: .wishlist,
+                        empty: isMe ? "Watches you save show up here, without prices." : "No saved watches yet."
+                    )
                 case .posts: posts(profile)
-                case .collection: collection(profile)
                 }
             }
             .padding(.horizontal, AppTheme.Space.md)
@@ -88,77 +92,46 @@ struct CollectorProfileView: View {
     }
 
     private func header(_ profile: CollectorProfile) -> some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-            HStack(spacing: AppTheme.Space.md) {
-                CollectorAvatar(
-                    name: profile.collector.resolvedDisplayName,
-                    size: AppTheme.Layout.collectorProfileAvatar
-                )
-                VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
-                    Text(profile.collector.resolvedDisplayName)
-                        .font(AppTheme.Typography.title)
-                        .tracking(AppTheme.Tracking.title)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .lineLimit(2)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("collector-name")
-                    Text(profile.collector.resolvedHandle)
-                        .font(AppTheme.Typography.callout)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                        .lineLimit(1)
-                        .accessibilityIdentifier("collector-handle")
+        VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+            CollectorIdentity(
+                collector: profile.collector,
+                bio: profile.bio,
+                nameAccessibilityID: "collector-name",
+                handleAccessibilityID: "collector-handle"
+            ) {
+                if let cents = profile.collectionValueCents {
+                    ProfileValue(cents: cents, accessibilityID: "collector-value")
                 }
             }
 
-            if let bio = profile.bio, !bio.isEmpty {
-                MentionText(bio)
-                    .font(AppTheme.Typography.feedCaption)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .lineSpacing(4)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            HStack(spacing: AppTheme.Space.md) {
-                stat(allPosts.count, singular: "post", plural: "posts")
-                stat(profile.watches.count, singular: "watch", plural: "watches")
-            }
+            CollectorStats(collectorID: collectorID, wearingToday: profile.wearingToday, idPrefix: "collector")
 
             if isMe {
                 SecondaryButton(title: "Edit Profile", systemImage: "pencil", accessibilityID: "collector-edit") {
                     router.profileSheet = .editProfile
                 }
             } else {
-                SecondaryButton(title: "Message", systemImage: "bubble.left", accessibilityID: "collector-message") {
-                    router.message(profile.collector, appState: appState)
+                HStack(spacing: AppTheme.Space.sm) {
+                    FollowButton(collector: profile.collector)
+                    SecondaryButton(title: "Message", systemImage: "bubble.left", accessibilityID: "collector-message") {
+                        router.message(profile.collector, appState: appState)
+                    }
                 }
             }
         }
     }
 
-    private func stat(_ count: Int, singular: String, plural: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xxs) {
-            Text("\(count)")
-                .font(AppTheme.Typography.mono(size: 16, weight: .medium))
-                .monospacedDigit()
-                .foregroundStyle(AppTheme.Color.textPrimary)
-            Text(count == 1 ? singular : plural)
-                .font(AppTheme.Typography.callout)
-                .foregroundStyle(AppTheme.Color.textSecondary)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
     @ViewBuilder
     private func posts(_ profile: CollectorProfile) -> some View {
         if allPosts.isEmpty {
-            note(isMe ? "Your posts will show up here." : "No posts yet.")
+            ProfileNote(isMe ? "Your posts will show up here." : "No posts yet.")
         } else {
             VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                 ForEach(visiblePosts) { post in
-                    postRow(post)
+                    CollectorPostRow(post: post, onOpen: { router.open(.post(post.id)) })
                 }
                 if visiblePosts.count < allPosts.count {
-                    note("Unlock the Feed to see more posts from \(profile.collector.resolvedDisplayName).")
+                    ProfileNote("Unlock the Feed to see more posts from \(profile.collector.resolvedDisplayName).")
                     SecondaryButton(title: "Invite friends", accessibilityID: "collector-unlock") {
                         router.showsInvite = true
                     }
@@ -167,91 +140,18 @@ struct CollectorProfileView: View {
         }
     }
 
-    private func postRow(_ post: FeedPost) -> some View {
-        Button {
-            Haptics.lightImpact()
-            router.open(.post(post.id))
-        } label: {
-            HStack(alignment: .top, spacing: AppTheme.Space.sm) {
-                PostThumbnail(post: post, size: 72)
-                VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
-                    Text(post.resolvedWatchName)
-                        .font(AppTheme.Typography.headline)
-                        .tracking(AppTheme.Tracking.headline)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .lineLimit(1)
-                    if let caption = post.description, !caption.isEmpty {
-                        Text(caption)
-                            .font(AppTheme.Typography.feedMeta)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-                    }
-                    HStack(spacing: AppTheme.Space.sm) {
-                        Label("\(post.likeCount)", systemImage: "heart")
-                            .accessibilityLabel("\(post.likeCount) likes")
-                        Label("\(appState.commentCount(for: post.id))", systemImage: "text.bubble")
-                            .accessibilityLabel("\(appState.commentCount(for: post.id)) comments")
-                        Text(CompactTime.label(for: post.createdAt))
-                    }
-                    .labelStyle(CompactCountLabelStyle())
-                    .font(AppTheme.Typography.feedMeta)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-                }
-                Spacer(minLength: 0)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(SoftEnamelTextButtonStyle())
-        .accessibilityIdentifier("collector-post")
-    }
-
     @ViewBuilder
-    private func collection(_ profile: CollectorProfile) -> some View {
-        if profile.watches.isEmpty {
-            note(isMe ? "Watches you add show up here, without prices." : "No watches yet.")
+    private func watches(_ watches: [CollectorWatch], in list: ProfileSection, empty: String) -> some View {
+        if watches.isEmpty {
+            ProfileNote(empty)
         } else {
-            LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: AppTheme.Space.sm, alignment: .top), count: 2),
-                spacing: AppTheme.Space.md
-            ) {
-                ForEach(profile.watches) { watch in
-                    VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                        StudioWatchTile {
-                            WatchArtworkView(
-                                style: watch.artworkStyle,
-                                reference: watch.reference,
-                                brand: watch.brand,
-                                model: watch.model,
-                                presentation: .studio
-                            )
-                        }
-                        Text(watch.title)
-                            .font(AppTheme.Typography.editorialCardTitle)
-                            .tracking(AppTheme.Tracking.tight)
-                            .foregroundStyle(AppTheme.Color.textPrimary)
-                            .lineLimit(1)
+            ProfileWatchGrid {
+                ForEach(watches) { watch in
+                    PublicWatchTile(watch: watch) {
+                        router.open(.collectorWatch(watch, ownerID: collectorID, list: list))
                     }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("collector-watch")
                 }
             }
-        }
-    }
-
-    private func note(_ text: String) -> some View {
-        Text(text)
-            .font(AppTheme.Typography.callout)
-            .foregroundStyle(AppTheme.Color.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-private struct CompactCountLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: AppTheme.Space.xxs) {
-            configuration.icon
-            configuration.title.monospacedDigit()
         }
     }
 }

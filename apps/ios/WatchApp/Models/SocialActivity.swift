@@ -1,11 +1,41 @@
 import Foundation
 
+/// Client-only follow edge. No follows table exists yet.
+struct Follow: Codable, Hashable {
+    var followerID: UUID
+    var followeeID: UUID
+    var createdAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case followerID = "follower_id"
+        case followeeID = "followee_id"
+        case createdAt = "created_at"
+    }
+}
+
+enum FollowListKind: String, CaseIterable, Identifiable {
+    case followers = "Followers"
+    case following = "Following"
+
+    var id: String { rawValue }
+}
+
+struct LeaderboardEntry: Identifiable, Hashable {
+    var collector: MessageCollector
+    var rank: Int
+    var collectionValueCents: Int
+    var watchCount: Int
+
+    var id: UUID { collector.id }
+}
+
 /// Client-only activity row behind the Feed bell. No notification table exists yet.
 struct FeedNotification: Identifiable, Codable, Hashable {
     var id: UUID
     var kind: Kind
     var actor: MessageCollector
-    var postID: UUID
+    /// `nil` for a follow, which is about a collector and not a post.
+    var postID: UUID?
     var commentID: UUID?
     var createdAt: Date
     var isRead: Bool = false
@@ -15,6 +45,7 @@ struct FeedNotification: Identifiable, Codable, Hashable {
         case comment
         case reply
         case mention
+        case follow
 
         var action: String {
             switch self {
@@ -22,6 +53,7 @@ struct FeedNotification: Identifiable, Codable, Hashable {
             case .comment: return "commented on your post"
             case .reply: return "replied to your comment"
             case .mention: return "mentioned you in a comment"
+            case .follow: return "started following you"
             }
         }
     }
@@ -37,11 +69,17 @@ struct FeedNotification: Identifiable, Codable, Hashable {
     }
 }
 
-/// Public view of a collector. It never carries prices or collection value.
+/// Public view of a collector. It never carries the price of a single watch.
 struct CollectorProfile: Identifiable, Hashable {
     var collector: MessageCollector
     var bio: String?
     var watches: [CollectorWatch]
+    /// Watches only. Target prices and notes stay private.
+    var wishlist: [CollectorWatch]
+    /// `nil` when the collector hides it or owns no watches.
+    var collectionValueCents: Int?
+    /// Today's wrist check, if there is one.
+    var wearingToday: CollectorWatch?
 
     var id: UUID { collector.id }
 }
@@ -59,6 +97,14 @@ struct CollectorWatch: Identifiable, Hashable {
         model = watch.model
         reference = watch.reference
         artworkStyle = watch.artworkStyle
+    }
+
+    init(item: WishlistItem) {
+        id = item.id.uuidString
+        brand = item.brand
+        model = item.model
+        reference = item.reference
+        artworkStyle = item.artworkStyle
     }
 
     init(sample: SampleWatchReference) {

@@ -249,6 +249,8 @@ struct FeedPostDraft: Hashable {
     var watchName: String?
     var artworkStyle: WatchArtworkStyle?
     var photoData: Data?
+    /// The photo an edited post already has. `photoData` replaces it.
+    var keptPhotoPath: String?
     var caption: String
     /// `nil` posts without a rating.
     var ratingTenths: Int?

@@ -4,11 +4,14 @@ import SwiftUI
 enum ComposeSubject: Hashable {
     case owned(Watch)
     case wishlist(WishlistItem)
+    /// The watch on an edited post that has since left both lists.
+    case past(FeedPost)
 
     var id: UUID {
         switch self {
         case .owned(let watch): watch.id
         case .wishlist(let item): item.id
+        case .past(let post): post.id
         }
     }
 
@@ -16,6 +19,7 @@ enum ComposeSubject: Hashable {
         switch self {
         case .owned(let watch): watch.displayName
         case .wishlist(let item): item.displayName
+        case .past(let post): post.resolvedWatchName
         }
     }
 
@@ -23,6 +27,7 @@ enum ComposeSubject: Hashable {
         switch self {
         case .owned(let watch): watch.brand
         case .wishlist(let item): item.brand
+        case .past: nil
         }
     }
 
@@ -30,6 +35,7 @@ enum ComposeSubject: Hashable {
         switch self {
         case .owned(let watch): watch.model
         case .wishlist(let item): item.model
+        case .past: nil
         }
     }
 
@@ -37,6 +43,7 @@ enum ComposeSubject: Hashable {
         switch self {
         case .owned(let watch): watch.reference
         case .wishlist(let item): item.reference
+        case .past: nil
         }
     }
 
@@ -44,6 +51,7 @@ enum ComposeSubject: Hashable {
         switch self {
         case .owned(let watch): watch.artworkStyle
         case .wishlist(let item): item.artworkStyle
+        case .past(let post): post.artworkStyle ?? .generic
         }
     }
 
@@ -51,6 +59,7 @@ enum ComposeSubject: Hashable {
         switch self {
         case .owned: "From your collection"
         case .wishlist: "From your wishlist"
+        case .past: "No longer in your lists"
         }
     }
 
@@ -151,12 +160,12 @@ struct ComposeWatchPicker: View {
                     size: AppTheme.Layout.collectionTwoColumnArtwork,
                     presentation: .studio
                 )
-            case .wishlist(let item):
+            case .wishlist, .past:
                 WatchArtworkView(
-                    style: item.artworkStyle,
-                    reference: item.reference,
-                    brand: item.brand,
-                    model: item.model,
+                    style: subject.artworkStyle,
+                    reference: subject.reference,
+                    brand: subject.brand,
+                    model: subject.model,
                     size: AppTheme.Layout.collectionTwoColumnArtwork,
                     presentation: .studio
                 )

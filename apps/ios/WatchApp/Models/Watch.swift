@@ -97,3 +97,18 @@ struct WatchDraft: Hashable {
     var personalNotes: String? = nil
     var monthBought: Date? = nil
 }
+
+enum WatchCondition {
+    static let standard = ["Unworn", "Excellent", "Good", "Fair"]
+
+    /// Conditions were free text, so a saved value outside the standard list keeps its own choice.
+    static func options(including saved: String?) -> [String] {
+        let saved = saved?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !saved.isEmpty, !standard.contains(where: { matches($0, saved) }) else { return standard }
+        return [saved] + standard
+    }
+
+    static func matches(_ option: String, _ value: String) -> Bool {
+        option.caseInsensitiveCompare(value.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
+    }
+}

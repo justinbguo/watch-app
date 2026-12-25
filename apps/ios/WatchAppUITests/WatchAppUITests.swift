@@ -199,6 +199,10 @@ final class WatchAppUITests: XCTestCase {
         tapTab("Feed")
         XCTAssertTrue(app.staticTexts["Rainy commute."].waitForExistence(timeout: 5))
         attachScreenshot(named: "feed-wear-post")
+
+        tapTab("Profile")
+        XCTAssertTrue(app.buttons["profile-wearing"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "profile-wrist-shot")
     }
 
     func testWishlistHeartSavesAndDetailEditsTarget() throws {
@@ -487,10 +491,20 @@ final class WatchAppUITests: XCTestCase {
             "Edit Watch title missing"
         )
         XCTAssertTrue(app.buttons["edit-watch-save"].waitForExistence(timeout: 3))
-        let notes = app.textViews["edit-notes"]
+        attachScreenshot(named: "edit-watch")
+        XCTAssertTrue(app.buttons["edit-condition-excellent"].exists)
+        app.buttons["edit-condition-good"].tap()
+        XCTAssertTrue(app.buttons["edit-condition-good"].isSelected)
+        let notes = app.descendants(matching: .any)["edit-notes"].firstMatch
         XCTAssertTrue(notes.waitForExistence(timeout: 3))
         notes.tap()
         notes.typeText("Weekend watch")
+        XCTAssertLessThan(
+            notes.frame.maxY,
+            app.buttons["edit-watch-save"].frame.minY + 1,
+            "Notes must stay above Save while the keyboard is open"
+        )
+        attachScreenshot(named: "edit-watch-keyboard")
         app.buttons["edit-watch-save"].tap()
         XCTAssertTrue(app.staticTexts["Weekend watch"].waitForExistence(timeout: 5))
         attachScreenshot(named: "watch-detail-edited")
@@ -606,9 +620,23 @@ final class WatchAppUITests: XCTestCase {
         author.tap()
         XCTAssertTrue(app.staticTexts["collector-name"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["collector-handle"].label, "@noah.keeps")
-        attachScreenshot(named: "collector-profile-posts")
-        app.buttons["collector-tab-collection"].tap()
         attachScreenshot(named: "collector-profile-collection")
+        app.buttons["collector-watch"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["collector-watch-owner"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["collector-watch-owner"].label, "In Noah Alvarez\u{2019}s collection")
+        XCTAssertFalse(app.descendants(matching: .any)["watch-valuation-chart"].exists, "Another collector's watch shows no value")
+        app.buttons["collector-watch-heart"].tap()
+        XCTAssertTrue(app.buttons["collector-watch-heart"].label.hasPrefix("Remove"))
+        attachScreenshot(named: "collector-watch")
+        app.buttons["watch-detail-back"].tap()
+        app.buttons["collector-tab-wishlist"].tap()
+        attachScreenshot(named: "collector-profile-wishlist")
+        app.buttons["collector-watch"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["collector-watch-owner"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["collector-watch-owner"].label, "On Noah Alvarez\u{2019}s wishlist")
+        app.buttons["watch-detail-back"].tap()
+        app.buttons["collector-tab-posts"].tap()
+        attachScreenshot(named: "collector-profile-posts")
 
         app.buttons["collector-menu"].tap()
         XCTAssertTrue(app.buttons["Report Profile"].firstMatch.waitForExistence(timeout: 3))
@@ -627,12 +655,12 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "notifications-empty")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        tapTab("Profile")
-        scrollToTesterControls()
+        openSettings()
         let simulate = app.buttons["tester-feed-activity"]
         scrollUntilHittable(simulate)
         simulate.tap()
         XCTAssertTrue(app.staticTexts["tester-feed-activity-result"].waitForExistence(timeout: 3))
+        leaveSettings()
 
         tapTab("Feed")
         let bell = app.buttons["feed-notifications"]
@@ -662,14 +690,22 @@ final class WatchAppUITests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(bell.waitForExistence(timeout: 5))
         XCTAssertEqual(bell.label, "Notifications")
+
+        tapTab("Leaderboard")
+        XCTAssertTrue(tabHeader("Leaderboard").waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["leaderboard-my-rank"].label, "Not ranked")
+        attachScreenshot(named: "leaderboard-unranked")
+        let row = app.buttons["leaderboard-row-@maya.wrist"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        XCTAssertTrue(app.staticTexts["collector-name"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(tabHeader("Leaderboard").waitForExistence(timeout: 5))
     }
 
     func testNotificationsListLikesCommentsAndReplies() throws {
         launchSkippingOnboarding()
-        tapTab("Profile")
-        scrollToTesterControls()
-        app.buttons["tester-load-demo"].tap()
-        app.buttons["tester-feed-3"].tap()
+        loadDemoAndUnlockFeed()
 
         tapTab("Feed")
         app.buttons["feed-compose"].tap()
@@ -692,10 +728,11 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(commentBody(containing: "Lume shot next.").waitForExistence(timeout: 5))
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        tapTab("Profile")
+        openSettings()
         let simulate = app.buttons["tester-feed-activity"]
         scrollUntilHittable(simulate)
         simulate.tap()
+        leaveSettings()
 
         tapTab("Feed")
         app.buttons["feed-notifications"].tap()
@@ -703,6 +740,26 @@ final class WatchAppUITests: XCTestCase {
             XCTAssertTrue(app.buttons["notification-\(kind)"].firstMatch.waitForExistence(timeout: 5), "Missing \(kind)")
         }
         attachScreenshot(named: "notifications-all-kinds")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tapTab("Leaderboard")
+        let rank = app.staticTexts["leaderboard-my-rank"]
+        XCTAssertTrue(rank.waitForExistence(timeout: 5))
+        XCTAssertTrue(rank.label.hasPrefix("#"))
+        attachScreenshot(named: "leaderboard")
+        tapTab("Feed")
+        app.buttons["feed-notifications"].tap()
+        let actor = app.buttons["notification-actor-reply"].firstMatch
+        let actorName = actor.label
+        // First the name, then the picture to its left.
+        for offset in [CGVector(dx: 10, dy: 8), CGVector(dx: -30, dy: 12)] {
+            actor.coordinate(withNormalizedOffset: .zero).withOffset(offset).tap()
+            XCTAssertTrue(app.staticTexts["collector-name"].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.staticTexts["collector-name"].label, actorName)
+            XCTAssertTrue(app.staticTexts["collector-value"].exists)
+            attachScreenshot(named: "notification-actor-profile")
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: 5))
+        }
         app.buttons["notification-reply"].firstMatch.tap()
         XCTAssertTrue(commentBody(containing: "That is the one I would keep").waitForExistence(timeout: 5))
         attachScreenshot(named: "notification-reply-target")
@@ -810,10 +867,8 @@ final class WatchAppUITests: XCTestCase {
 
     func testPublicProfileFromProfileTab() throws {
         launchSkippingOnboarding()
-        tapTab("Profile")
-        let row = app.buttons["profile-public"]
-        scrollUntilClearOfTabBar(row)
-        row.tap()
+        openSettings()
+        app.buttons["profile-public"].tap()
         XCTAssertTrue(app.staticTexts["collector-name"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["collector-menu"].exists, "You cannot report yourself")
         attachScreenshot(named: "public-profile-mine")
@@ -825,6 +880,175 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["profile-save"].tap()
         XCTAssertTrue(app.staticTexts["profile-edit-handle-error"].waitForExistence(timeout: 3))
         attachScreenshot(named: "profile-handle-taken")
+    }
+
+    func testEditAndDeleteOwnPost() throws {
+        launchSkippingOnboarding()
+        loadDemoAndUnlockFeed()
+        tapTab("Feed")
+        app.buttons["feed-compose"].tap()
+        pickFirstComposeWatch()
+        let caption = app.descendants(matching: .any)["feed-compose-caption"].firstMatch
+        caption.tap()
+        caption.typeText("First draft.")
+        app.buttons["feed-compose-publish"].tap()
+        XCTAssertTrue(app.staticTexts["First draft."].waitForExistence(timeout: 5))
+
+        app.buttons["feed-post-menu-@collector"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Edit Post"].firstMatch.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Report Post"].exists, "You cannot report your own post")
+        attachScreenshot(named: "own-post-menu")
+        app.buttons["Edit Post"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Edit post"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["feed-compose-subject"].exists, "The edited post keeps its watch")
+        caption.tap()
+        caption.typeText(" Now edited.")
+        XCTAssertLessThan(
+            caption.frame.maxY,
+            app.buttons["feed-compose-publish"].frame.minY + 1,
+            "The caption must stay above Save while the keyboard is open"
+        )
+        attachScreenshot(named: "edit-post")
+        app.buttons["feed-compose-publish"].tap()
+        let edited = NSPredicate(format: "label CONTAINS 'Now edited.'")
+        XCTAssertTrue(app.staticTexts.matching(edited).firstMatch.waitForExistence(timeout: 5))
+
+        tapTab("Profile")
+        app.buttons["profile-tab-posts"].tap()
+        let menu = app.buttons["profile-post-menu"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        attachScreenshot(named: "profile-posts")
+        app.buttons["collector-post"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Post"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        menu.tap()
+        app.buttons["Delete Post"].firstMatch.tap()
+        let confirm = app.alerts.buttons["Delete Post"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3))
+        attachScreenshot(named: "delete-post-confirm")
+        confirm.tap()
+        XCTAssertTrue(menu.waitForNonExistence(timeout: 5))
+        tapTab("Feed")
+        XCTAssertFalse(app.staticTexts.matching(edited).firstMatch.exists)
+    }
+
+    func testFollowCollectorAndSeeFollowLists() throws {
+        launchDemoCollection()
+        tapTab("Wishlist")
+        let heart = app.buttons["wishlist-heart-rolex-submariner-124060"]
+        XCTAssertTrue(heart.waitForExistence(timeout: 5))
+        heart.tap()
+
+        tapTab("Feed")
+        app.buttons["feed-author-@maya.wrist"].tap()
+        let follow = app.buttons["collector-follow"]
+        XCTAssertTrue(follow.waitForExistence(timeout: 5))
+        attachScreenshot(named: "collector-not-followed")
+        follow.tap()
+        XCTAssertTrue(app.buttons["Unfollow Maya Chen"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "collector-followed")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["feed-tab-following"].tap()
+        XCTAssertTrue(app.buttons["feed-author-@julian.collects"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["feed-author-@maya.wrist"].exists)
+        attachScreenshot(named: "feed-following")
+        app.buttons["feed-tab-for-you"].tap()
+        XCTAssertTrue(app.buttons["feed-author-@julian.collects"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "feed-for-you")
+
+        openSettings()
+        let addFollower = app.buttons["tester-add-follower"]
+        scrollUntilHittable(addFollower)
+        addFollower.tap()
+        XCTAssertTrue(app.staticTexts["tester-add-follower-result"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "settings-tester")
+        leaveSettings()
+        attachScreenshot(named: "profile-collection")
+
+        app.buttons["profile-watch"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["watch-detail-name"].waitForExistence(timeout: 5))
+        app.buttons["watch-detail-back"].tap()
+        app.buttons["profile-tab-wishlist"].tap()
+        XCTAssertTrue(app.buttons["profile-wishlist-watch"].firstMatch.waitForExistence(timeout: 5))
+        attachScreenshot(named: "profile-wishlist")
+        app.buttons["profile-wishlist-watch"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["wishlist-detail-heart"].waitForExistence(timeout: 5))
+        app.buttons["watch-detail-back"].tap()
+
+        app.buttons["profile-log-wear"].tap()
+        XCTAssertTrue(app.staticTexts["log-wear-title"].waitForExistence(timeout: 5))
+        app.buttons["log-wear-watch-Rolex"].tap()
+        app.buttons["log-wear-next"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["log-wear-photo-pick"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["log-wear-next"].tap()
+        XCTAssertTrue(app.buttons["log-wear-save"].waitForExistence(timeout: 5))
+        app.buttons["log-wear-save"].tap()
+        let wearing = app.buttons["profile-wearing"]
+        XCTAssertTrue(wearing.waitForExistence(timeout: 5))
+        XCTAssertTrue(wearing.label.contains("Submariner"))
+        attachScreenshot(named: "profile-wearing")
+        wearing.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["watch-detail-name"].waitForExistence(timeout: 5))
+        app.buttons["watch-detail-back"].tap()
+
+        app.buttons["profile-rank"].tap()
+        XCTAssertTrue(tabHeader("Leaderboard").waitForExistence(timeout: 5))
+        let elena = app.buttons["leaderboard-row-@elena.daily"]
+        scrollUntilHittable(elena)
+        elena.tap()
+        XCTAssertTrue(app.staticTexts["collector-no-wear"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["collector-log-wear"].exists)
+        attachScreenshot(named: "collector-no-wear")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(tabHeader("Leaderboard").waitForExistence(timeout: 5))
+        tapTab("Profile")
+
+        XCTAssertEqual(app.buttons["profile-followers"].label, "1, follower")
+        app.buttons["profile-following"].tap()
+        XCTAssertTrue(app.buttons["follow-row-@maya.wrist"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "following-list")
+        app.buttons["follow-@maya.wrist"].tap()
+        XCTAssertTrue(app.staticTexts["follow-list-empty"].waitForExistence(timeout: 3))
+        app.buttons["follow-tab-followers"].tap()
+        XCTAssertTrue(app.buttons["Follow Maya Chen"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "followers-list")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        tapTab("Feed")
+        app.buttons["feed-tab-following"].tap()
+        let findCollectors = app.buttons["feed-find-collectors"]
+        XCTAssertTrue(findCollectors.waitForExistence(timeout: 5))
+        attachScreenshot(named: "feed-following-empty")
+        findCollectors.tap()
+        XCTAssertTrue(tabHeader("Leaderboard").waitForExistence(timeout: 5))
+        tapTab("Feed")
+        app.buttons["feed-notifications"].tap()
+        let row = app.buttons["notification-follow"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        attachScreenshot(named: "notification-follow")
+        row.tap()
+        XCTAssertTrue(app.staticTexts["collector-name"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        openSettings()
+        app.buttons["profile-appearance"].tap()
+        app.buttons["profile-appearance-dark"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        leaveSettings()
+        attachScreenshot(named: "profile-dark")
+        app.buttons["profile-followers"].tap()
+        XCTAssertTrue(app.buttons["follow-row-@maya.wrist"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "followers-dark")
+        app.buttons["follow-row-@maya.wrist"].tap()
+        XCTAssertTrue(app.buttons["collector-wearing"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "collector-dark")
+        app.buttons["collector-rank"].tap()
+        XCTAssertTrue(tabHeader("Leaderboard").waitForExistence(timeout: 5))
+        attachScreenshot(named: "leaderboard-dark")
     }
 
     private func commentComposer() -> XCUIElement {
@@ -921,10 +1145,7 @@ final class WatchAppUITests: XCTestCase {
         )
 
         tapTab("Profile")
-        XCTAssertTrue(tabHeader("Profile").waitForExistence(timeout: 5))
-        scrollToTesterControls()
-        app.buttons["tester-load-demo"].tap()
-        app.buttons["tester-feed-3"].tap()
+        loadDemoAndUnlockFeed()
 
         tapTab("Feed")
         XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
@@ -984,9 +1205,15 @@ final class WatchAppUITests: XCTestCase {
         tapTab("Profile")
         XCTAssertTrue(tabHeader("Profile").waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Collector"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["profile-stat-watches"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Free plan"].exists)
+        XCTAssertTrue(app.staticTexts["profile-stat-value"].waitForExistence(timeout: 3))
+        for tab in ["collection", "wishlist", "posts"] {
+            XCTAssertTrue(app.buttons["profile-tab-\(tab)"].exists, "Missing \(tab) tab")
+        }
         attachScreenshot(named: "profile-home")
+
+        app.buttons["profile-log-wear"].tap()
+        XCTAssertTrue(app.buttons["add-watch-close"].waitForExistence(timeout: 5), "With no watches, a wrist check starts at Add Watch")
+        app.buttons["add-watch-close"].tap()
 
         XCTAssertTrue(app.buttons["profile-edit"].waitForExistence(timeout: 5))
         app.buttons["profile-edit"].tap()
@@ -995,6 +1222,13 @@ final class WatchAppUITests: XCTestCase {
                 || app.descendants(matching: .any)["profile-edit-title"].waitForExistence(timeout: 2)
         )
         XCTAssertTrue(app.buttons["profile-edit-close"].waitForExistence(timeout: 3))
+        app.buttons["profile-edit-photo"].tap()
+        let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 15), "The picker should list photos")
+        // The system picker runs out of process, so its cells never report as hittable.
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["profile-edit-photo-remove"].waitForExistence(timeout: 10))
+        attachScreenshot(named: "profile-edit-photo")
         let name = app.textFields["profile-edit-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 3))
         name.tap()
@@ -1002,12 +1236,36 @@ final class WatchAppUITests: XCTestCase {
         let handle = app.textFields["profile-edit-handle"]
         handle.tap()
         handle.clearAndType("justin.collects")
+        let showsValue = app.switches["profile-edit-show-value"]
+        XCTAssertEqual(showsValue.value as? String, "1")
+        scrollUntilHittable(showsValue)
+        showsValue.switches.firstMatch.tap()
+        XCTAssertEqual(showsValue.value as? String, "0")
+        attachScreenshot(named: "profile-edit-value-off")
         app.buttons["profile-save"].tap()
+        XCTAssertTrue(app.images["Hidden from others"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Justin Guo"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["@justin.collects"].waitForExistence(timeout: 3))
         attachScreenshot(named: "profile-edited")
+        app.buttons["profile-edit"].tap()
+        XCTAssertTrue(app.buttons["profile-edit-photo-remove"].waitForExistence(timeout: 5), "The saved photo should load")
+        app.buttons["profile-edit-close"].tap()
 
-        app.swipeUp()
+        openSettings()
+        XCTAssertTrue(app.staticTexts["Free plan"].exists)
+        attachScreenshot(named: "settings")
+        app.buttons["profile-appearance"].tap()
+        XCTAssertTrue(app.buttons["profile-appearance-dark"].waitForExistence(timeout: 5))
+        app.buttons["profile-appearance-dark"].tap()
+        attachScreenshot(named: "settings-appearance-dark")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "settings-dark")
+        app.buttons["profile-blocked-users"].tap()
+        XCTAssertTrue(app.staticTexts["No blocked collectors"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        scrollUntilHittable(app.buttons["profile-delete-account"])
         app.buttons["profile-delete-account"].tap()
         XCTAssertTrue(app.alerts["Delete account?"].waitForExistence(timeout: 5))
         attachScreenshot(named: "profile-delete-confirm")
@@ -1144,9 +1402,7 @@ final class WatchAppUITests: XCTestCase {
 
     func testPrimaryPaywallDismissShowsRescueThenContinueFree() throws {
         launchSkippingOnboarding()
-        tapTab("Profile")
-        XCTAssertTrue(tabHeader("Profile").waitForExistence(timeout: 5))
-        scrollUntilHittable(app.buttons["profile-upgrade"])
+        openSettings()
         XCTAssertTrue(app.buttons["profile-upgrade"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["profile-upgrade"].isHittable)
         app.buttons["profile-upgrade"].tap()
@@ -1169,15 +1425,13 @@ final class WatchAppUITests: XCTestCase {
 
         scrollUntilHittable(app.buttons["rescue-continue-free"])
         app.buttons["rescue-continue-free"].tap()
-        XCTAssertTrue(tabHeader("Profile").waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Free plan"].waitForExistence(timeout: 5))
         attachScreenshot(named: "profile-after-rescue-continue-free")
     }
 
     func testRescuePaywallClaimRecordsDiscountedStandard() throws {
         launchSkippingOnboarding()
-        tapTab("Profile")
-        scrollUntilHittable(app.buttons["profile-upgrade"])
+        openSettings()
         XCTAssertTrue(app.buttons["profile-upgrade"].waitForExistence(timeout: 5))
         app.buttons["profile-upgrade"].tap()
         XCTAssertTrue(app.buttons["paywall-close"].waitForExistence(timeout: 5))
@@ -1187,7 +1441,6 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "paywall-rescue-claim")
         app.buttons["rescue-claim"].tap()
 
-        XCTAssertTrue(tabHeader("Profile").waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Annual plan rescue"].waitForExistence(timeout: 5))
         attachScreenshot(named: "profile-annual-rescue")
     }
@@ -1506,10 +1759,33 @@ final class WatchAppUITests: XCTestCase {
     }
 
     private func unlockFeedFromProfile() {
-        tapTab("Profile")
-        XCTAssertTrue(tabHeader("Profile").waitForExistence(timeout: 5))
+        openSettings()
         scrollToTesterControls()
         app.buttons["tester-feed-3"].tap()
+        leaveSettings()
+    }
+
+    private func loadDemoAndUnlockFeed() {
+        openSettings()
+        let load = app.buttons["tester-load-demo"]
+        scrollUntilHittable(load)
+        load.tap()
+        app.buttons["tester-feed-3"].tap()
+        leaveSettings()
+    }
+
+    private func openSettings() {
+        tapTab("Profile")
+        let gear = app.buttons["profile-settings"]
+        XCTAssertTrue(gear.waitForExistence(timeout: 5))
+        gear.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+    }
+
+    /// Settings hides the tab bar, so a journey must leave it before changing tabs.
+    private func leaveSettings() {
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["profile-settings"].waitForExistence(timeout: 5))
     }
 
     private func blockAuthor(handle: String) {

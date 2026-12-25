@@ -474,7 +474,7 @@ struct AddWatchCaptureView: View {
             } label: {
                 libraryThumb
             }
-            .buttonStyle(SoftEnamelTextButtonStyle())
+            .buttonStyle(QuietButtonStyle())
             .accessibilityLabel("Choose from library")
             .accessibilityIdentifier("add-watch-library")
 
@@ -575,11 +575,11 @@ private struct CameraHUDIconButton: View {
             Image(systemName: systemImage)
                 .font(.system(size: glyphSize, weight: .semibold))
                 .foregroundStyle(Color.white.opacity(isActive ? 1 : 0.92))
-                .offset(SoftEnamelGlyph.opticalOffset(for: systemImage))
+                .offset(ButtonGlyph.opticalOffset(for: systemImage))
                 .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(SoftEnamelTextButtonStyle())
+        .buttonStyle(QuietButtonStyle())
         .accessibilityLabel(accessibilityLabel)
         .accessibilityIdentifier(accessibilityID)
     }

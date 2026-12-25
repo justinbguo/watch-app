@@ -63,11 +63,11 @@ struct WatchProfileView: View {
             .accessibilityIdentifier("watch-delete-confirm")
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This removes the watch and its sample valuations from this device.")
+            Text("This removes the watch and its value history from this device.")
         }
         .customPopup(
             isPresented: $showEdit,
-            style: .fullCard,
+            style: .tray,
             accessibilityID: "edit-watch-popup",
             closeAccessibilityID: "edit-watch-popup-close",
             showsCloseButton: false

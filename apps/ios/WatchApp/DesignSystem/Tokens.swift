@@ -11,7 +11,7 @@ enum Tokens {
     typealias Motion = AppTheme.Motion
     typealias TapTarget = AppTheme.TapTarget
     typealias Layout = AppTheme.Layout
-    typealias SoftEnamel = AppTheme.SoftEnamel
+    typealias FlatButton = AppTheme.FlatButton
     typealias HairlineGhost = AppTheme.HairlineGhost
     typealias InviteTray = AppTheme.InviteTray
 }

@@ -90,7 +90,7 @@ struct MessageThreadRow: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .center, spacing: AppTheme.Space.sm) {
-                CollectorAvatar(name: thread.collector.resolvedDisplayName)
+                CollectorAvatar(name: thread.collector.resolvedDisplayName, collectorID: thread.collector.id)
 
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {

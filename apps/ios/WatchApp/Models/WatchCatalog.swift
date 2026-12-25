@@ -395,9 +395,9 @@ enum WatchScanCatalog {
         let name = identification.displayName
         return WatchScanFacts(
             year: "Current",
-            dialMaterial: "Sample dial",
+            dialMaterial: "—",
             condition: "Full set",
-            about: "\(name) is a sample TimeBox match. Values stay labeled until a licensed price source is chosen."
+            about: "\(name) matched from your photo. Check the reference before you add it."
         )
     }
 
@@ -479,7 +479,7 @@ enum WatchScanCatalog {
             year: "2006",
             dialMaterial: "Blue / Steel",
             condition: "Full set",
-            about: "5711/1A is the steel Nautilus collectors still treat as a grail. Sample values stay labeled until a licensed source exists."
+            about: "5711/1A is the steel Nautilus collectors still treat as a grail."
         ),
         "tag-heuer-monaco": WatchScanFacts(
             year: "2015",

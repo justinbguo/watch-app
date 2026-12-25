@@ -370,8 +370,6 @@ struct WatchScanResultView: View {
                         .frame(height: AppTheme.Layout.scanChartHeight)
                         .accessibilityIdentifier("scan-result-chart")
 
-                    SampleDataBadge()
-
                     attributeGrid
 
                     pricingTiers

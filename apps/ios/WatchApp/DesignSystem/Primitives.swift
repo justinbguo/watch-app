@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Compact Soft Enamel Bevel filter pill. Selected state uses emerald enamel and a white label.
+/// Compact filter pill. Selected state uses a flat emerald fill and a white label.
 struct CompactFilterPill: View {
     let title: String
     var isSelected: Bool
@@ -13,10 +13,10 @@ struct CompactFilterPill: View {
             Haptics.selection()
             action()
         } label: {
-            SoftEnamelLabel(
+            FlatButtonLabel(
                 content: .text(title),
                 size: .filterPill,
-                kind: isSelected ? .emerald : .porcelain,
+                kind: isSelected ? .emerald : .quiet,
                 foreground: isSelected ? AppTheme.Color.buttonLabel : AppTheme.Color.textSecondary
             )
             .padding(.horizontal, AppTheme.Layout.filterPillHorizontalPadding)
@@ -24,11 +24,10 @@ struct CompactFilterPill: View {
             .fixedSize(horizontal: !fillsWidth, vertical: false)
         }
         .buttonStyle(
-            SoftEnamelButtonStyle(
-                kind: isSelected ? .emerald : .porcelain,
+            FlatButtonStyle(
+                kind: isSelected ? .emerald : .quiet,
                 shape: .capsule,
-                expandsHitTarget: true,
-                compactGlow: true
+                expandsHitTarget: true
             )
         )
         .accessibilityIdentifier(accessibilityID)
@@ -282,7 +281,7 @@ struct EditorialRailTab: View {
             .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: AppTheme.TapTarget.minimum)
             .contentShape(Rectangle())
         }
-        .buttonStyle(SoftEnamelTextButtonStyle())
+        .buttonStyle(QuietButtonStyle())
         .accessibilityIdentifier(accessibilityID)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
@@ -353,7 +352,7 @@ struct MatteChalkTab: View {
                 .padding(.horizontal, AppTheme.Space.sm)
                 .frame(minHeight: AppTheme.Layout.filterPillHeight)
         }
-        .buttonStyle(SoftEnamelTextButtonStyle())
+        .buttonStyle(QuietButtonStyle())
         .background(isSelected ? AppTheme.Color.matteChalkActiveFill : AppTheme.Color.matteChalkInactiveFill)
         .clipShape(Capsule())
         .frame(minHeight: AppTheme.TapTarget.minimum)
@@ -460,7 +459,7 @@ struct DemoPill: View {
             .padding(.vertical, 3)
             .background(AppTheme.Color.demoPillFill)
             .clipShape(Capsule())
-            .accessibilityLabel("Sample data")
+            .accessibilityLabel("Demo collection")
             .accessibilityIdentifier("collection-demo-pill")
     }
 }
@@ -642,7 +641,7 @@ struct LogWearTodayCard: View {
 
     @ViewBuilder
     private var previewThumb: some View {
-        if let photoData, let uiImage = UIImage(data: photoData) {
+        if let photoData, let uiImage = PhotoCache.image(from: photoData) {
             Image(uiImage: uiImage)
                 .resizable()
                 .scaledToFill()
@@ -715,18 +714,39 @@ struct UnreadBadgeDot: View {
 }
 
 /// Circular collector initial used on Feed, inbox, and thread headers.
+/// A collector's initial, or your own photo when the collector is you.
 struct CollectorAvatar: View {
+    @EnvironmentObject private var appState: AppState
     let name: String
+    var collectorID: UUID?
     var size: CGFloat = AppTheme.Layout.messageAvatar
 
     var body: some View {
-        Text(String(name.prefix(1)))
-            .font(font)
-            .foregroundStyle(AppTheme.Color.textPrimary)
-            .frame(width: size, height: size)
-            .background(AppTheme.Color.accentMuted)
-            .clipShape(Circle())
-            .accessibilityHidden(true)
+        CollectorAvatarImage(name: name, image: appState.avatarImage(for: collectorID), size: size)
+    }
+}
+
+struct CollectorAvatarImage: View {
+    let name: String
+    let image: UIImage?
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Text(String(name.prefix(1)))
+                    .font(font)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+            }
+        }
+        .frame(width: size, height: size)
+        .background(AppTheme.Color.accentMuted)
+        .clipShape(Circle())
+        .accessibilityHidden(true)
     }
 
     private var font: Font {

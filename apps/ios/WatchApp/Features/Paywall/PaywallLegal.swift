@@ -180,7 +180,7 @@ struct PaywallFooterLinks: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
-        .buttonStyle(SoftEnamelTextButtonStyle())
+        .buttonStyle(QuietButtonStyle())
         .accessibilityIdentifier(accessibilityID)
     }
 }
@@ -272,7 +272,7 @@ struct PaywallPlanCard: View {
             .padding(.horizontal, AppTheme.Space.sm)
             .padding(.vertical, 4)
             .background {
-                SoftEnamelFill(kind: .emerald, shape: .capsule, isPressed: false)
+                FlatButtonFill(kind: .emerald, shape: .capsule, isPressed: false)
             }
     }
 }

@@ -17,7 +17,7 @@ This skill adds native craft that TimeBox has not already locked. It does not re
 
 ## Before you edit
 
-1. Read `DESIGN.md` and the always-applied design rule. Confirm the screen's locked chrome: Collection has no title, Profile has no `Your Profile` title, modals use `CustomPopupOverlay`, compact cards hug their content, Share Collection and the Add Watch camera HUD use the full-screen overlay, Collection filters use Editorial Rail, Wishlist tabs use Matte Chalk, primary buttons use Soft Enamel Bevel, secondary buttons use Hairline Ghost, and every button icon stays bare.
+1. Read `DESIGN.md` and the always-applied design rule. Confirm the screen's locked chrome: Collection has no title, Profile has no `Your Profile` title, modals use `CustomPopupOverlay`, compact cards hug their content, Share Collection and the Add Watch camera HUD use the full-screen overlay, Collection filters use Editorial Rail, Wishlist tabs use Matte Chalk, primary buttons use flat emerald buttons, secondary buttons use Hairline Ghost, and every button icon stays bare.
 2. Open the neighboring screen or shared primitive that already works. Reuse its tokens and components. A different preference is a poor reason to restyle a consistent surface.
 3. Name the primary action, the states the screen can reach, and whether motion is feedback, continuity, or a rare delight moment.
 4. If a source principle below conflicts with TimeBox, use the Resolved conflicts table. Do not "split the difference."
@@ -40,7 +40,7 @@ This skill adds native craft that TimeBox has not already locked. It does not re
 - Use `AppTheme.Motion` (`snappy`, `morph`, `reveal`). Default settle has no bounce. Prefer interruptible springs over fixed timelines.
 - A second tap must reverse from the current on-screen value. Do not lock input during a transition. Do not wait for an exit to finish before accepting the next action.
 - Exit faster and subtler than enter. Never ease-in. Enter and exit with ease-out; on-screen morphs may use ease-in-out.
-- Press scale is `0.97` via Soft Enamel / tactile styles. Feedback lands on press-in. The action commits on press-out.
+- Press scale is `0.98` on buttons and `0.97` on cards. Feedback lands on press-in. The action commits on press-out.
 - Disabled and loading controls do not press-scale into a false affordance. They drop to the shipped disabled opacity.
 - Never scale in from `0`. Start at `0.95`–`0.97` with opacity if a surface must scale in.
 - Popovers scale from their trigger. Centered `CustomPopupOverlay` pop-ups stay centered.
@@ -57,7 +57,7 @@ This skill adds native craft that TimeBox has not already locked. It does not re
 
 - Match SF Symbol weight to adjacent label text. Regular labels take a lighter symbol; headlines take semibold.
 - Pair outline at rest with filled when active. Keep the same silhouette and slot size so selection does not resize the control.
-- Optically center asymmetric SF Symbols with `SoftEnamelGlyph.opticalOffset(for:)`. Nudge the glyph; leave the 44 pt hit area still.
+- Optically center asymmetric SF Symbols with `ButtonGlyph.opticalOffset(for:)`. Nudge the glyph; leave the 44 pt hit area still.
 - Body contrast is at least 4.5:1. Large text is at least 3:1. Check Light and Dark. Never put gray secondary text on a colored surface.
 - Use soft offset shadows only. No hard offset shadows, no zero-offset colored halos, no one-sided accent bars.
 - Keep 44 pt minimum tap targets. If a glyph is smaller than 44 pt, expand the hit area; do not grow the mark just to fill the target.

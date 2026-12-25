@@ -146,15 +146,19 @@ enum WishlistDiscovery {
     }
 
     static func matches(_ item: WishlistItem, sample: SampleWatchReference) -> Bool {
-        let brandMatch = (item.brand ?? "").compare(
+        matches(brand: item.brand, model: item.model, reference: item.reference, sample: sample)
+    }
+
+    static func matches(brand: String?, model: String?, reference: String?, sample: SampleWatchReference) -> Bool {
+        let brandMatch = (brand ?? "").compare(
             sample.brand,
             options: [.caseInsensitive, .diacriticInsensitive]
         ) == .orderedSame
-        let modelMatch = (item.model ?? "").compare(
+        let modelMatch = (model ?? "").compare(
             sample.model,
             options: [.caseInsensitive, .diacriticInsensitive]
         ) == .orderedSame
-        let itemReference = (item.reference ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let itemReference = (reference ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let referenceMatch = itemReference.isEmpty
             || itemReference.compare(
                 sample.referenceNumber,

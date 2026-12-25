@@ -30,6 +30,17 @@ struct WishlistWatch: Hashable {
         itemID = item.id
     }
 
+    init(collectorWatch watch: CollectorWatch) {
+        brand = watch.brand ?? ""
+        model = watch.model ?? ""
+        reference = watch.reference ?? ""
+        artworkStyle = watch.artworkStyle
+        sample = WatchCatalog.references.first {
+            WishlistDiscovery.matches(brand: watch.brand, model: watch.model, reference: watch.reference, sample: $0)
+        }
+        itemID = nil
+    }
+
     var marketValueCents: Int? { sample?.estimatedMarketValueCents }
 
     func savedItem(in wishlist: [WishlistItem]) -> WishlistItem? {

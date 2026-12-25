@@ -44,6 +44,8 @@ BELL = ["testNotificationsBellOpensTheComment", "testNotificationsListLikesComme
 PUBLIC_PROFILE = ["testPublicProfileFromProfileTab"]
 MESSAGES = ["testMessagesInboxAndSendFromFeedPost"]
 PROFILE = ["testProfileStatsEditAndDeleteAccount"]
+OWN_POST = ["testEditAndDeleteOwnPost"]
+FOLLOW = ["testFollowCollectorAndSeeFollowLists"]
 PAYWALL = [
     "testPrimaryPaywallDismissShowsRescueThenContinueFree",
     "testRescuePaywallClaimRecordsDiscountedStandard",
@@ -71,18 +73,25 @@ SCREENS = {
     "Features/Feed/RedeemInviteSheet.swift": GATE,
     "Features/Feed/MessagesInboxView.swift": MESSAGES,
     "Features/Feed/MessageThreadView.swift": MESSAGES,
-    "Features/Feed/ComposePostSheet.swift": COMPOSE,
-    "Features/Feed/ComposeWatchPicker.swift": COMPOSE,
+    "Features/Feed/ComposePostSheet.swift": COMPOSE + OWN_POST,
+    "Features/Feed/ComposeWatchPicker.swift": COMPOSE + OWN_POST,
     "Features/Feed/ReportContentSheet.swift": FEED[:1],
     "Features/Feed/FeedPostCard.swift": FEED + SOCIAL + DOUBLE_TAP,
     "Features/Feed/PostDetailView.swift": SOCIAL + BELL,
     "Features/Feed/CommentViews.swift": SOCIAL + BELL,
     "Features/Feed/MentionText.swift": SOCIAL,
-    "Features/Feed/CollectorProfileView.swift": SOCIAL + PUBLIC_PROFILE,
-    "Features/Feed/NotificationsView.swift": BELL,
-    "Features/Feed/SocialRouter.swift": FEED + GATE + MESSAGES + SOCIAL + BELL + PUBLIC_PROFILE,
+    "Features/Feed/CollectorProfileView.swift": SOCIAL + PUBLIC_PROFILE + FOLLOW,
+    "Features/Feed/CollectorSections.swift": SOCIAL + PUBLIC_PROFILE + FOLLOW + OWN_POST,
+    "Features/Feed/CollectorWatchView.swift": SOCIAL,
+    "Features/Feed/FollowListView.swift": FOLLOW,
+    "Features/Feed/LeaderboardView.swift": BELL + FOLLOW,
+    "Features/Feed/NotificationsView.swift": BELL + FOLLOW,
+    "Features/Feed/SocialRouter.swift": FEED + GATE + MESSAGES + SOCIAL + BELL + PUBLIC_PROFILE + OWN_POST + FOLLOW,
     "Features/Feed/": FEED + GATE + SOCIAL + DOUBLE_TAP,
-    "Features/Profile/BlockedUsersView.swift": FEED[1:],
+    "Features/Profile/BlockedUsersView.swift": FEED[1:] + PROFILE,
+    "Features/Profile/ProfileView.swift": PROFILE + PUBLIC_PROFILE + OWN_POST + FOLLOW,
+    "Features/Profile/SettingsView.swift": PROFILE + PUBLIC_PROFILE + PAYWALL,
+    "Features/Profile/TesterControls.swift": BELL + FOLLOW,
     "Features/Profile/": PROFILE + PUBLIC_PROFILE,
     "Features/Paywall/": PAYWALL + ONBOARDING,
     "Features/Onboarding/AhaMomentView.swift": CONFIRM,

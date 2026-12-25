@@ -78,7 +78,6 @@ struct AhaMomentView: View {
                             if let identification, identification.confidence > 0 {
                                 ConfidenceBadge(confidence: identification.confidence)
                             }
-                            SampleDataBadge()
                         }
                     }
 

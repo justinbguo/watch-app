@@ -383,7 +383,7 @@ struct CollectionShareStudioView: View {
                             .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(SoftEnamelTextButtonStyle())
+                    .buttonStyle(QuietButtonStyle())
                     .accessibilityLabel("Close")
                     .accessibilityIdentifier("collection-share-close")
                 }
@@ -483,7 +483,7 @@ struct CollectionShareStudioView: View {
                             }
                             .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
                     }
-                    .buttonStyle(SoftEnamelTextButtonStyle())
+                    .buttonStyle(QuietButtonStyle())
                     .accessibilityLabel(theme.title)
                     .accessibilityIdentifier(theme.accessibilityID)
                     .accessibilityAddTraits(config.background == theme ? [.isSelected] : [])
@@ -506,7 +506,7 @@ struct CollectionShareStudioView: View {
             HStack(spacing: 6) {
                 Image(systemName: config.hidesValues ? "eye" : "eye.slash")
                     .font(.system(size: 13, weight: .medium))
-                    .offset(SoftEnamelGlyph.opticalOffset(for: config.hidesValues ? "eye" : "eye.slash"))
+                    .offset(ButtonGlyph.opticalOffset(for: config.hidesValues ? "eye" : "eye.slash"))
                 Text(config.hidesValues ? "Show values" : "Hide values")
                     .font(AppTheme.Typography.hairlineGhostCompact)
             }
@@ -551,7 +551,7 @@ struct CollectionShareStudioView: View {
             ) {
                 shareCTALabel
             }
-            .buttonStyle(SoftEnamelTextButtonStyle())
+            .buttonStyle(QuietButtonStyle())
             .simultaneousGesture(TapGesture().onEnded {
                 Haptics.mediumImpact()
                 onShare()
@@ -569,7 +569,7 @@ struct CollectionShareStudioView: View {
         HStack(spacing: 8) {
             Image(systemName: "square.and.arrow.up")
                 .font(.system(size: 16, weight: .semibold))
-                .offset(SoftEnamelGlyph.opticalOffset(for: "square.and.arrow.up"))
+                .offset(ButtonGlyph.opticalOffset(for: "square.and.arrow.up"))
             Text("Share")
                 .font(AppTheme.Typography.headline)
                 .tracking(AppTheme.Tracking.headline)
@@ -628,7 +628,7 @@ struct CollectionShareWatchEditor: View {
                     .foregroundStyle(featured ? AppTheme.Color.buttonFill : AppTheme.Color.textTertiary)
                     .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
             }
-            .buttonStyle(SoftEnamelTextButtonStyle())
+            .buttonStyle(QuietButtonStyle())
             .disabled(!featured && !config.canFeature(watch.id))
             .accessibilityLabel(featured ? "Remove \(watch.displayTitle) from poster" : "Feature \(watch.displayTitle)")
             .accessibilityIdentifier("collection-share-feature-\(watch.brand ?? "watch")")
@@ -656,7 +656,7 @@ struct CollectionShareWatchEditor: View {
                         .foregroundStyle(index == 0 ? AppTheme.Color.textTertiary : AppTheme.Color.textPrimary)
                         .frame(width: AppTheme.TapTarget.minimum, height: 28)
                 }
-                .buttonStyle(SoftEnamelTextButtonStyle())
+                .buttonStyle(QuietButtonStyle())
                 .disabled(index == 0)
                 .accessibilityLabel("Move \(watch.displayTitle) up")
 
@@ -669,7 +669,7 @@ struct CollectionShareWatchEditor: View {
                         .foregroundStyle(index == watches.count - 1 ? AppTheme.Color.textTertiary : AppTheme.Color.textPrimary)
                         .frame(width: AppTheme.TapTarget.minimum, height: 28)
                 }
-                .buttonStyle(SoftEnamelTextButtonStyle())
+                .buttonStyle(QuietButtonStyle())
                 .disabled(index == watches.count - 1)
                 .accessibilityLabel("Move \(watch.displayTitle) down")
             }
