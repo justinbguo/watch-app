@@ -12,7 +12,7 @@ enum PaywallCopy {
 
     static let valueBullets = [
         "Hold 10 watches instead of 3",
-        "One total value and gain for all of them"
+        "Know what all of them are worth before you sell or trade"
     ]
 
     static func title(goal: CollectorGoal?) -> String {
@@ -23,6 +23,12 @@ enum PaywallCopy {
         case .boxAndPapers: return "Keep papers for every watch you own"
         case nil: return defaultTitle
         }
+    }
+
+    static func readyLine(name: String?, model: String, intent: WatchIntent) -> String {
+        let saved = "\(model) is in your \(intent == .own ? "Collection" : "Wishlist")."
+        guard let first = name?.split(separator: " ").first else { return "Your \(saved)" }
+        return "\(first), your \(saved)"
     }
 
     struct TimelineStep: Identifiable, Equatable {
@@ -223,7 +229,7 @@ struct PaywallPlanCard: View {
                         .minimumScaleFactor(0.8)
                         .accessibilityIdentifier("\(accessibilityID)-billed")
                 }
-                if !dynamicTypeSize.isAccessibilitySize {
+                if !isStacked {
                     Spacer(minLength: AppTheme.Space.sm)
                 }
                 VStack(alignment: .trailing, spacing: AppTheme.Space.xxs) {
@@ -260,9 +266,11 @@ struct PaywallPlanCard: View {
         .accessibilityValue(isSelected ? "Selected" : "Not selected")
     }
 
-    /// Prices never shrink or clip, so the largest text sizes stack them under the plan name.
+    /// Prices never shrink or clip, so large text stacks them under the plan name.
+    private var isStacked: Bool { dynamicTypeSize >= .xLarge }
+
     private var cardLayout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
+        isStacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppTheme.Space.xs))
             : AnyLayout(HStackLayout(alignment: .center, spacing: AppTheme.Space.sm))
     }

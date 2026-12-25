@@ -95,7 +95,7 @@ struct RescuePaywallView: View {
 
                     VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                         rescueValueRow(icon: StyleAIconName.collectionWatch, title: "Hold 10 watches instead of 3")
-                        rescueValueRow(icon: StyleAIconName.priceChart, title: "One total value and gain for all of them")
+                        rescueValueRow(icon: StyleAIconName.priceChart, title: "Know what all of them are worth before you sell or trade")
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, AppTheme.Space.xs)

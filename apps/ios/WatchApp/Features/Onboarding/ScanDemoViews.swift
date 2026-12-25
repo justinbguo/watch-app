@@ -243,6 +243,8 @@ struct WatchScanResultView: View {
     var photoData: Data? = nil
     var continueTitle: String = "Continue"
     var continueAccessibilityID: String = "scan-result-continue"
+    /// Onboarding puts the watch on the green stage and labels the value as a sample.
+    var isSample = false
     var onContinue: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -264,6 +266,13 @@ struct WatchScanResultView: View {
                     )
                     .frame(maxWidth: .infinity)
                     .frame(height: AppTheme.Layout.scanResultHero)
+                    .padding(.vertical, isSample ? AppTheme.Space.md : 0)
+                    .background {
+                        if isSample {
+                            WatchDetailStage()
+                                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
+                        }
+                    }
                     .accessibilityIdentifier("scan-result-watch")
 
                     resultHeader
@@ -320,6 +329,12 @@ struct WatchScanResultView: View {
 
             WatchScanOdometerText(targetCents: result.estimatedMarketValueCents)
                 .accessibilityIdentifier("scan-result-value")
+
+            if isSample {
+                Text(OnboardingCopy.revealCaption)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

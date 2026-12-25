@@ -10,6 +10,7 @@ struct OnboardingFlowView: View {
     @State private var isAdvancing = false
     @State private var startedAt = Date()
     @State private var hasSeenValue = false
+    @State private var scannedSample = SampleScanView.samples[0]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -25,7 +26,9 @@ struct OnboardingFlowView: View {
         .onAppear(perform: resume)
     }
 
-    private var isOnStage: Bool { step == .hook || step == .reveal }
+    private var isOnStage: Bool {
+        [.hook, .scanTry, .reveal, .collectionWorth, .priceAlerts, .community, .personalizing].contains(step)
+    }
 
     private var background: some View {
         ZStack {
@@ -44,7 +47,7 @@ struct OnboardingFlowView: View {
                 accessibilityLabel: "Back",
                 action: goBack
             )
-            ProgressTrack(progress: OnboardingFlow.progress(for: step, answers: answers))
+            ProgressTrack(progress: OnboardingFlow.progress(for: step))
                 .accessibilityIdentifier("onboarding-progress")
         }
         .padding(.leading, AppTheme.Space.xs)
@@ -57,6 +60,39 @@ struct OnboardingFlowView: View {
     @ViewBuilder
     private var stepContent: some View {
         switch step {
+        case .scanTry:
+            SampleScanView(
+                selected: scannedSample,
+                onSelect: { scannedSample = $0 },
+                onScanned: { finish(choice: scannedSample.id) }
+            )
+        case .scanResult:
+            WatchScanResultView(
+                result: WatchScanCatalog.result(from: scannedSample),
+                continueTitle: OnboardingCopy.scanResultAction,
+                isSample: true
+            ) {
+                finish(choice: "continue")
+            }
+            .onAppear { recordFirstValue(scannedSample, source: "sample_scan") }
+        case .collectionYears:
+            ChoiceQuestionView(
+                title: OnboardingCopy.yearsTitle,
+                titleID: "years-title",
+                options: CollectingYears.allCases.map { OnboardingOption(id: "\($0)", title: $0.rawValue) },
+                selectedID: answers.collectionYears.flatMap(CollectingYears.init(rawValue:)).map { "\($0)" },
+                idPrefix: "years"
+            ) { id in
+                choose(id) { $0.collectionYears = CollectingYears.allCases.first { "\($0)" == id }?.rawValue }
+            }
+        case .watchCount:
+            CollectionSizeView(savedCount: CollectionSize.count(from: answers.watchCount)) { count in
+                update {
+                    $0.watchCount = CollectionSize.answer(count)
+                    $0.watchIntent = count == 0 ? .want : .own
+                }
+                finish(choice: CollectionSize.answer(count))
+            }
         case .favoriteBrand:
             BrandPickerView(
                 intent: answers.watchIntent,
@@ -88,56 +124,79 @@ struct OnboardingFlowView: View {
                 WatchRevealView(sample: sample, intent: answers.watchIntent) {
                     finish(choice: answers.watchIntent.rawValue)
                 }
-                .onAppear { recordFirstValue(sample) }
+                .onAppear { recordFirstValue(sample, source: answers.watchIntent.rawValue) }
             }
-        case .purchasePrice:
-            if let sample = answers.firstWatch {
-                PurchasePriceView(
-                    sample: sample,
-                    savedCents: answers.firstWatchCostCents,
-                    onSave: { cents in
-                        update { $0.firstWatchCostCents = cents }
-                        Haptics.success()
-                        finish(choice: "entered")
-                    },
-                    onSkip: {
-                        update { $0.firstWatchCostCents = nil }
-                        finish(choice: "skipped")
-                    }
-                )
+        case .collectionWorth:
+            CollectionWorthView(firstWatch: answers.firstWatch) { finish(choice: "continue") }
+        case .priceAlerts:
+            PriceAlertsView { finish(choice: "continue") }
+        case .priceCheckFrequency:
+            ChoiceQuestionView(
+                title: OnboardingCopy.frequencyTitle,
+                titleID: "frequency-title",
+                options: PriceCheckFrequency.allCases.map { OnboardingOption(id: "\($0)", title: $0.rawValue) },
+                selectedID: answers.priceCheckFrequency.flatMap(PriceCheckFrequency.init(rawValue:)).map { "\($0)" },
+                idPrefix: "frequency"
+            ) { id in
+                choose(id) { $0.priceCheckFrequency = PriceCheckFrequency.allCases.first { "\($0)" == id }?.rawValue }
             }
-        case .collectorGoal:
-            GoalView(selected: answers.goal) { goal in
-                choose("\(goal)") { $0.collectorGoal = goal.rawValue }
+        case .trackedPrices:
+            TrackedPricesView(savedCount: answers.trackedPriceCount) { count in
+                update { $0.trackedPriceCount = count }
+                finish(choice: TrackedPrices.label(count))
             }
+        case .community:
+            CommunityView { finish(choice: "continue") }
         case .name:
             NameView(
                 savedName: answers.name,
-                onSave: { name in
+                savedUsername: claimedHandle.map { String($0.dropFirst()) },
+                asksForName: !answers.hasAppleName,
+                isAvailable: appState.isHandleAvailable,
+                onSave: { name, username in
                     update { $0.name = name }
-                    appState.setDisplayName(name)
+                    appState.updateProfile(displayName: name, handle: username, bio: appState.profile.bio)
+                    Haptics.success()
                     finish(choice: "entered")
                 },
                 onSkip: { finish(choice: "skipped") }
             )
         case .age:
-            AgeView(
-                selected: answers.ageRange,
-                onSelect: { range in
-                    choose(range.rawValue) { $0.ageRange = range }
-                },
+            ChoiceQuestionView(
+                title: OnboardingCopy.ageTitle,
+                subtitle: OnboardingCopy.ageSubtitle,
+                titleID: "age-title",
+                options: AgeRange.allCases.map { OnboardingOption(id: $0.rawValue, title: $0.title) },
+                selectedID: answers.ageRange?.rawValue,
+                idPrefix: "age",
+                skipTitle: OnboardingCopy.ageSkip,
+                onSelect: { id in choose(id) { $0.ageRange = AgeRange(rawValue: id) } },
                 onSkip: {
                     update { $0.ageRange = nil }
                     finish(choice: "skipped")
                 }
             )
-        case .plan:
-            if let sample = answers.firstWatch {
-                PlanView(sample: sample, answers: answers) {
-                    answers = appState.saveFirstWatch(from: answers)
-                    finish(choice: "see_plans")
-                }
+        case .collectorGoal:
+            ChoiceQuestionView(
+                title: OnboardingCopy.goalTitle,
+                subtitle: OnboardingCopy.goalSubtitle,
+                titleID: "goal-title",
+                options: CollectorGoal.allCases.map {
+                    OnboardingOption(id: "\($0)", title: $0.rawValue, iconName: $0.iconName)
+                },
+                selectedID: answers.goal.map { "\($0)" },
+                idPrefix: "goal"
+            ) { id in
+                choose(id) { $0.collectorGoal = CollectorGoal.allCases.first { "\($0)" == id }?.rawValue }
             }
+        case .personalizing:
+            PersonalizingView(
+                watch: answers.firstWatch,
+                items: OnboardingCopy.personalizingItems(answers: answers, handle: claimedHandle),
+                readyTitle: OnboardingCopy.readyTitle(name: answers.name),
+                onStart: { answers = appState.saveFirstWatch(from: answers) },
+                onFinished: { finish(choice: "ready") }
+            )
         case .paywall:
             PaywallView(placement: .onboardingEnd) {
                 appState.completeOnboarding(path: answers.watchIntent == .own ? "first_watch" : "first_wish")
@@ -160,6 +219,12 @@ struct OnboardingFlowView: View {
                 onExploreDemo: appState.exploreDemoCollection
             )
         }
+    }
+
+    /// `nil` while the profile still has the default handle.
+    private var claimedHandle: String? {
+        let handle = appState.profile.resolvedHandle
+        return handle == Profile.defaultHandle ? nil : handle
     }
 
     /// Exits only fade. The incoming step slides from the side it belongs to.
@@ -203,13 +268,13 @@ struct OnboardingFlowView: View {
     }
 
     private func finish(choice: String) {
-        guard let next = OnboardingFlow.next(after: step, answers: answers) else { return }
+        guard let next = OnboardingFlow.next(after: step) else { return }
         appState.track("onboarding_step_completed", properties: ["step": step.rawValue, "choice": choice])
         go(to: next, forward: true)
     }
 
     private func goBack() {
-        guard let previous = OnboardingFlow.previous(before: step, answers: answers) else { return }
+        guard let previous = OnboardingFlow.previous(before: step) else { return }
         go(to: previous, forward: false)
     }
 
@@ -221,13 +286,13 @@ struct OnboardingFlowView: View {
         appState.recordOnboardingStep(next)
     }
 
-    private func recordFirstValue(_ sample: SampleWatchReference) {
+    private func recordFirstValue(_ sample: SampleWatchReference, source: String) {
         Haptics.success()
         guard !hasSeenValue else { return }
         hasSeenValue = true
         appState.track("first_value_seen", properties: [
             "catalog_id": sample.id,
-            "intent": answers.watchIntent.rawValue,
+            "intent": source,
             "seconds": "\(Int(Date().timeIntervalSince(startedAt)))"
         ])
     }

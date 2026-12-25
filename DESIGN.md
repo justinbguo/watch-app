@@ -336,7 +336,7 @@ Frequency gate:
 - Press feedback is near-imperceptible: `FlatButtonStyle` scales to `0.98` and darkens the fill with `AppTheme.Motion.press`. Hairline Ghost secondary buttons use opacity and a light press tint with `AppTheme.Motion.quick`, and they do not bounce. Cards and option tiles keep `TactileButtonStyle`.
 - Sheets, paywalls, and onboarding steps may use standard or editorial timing.
 - Cold start takes the delight budget: `SplashOverlay` spins the cube two turns, splits it along its three faces at 1 s, and throws out 14 watches on a spring that overshoots and settles by 1.65 s. At 1.75 s they stretch outward, then snap back by 2.3 s. The cube wobbles on impact and rests as the plain logo from 2.75 s to 4.25 s. Watches elongate up to 30% along their path at speed, a splash-only effect. `mediumImpact()` fires on the burst and on the close. Watches scatter at mixed sizes, tilts, and strap shapes, never in rows, and none overlap at full spread. Splash watches use `splash-<slug>` angled views and never flip fully, because a full flip exposes a flat cutout. They start at 0.2 scale behind the cube, a splash-only exception to the scale-in rule. Reduce Motion keeps the still cube and a fade. Timing lives in `SplashBurst`.
-- First-run and success moments may take the delight budget. The welcome price rolls every 2.4 s and stays still under Reduce Motion. Never add a timed loader that does no work.
+- First-run and success moments may take the delight budget. The welcome watch changes every 2.4 s and stays still under Reduce Motion. The personalizing ring runs about 5 s, saves the first watch, and names only things the app really does. Never add a timed loader that does no work.
 
 SwiftUI springs and timing:
 

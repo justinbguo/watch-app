@@ -18,16 +18,19 @@ Playbook fit check. The playbook scores a niche on 7 criteria and says build onl
 
 Questions:
 
-- What brings you to TimeBox?
-- Choose your favorite brand
-- How long have you collected?
-- How often do you check prices?
-- Where do you normally buy your watches?
+- How long have you been collecting?
+- How big is your collection?
+- Which maker and watch?
+- How often do you check watch prices?
+- How many prices would you track?
+- What name and username do you want?
+- How old are you?
+- What matters most right now?
 
 How to sequence it (Playbook onboarding pattern):
 
-- Hook: one promise ("See what your collection is worth"), a showcase of the bundled collectible watch PNGs, Style A value icons, and one button. The hero watch stays below the status bar, and the five-watch strip shares leftover width so the welcome screen never overflows the viewport.
-- Onboarding follows `OnboardingFlow.steps(for:)`: welcome with Sign in with Apple, maker, watch, value, price paid, goal, name, age, plan, paywall. Wanting a watch skips price and goal and saves to the Wishlist. A name shared by Apple skips the name step. Apple sign-in is optional and local until Supabase Auth ships. `OnboardingCopy` owns the copy. Answers persist in `OnboardingAnswers` on `OnboardingState`; `saveFirstWatch(from:)` saves the watch once, when the plan closes. `SetupChecklist` drives the plan and the next-step card on Collection. `TrialReminder` sends one notification two days before a trial converts, and permission is asked only after a trial starts. See `docs/onboarding.md` and `docs/decisions/0054-first-watch-onboarding.md`.
+- Hook: "Every watch you own, in one place", one tilting watch with its value, its place in the box, and a like, then the Apple button and `Continue without an account`.
+- Onboarding follows `OnboardingFlow.steps`: welcome, sample scan and result, collecting years, collection size, maker, watch, value, collection worth, price alerts, price-check frequency, tracked prices, community, name and username, age, goal, personalizing, paywall. Its copy leads with money: what a watch is worth, when to sell, and when to buy. Never promise a profit. Collectors who own nothing pick a watch they want, and it goes to the Wishlist. The Apple button is a local stand-in with no entitlement, because personal teams cannot sign one; replace it before release. `OnboardingCopy` owns the copy. Answers persist in `OnboardingAnswers` on `OnboardingState`; `saveFirstWatch(from:)` saves the watch once, on the personalizing screen. Price alerts are shown but not built, so the alerts screen must not ship before they are. `SetupChecklist` drives the next-step card on Collection. `TrialReminder` sends one notification two days before a trial converts, and permission is asked only after a trial starts. See `docs/onboarding.md` and `docs/decisions/0055-interactive-onboarding.md`.
 - Dismissing the paywall shows a once-per-session 35%-off rescue offer before Free.
 - Ask for notification permission only after a trial starts.
 - Persist structured answers in `OnboardingAnswers` on the local `OnboardingState`.
@@ -138,7 +141,7 @@ How to sequence it (Playbook onboarding pattern):
 
 - Tiers: freemium with Annual at `$119.88/year` shown as `$9.99/mo`, and Monthly at `$19.99/mo`.
 - `PricingCatalog` is the integer-cent source of truth for list prices, `$/mo` equivalents, Save 50% annual anchoring, and the 35%-off first-year rescue math: Annual `$9.99/mo` billed `$119.88/year`, Monthly `$19.99/mo` billed monthly, Annual rescue `$6.49/mo` billed `$77.88/year`.
-- Placement (Playbook): paywall after the first value and the plan. Placements: `onboarding_end`, `feature_gate`, `settings_upgrade`.
+- Placement (Playbook): paywall right after the personalizing screen. Placements: `onboarding_end`, `feature_gate`, `settings_upgrade`.
 - Primary paywall: the collector's own watch beside a goal-based title, two benefits, a dated trial timeline, Annual pre-selected with a Save 50% pill, Monthly as the second card, a pinned `Start 7-day free trial` CTA, and 11 pt footer copy for renewal plus `Restore Purchases · Terms · Privacy`.
 - Tapping the primary paywall `X` shows the 35%-off Annual rescue paywall once per paywall session. Rescue shows the 3D gift hero, a `35% off` badge, `$6.49/mo`, `Billed annually at $77.88/year`, struck-through `$119.88/year`, `Claim 35% off`, and Continue free to the 3-watch Free tier. Rescue `X` also continues free. The Annual `Save 50%` pill stays fully visible.
 - Show yearly price per week or month equivalent; at most one shorter option; free trial (3 or 7 days) with a reminder before it ends; one discounted yearly offer shown once on abandon.

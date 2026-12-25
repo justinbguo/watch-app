@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Welcome. The stage shows the result the app produces: a watch and what it is worth.
+/// Welcome. One watch with its value, its place in the box, and a like from a collector.
 struct HookView: View {
     let isSignedIn: Bool
     var onAppleSignIn: (String?) -> Void
@@ -10,6 +10,7 @@ struct HookView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var index = 0
     @State private var appleFailed = false
+    @State private var tilt = 0.0
 
     private static let watches = [
         SampleWatchCatalog.rolexSubmariner,
@@ -20,54 +21,34 @@ struct HookView: View {
     ]
 
     private var watch: SampleWatchReference { Self.watches[index] }
+    private var price: String { CurrencyMath.formatUSD(cents: watch.estimatedMarketValueCents) }
 
     var body: some View {
         OnboardingStagePage {
-            VStack(spacing: AppTheme.Space.md) {
-                Color.clear
-                    .frame(maxHeight: AppTheme.Layout.onboardingStageWatch)
-                    .overlay {
-                        GeometryReader { proxy in
-                            WatchArtworkView(sample: watch, size: proxy.size.height, presentation: .plain)
-                                .frame(maxWidth: .infinity)
-                                .shadow(color: .black.opacity(0.45), radius: 18, y: 14)
-                                .id(watch.id)
-                                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            StageWatch(sample: watch)
+                .id(watch.id)
+                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                .rotation3DEffect(.degrees(tilt), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+                .overlay { highlights }
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 8)
+                        .onChanged { if !reduceMotion { tilt = max(-32, min(32, $0.translation.width / 4)) } }
+                        .onEnded { value in
+                            if abs(value.translation.width) > 60 { advance() }
+                            withAnimation(AppTheme.Motion.press) { tilt = 0 }
                         }
-                    }
-                VStack(spacing: 2) {
-                    Text(watch.displayName)
-                        .font(AppTheme.Typography.callout)
-                        .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.8))
-                        .lineLimit(1)
-                    Text(CurrencyMath.formatUSD(cents: watch.estimatedMarketValueCents))
-                        .font(AppTheme.Typography.moneyLarge)
-                        .monospacedDigit()
-                        .tracking(AppTheme.Tracking.hero)
-                        .foregroundStyle(AppTheme.WatchStage.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .contentTransition(.numericText(value: Double(watch.estimatedMarketValueCents)))
-                    Text(OnboardingCopy.estimateLabel)
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.7))
-                }
-                .padding(.horizontal, AppTheme.Space.lg)
-            }
-            .accessibilityElement(children: .combine)
+                )
+                .onTapGesture(perform: advance)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(watch.displayName), sample value \(price)")
         } sheet: {
-            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                Text(OnboardingCopy.hookTitle)
-                    .font(AppTheme.Typography.display)
-                    .tracking(AppTheme.Tracking.title)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("hook-title")
-                Text(OnboardingCopy.hookSubtitle)
-                    .font(AppTheme.Typography.body)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-            }
-            .fixedSize(horizontal: false, vertical: true)
+            OnboardingSheetHeader(
+                title: OnboardingCopy.hookTitle,
+                subtitle: OnboardingCopy.hookSubtitle,
+                titleID: "hook-title",
+                titleFont: AppTheme.Typography.display
+            )
         } footer: {
             if isSignedIn {
                 PrimaryButton(title: OnboardingCopy.hookAction, accessibilityID: "hook-get-started", action: onStart)
@@ -90,14 +71,64 @@ struct HookView: View {
         .task { await cycle() }
     }
 
+    /// Value, collection, and collectors: the three things the app does, around one watch.
+    private var highlights: some View {
+        ZStack {
+            highlight(alignment: .topLeading, order: 0) {
+                Text(price)
+                    .font(AppTheme.Typography.mono(size: 17, weight: .bold))
+                    .tracking(AppTheme.Tracking.numeric)
+                    .contentTransition(.numericText(value: Double(watch.estimatedMarketValueCents)))
+                Text(OnboardingCopy.estimateLabel).font(AppTheme.Typography.caption).opacity(0.75)
+            }
+            highlight(alignment: .trailing, order: 1) {
+                Text("\(index + 1) of \(Self.watches.count)")
+                    .font(AppTheme.Typography.mono(size: 17, weight: .bold))
+                    .tracking(AppTheme.Tracking.numeric)
+                Text("In your box").font(AppTheme.Typography.caption).opacity(0.75)
+            }
+            highlight(alignment: .bottomLeading, order: 2) {
+                HStack(spacing: AppTheme.Space.xs) {
+                    Image(systemName: "heart.fill").font(.system(size: 15))
+                    Text("Maya liked this").font(AppTheme.Typography.watchRowTitle)
+                }
+            }
+        }
+        .foregroundStyle(AppTheme.WatchStage.ink)
+        .padding(.horizontal, AppTheme.Space.md)
+    }
+
+    private func highlight<Content: View>(
+        alignment: Alignment,
+        order: Int,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 0, content: content)
+            .padding(.horizontal, AppTheme.Space.sm)
+            .padding(.vertical, AppTheme.Space.xs)
+            .background(AppTheme.WatchStage.mid, in: RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+            .shadow(color: .black.opacity(0.35), radius: 12, y: 8)
+            .staggeredEntrance(order * 4)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
+    }
+
+    private func advance() {
+        Haptics.selection()
+        next()
+    }
+
+    private func next() {
+        withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.snappy, reduceMotion: reduceMotion)) {
+            index = (index + 1) % Self.watches.count
+        }
+    }
+
     private func cycle() async {
         guard !reduceMotion, !LaunchConfiguration.isUITestMode else { return }
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(2.4))
             guard !Task.isCancelled else { return }
-            withAnimation(AppTheme.Motion.snappy) {
-                index = (index + 1) % Self.watches.count
-            }
+            if tilt == 0 { next() }
         }
     }
 }

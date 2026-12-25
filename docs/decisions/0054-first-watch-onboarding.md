@@ -2,6 +2,8 @@
 
 Date: 2026-12-25
 
+Status: the flow and Apple entitlement are superseded by `0055-interactive-onboarding.md`. The reminder, paywall, and no-cost gain rules still apply.
+
 ## Context
 
 The old flow showed a value on screen 9, for a watch the collector did not choose, then saved it as owned. Four of its questions changed nothing. It used a timed "Personalizing" loader, an invented 4.7 rating, and invented reviews. The notification prompt promised value alerts the app never sent.

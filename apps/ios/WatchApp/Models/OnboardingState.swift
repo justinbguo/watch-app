@@ -25,26 +25,30 @@ struct OnboardingState: Codable, Hashable {
 
     enum Step: String, Codable, Hashable, CaseIterable {
         case hook
+        case scanTry
+        case scanResult
+        case collectionYears
+        case watchCount
         case favoriteBrand
         case pickWatch
         case reveal
-        case purchasePrice
-        case collectorGoal
+        case collectionWorth
+        case priceAlerts
+        case priceCheckFrequency
+        case trackedPrices
+        case community
         case name
         case age
-        case plan
+        case collectorGoal
+        case personalizing
         case paywall
         case done
         // Legacy steps kept so older local stores still decode.
-        case collectionYears
-        case priceCheckFrequency
+        case purchasePrice
+        case plan
         case buyLocation
-        case scanTry
         case scanIdentifying
-        case scanResult
         case socialProof
-        case personalizing
-        case watchCount
         case frustrations
         case validationFrustration
         case buyFrequency
@@ -147,9 +151,11 @@ struct OnboardingAnswers: Codable, Hashable {
     /// True once the watch is in Collection or Wishlist, so a relaunch never adds it twice.
     var firstWatchSaved: Bool
     var name: String?
-    /// Apple rejects apps that ask for a name it already shared, so the name step is skipped.
+    /// Apple rejects apps that ask for a name it already shared, so only the username is asked.
     var hasAppleName: Bool
     var ageRange: AgeRange?
+    /// Demand for price alerts. Nothing reads it yet: alerts wait for live prices.
+    var trackedPriceCount: Int?
 
     init(
         watchCount: String? = nil,
@@ -170,7 +176,8 @@ struct OnboardingAnswers: Codable, Hashable {
         firstWatchSaved: Bool = false,
         name: String? = nil,
         hasAppleName: Bool = false,
-        ageRange: AgeRange? = nil
+        ageRange: AgeRange? = nil,
+        trackedPriceCount: Int? = nil
     ) {
         self.watchCount = watchCount
         self.frustrations = frustrations
@@ -191,6 +198,7 @@ struct OnboardingAnswers: Codable, Hashable {
         self.name = name
         self.hasAppleName = hasAppleName
         self.ageRange = ageRange
+        self.trackedPriceCount = trackedPriceCount
         if self.favoriteMakers.isEmpty, let favoriteBrand = self.favoriteBrand {
             self.favoriteMakers = [favoriteBrand]
         }
@@ -216,6 +224,7 @@ struct OnboardingAnswers: Codable, Hashable {
         case name
         case hasAppleName
         case ageRange
+        case trackedPriceCount
     }
 
     init(from decoder: Decoder) throws {
@@ -242,6 +251,7 @@ struct OnboardingAnswers: Codable, Hashable {
         name = try container.decodeIfPresent(String.self, forKey: .name)
         hasAppleName = try container.decodeIfPresent(Bool.self, forKey: .hasAppleName) ?? false
         ageRange = try container.decodeIfPresent(AgeRange.self, forKey: .ageRange)
+        trackedPriceCount = try container.decodeIfPresent(Int.self, forKey: .trackedPriceCount)
         if favoriteBrand == nil {
             favoriteBrand = favoriteMakers.first
         }

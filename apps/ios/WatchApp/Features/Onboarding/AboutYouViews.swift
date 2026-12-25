@@ -48,15 +48,26 @@ struct AppleSignInButton: View {
     }
 }
 
+/// Name and username on one screen. The username follows the name until the collector edits it.
 struct NameView: View {
     let savedName: String?
-    var onSave: (String) -> Void
+    let savedUsername: String?
+    let asksForName: Bool
+    var isAvailable: (String) -> Bool
+    var onSave: (_ name: String, _ username: String) -> Void
     var onSkip: () -> Void
 
-    @State private var text = ""
-    @FocusState private var isFocused: Bool
+    @State private var name = ""
+    @State private var username = ""
+    @State private var isUsernameEdited = false
+    @FocusState private var focus: Field?
 
-    private var name: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private enum Field { case name, username }
+
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var isTaken: Bool { !username.isEmpty && !isAvailable(username) }
+    private var hasValidUsername: Bool { Username.length.contains(username.count) && !isTaken }
+    private var canSave: Bool { !trimmedName.isEmpty && hasValidUsername }
 
     var body: some View {
         OnboardingStepPage(
@@ -64,81 +75,92 @@ struct NameView: View {
             subtitle: OnboardingCopy.nameSubtitle,
             titleID: "name-title"
         ) {
-            TextField("Name", text: $text)
-                .font(AppTheme.Typography.title3)
-                .foregroundStyle(AppTheme.Color.textPrimary)
-                .textContentType(.name)
-                .textInputAutocapitalization(.words)
-                .autocorrectionDisabled()
-                .submitLabel(.done)
-                .focused($isFocused)
-                .onSubmit(save)
-                .onChange(of: text) { _, value in
-                    if value.count > 40 { text = String(value.prefix(40)) }
+            VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+                if asksForName {
+                    field {
+                        TextField("Name", text: $name)
+                            .textContentType(.name)
+                            .textInputAutocapitalization(.words)
+                            .submitLabel(.next)
+                            .focused($focus, equals: .name)
+                            .onSubmit { focus = .username }
+                            .accessibilityIdentifier("name-field")
+                    }
                 }
-                .padding(.horizontal, AppTheme.Space.md)
-                .frame(minHeight: 64)
-                .watchInputField(cornerRadius: AppTheme.Radius.md)
-                .accessibilityIdentifier("name-field")
+                field {
+                    Text("@")
+                        .foregroundStyle(username.isEmpty ? AppTheme.Color.textTertiary : AppTheme.Color.accent)
+                        .accessibilityHidden(true)
+                    TextField("username", text: usernameText)
+                        .textContentType(.username)
+                        .textInputAutocapitalization(.never)
+                        .keyboardType(.asciiCapable)
+                        .submitLabel(.done)
+                        .focused($focus, equals: .username)
+                        .onSubmit(save)
+                        .accessibilityLabel("Username")
+                        .accessibilityIdentifier("username-field")
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(AppTheme.Color.accent)
+                        .opacity(hasValidUsername ? 1 : 0)
+                        .scaleEffect(hasValidUsername ? 1 : 0.9)
+                        .animation(AppTheme.Motion.snappy, value: hasValidUsername)
+                        .accessibilityHidden(true)
+                }
+                Text(OnboardingCopy.usernameNote(username, isTaken: isTaken))
+                    .font(AppTheme.Typography.feedMeta)
+                    .foregroundStyle(isTaken ? AppTheme.Color.negative : AppTheme.Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("username-note")
+            }
         } footer: {
             PrimaryButton(
                 title: OnboardingCopy.nameAction,
                 accessibilityID: "name-save",
-                isEnabled: !name.isEmpty,
+                isEnabled: canSave,
                 action: save
             )
             TextLinkButton(title: OnboardingCopy.skip, accessibilityID: "name-skip", action: onSkip)
         }
         .onAppear {
-            text = savedName ?? ""
-            isFocused = true
+            name = savedName ?? ""
+            isUsernameEdited = savedUsername != nil
+            username = savedUsername ?? Username.suggestion(for: name)
+            focus = asksForName ? .name : .username
         }
+        .onChange(of: name) { _, value in
+            if value.count > 40 { name = String(value.prefix(40)) }
+            if !isUsernameEdited { username = Username.suggestion(for: name) }
+        }
+        .onChange(of: hasValidUsername) { _, isValid in
+            if isValid { Haptics.selection() }
+        }
+    }
+
+    /// Only typing goes through here, so a suggested username never counts as an edit.
+    private var usernameText: Binding<String> {
+        Binding {
+            username
+        } set: { value in
+            let cleaned = Username.cleaned(value)
+            guard cleaned != username else { return }
+            username = cleaned
+            isUsernameEdited = !cleaned.isEmpty
+        }
+    }
+
+    private func field<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        HStack(spacing: 2) { content() }
+            .font(AppTheme.Typography.title3)
+            .foregroundStyle(AppTheme.Color.textPrimary)
+            .autocorrectionDisabled()
+            .padding(.horizontal, AppTheme.Space.md)
+            .frame(minHeight: 60)
+            .watchInputField(cornerRadius: AppTheme.Radius.md)
     }
 
     private func save() {
-        guard !name.isEmpty else { return }
-        onSave(name)
-    }
-}
-
-/// One tap picks a range and moves on. A range is enough, so no birth date is stored.
-struct AgeView: View {
-    let selected: AgeRange?
-    var onSelect: (AgeRange) -> Void
-    var onSkip: () -> Void
-
-    var body: some View {
-        OnboardingStepPage(
-            title: OnboardingCopy.ageTitle,
-            subtitle: OnboardingCopy.ageSubtitle,
-            titleID: "age-title"
-        ) {
-            VStack(spacing: AppTheme.Space.xs) {
-                ForEach(AgeRange.allCases) { range in
-                    row(range)
-                }
-            }
-        } footer: {
-            TextLinkButton(title: OnboardingCopy.ageSkip, accessibilityID: "age-skip", action: onSkip)
-        }
-    }
-
-    private func row(_ range: AgeRange) -> some View {
-        let isSelected = selected == range
-        return Button {
-            Haptics.selection()
-            onSelect(range)
-        } label: {
-            Text(range.title)
-                .font(AppTheme.Typography.body)
-                .foregroundStyle(AppTheme.Color.textPrimary)
-                .padding(.horizontal, AppTheme.Space.md)
-                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-                .background(isSelected ? AppTheme.Color.accentMuted : Color.clear)
-                .tactileOption(isSelected: isSelected)
-        }
-        .buttonStyle(TactileButtonStyle())
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-        .accessibilityIdentifier("age-\(range.rawValue)")
+        guard canSave else { return }
+        onSave(trimmedName, username)
     }
 }

@@ -111,36 +111,118 @@ struct CatalogWatchArtwork: View {
     }
 }
 
-/// First-week steps. Finished rows stay visible so progress reads at a glance.
-struct SetupChecklistCard: View {
-    let checklist: SetupChecklist
+/// Watch on the green stage, scaled to the space the sheet leaves.
+struct StageWatch: View {
+    let sample: SampleWatchReference
+    var maxHeight: CGFloat = AppTheme.Layout.onboardingStageWatch
 
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(checklist.items) { item in
-                HStack(spacing: AppTheme.Space.sm) {
-                    Image(systemName: item.isDone ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 22, weight: .regular))
-                        .foregroundStyle(item.isDone ? AppTheme.Color.accent : AppTheme.Color.textTertiary)
-                        .accessibilityHidden(true)
-                    Text(item.title)
-                        .font(AppTheme.Typography.body)
-                        .foregroundStyle(item.isDone ? AppTheme.Color.textSecondary : AppTheme.Color.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, AppTheme.Space.md)
-                .frame(minHeight: AppTheme.TapTarget.button)
-                .accessibilityElement(children: .combine)
-                .accessibilityValue(item.isDone ? "Done" : "To do")
-                .accessibilityIdentifier("setup-\(item.step.rawValue)")
-                if item.id != checklist.items.last?.id {
-                    HairlineDivider().padding(.leading, AppTheme.Space.md + 34)
+        Color.clear
+            .frame(maxHeight: maxHeight)
+            .overlay {
+                GeometryReader { proxy in
+                    CatalogWatchArtwork(sample: sample, size: proxy.size.height)
+                        .frame(maxWidth: .infinity)
+                        .shadow(color: .black.opacity(0.45), radius: 18, y: 14)
+                        .environment(\.colorScheme, .dark)
                 }
             }
-        }
-        .tactileCard()
     }
+}
+
+/// Headline and one line of copy in the sheet under a stage.
+struct OnboardingSheetHeader: View {
+    let title: String
+    let subtitle: String
+    let titleID: String
+    var titleFont = AppTheme.Typography.stepTitle
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+            Text(title)
+                .font(titleFont)
+                .tracking(AppTheme.Tracking.title)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(titleID)
+            Text(subtitle)
+                .font(AppTheme.Typography.callout)
+                .foregroundStyle(AppTheme.Color.textSecondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+struct OnboardingOption: Identifiable {
+    let id: String
+    let title: String
+    var iconName: String?
+}
+
+/// One-tap answers. Rows arrive one after another the first time a question shows.
+struct OnboardingOptionList: View {
+    let options: [OnboardingOption]
+    let selectedID: String?
+    let idPrefix: String
+    var onSelect: (String) -> Void
+
+    var body: some View {
+        VStack(spacing: AppTheme.Space.sm) {
+            ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
+                row(option).staggeredEntrance(index)
+            }
+        }
+    }
+
+    private func row(_ option: OnboardingOption) -> some View {
+        let isSelected = selectedID == option.id
+        return Button {
+            Haptics.mediumImpact()
+            onSelect(option.id)
+        } label: {
+            HStack(spacing: AppTheme.Space.sm) {
+                if let iconName = option.iconName {
+                    StyleAIcon(name: iconName, size: 40)
+                }
+                Text(option.title)
+                    .font(AppTheme.Typography.body)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.vertical, AppTheme.Space.sm)
+            .frame(maxWidth: .infinity, minHeight: option.iconName == nil ? 56 : 64, alignment: .leading)
+            .background(isSelected ? AppTheme.Color.accentMuted : Color.clear)
+            .tactileOption(isSelected: isSelected)
+        }
+        .buttonStyle(TactileButtonStyle())
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .accessibilityIdentifier("\(idPrefix)-\(option.id)")
+    }
+}
+
+private struct StaggeredEntrance: ViewModifier {
+    let index: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isShown = false
+
+    private var isStill: Bool { reduceMotion || LaunchConfiguration.isUITestMode }
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isShown || isStill ? 1 : 0)
+            .offset(y: isShown || isStill ? 0 : 18)
+            .onAppear {
+                withAnimation(AppTheme.Motion.reveal.delay(Double(index) * 0.05)) { isShown = true }
+            }
+    }
+}
+
+extension View {
+    /// First-run moments only. Taps work while the rows settle.
+    func staggeredEntrance(_ index: Int) -> some View { modifier(StaggeredEntrance(index: index)) }
 }
 
 /// Collection keeps one next step on screen instead of the whole list.

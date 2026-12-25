@@ -9,56 +9,69 @@ final class OnboardingFlowTests: XCTestCase {
         return answers
     }
 
-    func testValueComesBeforeAnyQuestionAboutTheCollector() {
-        XCTAssertEqual(
-            OnboardingFlow.steps(for: answers(.own)),
-            [.hook, .favoriteBrand, .pickWatch, .reveal, .purchasePrice, .collectorGoal, .name, .age, .plan, .paywall, .done]
-        )
-        XCTAssertEqual(
-            OnboardingFlow.steps(for: answers(.want)),
-            [.hook, .favoriteBrand, .pickWatch, .reveal, .name, .age, .plan, .paywall, .done]
-        )
-    }
-
-    func testBackNextAndProgressFollowTheIntent() {
-        let own = answers(.own)
-        let want = answers(.want)
-        XCTAssertEqual(OnboardingFlow.next(after: .reveal, answers: own), .purchasePrice)
-        XCTAssertEqual(OnboardingFlow.next(after: .reveal, answers: want), .name)
-        XCTAssertEqual(OnboardingFlow.previous(before: .plan, answers: own), .age)
-        XCTAssertEqual(OnboardingFlow.previous(before: .name, answers: want), .reveal)
-        XCTAssertNil(OnboardingFlow.previous(before: .hook, answers: own))
-        XCTAssertNil(OnboardingFlow.previous(before: .paywall, answers: own), "The watch is already saved")
-        for answers in [own, want] {
-            XCTAssertEqual(OnboardingFlow.progress(for: .plan, answers: answers), 1)
-            XCTAssertLessThan(
-                OnboardingFlow.progress(for: .favoriteBrand, answers: answers),
-                OnboardingFlow.progress(for: .reveal, answers: answers)
-            )
-        }
+    func testTheProductShowsBeforeAnyQuestionAndTheLoaderLeadsToThePaywall() {
+        let steps = OnboardingFlow.steps
+        XCTAssertEqual(Array(steps.prefix(3)), [.hook, .scanTry, .scanResult])
+        XCTAssertEqual(Array(steps.suffix(3)), [.personalizing, .paywall, .done])
+        XCTAssertEqual(Set(steps).count, steps.count)
+        XCTAssertEqual(OnboardingFlow.next(after: .priceAlerts), .priceCheckFrequency)
+        XCTAssertEqual(OnboardingFlow.previous(before: .name), .community)
+        XCTAssertNil(OnboardingFlow.previous(before: .hook))
+        XCTAssertNil(OnboardingFlow.previous(before: .personalizing), "The watch is already saved")
+        XCTAssertNil(OnboardingFlow.previous(before: .paywall))
+        XCTAssertEqual(OnboardingFlow.progress(for: .collectorGoal), 1)
+        XCTAssertLessThan(OnboardingFlow.progress(for: .scanTry), OnboardingFlow.progress(for: .reveal))
     }
 
     func testRelaunchResumesOnAStepThatCanBeAnswered() {
         XCTAssertEqual(OnboardingFlow.resumeStep(.collectorGoal, answers: answers()), .collectorGoal)
         XCTAssertEqual(OnboardingFlow.resumeStep(.reveal, answers: answers(watch: nil)), .pickWatch)
-        XCTAssertEqual(OnboardingFlow.resumeStep(.plan, answers: .empty), .favoriteBrand)
-        XCTAssertEqual(OnboardingFlow.resumeStep(.purchasePrice, answers: answers(.want)), .hook)
-        for legacy in [OnboardingState.Step.scanTry, .personalizing, .makers, .done] {
+        XCTAssertEqual(OnboardingFlow.resumeStep(.personalizing, answers: .empty), .favoriteBrand)
+        XCTAssertEqual(OnboardingFlow.resumeStep(.watchCount, answers: .empty), .watchCount)
+        for legacy in [OnboardingState.Step.plan, .purchasePrice, .makers, .done] {
             XCTAssertEqual(OnboardingFlow.resumeStep(legacy, answers: answers()), .hook, legacy.rawValue)
         }
     }
 
-    func testAppleNameSkipsTheNameStepAndPersonalizesThePlan() throws {
+    func testAnswersRoundTripAndPersonalizeTheLoader() throws {
         var answers = answers()
         answers.name = "Sam Lee"
         answers.hasAppleName = true
         answers.ageRange = .from25
-        XCTAssertFalse(OnboardingFlow.steps(for: answers).contains(.name))
-        XCTAssertEqual(OnboardingCopy.planTitle(.own, name: answers.name), "Sam, your collection is started")
-        XCTAssertEqual(OnboardingCopy.planTitle(.want, name: nil), "Your first pick is saved")
+        answers.watchCount = CollectionSize.answer(20)
+        answers.trackedPriceCount = 12
         let decoded = try JSONDecoder().decode(OnboardingAnswers.self, from: JSONEncoder().encode(answers))
         XCTAssertEqual(decoded, answers)
+        XCTAssertEqual(CollectionSize.count(from: decoded.watchCount), 20)
+        XCTAssertEqual(OnboardingCopy.readyTitle(name: answers.name), "You’re all set, Sam")
+        XCTAssertEqual(OnboardingCopy.readyTitle(name: nil), "You’re all set")
+        XCTAssertEqual(
+            OnboardingCopy.personalizingItems(answers: answers, handle: "@sam.lee"),
+            ["Adding your Speedmaster Professional", "Finding more Omega for you", "Setting up @sam.lee", "Choosing your first steps"]
+        )
+        XCTAssertEqual(OnboardingCopy.personalizingItems(answers: .empty, handle: nil), ["Choosing your first steps"])
         XCTAssertNil(AppleSignInButton.displayName(PersonNameComponents()))
+    }
+
+    func testUsernamesAreCleanedAndSuggestedFromTheName() {
+        XCTAssertEqual(Username.suggestion(for: "Zoë  Kim"), "zoe.kim")
+        XCTAssertEqual(Username.cleaned("@Alex Kim!"), "alexkim")
+        XCTAssertEqual(Username.cleaned(String(repeating: "a", count: 40)).count, 20)
+        XCTAssertEqual(OnboardingCopy.usernameNote("maya.wrist", isTaken: true), "@maya.wrist is taken. Try another.")
+        XCTAssertEqual(OnboardingCopy.usernameNote("al", isTaken: false), "Use at least 3 characters.")
+    }
+
+    func testYearChangeReadsAsGoodNewsForABuyer() {
+        XCTAssertEqual(OnboardingCopy.yearChange(cents: 13_580, intent: .own), "Up $136 in a year")
+        XCTAssertEqual(OnboardingCopy.yearChange(cents: -62_000, intent: .own), "Down $620 in a year")
+        XCTAssertEqual(OnboardingCopy.yearChange(cents: -62_000, intent: .want), "$620 cheaper than a year ago")
+    }
+
+    func testBezelTurnsTheShortWayAcrossTheSeam() {
+        XCTAssertEqual(TrackedPrices.turn(from: 170, to: -170), 20)
+        XCTAssertEqual(TrackedPrices.turn(from: -170, to: 170), -20)
+        XCTAssertEqual(TrackedPrices.turn(from: 10, to: 30), 20)
+        XCTAssertEqual(TrackedPrices.label(50), "50+")
     }
 
     func testChangingTheMakerOrWatchClearsWhatDependsOnIt() {

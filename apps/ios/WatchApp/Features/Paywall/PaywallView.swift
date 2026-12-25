@@ -57,6 +57,13 @@ struct PaywallView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+                    if placement == .onboardingEnd, let ready = readyLine {
+                        Text(ready)
+                            .font(AppTheme.Typography.callout)
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("paywall-ready")
+                    }
                     HStack(alignment: .center, spacing: AppTheme.Space.sm) {
                         Text(title)
                             .font(AppTheme.Typography.stepTitle)
@@ -163,6 +170,13 @@ struct PaywallView: View {
     private var title: String {
         let answers = appState.onboarding.answers
         return PaywallCopy.title(goal: answers.watchIntent == .want ? .nextGrail : answers.goal)
+    }
+
+    private var readyLine: String? {
+        let answers = appState.onboarding.answers
+        return answers.firstWatch.map {
+            PaywallCopy.readyLine(name: answers.name, model: $0.model, intent: answers.watchIntent)
+        }
     }
 
     /// The collector's own watch when there is one.

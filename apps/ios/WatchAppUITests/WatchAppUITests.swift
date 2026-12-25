@@ -72,7 +72,7 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(collectionWatchRow("Rolex").waitForExistence(timeout: 5))
         let setup = app.buttons["collection-setup"]
         XCTAssertTrue(setup.waitForExistence(timeout: 5))
-        XCTAssertEqual(setup.value as? String, "2 of 4 done")
+        XCTAssertEqual(setup.value as? String, "1 of 4 done")
         attachScreenshot(named: "collection-first-win")
         app.buttons["collection-setup-dismiss"].tap()
         XCTAssertTrue(setup.waitForNonExistence(timeout: 5))
@@ -83,6 +83,13 @@ final class WatchAppUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["hook-apple"].waitForExistence(timeout: 5))
         app.buttons["hook-apple"].tap()
+        scanSampleWatch()
+        tapOption("years-starting")
+        XCTAssertTrue(app.buttons["size-none"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["size-save"].isEnabled)
+        app.buttons["size-none"].tap()
+        XCTAssertTrue(app.staticTexts["Whose watch do you want?"].waitForExistence(timeout: 5))
+        app.buttons["brand-switch-intent"].tap()
         tapOption("brand-Omega")
         XCTAssertTrue(app.staticTexts["Which Omega is it?"].waitForExistence(timeout: 5))
         app.buttons["pick-not-listed"].tap()
@@ -90,19 +97,31 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "onboarding-pick-not-listed")
         app.buttons["onboarding-back"].tap()
         XCTAssertTrue(app.staticTexts["Whose watch do you want?"].waitForExistence(timeout: 5))
-        attachScreenshot(named: "onboarding-brand-want")
         tapOption("brand-Omega")
         tapOption("pick-omega-seamaster-300m")
         XCTAssertTrue(app.staticTexts["reveal-name"].waitForExistence(timeout: 5))
         attachScreenshot(named: "onboarding-reveal-no-render")
         app.buttons["reveal-continue"].tap()
+        tapOption("worth-continue")
+        tapOption("alerts-continue")
+        tapOption("frequency-rarely")
+        tapOption("tracked-save")
+        tapOption("community-continue")
 
-        XCTAssertTrue(app.staticTexts["age-title"].waitForExistence(timeout: 5), "Apple shared the name, and wanting a watch skips price and goal")
+        let username = app.textFields["username-field"]
+        XCTAssertTrue(username.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.textFields["name-field"].exists, "Apple already shared the name")
+        XCTAssertEqual(username.value as? String, "sam.lee")
+        username.clearAndType("maya.wrist")
+        XCTAssertTrue(app.staticTexts["@maya.wrist is taken. Try another."].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["name-save"].isEnabled)
+        attachScreenshot(named: "onboarding-username-taken")
+        app.buttons["name-skip"].tap()
+        XCTAssertTrue(app.buttons["age-skip"].waitForExistence(timeout: 5))
         app.buttons["age-skip"].tap()
-        XCTAssertTrue(app.staticTexts["Sam, your first pick is saved"].waitForExistence(timeout: 5))
-        attachScreenshot(named: "onboarding-plan-want")
-        app.buttons["plan-continue"].tap()
-        XCTAssertTrue(app.staticTexts["Make room for the next grail"].waitForExistence(timeout: 5))
+        tapOption("goal-nextGrail")
+        XCTAssertTrue(app.staticTexts["Make room for the next grail"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Sam, your Seamaster Diver 300M is in your Wishlist."].exists)
         app.buttons["paywall-monthly"].tap()
         attachScreenshot(named: "onboarding-paywall-monthly")
         app.buttons["paywall-start-trial"].tap()
@@ -1280,7 +1299,7 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.alerts["Delete everything?"].waitForExistence(timeout: 5))
         attachScreenshot(named: "profile-delete-final")
         app.alerts.buttons["profile-delete-confirm"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["What’s your watch worth?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Every watch you own, in one place"].waitForExistence(timeout: 5))
         attachScreenshot(named: "onboarding-after-delete")
     }
 
@@ -1528,11 +1547,24 @@ final class WatchAppUITests: XCTestCase {
         func shot(_ name: String) {
             if attachShots { attachScreenshot(named: name) }
         }
-        XCTAssertTrue(app.staticTexts["What’s your watch worth?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Every watch you own, in one place"].waitForExistence(timeout: 5))
         shot("onboarding-hook")
         app.buttons["hook-get-started"].tap()
 
-        XCTAssertTrue(app.staticTexts["Who made your watch?"].waitForExistence(timeout: 5))
+        scanSampleWatch(shot: shot)
+        XCTAssertTrue(app.buttons["years-several"].waitForExistence(timeout: 5))
+        shot("onboarding-years")
+        tapOption("years-several")
+
+        let box = app.descendants(matching: .any)["size-box"]
+        XCTAssertTrue(box.waitForExistence(timeout: 5))
+        box.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.1))
+            .press(forDuration: 0.1, thenDragTo: box.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
+        XCTAssertEqual(app.staticTexts["size-count"].label, "8")
+        shot("onboarding-size")
+        app.buttons["size-save"].tap()
+
+        XCTAssertTrue(app.staticTexts["Who made your favorite?"].waitForExistence(timeout: 5))
         shot("onboarding-brand")
         tapOption("brand-Rolex")
 
@@ -1545,37 +1577,55 @@ final class WatchAppUITests: XCTestCase {
         shot("onboarding-reveal")
         app.buttons["reveal-continue"].tap()
 
-        let price = app.textFields["price-field"]
-        XCTAssertTrue(price.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["price-save"].isEnabled)
-        price.tap()
-        price.typeText("8500")
-        XCTAssertTrue(app.staticTexts["Up $2,350 since you bought it"].waitForExistence(timeout: 5))
-        shot("onboarding-price")
-        app.buttons["price-save"].tap()
+        XCTAssertTrue(app.staticTexts["worth-total"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["worth-total"].label, "$10,850")
+        app.buttons["worth-omega-speedmaster-professional"].tap()
+        XCTAssertEqual(app.staticTexts["worth-total"].label, "$17,250")
+        shot("onboarding-worth")
+        app.buttons["worth-continue"].tap()
 
-        XCTAssertTrue(app.staticTexts["What matters most right now?"].waitForExistence(timeout: 5))
-        shot("onboarding-goal")
-        tapOption("goal-trackValue")
+        XCTAssertTrue(app.buttons["alerts-sell"].waitForExistence(timeout: 5))
+        shot("onboarding-alerts")
+        app.buttons["alerts-sell"].tap()
+        app.buttons["alerts-continue"].tap()
+
+        XCTAssertTrue(app.buttons["frequency-weekly"].waitForExistence(timeout: 5))
+        shot("onboarding-frequency")
+        tapOption("frequency-weekly")
+
+        let dial = app.descendants(matching: .any)["tracked-dial"]
+        XCTAssertTrue(dial.waitForExistence(timeout: 5))
+        dial.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
+            .press(forDuration: 0.1, thenDragTo: dial.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)))
+        XCTAssertGreaterThan(Int(dial.value as? String ?? "") ?? 0, 5, "Turning the bezel clockwise adds prices")
+        shot("onboarding-tracked")
+        app.buttons["tracked-save"].tap()
+
+        XCTAssertTrue(app.buttons["community-like"].firstMatch.waitForExistence(timeout: 5))
+        shot("onboarding-community")
+        app.buttons["community-continue"].tap()
 
         let name = app.textFields["name-field"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["name-save"].isEnabled)
         name.tap()
         name.typeText("Alex Kim")
+        XCTAssertEqual(app.textFields["username-field"].value as? String, "alex.kim")
         shot("onboarding-name")
         app.buttons["name-save"].tap()
 
         XCTAssertTrue(app.staticTexts["How old are you?"].waitForExistence(timeout: 5))
         shot("onboarding-age")
         tapOption("age-25_34")
-        XCTAssertTrue(app.staticTexts["Alex, your collection is started"].waitForExistence(timeout: 5))
 
-        XCTAssertTrue(app.buttons["plan-continue"].waitForExistence(timeout: 5))
-        shot("onboarding-plan")
-        app.buttons["plan-continue"].tap()
+        XCTAssertTrue(app.staticTexts["What matters most right now?"].waitForExistence(timeout: 5))
+        shot("onboarding-goal")
+        tapOption("goal-trackValue")
 
-        XCTAssertTrue(app.staticTexts["Know what every watch is worth"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["personalizing-title"].waitForExistence(timeout: 5))
+        shot("onboarding-personalizing")
+
+        XCTAssertTrue(app.staticTexts["Know what every watch is worth"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["$9.99/mo"].exists)
         XCTAssertTrue(app.staticTexts["Billed $119.88/year"].exists)
         XCTAssertTrue(app.staticTexts["$19.99/mo"].exists)
@@ -1583,6 +1633,15 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Save 50%"].exists)
         shot("onboarding-paywall")
         continueFreeThroughRescuePaywall()
+    }
+
+    private func scanSampleWatch(shot: (String) -> Void = { _ in }) {
+        XCTAssertTrue(app.buttons["scan-start"].waitForExistence(timeout: 5))
+        shot("onboarding-scan")
+        app.buttons["scan-start"].tap()
+        XCTAssertTrue(app.staticTexts["scan-result-name"].waitForExistence(timeout: 10))
+        shot("onboarding-scan-result")
+        app.buttons["scan-result-continue"].tap()
     }
 
     private func tapOption(_ identifier: String) {
