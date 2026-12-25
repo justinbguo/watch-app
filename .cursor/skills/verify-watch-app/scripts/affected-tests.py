@@ -59,6 +59,7 @@ CORE_SCREENS = ["testCaptureTenCoreScreens"]
 # Every file under Features/ belongs here. A trailing "/" covers a folder; exact files win.
 SCREENS = {
     "Features/Collection/AddWatchSheet.swift": ADD_WATCH,
+    "Features/Collection/EmptyCollectionGuide.swift": ["testEmptyCollectionAndWishlistShowPrompts"] + ONBOARDING + TOUR,
     "Features/Collection/CollectionShareCardView.swift": SHARE,
     "Features/Collection/CollectionShareRenderer.swift": SHARE,
     "Features/Collection/CollectionWatchGrid.swift": GRID,

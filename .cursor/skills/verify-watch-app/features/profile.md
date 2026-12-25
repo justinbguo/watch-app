@@ -32,7 +32,7 @@ XCTAssertTrue(app.staticTexts["Free plan"].waitForExistence(timeout: 5))
 app.buttons["profile-delete-account"].tap() // scroll to it first
 app.alerts.buttons["Continue"].tap()
 app.alerts.buttons["Delete Account"].tap()
-XCTAssertTrue(app.staticTexts["See what your collection is worth"].waitForExistence(timeout: 5))
+XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 5))
 ```
 
 Covered by `testProfileStatsEditAndDeleteAccount`, `testPublicProfileFromProfileTab`, `testEditAndDeleteOwnPost`, and `testFollowCollectorAndSeeFollowLists`. `testPrimaryPaywallDismissShowsRescueThenContinueFree` opens the paywall from `profile-upgrade`. `testCaptureTenCoreScreens` walks the 10 MVP screens for visual proof.

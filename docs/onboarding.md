@@ -10,14 +10,14 @@ Goal: the collector sees what the app does, learns what a watch of theirs is wor
 | 2 | Scan | "Scan a watch" | Swipe to a sample, then scan with rising ticks |
 | 3 | Scan result | Value, one-year chart, about, details | Drag the chart |
 | 4 | Years | "How long have you been collecting?" | One tap |
-| 5 | Size | "How big is your collection?" | Slide across a 20-slot watch box |
+| 5 | Size | "How big is your collection?" | Slide across a 20-slot walnut box |
 | 6 | Brand | "What’s your favorite brand?" | One tap |
 | 7 | Brand figures | "Rolex is up 6.4% in a year", 1 year, 5 years, average price | Swipe through the brand's watches |
 | 8 | Worth | "There’s money sitting in your watch box" | Tap watches to add them up |
 | 9 | Alerts | "Buy low. Sell high. Catch the deals." | Switch between buy, sell, and deal examples |
 | 10 | Frequency | "How often do you check watch prices?" | One tap |
 | 11 | Tracked prices | "How many prices do you usually track?" | Turn a bezel, one tick per price |
-| 12 | Community | "Meet people who get it" | Swipe and like sample posts |
+| 12 | Community | "Meet people who get it" | Swipe a carousel and like sample posts |
 | 13 | Username | "Claim your username" | Suggested from the name |
 | 14 | Age | "How old are you?" | One tap |
 | 15 | Goal | "What matters most right now?" | One tap of seven; sets the paywall title and next step |
