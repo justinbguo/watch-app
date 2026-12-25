@@ -49,6 +49,11 @@ targets:
         LD_RUNPATH_SEARCH_PATHS:
           - "$(inherited)"
           - "@executable_path/Frameworks"
+      configs:
+        # CI runs the unit tests on Mac Catalyst to skip the simulator boot.
+        # Release leaves it off, so the App Store build stays iOS only.
+        Debug:
+          SUPPORTS_MACCATALYST: YES
     scheme:
       testTargets:
         - WatchAppTests
@@ -72,6 +77,9 @@ targets:
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1,2"
+      configs:
+        Debug:
+          SUPPORTS_MACCATALYST: YES
   WatchAppUITests:
     type: bundle.ui-testing
     platform: iOS
