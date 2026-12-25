@@ -154,7 +154,7 @@ Collection `Log Wear` opens a full-screen 3-slide flow: pick a watch, add an opt
 
 Feed posts open `PostDetailView`: the post, its comments, and a composer with `@username` suggestions. Comment threads are one level deep, and mentions link to `CollectorProfileView`, which never shows prices. A bell in the Feed header (`feed-notifications`) opens `NotificationsView`. `SocialRouter` owns navigation and pop-ups for posts, comments, and collectors in both Feed and Profile. A locked Feed ends at a fixed-height teaser, and `FeedGateWall` opens the Collector Pass Tray 48 pt from that end. Debug builds add `Test: simulate a friend joining` to the tray. See `docs/decisions/0047-feed-comments-profiles-notifications.md`. A double tap on a post photo likes it. Compose is full screen with three sources (gallery, wrist shot, or a Collection or Wishlist watch), errors under their fields, and an optional star rating. See `docs/decisions/0048-compose-sources-and-double-tap-like.md`.
 
-Current verification: `WatchAppTests` 217 tests, `WatchAppUITests` 33 tests.
+Do not write test counts in docs. Every branch that adds a test would edit the same line and conflict.
 
 Collector Pass Tray is the locked Feed invite gate: a bottom-anchored custom tray with a pyramid of three friend slots, a split invite-code row, a white Share invite CTA, and a muted redeem action.
 
