@@ -1,278 +1,121 @@
 import Foundation
 
-enum OnboardingStepKind: String, Hashable {
-    case hook
-    case question
-    case brandPicker
-    case scanTry
-    case scanIdentifying
-    case scanResult
-    case socialProof
-    case validation
-    case personalizing
-    case addWatch
-    case building
-    case aha
-    case paywall
-    case done
-}
-
-enum OnboardingQuestionID: String, Hashable {
-    case watchCount
-    case frustrations
-    case buyLocation
-    case buyFrequency
-    case priceRange
-    case makers
-    case yearlyTarget
-    case collectorGoal
-    case favoriteBrand
-    case collectionYears
-    case priceCheckFrequency
-}
-
-enum OnboardingSelectionMode: String, Hashable {
-    case single
-    case multiple
-}
-
-enum OnboardingValidationID: String, Hashable {
-    case frustration
-    case buying
-    case yearly
-}
-
-struct OnboardingQuestion: Hashable {
-    var id: OnboardingQuestionID
-    var title: String
-    var subtitle: String
-    var options: [String]
-    var mode: OnboardingSelectionMode
-    var optionAccessibilityPrefix: String
-}
-
-struct OnboardingStep: Identifiable, Hashable {
-    var id: String
-    var kind: OnboardingStepKind
-    var persistedStep: OnboardingState.Step
-    var question: OnboardingQuestion? = nil
-    var validationID: OnboardingValidationID? = nil
-    var showsProgress: Bool
-}
-
-/// Declarative onboarding sequence. Reorder, insert, or swap steps here
-/// without rewriting `OnboardingFlowView`.
+/// Order of the onboarding screens. Price and goal only apply to a watch the collector owns:
+/// wanting a watch already answers the goal question.
 enum OnboardingFlow {
-    static let steps: [OnboardingStep] = [
-        OnboardingStep(id: "hook", kind: .hook, persistedStep: .hook, showsProgress: false),
-        questionStep(
-            persisted: .collectorGoal,
-            question: OnboardingQuestion(
-                id: .collectorGoal,
-                title: "What brings you to TimeBox?",
-                subtitle: "Pick the goal that matters most right now.",
-                options: OnboardingAnswers.collectorGoals,
-                mode: .single,
-                optionAccessibilityPrefix: "option"
-            )
-        ),
-        OnboardingStep(
-            id: "favoriteBrand",
-            kind: .brandPicker,
-            persistedStep: .favoriteBrand,
-            question: OnboardingQuestion(
-                id: .favoriteBrand,
-                title: "Choose your favorite brand",
-                subtitle: "We will use this maker for your first scan.",
-                options: OnboardingAnswers.makers,
-                mode: .single,
-                optionAccessibilityPrefix: "brand"
-            ),
-            showsProgress: true
-        ),
-        questionStep(
-            persisted: .collectionYears,
-            question: OnboardingQuestion(
-                id: .collectionYears,
-                title: "How long have you collected?",
-                subtitle: "A rough span is enough. You can change this later.",
-                options: OnboardingAnswers.collectionYearOptions,
-                mode: .single,
-                optionAccessibilityPrefix: "option"
-            )
-        ),
-        questionStep(
-            persisted: .priceCheckFrequency,
-            question: OnboardingQuestion(
-                id: .priceCheckFrequency,
-                title: "How often do you check prices?",
-                subtitle: "This sets how closely we keep market value in view.",
-                options: OnboardingAnswers.priceCheckFrequencies,
-                mode: .single,
-                optionAccessibilityPrefix: "option"
-            )
-        ),
-        questionStep(
-            persisted: .buyLocation,
-            question: OnboardingQuestion(
-                id: .buyLocation,
-                title: "Where do you normally buy your watches?",
-                subtitle: "Pick every place you actually use.",
-                options: OnboardingAnswers.buyLocationsCatalog,
-                mode: .multiple,
-                optionAccessibilityPrefix: "option"
-            )
-        ),
-        OnboardingStep(id: "scanTry", kind: .scanTry, persistedStep: .scanTry, showsProgress: true),
-        OnboardingStep(id: "scanIdentifying", kind: .scanIdentifying, persistedStep: .scanIdentifying, showsProgress: true),
-        OnboardingStep(id: "scanResult", kind: .scanResult, persistedStep: .scanResult, showsProgress: true),
-        OnboardingStep(id: "socialProof", kind: .socialProof, persistedStep: .socialProof, showsProgress: true),
-        OnboardingStep(
-            id: "personalizing",
-            kind: .personalizing,
-            persistedStep: .personalizing,
-            showsProgress: true
-        ),
-        OnboardingStep(id: "paywall", kind: .paywall, persistedStep: .paywall, showsProgress: false),
-        OnboardingStep(id: "done", kind: .done, persistedStep: .done, showsProgress: false)
-    ]
-
-    static var progressSteps: [OnboardingStep] {
-        steps.filter(\.showsProgress)
-    }
-
-    static func resolvedStep(_ persisted: OnboardingState.Step) -> OnboardingState.Step {
-        if steps.contains(where: { $0.persistedStep == persisted }) {
-            return persisted
+    static func steps(for answers: OnboardingAnswers) -> [OnboardingState.Step] {
+        var steps: [OnboardingState.Step] = [.hook, .favoriteBrand, .pickWatch, .reveal]
+        if answers.watchIntent == .own {
+            steps += [.purchasePrice, .collectorGoal]
         }
-        return .hook
+        return steps + [.plan, .paywall, .done]
     }
 
-    static func step(for persisted: OnboardingState.Step) -> OnboardingStep {
-        let resolved = resolvedStep(persisted)
-        return steps.first { $0.persistedStep == resolved } ?? steps[0]
+    static func next(after step: OnboardingState.Step, answers: OnboardingAnswers) -> OnboardingState.Step? {
+        let steps = steps(for: answers)
+        guard let index = steps.firstIndex(of: step), index + 1 < steps.count else { return nil }
+        return steps[index + 1]
     }
 
-    static func next(after persisted: OnboardingState.Step) -> OnboardingState.Step? {
-        let resolved = resolvedStep(persisted)
-        guard let index = steps.firstIndex(where: { $0.persistedStep == resolved }) else { return nil }
-        let nextIndex = steps.index(after: index)
-        guard nextIndex < steps.endIndex else { return nil }
-        return steps[nextIndex].persistedStep
+    /// The watch is saved when the plan closes, so the paywall has no way back.
+    static func previous(before step: OnboardingState.Step, answers: OnboardingAnswers) -> OnboardingState.Step? {
+        let steps = steps(for: answers)
+        guard step != .paywall, step != .done,
+              let index = steps.firstIndex(of: step), index > 0 else { return nil }
+        return steps[index - 1]
     }
 
-    static func previous(before persisted: OnboardingState.Step) -> OnboardingState.Step? {
-        let resolved = resolvedStep(persisted)
-        guard let index = steps.firstIndex(where: { $0.persistedStep == resolved }), index > 0 else {
-            return nil
-        }
-        return steps[steps.index(before: index)].persistedStep
+    static func showsProgress(_ step: OnboardingState.Step) -> Bool {
+        ![.hook, .paywall, .done].contains(step)
     }
 
-    static func progress(for persisted: OnboardingState.Step) -> Double {
-        let tracked = progressSteps
-        let resolved = resolvedStep(persisted)
-        guard let index = tracked.firstIndex(where: { $0.persistedStep == resolved }) else { return 0 }
+    static func progress(for step: OnboardingState.Step, answers: OnboardingAnswers) -> Double {
+        let tracked = steps(for: answers).filter(showsProgress)
+        guard let index = tracked.firstIndex(of: step) else { return 0 }
         return Double(index + 1) / Double(tracked.count)
     }
 
-    static func canContinue(question: OnboardingQuestion, answers: OnboardingAnswers) -> Bool {
-        switch question.id {
-        case .watchCount:
-            return answers.watchCount != nil
-        case .frustrations:
-            return !answers.frustrations.isEmpty
-        case .buyLocation:
-            return !answers.resolvedBuyLocations.isEmpty
-        case .buyFrequency:
-            return answers.buyFrequency != nil
-        case .priceRange:
-            return answers.priceRange != nil
-        case .makers:
-            return !answers.favoriteMakers.isEmpty
-        case .yearlyTarget:
-            return answers.yearlyCollectTarget != nil
-        case .collectorGoal:
-            return answers.collectorGoal != nil
-        case .favoriteBrand:
-            return answers.resolvedFavoriteBrand != nil
-        case .collectionYears:
-            return answers.collectionYears != nil
-        case .priceCheckFrequency:
-            return answers.priceCheckFrequency != nil
+    /// Where a relaunch resumes. Steps from older versions, and steps whose watch is missing,
+    /// go back to a screen that can still be answered.
+    static func resumeStep(_ saved: OnboardingState.Step, answers: OnboardingAnswers) -> OnboardingState.Step {
+        let steps = steps(for: answers)
+        guard saved != .done, let index = steps.firstIndex(of: saved) else { return .hook }
+        if index > 1, answers.resolvedFavoriteBrand == nil { return .favoriteBrand }
+        if index > 2, answers.firstWatch == nil { return .pickWatch }
+        return saved
+    }
+}
+
+enum WatchIntent: String, Codable, Hashable {
+    case own
+    case want
+}
+
+/// Raw values are stored in onboarding answers. Changing one drops the saved answer.
+enum CollectorGoal: String, CaseIterable, Identifiable {
+    case trackValue = "Track what my collection is worth"
+    case fairPrice = "Know if a price is fair"
+    case nextGrail = "Find the next grail"
+    case boxAndPapers = "Keep box and papers organized"
+
+    var id: String { rawValue }
+
+    var iconName: String {
+        switch self {
+        case .trackValue: return StyleAIconName.collectionWatch
+        case .fairPrice: return StyleAIconName.priceChart
+        case .nextGrail: return StyleAIconName.grailTrophy
+        case .boxAndPapers: return StyleAIconName.boxPapers
         }
     }
+}
 
-    static func selectedOptions(for question: OnboardingQuestion, answers: OnboardingAnswers) -> Set<String> {
-        switch question.id {
-        case .watchCount:
-            return Set([answers.watchCount].compactMap { $0 })
-        case .frustrations:
-            return Set(answers.frustrations)
-        case .buyLocation:
-            return Set(answers.resolvedBuyLocations)
-        case .buyFrequency:
-            return Set([answers.buyFrequency].compactMap { $0 })
-        case .priceRange:
-            return Set([answers.priceRange].compactMap { $0 })
-        case .makers:
-            return Set(answers.favoriteMakers)
-        case .yearlyTarget:
-            return Set([answers.yearlyCollectTarget].compactMap { $0 })
-        case .collectorGoal:
-            return Set([answers.collectorGoal].compactMap { $0 })
-        case .favoriteBrand:
-            return Set([answers.resolvedFavoriteBrand].compactMap { $0 })
-        case .collectionYears:
-            return Set([answers.collectionYears].compactMap { $0 })
-        case .priceCheckFrequency:
-            return Set([answers.priceCheckFrequency].compactMap { $0 })
-        }
+enum OnboardingCopy {
+    static let hookTitle = "What’s your watch worth?"
+    static let hookSubtitle = "Find out in three taps. No account needed."
+    static let hookAction = "Value my watch"
+    static let hookDemo = "Look around with sample watches"
+    /// Bundled values, not market data. Remove when a licensed price source ships.
+    static let estimateLabel = "Sample estimate"
+    static let revealCaption = "Sample estimate, not a live price."
+
+    static func brandTitle(_ intent: WatchIntent) -> String {
+        intent == .own ? "Who made your watch?" : "Whose watch do you want?"
     }
 
-    static func applyingSelection(
-        _ option: String,
-        question: OnboardingQuestion,
-        to answers: OnboardingAnswers
-    ) -> OnboardingAnswers {
-        var next = answers
-        switch question.id {
-        case .watchCount:
-            next.watchCount = option
-        case .frustrations:
-            next.toggleFrustration(option)
-        case .buyLocation:
-            next.toggleBuyLocation(option)
-        case .buyFrequency:
-            next.buyFrequency = option
-        case .priceRange:
-            next.priceRange = option
-        case .makers:
-            next.toggleMaker(option)
-        case .yearlyTarget:
-            next.yearlyCollectTarget = option
-        case .collectorGoal:
-            next.collectorGoal = option
-        case .favoriteBrand:
-            next.selectFavoriteBrand(option)
-        case .collectionYears:
-            next.collectionYears = option
-        case .priceCheckFrequency:
-            next.priceCheckFrequency = option
-        }
-        return next
+    static func intentSwitch(_ intent: WatchIntent) -> String {
+        intent == .own ? "I don’t own a watch yet" : "I own a watch"
     }
 
-    private static func questionStep(
-        persisted: OnboardingState.Step,
-        question: OnboardingQuestion
-    ) -> OnboardingStep {
-        OnboardingStep(
-            id: persisted.rawValue,
-            kind: .question,
-            persistedStep: persisted,
-            question: question,
-            showsProgress: true
-        )
+    static func pickTitle(_ intent: WatchIntent, brand: String) -> String {
+        intent == .own ? "Which \(brand) is it?" : "Which \(brand) do you want?"
     }
+
+    static let notListed = "Mine isn’t listed"
+    static let notListedNote = "We don’t have yours yet. You can add it by hand later. For now, pick one you want."
+
+    static func revealAction(_ intent: WatchIntent) -> String {
+        intent == .own ? "Add to my Collection" : "Save to my Wishlist"
+    }
+
+    static let priceTitle = "What did you pay for it?"
+    static let priceSubtitle = "Only you see this. It shows your gain or loss."
+    static let priceAction = "Save price"
+    static let priceSkip = "I’ll add it later"
+
+    static func priceResult(gainCents: Int) -> String {
+        if gainCents == 0 { return "Worth what you paid" }
+        let amount = CurrencyMath.formatUSD(cents: abs(gainCents))
+        return gainCents > 0 ? "Up \(amount) since you bought it" : "Down \(amount) since you bought it"
+    }
+
+    static let goalTitle = "What matters most right now?"
+    static let goalSubtitle = "Your answer sets your next step."
+
+    static func planTitle(_ intent: WatchIntent) -> String {
+        intent == .own ? "Your collection is started" : "Your first pick is saved"
+    }
+
+    static let planAction = "See plans"
+    static let planNote = "Paid plans are next. Free holds 3 watches."
 }

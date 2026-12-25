@@ -22,8 +22,15 @@ struct WatchProfileView: View {
                     range: range
                 )
             },
-            change: { _ in
-                WatchDetailChange(
+            change: { points in
+                // Without a cost, the change comes from the chart range.
+                guard current.costCents != nil else {
+                    return WatchDetailChange(
+                        cents: PortfolioChartFormatting.deltaCents(in: points, selected: nil),
+                        tenthsOfPercent: PortfolioChartFormatting.deltaTenthsOfPercent(in: points, selected: nil)
+                    )
+                }
+                return WatchDetailChange(
                     cents: PortfolioAggregator.gainLossCents(for: current, valuations: appState.valuations),
                     tenthsOfPercent: PortfolioAggregator.gainLossTenthsOfPercent(for: current, valuations: appState.valuations)
                 )

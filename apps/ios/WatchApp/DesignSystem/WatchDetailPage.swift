@@ -211,8 +211,8 @@ struct WatchDetailRow: View {
     }
 }
 
-/// Deep green studio behind the watch. Same in Light and Dark.
-private struct WatchDetailStage: View {
+/// Deep green studio behind a watch on Watch Detail and onboarding. Same in Light and Dark.
+struct WatchDetailStage: View {
     var body: some View {
         RadialGradient(
             colors: [AppTheme.WatchStage.core, AppTheme.WatchStage.mid, AppTheme.WatchStage.edge],

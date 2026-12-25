@@ -17,7 +17,10 @@ UI_FILE = "apps/ios/WatchAppUITests/WatchAppUITests.swift"
 UI_TARGET = "WatchAppUITests/WatchAppUITests/"
 UNIT_TARGET = "WatchAppTests"
 
-ONBOARDING = ["testOnboardingHookQuestionsAhaPaywallAndCollection"]
+ONBOARDING = [
+    "testOnboardingHookQuestionsAhaPaywallAndCollection",
+    "testOnboardingWantedWatchTrialAndReminder",
+]
 ADD_WATCH = [
     "testCameraFirstAddWatchOpensSearchWithManualAdd",
     "testConfirmWatchKeepsMatchedIdentityReadOnly",
@@ -66,7 +69,7 @@ SCREENS = {
         "testCollectionChartRangeSwitching",
         "testEmptyCollectionAndWishlistShowPrompts",
         "testCameraFirstAddWatchOpensSearchWithManualAdd",
-    ] + SHARE + LOG_WEAR,
+    ] + SHARE + LOG_WEAR + ONBOARDING,
     "Features/Wishlist/MoveToCollectionSheet.swift": [WISHLIST[0], "testFreeCapOnWishlistMoveKeepsItem"],
     "Features/Wishlist/": WISHLIST,
     "Features/Feed/FeedUnlockGateView.swift": GATE,
@@ -96,7 +99,8 @@ SCREENS = {
     "Features/Paywall/": PAYWALL + ONBOARDING,
     "Features/Onboarding/AhaMomentView.swift": CONFIRM,
     "Features/Onboarding/BuildingCollectionView.swift": CONFIRM[:1],
-    "Features/Onboarding/ScanDemoViews.swift": ONBOARDING + CONFIRM[:1],
+    "Features/Onboarding/ScanDemoViews.swift": CONFIRM[:1],
+    "Features/Onboarding/OnboardingComponents.swift": ONBOARDING + CONFIRM[:1],
     "Features/Onboarding/": ONBOARDING,
 }
 

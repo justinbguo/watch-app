@@ -232,6 +232,8 @@ enum AppTheme {
         static let display = inter(size: 34, weight: .bold, relativeTo: .largeTitle)
         static let largeTitle = inter(size: 34, weight: .bold, relativeTo: .largeTitle)
         static let title = inter(size: 22, weight: .bold, relativeTo: .title2)
+        /// One headline per onboarding step, and the paywall headline.
+        static let stepTitle = inter(size: 28, weight: .bold, relativeTo: .title)
         static let title3 = inter(size: 20, weight: .semibold, relativeTo: .title3)
         static let headline = inter(size: 17, weight: .semibold, relativeTo: .headline)
         static let body = inter(size: 17, weight: .regular, relativeTo: .body)
@@ -497,9 +499,8 @@ enum AppTheme {
         static let customPopupMaxWidth: CGFloat = 360
         /// Compact pop-up cards hug content and never stretch past this inset
         /// from the overlay edges.
-        static let paywallHeroFlank: CGFloat = 124
-        static let paywallHeroCenter: CGFloat = 160
-        static let paywallHeroOverlap: CGFloat = 40
+        /// The collector's own watch beside the paywall headline.
+        static let paywallWatch: CGFloat = 92
         static let paywallFooterSize: CGFloat = 11
         static let cameraViewfinder: CGFloat = 348
         static let cameraShutter: CGFloat = 72
@@ -545,15 +546,13 @@ enum AppTheme {
         static let logWearCardArtwork: CGFloat = 56
         static let logWearPillHeight: CGFloat = 36
         static let profileBioCharacterLimit: Int = 160
-        /// Welcome-screen hero watch. Kept below the Dynamic Island with safe-area padding.
-        static let onboardingHero: CGFloat = 132
-        static let onboardingBenefitIcon: CGFloat = 28
-        /// Welcome-screen showcase thumbs. The strip shares leftover width across five watches.
-        static let onboardingShowcaseThumb: CGFloat = 72
+        /// Watch on the green stage of the welcome and value screens.
+        static let onboardingStageWatch: CGFloat = 300
+        static let onboardingStageWatchMinimum: CGFloat = 170
+        static let onboardingPickArtwork: CGFloat = 64
+        static let onboardingChartHeight: CGFloat = 96
         static let brandPickerLogo: CGFloat = 56
         static let brandPickerCardHeight: CGFloat = 104
-        /// Onboarding Try Identify hero. Tall enough for rectangular watches such as Reverso.
-        static let scanTryHero: CGFloat = 228
         /// Result reveal hero. Full watch, scaled to fit, never cropped.
         static let scanResultHero: CGFloat = 196
         /// Identifying header thumbnail.

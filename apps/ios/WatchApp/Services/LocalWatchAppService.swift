@@ -683,14 +683,12 @@ final class LocalWatchAppService: SupabaseService {
         store.onboarding.completed = true
         store.onboarding.currentStep = .done
         store.onboarding.usedDemoCollection = false
-        store.onboarding.notificationPromptShown = true
         persist()
         for reference in SampleWatchCatalog.demoCollectionReferences {
             addSample(reference)
         }
         store.onboarding.usedDemoCollection = true
         persist()
-        track(AnalyticsEvent(name: "onboarding_completed", properties: ["path": "demo"]))
     }
 
     /// Test-only seed past the paid caps. Repeats the catalog after 14 watches.

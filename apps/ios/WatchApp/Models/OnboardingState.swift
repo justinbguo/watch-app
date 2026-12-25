@@ -6,6 +6,7 @@ struct OnboardingState: Codable, Hashable {
     var answers: OnboardingAnswers
     var notificationPromptShown: Bool
     var usedDemoCollection: Bool
+    var setupDismissed: Bool
 
     var watchCountAnswer: String? {
         get { answers.watchCount }
@@ -24,8 +25,15 @@ struct OnboardingState: Codable, Hashable {
 
     enum Step: String, Codable, Hashable, CaseIterable {
         case hook
-        case collectorGoal
         case favoriteBrand
+        case pickWatch
+        case reveal
+        case purchasePrice
+        case collectorGoal
+        case plan
+        case paywall
+        case done
+        // Legacy steps kept so older local stores still decode.
         case collectionYears
         case priceCheckFrequency
         case buyLocation
@@ -34,9 +42,6 @@ struct OnboardingState: Codable, Hashable {
         case scanResult
         case socialProof
         case personalizing
-        case paywall
-        case done
-        // Legacy steps kept so older local stores still decode.
         case watchCount
         case frustrations
         case validationFrustration
@@ -60,6 +65,7 @@ struct OnboardingState: Codable, Hashable {
         case favoriteMakers
         case notificationPromptShown
         case usedDemoCollection
+        case setupDismissed
     }
 
     init(
@@ -67,13 +73,15 @@ struct OnboardingState: Codable, Hashable {
         currentStep: Step,
         answers: OnboardingAnswers,
         notificationPromptShown: Bool,
-        usedDemoCollection: Bool
+        usedDemoCollection: Bool,
+        setupDismissed: Bool = false
     ) {
         self.completed = completed
         self.currentStep = currentStep
         self.answers = answers
         self.notificationPromptShown = notificationPromptShown
         self.usedDemoCollection = usedDemoCollection
+        self.setupDismissed = setupDismissed
     }
 
     init(from decoder: Decoder) throws {
@@ -82,6 +90,7 @@ struct OnboardingState: Codable, Hashable {
         currentStep = try container.decodeIfPresent(Step.self, forKey: .currentStep) ?? .hook
         notificationPromptShown = try container.decodeIfPresent(Bool.self, forKey: .notificationPromptShown) ?? false
         usedDemoCollection = try container.decodeIfPresent(Bool.self, forKey: .usedDemoCollection) ?? false
+        setupDismissed = try container.decodeIfPresent(Bool.self, forKey: .setupDismissed) ?? false
 
         if let stored = try container.decodeIfPresent(OnboardingAnswers.self, forKey: .answers) {
             answers = stored
@@ -104,6 +113,7 @@ struct OnboardingState: Codable, Hashable {
         try container.encode(answers.favoriteMakers, forKey: .favoriteMakers)
         try container.encode(notificationPromptShown, forKey: .notificationPromptShown)
         try container.encode(usedDemoCollection, forKey: .usedDemoCollection)
+        try container.encode(setupDismissed, forKey: .setupDismissed)
     }
 
     static let fresh = OnboardingState(
@@ -128,6 +138,12 @@ struct OnboardingAnswers: Codable, Hashable {
     var favoriteBrand: String?
     var collectionYears: String?
     var priceCheckFrequency: String?
+    var watchIntent: WatchIntent
+    /// Catalog ID of the watch valued during onboarding.
+    var firstWatchID: String?
+    var firstWatchCostCents: Int?
+    /// True once the watch is in Collection or Wishlist, so a relaunch never adds it twice.
+    var firstWatchSaved: Bool
 
     init(
         watchCount: String? = nil,
@@ -141,7 +157,11 @@ struct OnboardingAnswers: Codable, Hashable {
         collectorGoal: String? = nil,
         favoriteBrand: String? = nil,
         collectionYears: String? = nil,
-        priceCheckFrequency: String? = nil
+        priceCheckFrequency: String? = nil,
+        watchIntent: WatchIntent = .own,
+        firstWatchID: String? = nil,
+        firstWatchCostCents: Int? = nil,
+        firstWatchSaved: Bool = false
     ) {
         self.watchCount = watchCount
         self.frustrations = frustrations
@@ -155,6 +175,10 @@ struct OnboardingAnswers: Codable, Hashable {
         self.favoriteBrand = favoriteBrand ?? favoriteMakers.first
         self.collectionYears = collectionYears
         self.priceCheckFrequency = priceCheckFrequency
+        self.watchIntent = watchIntent
+        self.firstWatchID = firstWatchID
+        self.firstWatchCostCents = firstWatchCostCents
+        self.firstWatchSaved = firstWatchSaved
         if self.favoriteMakers.isEmpty, let favoriteBrand = self.favoriteBrand {
             self.favoriteMakers = [favoriteBrand]
         }
@@ -173,6 +197,10 @@ struct OnboardingAnswers: Codable, Hashable {
         case favoriteBrand
         case collectionYears
         case priceCheckFrequency
+        case watchIntent
+        case firstWatchID
+        case firstWatchCostCents
+        case firstWatchSaved
     }
 
     init(from decoder: Decoder) throws {
@@ -192,6 +220,10 @@ struct OnboardingAnswers: Codable, Hashable {
         favoriteBrand = try container.decodeIfPresent(String.self, forKey: .favoriteBrand)
         collectionYears = try container.decodeIfPresent(String.self, forKey: .collectionYears)
         priceCheckFrequency = try container.decodeIfPresent(String.self, forKey: .priceCheckFrequency)
+        watchIntent = try container.decodeIfPresent(WatchIntent.self, forKey: .watchIntent) ?? .own
+        firstWatchID = try container.decodeIfPresent(String.self, forKey: .firstWatchID)
+        firstWatchCostCents = try container.decodeIfPresent(Int.self, forKey: .firstWatchCostCents)
+        firstWatchSaved = try container.decodeIfPresent(Bool.self, forKey: .firstWatchSaved) ?? false
         if favoriteBrand == nil {
             favoriteBrand = favoriteMakers.first
         }
@@ -202,90 +234,33 @@ struct OnboardingAnswers: Codable, Hashable {
 
     static let empty = OnboardingAnswers()
 
-    static let watchCounts = ["None yet", "1", "2–5", "6–10", "More than 10"]
-    static let frustrationsOptions = [
-        "Tracking what my watches are worth",
-        "Knowing if a price is fair",
-        "Losing track of what I own",
-        "Finding the next watch",
-        "Keeping box and papers organized"
-    ]
-    static let collectorGoals = [
-        "Track what my collection is worth",
-        "Know if a price is fair",
-        "Find the next grail",
-        "Keep box and papers organized"
-    ]
-    static let collectionYearOptions = [
-        "Just getting started",
-        "1–3 years",
-        "3–10 years",
-        "10+ years"
-    ]
-    static let priceCheckFrequencies = [
-        "Daily",
-        "A few times a week",
-        "Monthly",
-        "Only when buying or selling"
-    ]
-    static let buyLocationsCatalog = MarketplaceBrand.allCases.map(\.optionLabel)
-    static let buyLocations = buyLocationsCatalog
-    static let buyFrequencies = [
-        "Every few years",
-        "About once a year",
-        "2–3 times a year",
-        "Quarterly or more"
-    ]
     static let priceRanges: [(label: String, minCents: Int?, maxCents: Int?)] = [
         ("Under $1,000", nil, 100_000),
         ("$1,000 – $5,000", 100_000, 500_000),
         ("$5,000 – $15,000", 500_000, 1_500_000),
         ("$15,000+", 1_500_000, nil)
     ]
-    static let makers = WatchmakerBrand.allCases.map(\.displayName)
-    static let yearlyTargets = ["1 watch", "2–3 watches", "4–6 watches", "7+ watches"]
+    var firstWatch: SampleWatchReference? {
+        firstWatchID.flatMap { WatchCatalog.reference(id: $0) }
+    }
 
-    var primaryFrustration: String? {
-        frustrations.first
+    var goal: CollectorGoal? {
+        collectorGoal.flatMap(CollectorGoal.init(rawValue:))
     }
 
     var resolvedFavoriteBrand: String? {
         favoriteBrand ?? favoriteMakers.first
     }
 
-    var resolvedBuyLocations: [String] {
-        if !buyLocations.isEmpty { return buyLocations }
-        if let buyLocation { return [buyLocation] }
-        return []
-    }
-
-    mutating func toggleFrustration(_ value: String) {
-        if let index = frustrations.firstIndex(of: value) {
-            frustrations.remove(at: index)
-        } else {
-            frustrations.append(value)
-        }
-    }
-
-    mutating func toggleMaker(_ value: String) {
-        if let index = favoriteMakers.firstIndex(of: value) {
-            favoriteMakers.remove(at: index)
-        } else {
-            favoriteMakers.append(value)
-        }
-    }
-
-    mutating func toggleBuyLocation(_ value: String) {
-        if let index = buyLocations.firstIndex(of: value) {
-            buyLocations.remove(at: index)
-        } else {
-            buyLocations.append(value)
-        }
-        buyLocation = buyLocations.first
-    }
-
+    /// A new maker clears the watch, and a new watch clears its price.
     mutating func selectFavoriteBrand(_ value: String) {
+        if value != resolvedFavoriteBrand { selectFirstWatch(nil) }
         favoriteBrand = value
         favoriteMakers = [value]
+    }
+
+    mutating func selectFirstWatch(_ id: String?) {
+        if id != firstWatchID { firstWatchCostCents = nil }
+        firstWatchID = id
     }
 }

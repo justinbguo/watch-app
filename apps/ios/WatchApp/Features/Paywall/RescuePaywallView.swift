@@ -94,9 +94,8 @@ struct RescuePaywallView: View {
                     }
 
                     VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-                        rescueValueRow(icon: StyleAIconName.collectionWatch, title: "Hold 10 watches on Annual")
-                        rescueValueRow(icon: StyleAIconName.priceChart, title: "Keep private value history")
-                        rescueValueRow(icon: StyleAIconName.scannerCamera, title: "Scan and confirm references")
+                        rescueValueRow(icon: StyleAIconName.collectionWatch, title: "Hold 10 watches instead of 3")
+                        rescueValueRow(icon: StyleAIconName.priceChart, title: "One total value and gain for all of them")
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, AppTheme.Space.xs)
@@ -120,7 +119,7 @@ struct RescuePaywallView: View {
                         onRestore()
                     }
 
-                    Text("Payment is charged to your Apple ID. The first year uses the rescue rate, then Annual renews at the regular yearly price until cancelled.")
+                    Text("Payment is charged to your Apple ID. Cancel at least a day before the trial ends and you pay nothing.")
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(AppTheme.Color.textSecondary)
                         .multilineTextAlignment(.center)
@@ -139,7 +138,7 @@ struct RescuePaywallView: View {
 
     private var billingDisclosure: String {
         let pricing = PricingCatalog.annual
-        return "First year \(pricing.rescue.annualDisplay) (\(pricing.rescue.monthlyDisplay)), then \(pricing.list.annualDisplay). Auto-renews until cancelled."
+        return "\(EntitlementState.trialLengthDays) days free. First year \(pricing.rescue.annualDisplay) (\(pricing.rescue.monthlyDisplay)), then \(pricing.list.annualDisplay). Auto-renews until cancelled."
     }
 
     private func rescueValueRow(icon: String, title: String) -> some View {

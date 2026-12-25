@@ -1,81 +1,85 @@
 import SwiftUI
 
+/// Welcome. The stage shows the result the app produces: a watch and what it is worth.
 struct HookView: View {
-    var onGetStarted: () -> Void
+    var onStart: () -> Void
     var onExploreDemo: () -> Void
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-                WatchShowcaseView(
-                    samples: SampleWatchCatalog.showcaseSamples,
-                    heroSize: AppTheme.Layout.onboardingHero
-                )
-                .padding(.top, 0)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var index = 0
 
-                Text("See what your collection is worth")
+    private static let watches = [
+        SampleWatchCatalog.rolexSubmariner,
+        SampleWatchCatalog.omegaSpeedmaster,
+        SampleWatchCatalog.cartierSantos,
+        SampleWatchCatalog.tudorBlackBay58,
+        SampleWatchCatalog.apRoyalOak
+    ]
+
+    private var watch: SampleWatchReference { Self.watches[index] }
+
+    var body: some View {
+        OnboardingStagePage {
+            VStack(spacing: AppTheme.Space.md) {
+                Color.clear
+                    .frame(maxHeight: AppTheme.Layout.onboardingStageWatch)
+                    .overlay {
+                        GeometryReader { proxy in
+                            WatchArtworkView(sample: watch, size: proxy.size.height, presentation: .plain)
+                                .frame(maxWidth: .infinity)
+                                .shadow(color: .black.opacity(0.45), radius: 18, y: 14)
+                                .id(watch.id)
+                                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                        }
+                    }
+                VStack(spacing: 2) {
+                    Text(watch.displayName)
+                        .font(AppTheme.Typography.callout)
+                        .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.8))
+                        .lineLimit(1)
+                    Text(CurrencyMath.formatUSD(cents: watch.estimatedMarketValueCents))
+                        .font(AppTheme.Typography.moneyLarge)
+                        .monospacedDigit()
+                        .tracking(AppTheme.Tracking.hero)
+                        .foregroundStyle(AppTheme.WatchStage.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .contentTransition(.numericText(value: Double(watch.estimatedMarketValueCents)))
+                    Text(OnboardingCopy.estimateLabel)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.7))
+                }
+                .padding(.horizontal, AppTheme.Space.lg)
+            }
+            .accessibilityElement(children: .combine)
+        } sheet: {
+            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                Text(OnboardingCopy.hookTitle)
                     .font(AppTheme.Typography.display)
                     .tracking(AppTheme.Tracking.title)
                     .foregroundStyle(AppTheme.Color.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .layoutPriority(1)
+                    .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("hook-title")
-                Text("Photograph a watch, confirm the reference, and start a private portfolio in under a minute.")
-                    .font(AppTheme.Typography.callout)
+                Text(OnboardingCopy.hookSubtitle)
+                    .font(AppTheme.Typography.body)
                     .foregroundStyle(AppTheme.Color.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                    valueRow(
-                        icon: StyleAIconName.collectionWatch,
-                        title: "A private collection portfolio"
-                    )
-                    valueRow(
-                        icon: StyleAIconName.priceChart,
-                        title: "Market value over time"
-                    )
-                    valueRow(
-                        icon: StyleAIconName.scannerCamera,
-                        title: "Scan a watch in seconds"
-                    )
-                }
-                .padding(.top, AppTheme.Space.xxs)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, AppTheme.Space.screenHorizontal)
-            .padding(.top, AppTheme.Space.xs)
-            .padding(.bottom, AppTheme.Space.sm)
+            .fixedSize(horizontal: false, vertical: true)
+        } footer: {
+            PrimaryButton(title: OnboardingCopy.hookAction, accessibilityID: "hook-get-started", action: onStart)
+            TextLinkButton(title: OnboardingCopy.hookDemo, accessibilityID: "hook-explore-demo", action: onExploreDemo)
         }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
-        .safeAreaPadding(.top, AppTheme.Space.xs)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: AppTheme.Space.xs) {
-                PrimaryButton(title: "Get Started", accessibilityID: "hook-get-started", action: onGetStarted)
-                TextLinkButton(title: "Explore Demo Collection", accessibilityID: "hook-explore-demo", action: onExploreDemo)
-                    .frame(maxWidth: .infinity)
-            }
-            .padding(.horizontal, AppTheme.Space.screenHorizontal)
-            .padding(.top, AppTheme.Space.xs)
-            .padding(.bottom, AppTheme.Space.sm)
-            .frame(maxWidth: .infinity)
-            .background(AppTheme.Color.canvas)
-        }
+        .task { await cycle() }
     }
 
-    private func valueRow(icon: String, title: String) -> some View {
-        HStack(alignment: .center, spacing: AppTheme.Space.sm) {
-            StyleAIcon(name: icon, size: AppTheme.Layout.onboardingBenefitIcon)
-            Text(title)
-                .font(AppTheme.Typography.headline)
-                .tracking(AppTheme.Tracking.headline)
-                .foregroundStyle(AppTheme.Color.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.86)
-            Spacer(minLength: 0)
+    private func cycle() async {
+        guard !reduceMotion, !LaunchConfiguration.isUITestMode else { return }
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(2.4))
+            guard !Task.isCancelled else { return }
+            withAnimation(AppTheme.Motion.snappy) {
+                index = (index + 1) % Self.watches.count
+            }
         }
-        .frame(minHeight: AppTheme.TapTarget.minimum, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(title)
     }
 }

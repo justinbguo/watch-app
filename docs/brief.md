@@ -27,15 +27,9 @@ Questions:
 How to sequence it (Playbook onboarding pattern):
 
 - Hook: one promise ("See what your collection is worth"), a showcase of the bundled collectible watch PNGs, Style A value icons, and one button. The hero watch stays below the status bar, and the five-watch strip shares leftover width so the welcome screen never overflows the viewport.
-- Personal questions with a progress bar and inline back button, driven by the declarative `OnboardingFlow` / `OnboardingStep` sequence. Titles stay pinned above the scrolling options so a long list cannot crush the header. Collecting-years and price-check rows each use a distinct Style A icon.
-- Favorite brand is an 18-maker grid with square watchmaker marks, 16 pt names, and compact equal-height cards. Buy-location rows are multi-select and show square marketplace marks for Chrono24, eBay, Bezel, Grailzee, The 1916 Company, Whatnot, Reddit, and Authorized Dealer. The eBay mark is the official multicolor wordmark.
-- A three-screen mock scanner uses the favorite brand's bundled iconic watch: Try Identify with a pulsing callout, Identifying with a chart shimmer and three step rows, then a Result Reveal with an odometer value, price-history chart, compact attribute pills, pricing tiers, and an About note.
-- Social proof shows a 4.7 rating, collector avatars, and three review cards.
-- Before the paywall, play a "Personalizing your experience" slide with Style A `icon-spark-ai` and staged checkmarks tailored to the answers. Normal launches hold it for about 3.8 seconds. `-UITestMode` keeps that animation deterministic and visible for about 1.6 seconds. The welcome hook keeps its three feature cards scrollable above a pinned Get Started button.
-- The mock scan saves the matched watch as the first collection piece before asking for an account. Playbook rule: value before signup; anonymous use first, account at the paywall or for sync.
-- Paywall with free trial, prominent `$/mo` yearly plans, and annual billing disclosure, after personalizing. Dismissing that paywall shows a once-per-session 35%-off rescue offer with the 3D gift hero before Free.
-- First win within 60 seconds: first watch logged and valued.
-- Ask for notification permission after the first win, never on launch.
+- Onboarding follows `OnboardingFlow.steps(for:)`: welcome, maker, watch, value, price paid, goal, plan, paywall. Wanting a watch skips price and goal and saves to the Wishlist. The collector sees a value for their own watch after three taps, and every question changes a later screen. `OnboardingCopy` owns the copy. Answers persist in `OnboardingAnswers` on `OnboardingState`; `saveFirstWatch(from:)` saves the watch once, when the plan closes. `SetupChecklist` drives the plan and the next-step card on Collection. `TrialReminder` sends one notification two days before a trial converts, and permission is asked only after a trial starts. See `docs/onboarding.md` and `docs/decisions/0054-first-watch-onboarding.md`.
+- Dismissing the paywall shows a once-per-session 35%-off rescue offer before Free.
+- Ask for notification permission only after a trial starts.
 - Persist structured answers in `OnboardingAnswers` on the local `OnboardingState`.
 - Track every step with an `onboarding_step` event so drop-off is visible.
 - Seed watches resolve bundled `watch-<slug>` images from `Assets.xcassets` through `WatchArtworkView`. The catalog holds 14 iconic watches.
@@ -144,8 +138,8 @@ How to sequence it (Playbook onboarding pattern):
 
 - Tiers: freemium with Annual at `$119.88/year` shown as `$9.99/mo`, and Monthly at `$19.99/mo`.
 - `PricingCatalog` is the integer-cent source of truth for list prices, `$/mo` equivalents, Save 50% annual anchoring, and the 35%-off first-year rescue math: Annual `$9.99/mo` billed `$119.88/year`, Monthly `$19.99/mo` billed monthly, Annual rescue `$6.49/mo` billed `$77.88/year`.
-- Placement (Playbook): hard paywall after the aha moment, onboarding, personalized result, then paywall. Placements: `onboarding_end`, `feature_gate`, `settings_upgrade`.
-- Primary paywall: fanned Speedmaster / Submariner / Santos hero, Annual pre-selected with a Save 50% pill, Monthly as the second card, compact 23 pt JetBrains Mono prices, a pinned `Start 7-day free trial` CTA, and compact 11 pt footer copy for renewal plus `Restore Purchases · Terms · Privacy`. Paywall copy tracks value, cost, and the market.
+- Placement (Playbook): paywall after the first value and the plan. Placements: `onboarding_end`, `feature_gate`, `settings_upgrade`.
+- Primary paywall: the collector's own watch beside a goal-based title, two benefits, a dated trial timeline, Annual pre-selected with a Save 50% pill, Monthly as the second card, a pinned `Start 7-day free trial` CTA, and 11 pt footer copy for renewal plus `Restore Purchases · Terms · Privacy`.
 - Tapping the primary paywall `X` shows the 35%-off Annual rescue paywall once per paywall session. Rescue shows the 3D gift hero, a `35% off` badge, `$6.49/mo`, `Billed annually at $77.88/year`, struck-through `$119.88/year`, `Claim 35% off`, and Continue free to the 3-watch Free tier. Rescue `X` also continues free. The Annual `Save 50%` pill stays fully visible.
 - Show yearly price per week or month equivalent; at most one shorter option; free trial (3 or 7 days) with a reminder before it ends; one discounted yearly offer shown once on abandon.
 - Free tier capped (Playbook: any free tier is capped daily). Define what freemium includes.
@@ -185,7 +179,7 @@ Playbook habit loop: trigger, one small action, reward, investment. Yearly subsc
 
 Add (Playbook):
 
-- Event names (Playbook, `snake_case`): `app_opened`, `onboarding_step`, `onboarding_completed`, `paywall_viewed`, `trial_started`, `subscription_started`, `core_action`, `ai_call`, `share_tapped`, `referral_sent`, `review_prompted`, `error`. Add `watch_added`, `wishlist_added`, `take_posted`, `feed_unlocked`.
+- Event names (Playbook, `snake_case`): `app_opened`, `onboarding_step`, `onboarding_step_completed`, `onboarding_watch_not_listed`, `first_value_seen`, `trial_reminder_scheduled`, `setup_step_opened`, `setup_dismissed`, `onboarding_completed`, `paywall_viewed`, `trial_started`, `subscription_started`, `core_action`, `ai_call`, `share_tapped`, `referral_sent`, `review_prompted`, `error`. Add `watch_added`, `wishlist_added`, `take_posted`, `feed_unlocked`.
 - Every user-visible feature ships with its event.
 
 ## 8. Design

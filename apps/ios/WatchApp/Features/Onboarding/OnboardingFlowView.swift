@@ -2,189 +2,200 @@ import SwiftUI
 
 struct OnboardingFlowView: View {
     @EnvironmentObject private var appState: AppState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var step: OnboardingState.Step = .hook
     @State private var answers = OnboardingAnswers.empty
-    @State private var scanAdvanceLocked = false
+    @State private var movesForward = true
+    /// Set while a one-tap choice shows its selected state, so a second tap cannot skip a step.
+    @State private var isAdvancing = false
+    @State private var startedAt = Date()
+    @State private var hasSeenValue = false
 
     var body: some View {
         VStack(spacing: 0) {
-            if currentStep.showsProgress {
+            if OnboardingFlow.showsProgress(step) {
                 progressHeader
             }
-
             stepContent
                 .id(step)
-                .transition(stepTransition)
+                .transition(transition)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .watchScreenBackground()
-        .animation(AppTheme.Motion.editorial, value: step)
-        .onAppear {
-            answers = appState.onboarding.answers
-            let restored = OnboardingFlow.resolvedStep(appState.onboarding.currentStep)
-            step = restored == .done ? .hook : restored
-            appState.recordOnboardingStep(step)
+        .background { background }
+        .onAppear(perform: resume)
+    }
+
+    private var isOnStage: Bool { step == .hook || step == .reveal }
+
+    private var background: some View {
+        ZStack {
+            AppTheme.Color.canvas
+            WatchDetailStage()
+                .opacity(isOnStage ? 1 : 0)
         }
+        .ignoresSafeArea()
     }
 
     private var progressHeader: some View {
-        HStack(spacing: AppTheme.Space.sm) {
-            if OnboardingFlow.previous(before: step) != nil {
-                CircularIconButton(
-                    systemImage: "chevron.left",
-                    accessibilityID: "onboarding-back",
-                    accessibilityLabel: "Back",
-                    action: goBack
-                )
-            }
-
-            ProgressTrack(progress: OnboardingFlow.progress(for: step))
+        HStack(spacing: AppTheme.Space.xs) {
+            BareHeaderIconButton(
+                systemImage: "chevron.left",
+                accessibilityID: "onboarding-back",
+                accessibilityLabel: "Back",
+                action: goBack
+            )
+            ProgressTrack(progress: OnboardingFlow.progress(for: step, answers: answers))
                 .accessibilityIdentifier("onboarding-progress")
         }
-        .padding(.horizontal, AppTheme.Space.lg)
-        .padding(.top, AppTheme.Space.md)
+        .padding(.leading, AppTheme.Space.xs)
+        .padding(.trailing, AppTheme.Space.lg)
+        .environment(\.colorScheme, isOnStage ? .dark : systemScheme)
     }
+
+    @Environment(\.colorScheme) private var systemScheme
 
     @ViewBuilder
     private var stepContent: some View {
-        switch currentStep.kind {
-        case .hook:
-            HookView(
-                onGetStarted: startQuestions,
-                onExploreDemo: exploreDemo
+        switch step {
+        case .favoriteBrand:
+            BrandPickerView(
+                intent: answers.watchIntent,
+                selected: answers.resolvedFavoriteBrand,
+                onSelect: { brand in
+                    choose(brand.displayName) { $0.selectFavoriteBrand(brand.displayName) }
+                },
+                onSwitchIntent: {
+                    setIntent(answers.watchIntent == .own ? .want : .own)
+                }
             )
-        case .question:
-            if let question = currentStep.question {
-                QuestionView(
-                    question: question,
-                    selected: OnboardingFlow.selectedOptions(for: question, answers: answers),
-                    onSelect: { option in
-                        answers = OnboardingFlow.applyingSelection(option, question: question, to: answers)
-                        appState.applyAnswers(answers)
+        case .pickWatch:
+            if let brand = WatchmakerBrand.named(answers.resolvedFavoriteBrand) {
+                WatchPickView(
+                    brand: brand,
+                    intent: answers.watchIntent,
+                    selectedID: answers.firstWatchID,
+                    onSelect: { sample in
+                        choose(sample.id) { $0.selectFirstWatch(sample.id) }
                     },
-                    onContinue: continueFromQuestion
+                    onNotListed: {
+                        appState.track("onboarding_watch_not_listed", properties: ["brand": brand.displayName])
+                        setIntent(.want)
+                    }
                 )
             }
-        case .brandPicker:
-            if let question = currentStep.question {
-                BrandPickerView(
-                    question: question,
-                    selected: OnboardingFlow.selectedOptions(for: question, answers: answers),
-                    onSelect: { option in
-                        answers = OnboardingFlow.applyingSelection(option, question: question, to: answers)
-                        appState.applyAnswers(answers)
+        case .reveal:
+            if let sample = answers.firstWatch {
+                WatchRevealView(sample: sample, intent: answers.watchIntent) {
+                    finish(choice: answers.watchIntent.rawValue)
+                }
+                .onAppear { recordFirstValue(sample) }
+            }
+        case .purchasePrice:
+            if let sample = answers.firstWatch {
+                PurchasePriceView(
+                    sample: sample,
+                    savedCents: answers.firstWatchCostCents,
+                    onSave: { cents in
+                        update { $0.firstWatchCostCents = cents }
+                        Haptics.success()
+                        finish(choice: "entered")
                     },
-                    onContinue: continueFromQuestion
+                    onSkip: {
+                        update { $0.firstWatchCostCents = nil }
+                        finish(choice: "skipped")
+                    }
                 )
             }
-        case .scanTry:
-            ScanTryView(sample: demoWatch, onScan: {
-                scanAdvanceLocked = false
-                advanceToNext()
-            })
-        case .scanIdentifying:
-            ScanIdentifyingView(sample: demoWatch, onFinished: finishIdentifying)
-        case .scanResult:
-            ScanResultView(sample: demoWatch, onContinue: saveDemoWatchAndContinue)
-        case .socialProof:
-            SocialProofView(onContinue: advanceToNext)
-        case .validation:
-            if let validationID = currentStep.validationID {
-                ValidationSlideView(
-                    content: OnboardingValidation.content(for: validationID, answers: answers),
-                    onContinue: advanceToNext
-                )
+        case .collectorGoal:
+            GoalView(selected: answers.goal) { goal in
+                choose("\(goal)") { $0.collectorGoal = goal.rawValue }
             }
-        case .personalizing:
-            PersonalizingView(
-                stages: OnboardingValidation.personalizingStages(for: answers),
-                onFinished: advanceToNext
-            )
-        case .addWatch, .building, .aha:
-            Color.clear
-                .onAppear { advanceToNext() }
+        case .plan:
+            if let sample = answers.firstWatch {
+                PlanView(sample: sample, answers: answers) {
+                    answers = appState.saveFirstWatch(from: answers)
+                    finish(choice: "see_plans")
+                }
+            }
         case .paywall:
-            PaywallView(placement: .onboardingEnd, onFinished: finishOnboarding)
-        case .done:
-            Color.clear
+            PaywallView(placement: .onboardingEnd) {
+                appState.completeOnboarding(path: answers.watchIntent == .own ? "first_watch" : "first_wish")
+            }
+        default:
+            HookView(
+                onStart: { finish(choice: "value_my_watch") },
+                onExploreDemo: appState.exploreDemoCollection
+            )
         }
     }
 
-    private var currentStep: OnboardingStep {
-        OnboardingFlow.step(for: step)
-    }
-
-    private var demoWatch: SampleWatchReference {
-        WatchmakerBrand.demoWatch(forFavoriteBrand: answers.resolvedFavoriteBrand)
-    }
-
-    private var stepTransition: AnyTransition {
-        .asymmetric(
-            insertion: .move(edge: .trailing).combined(with: .opacity),
-            removal: .move(edge: .leading).combined(with: .opacity)
+    /// Exits only fade. The incoming step slides from the side it belongs to.
+    private var transition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .offset(x: movesForward ? 48 : -48).combined(with: .opacity),
+            removal: .opacity
         )
     }
 
-    private func startQuestions() {
-        advance(to: OnboardingFlow.next(after: .hook) ?? .collectorGoal)
+    private func resume() {
+        answers = appState.onboarding.answers
+        step = OnboardingFlow.resumeStep(appState.onboarding.currentStep, answers: answers)
+        appState.recordOnboardingStep(step)
     }
 
-    private func exploreDemo() {
-        appState.exploreDemoCollection()
-    }
-
-    private func continueFromQuestion() {
+    private func update(_ change: (inout OnboardingAnswers) -> Void) {
+        change(&answers)
         appState.applyAnswers(answers)
-        advanceToNext()
+    }
+
+    private func setIntent(_ intent: WatchIntent) {
+        withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.snappy, reduceMotion: reduceMotion)) {
+            update { $0.watchIntent = intent }
+        }
+    }
+
+    /// Shows the selected state for a moment, then advances.
+    private func choose(_ choice: String, change: (inout OnboardingAnswers) -> Void) {
+        guard !isAdvancing else { return }
+        isAdvancing = true
+        update(change)
+        let current = step
+        Task {
+            try? await Task.sleep(for: .milliseconds(140))
+            isAdvancing = false
+            guard step == current else { return }
+            finish(choice: choice)
+        }
+    }
+
+    private func finish(choice: String) {
+        guard let next = OnboardingFlow.next(after: step, answers: answers) else { return }
+        appState.track("onboarding_step_completed", properties: ["step": step.rawValue, "choice": choice])
+        go(to: next, forward: true)
     }
 
     private func goBack() {
-        guard let previous = OnboardingFlow.previous(before: step) else { return }
-        scanAdvanceLocked = false
-        advance(to: previous)
+        guard let previous = OnboardingFlow.previous(before: step, answers: answers) else { return }
+        go(to: previous, forward: false)
     }
 
-    private func advanceToNext() {
-        guard let next = OnboardingFlow.next(after: step) else { return }
-        advance(to: next)
-    }
-
-    private func advance(to next: OnboardingState.Step) {
-        withAnimation(AppTheme.Motion.editorial) {
+    private func go(to next: OnboardingState.Step, forward: Bool) {
+        movesForward = forward
+        withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.snappy, reduceMotion: reduceMotion)) {
             step = next
         }
         appState.recordOnboardingStep(next)
     }
 
-    private func finishIdentifying() {
-        guard !scanAdvanceLocked else { return }
-        scanAdvanceLocked = true
-        advanceToNext()
-    }
-
-    private func saveDemoWatchAndContinue() {
-        let sample = demoWatch
-        let identification = sample.identification(confidence: sample.sampleConfidence)
-        if appState.watches.isEmpty {
-            let draft = WatchDraft(
-                brand: identification.brand,
-                model: identification.model,
-                reference: identification.referenceNumber,
-                costCents: nil,
-                identificationStatus: .identified,
-                identificationConfidence: identification.confidence,
-                artworkStyle: identification.artworkStyle,
-                photoPath: nil,
-                estimatedMarketValueCents: identification.estimatedMarketValueCents,
-                historicalSeries: identification.historicalSeries
-            )
-            try? appState.addWatch(draft)
-        }
-        appState.track("paywall_viewed", properties: ["placement": PaywallPlacement.onboardingEnd.rawValue])
-        advanceToNext()
-    }
-
-    private func finishOnboarding() {
-        appState.completeOnboarding(path: "first_watch")
+    private func recordFirstValue(_ sample: SampleWatchReference) {
+        Haptics.success()
+        guard !hasSeenValue else { return }
+        hasSeenValue = true
+        appState.track("first_value_seen", properties: [
+            "catalog_id": sample.id,
+            "intent": answers.watchIntent.rawValue,
+            "seconds": "\(Int(Date().timeIntervalSince(startedAt)))"
+        ])
     }
 }

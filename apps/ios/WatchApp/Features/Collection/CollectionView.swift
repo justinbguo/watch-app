@@ -5,10 +5,12 @@ struct CollectionView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.tabSelection) private var tabSelection
     @AppStorage(CollectionViewMode.storageKey) private var viewModeRaw = CollectionViewMode.default.rawValue
     @State private var showAddWatch = false
     @State private var addWatchStage: AddWatchStage = AddWatchFlow.initialStage
     @State private var showLogWear = false
+    @State private var path: [Watch] = []
     @State private var showSharePopup = false
     @State private var shareConfig = SharePosterConfig.make(watches: [CollectionShareWatch]())
     @State private var shareImage: UIImage?
@@ -17,17 +19,20 @@ struct CollectionView: View {
     @State private var scrubbedPoint: PortfolioPoint?
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if appState.watches.isEmpty {
-                    EmptyState(
-                        title: "See what your collection is worth",
-                        message: "Add a watch by photo to identify the model and start your portfolio.",
-                        actionTitle: "Add a watch",
-                        actionSystemImage: "plus",
-                        actionAccessibilityID: "collection-empty-add",
-                        action: addWatch
-                    )
+                    VStack(spacing: 0) {
+                        setupSection
+                        EmptyState(
+                            title: "See what your collection is worth",
+                            message: "Add a watch by photo to identify the model and start your portfolio.",
+                            actionTitle: "Add a watch",
+                            actionSystemImage: "plus",
+                            actionAccessibilityID: "collection-empty-add",
+                            action: addWatch
+                        )
+                    }
                     .watchTabBarClearance()
                 } else {
                     ScrollView {
@@ -52,6 +57,7 @@ struct CollectionView: View {
                             .padding(.vertical, AppTheme.Space.xxs)
 
                             logWearSection
+                            setupSection
 
                             controls
                                 .padding(.horizontal, AppTheme.Space.md)
@@ -162,6 +168,38 @@ struct CollectionView: View {
             LogWearCard(watch: watch, caption: logWearCaption, action: openLogWear)
                 .padding(.horizontal, AppTheme.Space.md)
                 .padding(.top, AppTheme.Space.md)
+        }
+    }
+
+    @ViewBuilder
+    private var setupSection: some View {
+        if let checklist = appState.setupChecklist, let next = checklist.next {
+            SetupNextStepCard(
+                checklist: checklist,
+                next: next,
+                onOpen: { openSetup(next.step) },
+                onDismiss: {
+                    withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.morph, reduceMotion: reduceMotion)) {
+                        appState.dismissSetup()
+                    }
+                }
+            )
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.top, AppTheme.Space.sm)
+        }
+    }
+
+    private func openSetup(_ step: SetupChecklist.Step) {
+        appState.track("setup_step_opened", properties: ["step": step.rawValue])
+        switch step {
+        case .valueFirstWatch, .addOwnedWatch, .addSecondWatch:
+            addWatch()
+        case .saveFirstWatch, .saveWishlistWatch, .setTargetPrice:
+            tabSelection?.select(.wishlist)
+        case .addCost, .addBoxAndPapers:
+            path = appState.watches.last.map { [$0] } ?? []
+        case .logWear:
+            openLogWear()
         }
     }
 
@@ -324,8 +362,8 @@ struct CollectionView: View {
                     WatchListRow(
                         watch: watch,
                         valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents ?? 0,
-                        gainCents: appState.gainLoss(for: watch).cents,
-                        tenthsOfPercent: appState.gainLoss(for: watch).tenthsOfPercent,
+                        gainCents: appState.gainLoss(for: watch)?.cents,
+                        tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
                         showsDivider: index < visible.count - 1
                     )
                 }
@@ -344,8 +382,8 @@ struct CollectionView: View {
                     CollectionWatchCard(
                         watch: watch,
                         valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents ?? 0,
-                        gainCents: appState.gainLoss(for: watch).cents,
-                        tenthsOfPercent: appState.gainLoss(for: watch).tenthsOfPercent,
+                        gainCents: appState.gainLoss(for: watch)?.cents,
+                        tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
                         mode: viewMode
                     )
                 }

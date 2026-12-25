@@ -159,9 +159,10 @@ final class AppState: ObservableObject {
         return latest[watchID]
     }
 
-    func gainLoss(for watch: Watch) -> (cents: Int, tenthsOfPercent: Int?) {
+    /// `nil` when the collector never entered a cost. The full value is not a gain.
+    func gainLoss(for watch: Watch) -> (cents: Int, tenthsOfPercent: Int?)? {
+        guard let cost = watch.costCents else { return nil }
         let value = latestValuation(for: watch.id)?.estimatedValueCents ?? 0
-        let cost = watch.costCents ?? 0
         return (
             CurrencyMath.gainLossCents(valueCents: value, costCents: cost),
             CurrencyMath.gainLossTenthsOfPercent(valueCents: value, costCents: cost)
@@ -396,9 +397,78 @@ final class AppState: ObservableObject {
         onboarding.currentStep = .done
         saveOnboarding()
         track("onboarding_completed", properties: ["path": path])
-        if watches.count >= 1 && !onboarding.notificationPromptShown {
-            showNotificationPrompt = true
+    }
+
+    /// Puts the watch from onboarding in Collection or Wishlist. Runs once per install.
+    func saveFirstWatch(from answers: OnboardingAnswers) -> OnboardingAnswers {
+        guard !answers.firstWatchSaved, let sample = answers.firstWatch else { return answers }
+        do {
+            switch answers.watchIntent {
+            case .own:
+                let match = sample.identification(confidence: sample.sampleConfidence)
+                try addWatch(WatchDraft(
+                    brand: match.brand,
+                    model: match.model,
+                    reference: match.referenceNumber,
+                    costCents: answers.firstWatchCostCents,
+                    identificationStatus: .identified,
+                    identificationConfidence: match.confidence,
+                    artworkStyle: match.artworkStyle,
+                    photoPath: nil,
+                    estimatedMarketValueCents: match.estimatedMarketValueCents,
+                    historicalSeries: match.historicalSeries
+                ))
+            case .want:
+                try addWishlistItem(WishlistDraft(
+                    brand: sample.brand,
+                    model: sample.model,
+                    reference: sample.referenceNumber,
+                    estimatedPriceCents: sample.estimatedMarketValueCents,
+                    notes: nil,
+                    artworkStyle: sample.artworkStyle,
+                    catalogID: sample.id
+                ))
+            }
+        } catch {
+            track("first_watch_save_failed", properties: ["intent": answers.watchIntent.rawValue])
+            return answers
         }
+        var saved = answers
+        saved.firstWatchSaved = true
+        applyAnswers(saved)
+        return saved
+    }
+
+    /// First-week steps for Collection. `nil` once finished, dismissed, or never started.
+    var setupChecklist: SetupChecklist? {
+        let answers = onboarding.answers
+        guard onboarding.completed, !onboarding.setupDismissed, !isDemoCollection,
+              answers.firstWatchSaved, let first = answers.firstWatch else { return nil }
+        let checklist = SetupChecklist.make(
+            intent: answers.watchIntent,
+            goal: answers.goal,
+            firstWatchName: first.model,
+            progress: SetupChecklist.Progress(
+                ownedCount: watches.count,
+                hasCost: watches.contains { $0.costCents != nil },
+                hasBoxOrPapers: watches.contains { $0.hasBox != nil || $0.hasPapers != nil },
+                savedCount: wishlist.count,
+                hasTargetPrice: wishlist.contains { item in
+                    let listed = WatchCatalog.references.first {
+                        $0.brand == item.brand && $0.referenceNumber == item.reference
+                    }
+                    return item.estimatedPriceCents != listed?.estimatedMarketValueCents
+                },
+                wearCount: wearLogs.count
+            )
+        )
+        return checklist.next == nil ? nil : checklist
+    }
+
+    func dismissSetup() {
+        track("setup_dismissed", properties: ["done": "\(setupChecklist?.doneCount ?? 0)"])
+        onboarding.setupDismissed = true
+        saveOnboarding()
     }
 
     func exploreDemoCollection() {
@@ -410,9 +480,26 @@ final class AppState: ObservableObject {
     func startTrial(plan: EntitlementState.Plan, offer: EntitlementState.Offer = .listPrice) {
         service.startTrial(plan: plan, offer: offer)
         refresh()
+        if onboarding.notificationPromptShown {
+            refreshTrialReminder()
+        } else {
+            showNotificationPrompt = true
+        }
+    }
+
+    /// Schedules the reminder when notifications are already allowed. Never asks.
+    func refreshTrialReminder() {
+        let state = entitlementState
+        guard state.status == .trialing else { return }
+        Task {
+            if await TrialReminder.schedule(for: state) == .scheduled {
+                track("trial_reminder_scheduled")
+            }
+        }
     }
 
     func continueFree() {
+        TrialReminder.cancel()
         service.continueFree()
         refresh()
     }
@@ -433,6 +520,7 @@ final class AppState: ObservableObject {
         service.markNotificationPromptShown()
         refresh()
         track("notification_prompt", properties: ["action": "enable"])
+        refreshTrialReminder()
     }
 
     func addWishlistSample() {
@@ -722,11 +810,13 @@ final class AppState: ObservableObject {
     }
 
     func setTesterPlan(_ plan: EntitlementState.Plan, offer: EntitlementState.Offer = .listPrice) {
+        TrialReminder.cancel()
         service.setTesterPlan(plan, offer: offer)
         refresh()
     }
 
     func resetToOnboarding() {
+        TrialReminder.cancel()
         service.resetForTesting()
         paywallPlacement = nil
         showNotificationPrompt = false
@@ -741,6 +831,7 @@ final class AppState: ObservableObject {
     }
 
     func deleteAccount() {
+        TrialReminder.cancel()
         service.deleteAccount()
         paywallPlacement = nil
         showNotificationPrompt = false

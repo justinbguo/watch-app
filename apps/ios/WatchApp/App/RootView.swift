@@ -12,6 +12,10 @@ struct RootView: View {
             }
         }
         .watchScreenBackground()
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            // Covers a collector who turned notifications on in Settings.
+            appState.refreshTrialReminder()
+        }
         .preferredColorScheme(appState.preferences.appearance.colorScheme)
         .customPopup(
             isPresented: notificationBinding,
@@ -39,7 +43,9 @@ struct RootView: View {
 
     private var notificationBinding: Binding<Bool> {
         Binding(
-            get: { appState.showNotificationPrompt && !appState.shouldShowOnboarding },
+            get: {
+                appState.showNotificationPrompt && !appState.shouldShowOnboarding && appState.paywallPlacement == nil
+            },
             set: { if !$0 { appState.dismissNotificationPrompt() } }
         )
     }

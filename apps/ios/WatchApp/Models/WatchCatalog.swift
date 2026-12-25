@@ -184,17 +184,17 @@ enum AddWatchFlow {
     }
 }
 
-/// Shared scan / identify progression used by onboarding and Add Watch.
+/// Identify progression used by Add Watch.
 enum WatchScanIdentifyStep: Int, CaseIterable, Equatable {
     case analyzingImage = 0
     case identifyingWatch = 1
-    case pullingLivePrices = 2
+    case estimatingValue = 2
 
     var title: String {
         switch self {
         case .analyzingImage: return "Analyzing image"
         case .identifyingWatch: return "Identifying the watch"
-        case .pullingLivePrices: return "Pulling live prices"
+        case .estimatingValue: return "Estimating its value"
         }
     }
 
@@ -202,7 +202,7 @@ enum WatchScanIdentifyStep: Int, CaseIterable, Equatable {
         switch self {
         case .analyzingImage: return "scan-step-analyzing"
         case .identifyingWatch: return "scan-step-identifying"
-        case .pullingLivePrices: return "scan-step-prices"
+        case .estimatingValue: return "scan-step-prices"
         }
     }
 }

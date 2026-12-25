@@ -1,104 +1,6 @@
 import SwiftUI
 import UIKit
 
-struct ScanTryView: View {
-    let sample: SampleWatchReference
-    var onScan: () -> Void
-
-    var body: some View {
-        WatchScanTryView(sample: sample, onIdentify: onScan)
-    }
-}
-
-struct ScanIdentifyingView: View {
-    let sample: SampleWatchReference
-    var onFinished: () -> Void
-
-    var body: some View {
-        WatchScanIdentifyingView(sample: sample, onFinished: onFinished)
-    }
-}
-
-struct ScanResultView: View {
-    let sample: SampleWatchReference
-    var onContinue: () -> Void
-
-    var body: some View {
-        WatchScanResultView(
-            result: WatchScanCatalog.result(from: sample),
-            onContinue: onContinue
-        )
-    }
-}
-
-/// Ready-to-identify onboarding sample. The watch stays fully visible, the
-/// callout pulses unless Reduce Motion is on, and Identify sits in the dock.
-struct WatchScanTryView: View {
-    let sample: SampleWatchReference
-    var onIdentify: () -> Void
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var pulse = false
-
-    var body: some View {
-        VStack(spacing: 0) {
-            VStack(spacing: AppTheme.Space.md) {
-                OnboardingStepHeader(
-                    title: "Try Identify",
-                    subtitle: "We'll scan this \(sample.displayName) the way TimeBox reads a watch on the wrist.",
-                    titleID: "scan-try-title",
-                    alignment: .center,
-                    textAlignment: .center
-                )
-
-                Spacer(minLength: AppTheme.Space.sm)
-
-                WatchScanHeroArtwork(sample: sample, photoData: nil, size: AppTheme.Layout.scanTryHero)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityIdentifier("scan-viewfinder")
-
-                WatchScanCalloutPill(isPulsing: pulse && !reduceMotion)
-                    .padding(.top, AppTheme.Space.xs)
-
-                Spacer(minLength: AppTheme.Space.sm)
-            }
-            .padding(.horizontal, AppTheme.Space.lg)
-            .padding(.top, AppTheme.Space.lg)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            OnboardingContinueFooter {
-                PrimaryButton(title: "Identify", accessibilityID: "scan-watch", action: onIdentify)
-            }
-        }
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.35).repeatForever(autoreverses: true)) {
-                pulse = true
-            }
-        }
-    }
-}
-
-struct WatchScanCalloutPill: View {
-    var isPulsing: Bool
-
-    var body: some View {
-        Text("Tap Identify to scan it")
-            .font(AppTheme.Typography.captionEmphasis)
-            .tracking(AppTheme.Tracking.tight)
-            .foregroundStyle(AppTheme.Color.accent)
-            .padding(.horizontal, AppTheme.Space.md)
-            .padding(.vertical, AppTheme.Space.xs)
-            .background(AppTheme.Color.accentMuted)
-            .clipShape(Capsule())
-            .scaleEffect(isPulsing ? 1.035 : 1)
-            .opacity(isPulsing ? 1 : 0.88)
-            .accessibilityIdentifier("scan-identify-callout")
-    }
-}
-
 /// Compact identifying header, chart-sized shimmer, and three sequential steps.
 struct WatchScanIdentifyingView: View {
     var sample: SampleWatchReference? = nil
@@ -386,7 +288,7 @@ struct WatchScanResultView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            OnboardingContinueFooter {
+            OnboardingFooter(background: AppTheme.Color.canvas) {
                 PrimaryButton(title: continueTitle, accessibilityID: continueAccessibilityID, action: onContinue)
             }
         }

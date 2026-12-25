@@ -47,8 +47,8 @@ final class AppStateTrackTests: XCTestCase {
     }
 
     func testOnboardingActionsPublishTheirChanges() {
-        assertPublishes("record step", event: "onboarding_step") { state.recordOnboardingStep(.scanTry) }
-        XCTAssertEqual(state.onboarding.currentStep, .scanTry)
+        assertPublishes("record step", event: "onboarding_step") { state.recordOnboardingStep(.reveal) }
+        XCTAssertEqual(state.onboarding.currentStep, .reveal)
 
         var answers = OnboardingAnswers.empty
         answers.favoriteMakers = ["Omega"]
@@ -72,8 +72,9 @@ final class AppStateTrackTests: XCTestCase {
     }
 
     func testNotificationPromptPublishesItsChanges() throws {
-        try addWatch()
         state.completeOnboarding(path: "first_watch")
+        XCTAssertFalse(state.showNotificationPrompt, "Free collectors have nothing to be reminded about")
+        state.startTrial(plan: .standardAnnual)
         XCTAssertTrue(state.showNotificationPrompt)
         assertPublishes("enable", event: "notification_prompt") { state.requestNotifications() }
         XCTAssertFalse(state.showNotificationPrompt)
@@ -82,6 +83,35 @@ final class AppStateTrackTests: XCTestCase {
         state.showNotificationPrompt = true
         assertPublishes("dismiss") { state.dismissNotificationPrompt() }
         XCTAssertFalse(state.showNotificationPrompt)
+    }
+
+    func testOnboardingSavesTheFirstWatchOnce() throws {
+        var answers = OnboardingAnswers.empty
+        answers.selectFavoriteBrand("Rolex")
+        answers.selectFirstWatch(SampleWatchCatalog.rolexSubmariner.id)
+        answers.collectorGoal = CollectorGoal.trackValue.rawValue
+        let saved = state.saveFirstWatch(from: answers)
+        XCTAssertTrue(state.saveFirstWatch(from: saved).firstWatchSaved)
+        XCTAssertEqual(state.watches.map(\.model), ["Submariner"])
+        let watch = try XCTUnwrap(state.watches.first)
+        XCTAssertNil(state.gainLoss(for: watch), "A watch with no cost has no gain")
+
+        XCTAssertNil(state.setupChecklist, "The checklist waits for onboarding to end")
+        state.completeOnboarding(path: "first_watch")
+        XCTAssertEqual(state.setupChecklist?.next?.step, .addCost)
+        state.dismissSetup()
+        XCTAssertNil(state.setupChecklist)
+    }
+
+    func testWantedWatchGoesToTheWishlist() {
+        var answers = OnboardingAnswers(watchIntent: .want)
+        answers.selectFavoriteBrand("Tudor")
+        answers.selectFirstWatch(SampleWatchCatalog.tudorBlackBay58.id)
+        _ = state.saveFirstWatch(from: answers)
+        XCTAssertTrue(state.watches.isEmpty)
+        XCTAssertEqual(state.wishlist.map(\.brand), ["Tudor"])
+        state.completeOnboarding(path: "first_wish")
+        XCTAssertEqual(state.setupChecklist?.next?.step, .setTargetPrice)
     }
 
     func testPaywallActionsPublishTheirChanges() {

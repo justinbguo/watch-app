@@ -2,9 +2,9 @@
 
 ## Sub-features
 
-- Onboarding hook: collectible watch showcase, "See what your collection is worth", "Get Started", and "Explore Demo Collection". The hero stays below the status bar, and the five-watch strip fits the viewport.
-- Data-driven questions from `OnboardingFlow`: collector goal, favorite brand, collecting years, price-check frequency, and buy locations, with a progress bar and inline back button after welcome. Titles stay pinned above the scrolling options.
-- Mock scan demo keyed to the favorite brand: Try Identify, Identifying, Result Reveal, social proof, then "Personalizing your experience", Monthly vs Annual `$/mo` paywall, optional 35%-off Annual rescue paywall, then Collection.
+- Onboarding welcome: a watch and its sample value on the green stage, "What’s your watch worth?", `Value my watch`, and `Look around with sample watches`.
+- Onboarding steps: maker, watch, value, price paid, goal, plan, paywall. `I don’t own a watch yet` and `Mine isn’t listed` switch to a wanted watch, which skips price and goal. See `docs/onboarding.md`.
+- Next-step card (`collection-setup`) under Log Wear after onboarding, until finished or dismissed. Demo collections never show it.
 - Empty state: "See what your collection is worth", with an "Add a watch" action. Collection has no title header.
 - Log a wear: the `What are you wearing?` card (`collection-log-wear`) sits under the chart range pills and shows the last worn watch. The full-screen flow picks a watch (`log-wear-watch-<brand>`, then `log-wear-next`), takes an optional wrist shot (`log-wear-shutter`), then an optional description (`log-wear-note`), and can post to the Feed (`log-wear-post`), locked or not. `log-wear-save` closes it.
 - Add a watch: the bare `plus` (`collection-add`) sits left of the view switcher. Add Watch opens a full-bleed Halide camera HUD (`add-watch-camera-stage`, `Align watch dial`). Search (`add-watch-open-search`) stays one tap away, and its top-right `plus` (`enter-manually`) opens the manual form. Demo collections do not count toward the Free cap. If the collector already owns the plan cap (Free 3, Monthly or Annual 10), the paywall opens with that limit. The first owned watch replaces a demo collection.
@@ -33,13 +33,13 @@ app.buttons["watch-edit"].tap()
 XCTAssertTrue(app.descendants(matching: .any)["edit-watch-popup"].waitForExistence(timeout: 5))
 ```
 
-Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection`, `testExploreDemoCollectionLandsOnCollection`, `testCollectionAddOpensHeaderlessBrandCatalog`, `testCameraFirstAddWatchSwitchesToSearchAndCatalog`, `testCollectionChartRangeSwitching`, `testCollectionSwitchesToThreeColumnGrid`, `testShareCollectionPopupOpensAndDismisses`, `testWatchDetailAndEdit`, `testLogWearCountsOnWatchDetailAndPostsToFeed`, `testConfirmWatchKeepsMatchedIdentityReadOnly`, `testManualConfirmWatchKeepsIdentityEditable`, `testEmptyCollectionAndWishlistShowPrompts`, `testFreeCapOpensPaywallOnAddWatch`, `testPrimaryPaywallDismissShowsRescueThenContinueFree`, and `testRescuePaywallClaimRecordsDiscountedStandard`. The onboarding journey taps `question-continue` through goal, brand, years, price checks, and buy locations, then `scan-watch` (`Identify`), `scan-result-continue`, `social-proof-continue`, and `personalizing-title` (`Personalizing your experience`). After the primary paywall, tests tap `paywall-close` and then `rescue-close`.
+Covered by `testOnboardingHookQuestionsAhaPaywallAndCollection`, `testOnboardingWantedWatchTrialAndReminder`, `testExploreDemoCollectionLandsOnCollection`, `testCollectionAddOpensHeaderlessBrandCatalog`, `testCameraFirstAddWatchSwitchesToSearchAndCatalog`, `testCollectionChartRangeSwitching`, `testCollectionSwitchesToThreeColumnGrid`, `testShareCollectionPopupOpensAndDismisses`, `testWatchDetailAndEdit`, `testLogWearCountsOnWatchDetailAndPostsToFeed`, `testConfirmWatchKeepsMatchedIdentityReadOnly`, `testManualConfirmWatchKeepsIdentityEditable`, `testEmptyCollectionAndWishlistShowPrompts`, `testFreeCapOpensPaywallOnAddWatch`, `testPrimaryPaywallDismissShowsRescueThenContinueFree`, and `testRescuePaywallClaimRecordsDiscountedStandard`. The onboarding journey taps `question-continue` through goal, brand, years, price checks, and buy locations, then `scan-watch` (`Identify`), `scan-result-continue`, `social-proof-continue`, and `personalizing-title` (`Personalizing your experience`). After the primary paywall, tests tap `paywall-close` and then `rescue-close`.
 
 ## Gotchas
 
 - Adding a watch emits `watch_added` through `EventLogger`. UI tests do not assert events.
 - Empty Collection uses `collection-empty-add`. A filled Collection uses the bare `collection-add` icon and shows `collection-log-wear` and `collection-share`. `-UITestMode` resets Collection to list rows.
-- After the first onboarding win, a notification pop-up may appear. Dismiss it with `notification-not-now`.
+- After a trial starts, the reminder pop-up appears. Dismiss it with `notification-not-now`. Free collectors never see it.
 - The primary paywall no longer has `paywall-continue-free` or `paywall-not-now`. Abandon with `paywall-close`, then leave the rescue offer with `rescue-close` or `rescue-continue-free`.
 - Demo Collection seeds three watches. Default sort is Recently Added, so Rolex may sit below the fold. Scroll before tapping `watch-row-Rolex`.
 - Demo watches are sample data. `Add Watch` on a demo collection opens the camera. Free-cap journeys tap `add-watch-open-catalog` and add three owned watches through the catalog before expecting the paywall.

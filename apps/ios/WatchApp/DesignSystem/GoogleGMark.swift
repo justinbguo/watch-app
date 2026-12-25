@@ -1,17 +1,5 @@
 import SwiftUI
 
-/// Marketplace marks for onboarding buy-location rows.
-/// Uses the bundled logo imageset, including the Dark appearance variant.
-struct MarketplaceBrandMark: View {
-    let brand: MarketplaceBrand
-    var size: CGFloat = 29
-
-    var body: some View {
-        BrandLogoView(assetName: brand.logoAssetName, size: size)
-            .accessibilityHidden(true)
-    }
-}
-
 struct GoogleGMark: View {
     var size: CGFloat = 22
 

@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// Collector-facing paywall copy. Wear logging is gone; keep value, cost, and
-/// market tracking as the only collection nouns.
+/// Collector-facing paywall copy. The paid plans add 7 watch slots and nothing else,
+/// so every line here sells the room for more watches.
 enum PaywallCopy {
-    static let title = "Keep the full collection in view"
-    static let subtitle = "Track value, cost, and the market in one private collection."
+    static let defaultTitle = "Room for the whole collection"
     static let startTrialPrefix = "Start"
     static let restorePurchases = "Restore Purchases"
     static let terms = "Terms"
@@ -12,19 +11,46 @@ enum PaywallCopy {
     static let footerSeparator = "·"
 
     static let valueBullets = [
-        "Private portfolio value over time.",
-        "Monthly and Annual both hold 10 watches.",
-        "Collection value stays private by default."
+        "Hold 10 watches instead of 3",
+        "One total value and gain for all of them"
     ]
 
-    static var allVisibleStrings: [String] {
-        [
-            title,
-            subtitle,
-            restorePurchases,
-            terms,
-            privacy
-        ] + valueBullets
+    static func title(goal: CollectorGoal?) -> String {
+        switch goal {
+        case .trackValue: return "Know what every watch is worth"
+        case .fairPrice: return "Know the value of every watch you buy"
+        case .nextGrail: return "Make room for the next grail"
+        case .boxAndPapers: return "Keep papers for every watch you own"
+        case nil: return defaultTitle
+        }
+    }
+
+    struct TimelineStep: Identifiable, Equatable {
+        var day: String
+        var detail: String
+        var symbolName: String
+
+        var id: String { day }
+    }
+
+    /// Real dates, so the collector sees when the reminder and the first charge land.
+    static func timeline(trialDays: Int, billedDisplay: String, now: Date = Date()) -> [TimelineStep] {
+        let calendar = Calendar.current
+        let billed = calendar.date(byAdding: .day, value: trialDays, to: now) ?? now
+        let reminder = TrialReminder.fireDate(trialEndsAt: billed) ?? billed
+        return [
+            TimelineStep(day: "Today", detail: "All 10 slots open. You pay nothing.", symbolName: "lock.open"),
+            TimelineStep(
+                day: TrialReminder.shortDate(reminder),
+                detail: "We remind you, if you allow notifications.",
+                symbolName: "bell"
+            ),
+            TimelineStep(
+                day: TrialReminder.shortDate(billed),
+                detail: "\(billedDisplay) starts unless you cancel.",
+                symbolName: "creditcard"
+            )
+        ]
     }
 
     static func featureGateCopy(planName: String, watchLimit: Int?) -> String {
@@ -32,27 +58,6 @@ enum PaywallCopy {
             return "\(planName) holds \(watchLimit) watches. Upgrade to add another watch to your collection."
         }
         return "Upgrade to keep adding watches to your collection."
-    }
-
-    static func goalCopy(
-        favoriteBrand: String?,
-        collectorGoal: String?,
-        yearlyCollectTarget: String?,
-        primaryFrustration: String?
-    ) -> String? {
-        if let brand = favoriteBrand, !brand.isEmpty {
-            return "Built around \(brand)."
-        }
-        if let goal = collectorGoal, !goal.isEmpty {
-            return "Built around what you told us: \(goal.lowercased())."
-        }
-        if let target = yearlyCollectTarget, !target.isEmpty {
-            return "You set a goal of \(target) this year."
-        }
-        if let frustration = primaryFrustration, !frustration.isEmpty {
-            return "Built around what you told us: \(frustration.lowercased())."
-        }
-        return nil
     }
 
     static func billingDisclosure(
@@ -69,14 +74,6 @@ enum PaywallCopy {
 
     static func startTrialTitle(trialDays: Int) -> String {
         "\(startTrialPrefix) \(trialDays)-day free trial"
-    }
-
-    static var mentionsWearHistory: Bool {
-        let goalStrings = [
-            goalCopy(favoriteBrand: "Rolex", collectorGoal: nil, yearlyCollectTarget: nil, primaryFrustration: nil),
-            goalCopy(favoriteBrand: nil, collectorGoal: nil, yearlyCollectTarget: "2 watches", primaryFrustration: nil)
-        ].compactMap { $0 }
-        return (allVisibleStrings + goalStrings).contains { $0.localizedCaseInsensitiveContains("wear history") }
     }
 }
 
@@ -186,6 +183,7 @@ struct PaywallFooterLinks: View {
 }
 
 struct PaywallPlanCard: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let pricing: PricingCatalog.PlanPricing
     let offer: EntitlementState.Offer
     let isSelected: Bool
@@ -197,7 +195,7 @@ struct PaywallPlanCard: View {
             Haptics.selection()
             action()
         } label: {
-            HStack(alignment: .center, spacing: AppTheme.Space.sm) {
+            cardLayout {
                 VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
                     HStack(spacing: AppTheme.Space.xs) {
                         Text(pricing.displayName)
@@ -216,14 +214,18 @@ struct PaywallPlanCard: View {
                             savePill("Save \(PricingCatalog.rescueDiscountPercent)%")
                         }
                     }
+                    // The amount charged. App Review wants it as easy to read as the monthly figure.
                     Text(priced.billedDisplay)
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
+                        .font(AppTheme.Typography.watchRowPrice)
+                        .tracking(AppTheme.Tracking.numeric)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .accessibilityIdentifier("\(accessibilityID)-billed")
                 }
-                Spacer(minLength: AppTheme.Space.sm)
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer(minLength: AppTheme.Space.sm)
+                }
                 VStack(alignment: .trailing, spacing: AppTheme.Space.xxs) {
                     if offer == .rescue {
                         Text(pricing.list.monthlyDisplay)
@@ -240,12 +242,11 @@ struct PaywallPlanCard: View {
                         .fixedSize(horizontal: true, vertical: false)
                         .accessibilityIdentifier("\(accessibilityID)-monthly")
                 }
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(AppTheme.Color.accent)
-                        .accessibilityHidden(true)
-                }
+                Image(systemName: "checkmark")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(AppTheme.Color.accent)
+                    .opacity(isSelected ? 1 : 0)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, AppTheme.Space.md)
             .padding(.vertical, AppTheme.Space.sm)
@@ -257,6 +258,13 @@ struct PaywallPlanCard: View {
         .accessibilityIdentifier(accessibilityID)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityValue(isSelected ? "Selected" : "Not selected")
+    }
+
+    /// Prices never shrink or clip, so the largest text sizes stack them under the plan name.
+    private var cardLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppTheme.Space.xs))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: AppTheme.Space.sm))
     }
 
     private var priced: PricingCatalog.OfferPricing {
@@ -277,54 +285,35 @@ struct PaywallPlanCard: View {
     }
 }
 
-struct PaywallWatchHero: View {
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            AppTheme.Color.accent.opacity(0.28),
-                            AppTheme.Color.emerald.opacity(0.12),
-                            Color.clear
-                        ],
-                        center: .center,
-                        startRadius: 16,
-                        endRadius: 150
-                    )
-                )
-                .frame(width: 280, height: 220)
-                .accessibilityHidden(true)
+/// What happens today, before the charge, and on the day of the charge.
+struct PaywallTimeline: View {
+    let steps: [PaywallCopy.TimelineStep]
 
-            HStack(spacing: -AppTheme.Layout.paywallHeroOverlap) {
-                WatchArtworkView(
-                    sample: SampleWatchCatalog.omegaSpeedmaster,
-                    size: AppTheme.Layout.paywallHeroFlank,
-                    presentation: .plain
-                )
-                .rotationEffect(.degrees(-14))
-                .offset(y: 10)
-                WatchArtworkView(
-                    sample: SampleWatchCatalog.rolexSubmariner,
-                    size: AppTheme.Layout.paywallHeroCenter,
-                    presentation: .plain
-                )
-                .offset(y: -8)
-                .zIndex(1)
-                WatchArtworkView(
-                    sample: SampleWatchCatalog.cartierSantos,
-                    size: AppTheme.Layout.paywallHeroFlank,
-                    presentation: .plain
-                )
-                .rotationEffect(.degrees(14))
-                .offset(y: 10)
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+            ForEach(steps) { step in
+                HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.sm) {
+                    Image(systemName: step.symbolName)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(AppTheme.Color.accent)
+                        .frame(width: 20)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(step.day)
+                            .font(AppTheme.Typography.watchRowTitle)
+                            .foregroundStyle(AppTheme.Color.textPrimary)
+                        Text(step.detail)
+                            .font(AppTheme.Typography.callout)
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .accessibilityElement(children: .combine)
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, AppTheme.Space.xs)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .topLeading) {
-            AccessibilityStageMarker(identifier: "paywall-hero-watches")
+            AccessibilityStageMarker(identifier: "paywall-timeline")
         }
-        .accessibilityHidden(true)
     }
 }
