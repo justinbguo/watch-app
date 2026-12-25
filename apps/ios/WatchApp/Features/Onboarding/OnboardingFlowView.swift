@@ -110,6 +110,27 @@ struct OnboardingFlowView: View {
             GoalView(selected: answers.goal) { goal in
                 choose("\(goal)") { $0.collectorGoal = goal.rawValue }
             }
+        case .name:
+            NameView(
+                savedName: answers.name,
+                onSave: { name in
+                    update { $0.name = name }
+                    appState.setDisplayName(name)
+                    finish(choice: "entered")
+                },
+                onSkip: { finish(choice: "skipped") }
+            )
+        case .age:
+            AgeView(
+                selected: answers.ageRange,
+                onSelect: { range in
+                    choose(range.rawValue) { $0.ageRange = range }
+                },
+                onSkip: {
+                    update { $0.ageRange = nil }
+                    finish(choice: "skipped")
+                }
+            )
         case .plan:
             if let sample = answers.firstWatch {
                 PlanView(sample: sample, answers: answers) {
@@ -123,7 +144,19 @@ struct OnboardingFlowView: View {
             }
         default:
             HookView(
-                onStart: { finish(choice: "value_my_watch") },
+                isSignedIn: appState.preferences.signedInWithApple,
+                onAppleSignIn: { name in
+                    appState.signInWithApple(name: name)
+                    if let name {
+                        update {
+                            $0.name = name
+                            $0.hasAppleName = true
+                        }
+                    }
+                    Haptics.success()
+                    finish(choice: "apple")
+                },
+                onStart: { finish(choice: appState.preferences.signedInWithApple ? "signed_in" : "no_account") },
                 onExploreDemo: appState.exploreDemoCollection
             )
         }

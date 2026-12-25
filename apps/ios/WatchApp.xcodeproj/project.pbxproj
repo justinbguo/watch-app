@@ -130,6 +130,7 @@
 		DEACFA392687413979E18276 /* MessageThreadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E1806F7F04650DA3D1749F7 /* MessageThreadView.swift */; };
 		DF1156C03B40102D3DD87E14 /* WishlistWatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A013A24F89CD9149D64C11CD /* WishlistWatch.swift */; };
 		E5A8BEE7AC2A554775E7048C /* MentionText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AC6E3B40BCF6B43769552CD /* MentionText.swift */; };
+		E88A0BBA42BC351FFEA10DB6 /* AboutYouViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB5E3FA770FEE342E4E323A6 /* AboutYouViews.swift */; };
 		EA459A892AE9B378F352AF7C /* PhotoCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89111B500F26DA91CF5F6C01 /* PhotoCache.swift */; };
 		EB78B0D47BF7424A43B520F2 /* JetBrainsMono-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 91BA6A971A9A666614ABF52D /* JetBrainsMono-Medium.ttf */; };
 		EBBD77D2E9F73BA7AD9F9204 /* Primitives.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77967AEAF06960178813690E /* Primitives.swift */; };
@@ -272,6 +273,7 @@
 		9E7BC2FB158633BC17F02C4D /* SchemaContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaContractTests.swift; sourceTree = "<group>"; };
 		A013A24F89CD9149D64C11CD /* WishlistWatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WishlistWatch.swift; sourceTree = "<group>"; };
 		A78888E4E3959BC35A204793 /* SocialRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialRouter.swift; sourceTree = "<group>"; };
+		AA53F50155EFC880A8C45670 /* WatchApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WatchApp.entitlements; sourceTree = "<group>"; };
 		ABA8291EB8B57FC9A5E24096 /* MessagesInboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesInboxView.swift; sourceTree = "<group>"; };
 		AC3157EC82768C02C7B96AB6 /* BrandLogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandLogoView.swift; sourceTree = "<group>"; };
 		AE16B579543A45184B85B685 /* CollectionViewMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionViewMode.swift; sourceTree = "<group>"; };
@@ -317,6 +319,7 @@
 		F784857E56064F1AF437D556 /* LocalStoreResilienceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalStoreResilienceTests.swift; sourceTree = "<group>"; };
 		F830FCC03A131A9E63733DCC /* SupabaseService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseService.swift; sourceTree = "<group>"; };
 		FA4D428B2453FD1CE0D81617 /* MessagingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagingStore.swift; sourceTree = "<group>"; };
+		FB5E3FA770FEE342E4E323A6 /* AboutYouViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutYouViews.swift; sourceTree = "<group>"; };
 		FF875F506CCE7626EB50F6DB /* ProfilePreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilePreferencesTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -398,6 +401,7 @@
 			isa = PBXGroup;
 			children = (
 				55A19036E0AAB59CCFDE557E /* Assets.xcassets */,
+				AA53F50155EFC880A8C45670 /* WatchApp.entitlements */,
 				92E5DA524D1440739232896A /* Fonts */,
 			);
 			path = Resources;
@@ -589,6 +593,7 @@
 		EEC5228702C8111BEA9535BB /* Onboarding */ = {
 			isa = PBXGroup;
 			children = (
+				FB5E3FA770FEE342E4E323A6 /* AboutYouViews.swift */,
 				DDFF9A30A7686851D5E8A9F4 /* AhaMomentView.swift */,
 				93B69E5C1201196F315BDF1A /* BuildingCollectionView.swift */,
 				44E037AAC7999B57D1DF8BDE /* HookView.swift */,
@@ -773,6 +778,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E88A0BBA42BC351FFEA10DB6 /* AboutYouViews.swift in Sources */,
 				BCBF38B1ED1F395648E96454 /* AddWatchSheet.swift in Sources */,
 				872BBF1EDF32D2C908B11333 /* AhaMomentView.swift in Sources */,
 				D43AB1621F57621210BF67AD /* AnalyticsEvent.swift in Sources */,
@@ -1005,6 +1011,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS = NO;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = WatchApp/Resources/WatchApp.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -1055,6 +1062,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS = NO;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = WatchApp/Resources/WatchApp.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;

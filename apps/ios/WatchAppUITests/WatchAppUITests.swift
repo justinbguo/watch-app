@@ -81,8 +81,8 @@ final class WatchAppUITests: XCTestCase {
     func testOnboardingWantedWatchTrialAndReminder() throws {
         app.launchArguments = ["-UITestMode"]
         app.launch()
-        XCTAssertTrue(app.buttons["hook-get-started"].waitForExistence(timeout: 5))
-        app.buttons["hook-get-started"].tap()
+        XCTAssertTrue(app.buttons["hook-apple"].waitForExistence(timeout: 5))
+        app.buttons["hook-apple"].tap()
         tapOption("brand-Omega")
         XCTAssertTrue(app.staticTexts["Which Omega is it?"].waitForExistence(timeout: 5))
         app.buttons["pick-not-listed"].tap()
@@ -97,7 +97,9 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "onboarding-reveal-no-render")
         app.buttons["reveal-continue"].tap()
 
-        XCTAssertTrue(app.buttons["plan-continue"].waitForExistence(timeout: 5), "Wanting a watch skips price and goal")
+        XCTAssertTrue(app.staticTexts["age-title"].waitForExistence(timeout: 5), "Apple shared the name, and wanting a watch skips price and goal")
+        app.buttons["age-skip"].tap()
+        XCTAssertTrue(app.staticTexts["Sam, your first pick is saved"].waitForExistence(timeout: 5))
         attachScreenshot(named: "onboarding-plan-want")
         app.buttons["plan-continue"].tap()
         XCTAssertTrue(app.staticTexts["Make room for the next grail"].waitForExistence(timeout: 5))
@@ -1555,6 +1557,19 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["What matters most right now?"].waitForExistence(timeout: 5))
         shot("onboarding-goal")
         tapOption("goal-trackValue")
+
+        let name = app.textFields["name-field"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["name-save"].isEnabled)
+        name.tap()
+        name.typeText("Alex Kim")
+        shot("onboarding-name")
+        app.buttons["name-save"].tap()
+
+        XCTAssertTrue(app.staticTexts["How old are you?"].waitForExistence(timeout: 5))
+        shot("onboarding-age")
+        tapOption("age-25_34")
+        XCTAssertTrue(app.staticTexts["Alex, your collection is started"].waitForExistence(timeout: 5))
 
         XCTAssertTrue(app.buttons["plan-continue"].waitForExistence(timeout: 5))
         shot("onboarding-plan")

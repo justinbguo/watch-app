@@ -30,6 +30,8 @@ struct OnboardingState: Codable, Hashable {
         case reveal
         case purchasePrice
         case collectorGoal
+        case name
+        case age
         case plan
         case paywall
         case done
@@ -144,6 +146,10 @@ struct OnboardingAnswers: Codable, Hashable {
     var firstWatchCostCents: Int?
     /// True once the watch is in Collection or Wishlist, so a relaunch never adds it twice.
     var firstWatchSaved: Bool
+    var name: String?
+    /// Apple rejects apps that ask for a name it already shared, so the name step is skipped.
+    var hasAppleName: Bool
+    var ageRange: AgeRange?
 
     init(
         watchCount: String? = nil,
@@ -161,7 +167,10 @@ struct OnboardingAnswers: Codable, Hashable {
         watchIntent: WatchIntent = .own,
         firstWatchID: String? = nil,
         firstWatchCostCents: Int? = nil,
-        firstWatchSaved: Bool = false
+        firstWatchSaved: Bool = false,
+        name: String? = nil,
+        hasAppleName: Bool = false,
+        ageRange: AgeRange? = nil
     ) {
         self.watchCount = watchCount
         self.frustrations = frustrations
@@ -179,6 +188,9 @@ struct OnboardingAnswers: Codable, Hashable {
         self.firstWatchID = firstWatchID
         self.firstWatchCostCents = firstWatchCostCents
         self.firstWatchSaved = firstWatchSaved
+        self.name = name
+        self.hasAppleName = hasAppleName
+        self.ageRange = ageRange
         if self.favoriteMakers.isEmpty, let favoriteBrand = self.favoriteBrand {
             self.favoriteMakers = [favoriteBrand]
         }
@@ -201,6 +213,9 @@ struct OnboardingAnswers: Codable, Hashable {
         case firstWatchID
         case firstWatchCostCents
         case firstWatchSaved
+        case name
+        case hasAppleName
+        case ageRange
     }
 
     init(from decoder: Decoder) throws {
@@ -224,6 +239,9 @@ struct OnboardingAnswers: Codable, Hashable {
         firstWatchID = try container.decodeIfPresent(String.self, forKey: .firstWatchID)
         firstWatchCostCents = try container.decodeIfPresent(Int.self, forKey: .firstWatchCostCents)
         firstWatchSaved = try container.decodeIfPresent(Bool.self, forKey: .firstWatchSaved) ?? false
+        name = try container.decodeIfPresent(String.self, forKey: .name)
+        hasAppleName = try container.decodeIfPresent(Bool.self, forKey: .hasAppleName) ?? false
+        ageRange = try container.decodeIfPresent(AgeRange.self, forKey: .ageRange)
         if favoriteBrand == nil {
             favoriteBrand = favoriteMakers.first
         }

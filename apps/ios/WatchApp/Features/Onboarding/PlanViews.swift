@@ -56,7 +56,7 @@ struct PlanView: View {
 
     var body: some View {
         OnboardingStepPage(
-            title: OnboardingCopy.planTitle(answers.watchIntent),
+            title: OnboardingCopy.planTitle(answers.watchIntent, name: answers.name),
             titleID: "plan-title"
         ) {
             VStack(alignment: .leading, spacing: AppTheme.Space.lg) {

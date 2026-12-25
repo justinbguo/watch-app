@@ -763,6 +763,19 @@ final class AppState: ObservableObject {
         refresh()
     }
 
+    func setDisplayName(_ name: String) {
+        updateProfile(displayName: name, handle: profile.handle, bio: profile.bio)
+    }
+
+    /// Local only: no server verifies the Apple credential until Supabase Auth ships.
+    func signInWithApple(name: String?) {
+        if let name { setDisplayName(name) }
+        var next = preferences
+        next.signedInWithApple = true
+        updatePreferences(next)
+        track("account_sign_in", properties: ["provider": "apple", "signed_in": "true"])
+    }
+
     func setShowsCollectionValue(_ isShown: Bool) {
         service.setShowsCollectionValue(isShown)
         refresh()

@@ -12,11 +12,11 @@ final class OnboardingFlowTests: XCTestCase {
     func testValueComesBeforeAnyQuestionAboutTheCollector() {
         XCTAssertEqual(
             OnboardingFlow.steps(for: answers(.own)),
-            [.hook, .favoriteBrand, .pickWatch, .reveal, .purchasePrice, .collectorGoal, .plan, .paywall, .done]
+            [.hook, .favoriteBrand, .pickWatch, .reveal, .purchasePrice, .collectorGoal, .name, .age, .plan, .paywall, .done]
         )
         XCTAssertEqual(
             OnboardingFlow.steps(for: answers(.want)),
-            [.hook, .favoriteBrand, .pickWatch, .reveal, .plan, .paywall, .done]
+            [.hook, .favoriteBrand, .pickWatch, .reveal, .name, .age, .plan, .paywall, .done]
         )
     }
 
@@ -24,9 +24,9 @@ final class OnboardingFlowTests: XCTestCase {
         let own = answers(.own)
         let want = answers(.want)
         XCTAssertEqual(OnboardingFlow.next(after: .reveal, answers: own), .purchasePrice)
-        XCTAssertEqual(OnboardingFlow.next(after: .reveal, answers: want), .plan)
-        XCTAssertEqual(OnboardingFlow.previous(before: .plan, answers: own), .collectorGoal)
-        XCTAssertEqual(OnboardingFlow.previous(before: .plan, answers: want), .reveal)
+        XCTAssertEqual(OnboardingFlow.next(after: .reveal, answers: want), .name)
+        XCTAssertEqual(OnboardingFlow.previous(before: .plan, answers: own), .age)
+        XCTAssertEqual(OnboardingFlow.previous(before: .name, answers: want), .reveal)
         XCTAssertNil(OnboardingFlow.previous(before: .hook, answers: own))
         XCTAssertNil(OnboardingFlow.previous(before: .paywall, answers: own), "The watch is already saved")
         for answers in [own, want] {
@@ -46,6 +46,19 @@ final class OnboardingFlowTests: XCTestCase {
         for legacy in [OnboardingState.Step.scanTry, .personalizing, .makers, .done] {
             XCTAssertEqual(OnboardingFlow.resumeStep(legacy, answers: answers()), .hook, legacy.rawValue)
         }
+    }
+
+    func testAppleNameSkipsTheNameStepAndPersonalizesThePlan() throws {
+        var answers = answers()
+        answers.name = "Sam Lee"
+        answers.hasAppleName = true
+        answers.ageRange = .from25
+        XCTAssertFalse(OnboardingFlow.steps(for: answers).contains(.name))
+        XCTAssertEqual(OnboardingCopy.planTitle(.own, name: answers.name), "Sam, your collection is started")
+        XCTAssertEqual(OnboardingCopy.planTitle(.want, name: nil), "Your first pick is saved")
+        let decoded = try JSONDecoder().decode(OnboardingAnswers.self, from: JSONEncoder().encode(answers))
+        XCTAssertEqual(decoded, answers)
+        XCTAssertNil(AppleSignInButton.displayName(PersonNameComponents()))
     }
 
     func testChangingTheMakerOrWatchClearsWhatDependsOnIt() {

@@ -27,6 +27,10 @@ targets:
       - path: WatchApp/Resources/Fonts
         buildPhase: resources
         type: group
+    entitlements:
+      path: WatchApp/Resources/WatchApp.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.watchcollection.WatchApp

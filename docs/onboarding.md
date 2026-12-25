@@ -7,29 +7,31 @@ First useful result: the collector sees an estimated value and a one-year chart 
 Hybrid of value-first and a short quiz. A price is the reason people open TimeBox, so it comes before any question about the collector. A long quiz would delay it and collect answers the app cannot use.
 
 - First value: screen 4, after 3 taps.
-- Paywall: screen 8 for an owned watch, screen 6 for a wanted one.
-- No account. Notifications are asked for only after a trial starts.
+- Paywall: screen 10 for an owned watch, screen 8 for a wanted one. One fewer when Apple shares a name.
+- Apple sign-in leads the first screen. The app also works without an account. Notifications are asked for only after a trial starts.
 
 ## B. Flow
 
 | # | Screen | Job |
 |---|---|---|
-| 1 | Welcome | Show a watch with its value |
+| 1 | Welcome | Show a value, offer Apple sign-in |
 | 2 | Maker | Start with an easy tap |
 | 3 | Watch | Find the exact reference |
 | 4 | Value | Deliver the first useful result |
 | 5 | Price paid (owned only) | Turn value into gain |
 | 6 | Goal (owned only) | Choose the next step |
-| 7 | Plan | Show progress, announce the paywall |
-| 8 | Paywall | Offer more watch slots |
-| 9 | Trial reminder (trial only) | Ask to send one notification |
-| 10 | Collection | Show the watch and next step |
+| 7 | Name (unless Apple shared it) | Put a name on the profile |
+| 8 | Age | Learn who collects |
+| 9 | Plan | Show progress, announce the paywall |
+| 10 | Paywall | Offer more watch slots |
+| 11 | Trial reminder (trial only) | Ask to send one notification |
+| 12 | Collection | Show the watch and next step |
 
 ## C. Screens
 
 Every step uses the same skeleton: back and progress, a 28 pt left-aligned title, content, and a pinned footer. Steps slide 48 pt in the direction of travel on `snappy`. Reduce Motion turns the slide off.
 
-**1. Welcome.** "What’s your watch worth?" / "Find out in three taps. No account needed." CTA `Value my watch`; link `Look around with sample watches`. A watch and its price sit on the green stage and roll to the next watch every 2.4 s. The price rolling over is the memorable touch. It stays still under Reduce Motion. It shows the product's output, so no feature list is needed.
+**1. Welcome.** "What’s your watch worth?" / "Pick it and see its value in seconds." Apple's own `Sign in with Apple` button, then `Continue without an account`; link `Look around with sample watches`. A watch and its price sit on the green stage and roll to the next watch every 2.4 s. The price rolling over is the memorable touch. It stays still under Reduce Motion. It shows the product's output, so no feature list is needed.
 
 **2. Maker.** "Who made your watch?" 14 maker tiles; one tap selects, holds 140 ms, and advances. Link `I don’t own a watch yet` switches to "Whose watch do you want?". Only makers with a catalog watch appear, so no tile dead-ends.
 
@@ -41,7 +43,11 @@ Every step uses the same skeleton: back and progress, a 28 pt left-aligned title
 
 **6. Goal.** "What matters most right now?" / "Your answer sets your next step." `Track what my collection is worth`, `Know if a price is fair`, `Find the next grail`, `Keep box and papers organized`. The answer picks the second checklist item and the paywall title.
 
-**7. Plan.** "Your collection is started" or "Your first pick is saved", the watch with value and gain, then "Your first week" with four steps, one or two already done. "Paid plans are next. Free holds 3 watches." CTA `See plans`. The watch is saved once, when this screen closes.
+**7. Name.** "What should we call you?" / "It shows on your profile. You can change it later." CTA `Save name`; link `Skip`. Skipped when Apple shares a name, because App Review rejects apps that ask again.
+
+**8. Age.** "How old are you?" / "It helps us learn who collects. It never shows on your profile." Six ranges, one tap; link `Prefer not to say`. No birth date is stored. The answer changes no screen yet.
+
+**9. Plan.** "Alex, your collection is started" or "Alex, your first pick is saved", without the name when it was skipped, the watch with value and gain, then "Your first week" with four steps, one or two already done. "Paid plans are next. Free holds 3 watches." CTA `See plans`. The watch is saved once, when this screen closes.
 
 ## D. Paywall
 
@@ -60,6 +66,7 @@ Every step uses the same skeleton: back and progress, a 28 pt left-aligned title
 |---|---|---|
 | Notifications | After a trial starts | "Get a reminder before you’re billed" / "One notification on Dec 30. Your trial ends Jan 1." `Remind me`, `Not now` |
 | Notifications, denied | After a denial | "Notifications are off" / "Turn them on in Settings to get the reminder. Your trial ends Jan 1 either way." `Open Settings` |
+| Apple account | Welcome | Apple's sheet. On failure: "Apple sign-in didn’t work. Try again, or continue without an account." |
 | Camera | First camera use in Add Watch | System prompt, unchanged |
 
 `TrialReminder` schedules the notification two days before the charge. It is cancelled when the trial ends early, and rescheduled if the collector turns notifications on in Settings. Free collectors are never asked.
@@ -74,6 +81,7 @@ Collection opens on the collector's own watch, not sample data. A card shows one
 |---|---|---|
 | `onboarding_step` | Each step appears | `step` |
 | `onboarding_step_completed` | Each step is answered | `step`, `choice` (never the price) |
+| `account_sign_in` | Apple sign-in succeeds | `provider`, `signed_in` |
 | `onboarding_watch_not_listed` | `Mine isn’t listed` | `brand` |
 | `first_value_seen` | Value screen, once | `catalog_id`, `intent`, `seconds` |
 | `paywall_viewed` | Paywall appears | `placement` |
@@ -90,8 +98,8 @@ Collection opens on the collector's own watch, not sample data. A card shows one
 | Item | Score | Failures left |
 |---|---|---|
 | Time to first value | 4 | The 4.5 s splash runs before the first screen |
-| No forced signup or cold permissions | 5 | None |
-| Every screen changes something | 5 | None |
+| No forced signup or cold permissions | 4 | Apple sign-in comes before value, but can be skipped |
+| Every screen changes something | 4 | Age is only used for analytics |
 | Welcome shows the outcome | 5 | None |
 | Paywall after value, clear terms | 4 | The rescue offer adds one screen between `X` and Free |
 | No dark patterns or fake personalization | 4 | Values are sample data, labeled as such |

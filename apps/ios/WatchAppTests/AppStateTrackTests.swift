@@ -103,6 +103,13 @@ final class AppStateTrackTests: XCTestCase {
         XCTAssertNil(state.setupChecklist)
     }
 
+    func testAppleSignInKeepsTheNameWhenAppleSharesNone() {
+        state.signInWithApple(name: "Sam Lee")
+        state.signInWithApple(name: nil)
+        XCTAssertTrue(state.preferences.signedInWithApple)
+        XCTAssertEqual(state.profile.displayName, "Sam Lee")
+    }
+
     func testWantedWatchGoesToTheWishlist() {
         var answers = OnboardingAnswers(watchIntent: .want)
         answers.selectFavoriteBrand("Tudor")

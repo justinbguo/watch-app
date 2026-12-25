@@ -2,11 +2,14 @@ import SwiftUI
 
 /// Welcome. The stage shows the result the app produces: a watch and what it is worth.
 struct HookView: View {
+    let isSignedIn: Bool
+    var onAppleSignIn: (String?) -> Void
     var onStart: () -> Void
     var onExploreDemo: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var index = 0
+    @State private var appleFailed = false
 
     private static let watches = [
         SampleWatchCatalog.rolexSubmariner,
@@ -66,7 +69,22 @@ struct HookView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
         } footer: {
-            PrimaryButton(title: OnboardingCopy.hookAction, accessibilityID: "hook-get-started", action: onStart)
+            if isSignedIn {
+                PrimaryButton(title: OnboardingCopy.hookAction, accessibilityID: "hook-get-started", action: onStart)
+            } else {
+                if appleFailed {
+                    Text(OnboardingCopy.appleFailed)
+                        .font(AppTheme.Typography.feedMeta)
+                        .foregroundStyle(AppTheme.Color.negative)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.bottom, AppTheme.Space.xs)
+                        .accessibilityIdentifier("hook-apple-error")
+                }
+                AppleSignInButton(onSignIn: onAppleSignIn, onFailure: { appleFailed = true })
+                    .padding(.bottom, AppTheme.Space.xs)
+                SecondaryButton(title: OnboardingCopy.hookNoAccount, accessibilityID: "hook-get-started", action: onStart)
+            }
             TextLinkButton(title: OnboardingCopy.hookDemo, accessibilityID: "hook-explore-demo", action: onExploreDemo)
         }
         .task { await cycle() }

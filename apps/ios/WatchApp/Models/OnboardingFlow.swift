@@ -8,7 +8,8 @@ enum OnboardingFlow {
         if answers.watchIntent == .own {
             steps += [.purchasePrice, .collectorGoal]
         }
-        return steps + [.plan, .paywall, .done]
+        if !answers.hasAppleName { steps.append(.name) }
+        return steps + [.age, .plan, .paywall, .done]
     }
 
     static func next(after step: OnboardingState.Step, answers: OnboardingAnswers) -> OnboardingState.Step? {
@@ -46,6 +47,29 @@ enum OnboardingFlow {
     }
 }
 
+/// Raw values are stored and sent with `onboarding_step_completed`.
+enum AgeRange: String, Codable, CaseIterable, Identifiable {
+    case under18 = "under_18"
+    case from18 = "18_24"
+    case from25 = "25_34"
+    case from35 = "35_44"
+    case from45 = "45_54"
+    case from55 = "55_plus"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .under18: return "Under 18"
+        case .from18: return "18 to 24"
+        case .from25: return "25 to 34"
+        case .from35: return "35 to 44"
+        case .from45: return "45 to 54"
+        case .from55: return "55 or older"
+        }
+    }
+}
+
 enum WatchIntent: String, Codable, Hashable {
     case own
     case want
@@ -72,8 +96,10 @@ enum CollectorGoal: String, CaseIterable, Identifiable {
 
 enum OnboardingCopy {
     static let hookTitle = "What’s your watch worth?"
-    static let hookSubtitle = "Find out in three taps. No account needed."
+    static let hookSubtitle = "Pick it and see its value in seconds."
     static let hookAction = "Value my watch"
+    static let hookNoAccount = "Continue without an account"
+    static let appleFailed = "Apple sign-in didn’t work. Try again, or continue without an account."
     static let hookDemo = "Look around with sample watches"
     /// Bundled values, not market data. Remove when a licensed price source ships.
     static let estimateLabel = "Sample estimate"
@@ -112,8 +138,21 @@ enum OnboardingCopy {
     static let goalTitle = "What matters most right now?"
     static let goalSubtitle = "Your answer sets your next step."
 
-    static func planTitle(_ intent: WatchIntent) -> String {
-        intent == .own ? "Your collection is started" : "Your first pick is saved"
+    static let nameTitle = "What should we call you?"
+    static let nameSubtitle = "It shows on your profile. You can change it later."
+    static let nameAction = "Save name"
+    static let skip = "Skip"
+
+    static let ageTitle = "How old are you?"
+    static let ageSubtitle = "It helps us learn who collects. It never shows on your profile."
+    static let ageSkip = "Prefer not to say"
+
+    static func planTitle(_ intent: WatchIntent, name: String?) -> String {
+        let title = intent == .own ? "your collection is started" : "your first pick is saved"
+        guard let first = name?.split(separator: " ").first else {
+            return title.prefix(1).uppercased() + title.dropFirst()
+        }
+        return "\(first), \(title)"
     }
 
     static let planAction = "See plans"
