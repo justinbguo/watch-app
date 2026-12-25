@@ -14,8 +14,8 @@ In three sampled `ios-ci` runs, 99-291 s of a 268-414 s job passed in silence be
 
 ## Decision
 
-- Pull requests run `WatchAppTests` on Mac Catalyst.
-- Pushes to `main` keep the simulator run.
+- Pull requests run `WatchAppTests` on Mac Catalyst, on `macos-26` with its default Xcode 26.
+- Pushes to `main` keep the simulator run, on `macos-15` with Xcode 16.4.
 - `SUPPORTS_MACCATALYST` is on for Debug only. The Release build stays iOS only.
 
 ## Consequences
