@@ -273,7 +273,6 @@
 		9E7BC2FB158633BC17F02C4D /* SchemaContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaContractTests.swift; sourceTree = "<group>"; };
 		A013A24F89CD9149D64C11CD /* WishlistWatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WishlistWatch.swift; sourceTree = "<group>"; };
 		A78888E4E3959BC35A204793 /* SocialRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialRouter.swift; sourceTree = "<group>"; };
-		AA53F50155EFC880A8C45670 /* WatchApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WatchApp.entitlements; sourceTree = "<group>"; };
 		ABA8291EB8B57FC9A5E24096 /* MessagesInboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesInboxView.swift; sourceTree = "<group>"; };
 		AC3157EC82768C02C7B96AB6 /* BrandLogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandLogoView.swift; sourceTree = "<group>"; };
 		AE16B579543A45184B85B685 /* CollectionViewMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionViewMode.swift; sourceTree = "<group>"; };
@@ -401,7 +400,6 @@
 			isa = PBXGroup;
 			children = (
 				55A19036E0AAB59CCFDE557E /* Assets.xcassets */,
-				AA53F50155EFC880A8C45670 /* WatchApp.entitlements */,
 				92E5DA524D1440739232896A /* Fonts */,
 			);
 			path = Resources;
@@ -1011,7 +1009,6 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS = NO;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = WatchApp/Resources/WatchApp.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -1062,7 +1059,6 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS = NO;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = WatchApp/Resources/WatchApp.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;

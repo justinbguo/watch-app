@@ -28,12 +28,16 @@ struct AppleSignInButton: View {
         .frame(height: AppTheme.TapTarget.button)
         .clipShape(Capsule())
         .overlay {
-            // The system sheet needs a signed-in device, so UI tests stand in for it.
-            if LaunchConfiguration.isUITestMode {
-                Button { onSignIn("Sam Lee") } label: { Color.white.opacity(0.001) }
-                    .accessibilityLabel("Sign in with Apple")
-                    .accessibilityIdentifier("hook-apple")
+            // Local fallback while Sign in with Apple entitlement is off (Personal Team).
+            // Re-enable the system sheet once a paid Apple Developer team is configured.
+            Button {
+                Haptics.lightImpact()
+                onSignIn(LaunchConfiguration.isUITestMode ? "Sam Lee" : nil)
+            } label: {
+                Color.white.opacity(0.001)
             }
+            .accessibilityLabel("Sign in with Apple")
+            .accessibilityIdentifier("hook-apple")
         }
     }
 
