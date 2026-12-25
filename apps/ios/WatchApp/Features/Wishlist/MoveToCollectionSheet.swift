@@ -15,7 +15,22 @@ struct MoveToCollectionSheet: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        NavigationStack {
+        // No NavigationStack here: nested under a pushed page, it pops the outer stack.
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: AppTheme.Space.sm) {
+                Text("Move to Collection")
+                    .font(AppTheme.Typography.title)
+                    .tracking(AppTheme.Tracking.title)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("move-title")
+                Spacer(minLength: AppTheme.Space.sm)
+                CloseIconButton(accessibilityID: "move-close") { close() }
+            }
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.top, AppTheme.Space.sm)
+            .padding(.bottom, AppTheme.Space.xs)
+
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Space.md) {
                     HStack(spacing: Tokens.Space.md) {
@@ -68,18 +83,11 @@ struct MoveToCollectionSheet: View {
                 .padding(Tokens.Space.md)
             }
             .scrollIndicators(.hidden)
-            .watchScreenBackground()
-            .navigationTitle("Move to Collection")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    CloseIconButton(accessibilityID: "move-close") { close() }
-                }
-            }
-            .onAppear {
-                if purchasePrice.isEmpty, let cents = item.estimatedPriceCents {
-                    purchasePrice = String(cents / 100)
-                }
+        }
+        .watchScreenBackground()
+        .onAppear {
+            if purchasePrice.isEmpty, let cents = item.estimatedPriceCents {
+                purchasePrice = CurrencyMath.fieldText(cents: cents)
             }
         }
     }

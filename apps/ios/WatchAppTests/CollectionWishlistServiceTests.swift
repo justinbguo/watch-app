@@ -229,6 +229,27 @@ final class CollectionWishlistServiceTests: XCTestCase {
         XCTAssertEqual(service.loadSnapshot().watches.count, 3)
     }
 
+    func testMoveKeepsMarketValueWhenTheTargetIsLower() throws {
+        let service = LocalWatchAppService(directory: directory)
+        let sample = SampleWatchCatalog.grandSeikoSnowflake
+        let item = try service.addWishlistItem(WishlistWatch(sample: sample).draft(targetCents: 400_000, notes: nil))
+        let moved = try service.moveWishlistItemToCollection(
+            id: item.id,
+            confirmation: MoveToCollectionDraft(
+                costCents: 410_000,
+                hasBox: true,
+                hasPapers: true,
+                monthBought: Date(),
+                personalNotes: nil
+            )
+        )
+        let latest = service.loadSnapshot().valuations
+            .filter { $0.watchID == moved.id }
+            .max { $0.valuedAt < $1.valuedAt }
+        XCTAssertEqual(latest?.estimatedValueCents, sample.estimatedMarketValueCents)
+        XCTAssertEqual(moved.costCents, 410_000)
+    }
+
     func testDemoCollectionAllowsWishlistMoveAndKeepsOwnedCap() throws {
         let service = LocalWatchAppService(directory: directory)
         service.seedDemoCollection()

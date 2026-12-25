@@ -56,15 +56,7 @@ enum PortfolioAggregator {
         var dates = Set(relevant.map { calendar.startOfDay(for: $0.valuedAt) })
         dates.insert(calendar.startOfDay(for: now))
 
-        var sortedDates = dates.sorted()
-        if let start = range.startDate(relativeTo: now, calendar: calendar) {
-            let startDay = calendar.startOfDay(for: start)
-            let prior = sortedDates.last(where: { $0 < startDay })
-            sortedDates = sortedDates.filter { $0 >= startDay }
-            if let prior, sortedDates.first != prior {
-                sortedDates.insert(prior, at: 0)
-            }
-        }
+        let sortedDates = days(dates, in: range, now: now, calendar: calendar)
 
         if sortedDates.isEmpty {
             let totals = totals(watches: watches, valuations: valuations)
@@ -77,6 +69,37 @@ enum PortfolioAggregator {
             }
             return PortfolioPoint(date: date, valueCents: value)
         }
+    }
+
+    /// One watch's market history, bucketed to days and trimmed to a chart range.
+    static func marketSeries(
+        _ history: [PricePoint],
+        range: PortfolioRange,
+        now: Date = Date(),
+        calendar: Calendar = Calendar(identifier: .gregorian)
+    ) -> [PortfolioPoint] {
+        let valueByDay = Dictionary(
+            history.map { (calendar.startOfDay(for: $0.date), $0.valueCents) },
+            uniquingKeysWith: { _, latest in latest }
+        )
+        return days(Set(valueByDay.keys), in: range, now: now, calendar: calendar).compactMap { day in
+            valueByDay[day].map { PortfolioPoint(date: day, valueCents: $0) }
+        }
+    }
+
+    /// Days inside the range, plus the last one before it so the line starts at the edge.
+    private static func days(
+        _ dates: Set<Date>,
+        in range: PortfolioRange,
+        now: Date,
+        calendar: Calendar
+    ) -> [Date] {
+        let sorted = dates.sorted()
+        guard let start = range.startDate(relativeTo: now, calendar: calendar) else { return sorted }
+        let startDay = calendar.startOfDay(for: start)
+        let visible = sorted.filter { $0 >= startDay }
+        guard let prior = sorted.last(where: { $0 < startDay }) else { return visible }
+        return [prior] + visible
     }
 
     static func valueOnOrBefore(

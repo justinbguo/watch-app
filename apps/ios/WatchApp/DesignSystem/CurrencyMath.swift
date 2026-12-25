@@ -70,6 +70,11 @@ enum CurrencyMath {
         return negative ? -total : total
     }
 
+    /// Editable text for a price field. Round-trips through `cents(fromDollarString:)`.
+    static func fieldText(cents: Int) -> String {
+        cents % 100 == 0 ? String(cents / 100) : String(format: "%d.%02d", cents / 100, cents % 100)
+    }
+
     static func dollarsDecimal(fromCents cents: Int) -> Decimal {
         Decimal(cents) / 100
     }
