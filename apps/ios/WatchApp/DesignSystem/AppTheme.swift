@@ -555,8 +555,6 @@ enum AppTheme {
         /// Watch on the green stage of the welcome and value screens.
         static let onboardingStageWatch: CGFloat = 300
         static let onboardingStageWatchMinimum: CGFloat = 170
-        static let onboardingPickArtwork: CGFloat = 64
-        static let onboardingChartHeight: CGFloat = 96
         static let brandPickerLogo: CGFloat = 56
         static let brandPickerCardHeight: CGFloat = 104
         /// Result reveal hero. Full watch, scaled to fit, never cropped.

@@ -1112,52 +1112,6 @@ struct TactileOptionModifier: ViewModifier {
     }
 }
 
-struct PaywallPlanSurfaceModifier: ViewModifier {
-    var isSelected: Bool
-    var isAnchor: Bool
-    @Environment(\.colorScheme) private var colorScheme
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous)
-        content
-            .background(fill)
-            .clipShape(shape)
-            .overlay(alignment: .bottom) {
-                shape
-                    .stroke(lipColor, lineWidth: 1.25)
-                    .mask(
-                        LinearGradient(
-                            colors: [.clear, .black],
-                            startPoint: .center,
-                            endPoint: .bottom
-                        )
-                    )
-                    .allowsHitTesting(false)
-            }
-            .shadow(
-                color: Color.black.opacity(colorScheme == .dark ? 0.42 : 0.08),
-                radius: colorScheme == .dark ? 10 : 8,
-                y: 3
-            )
-    }
-
-    private var fill: Color {
-        if isSelected {
-            return AppTheme.Color.accentMuted
-        }
-        if isAnchor {
-            return AppTheme.Color.surfaceSecondary
-        }
-        return AppTheme.Color.surface
-    }
-
-    private var lipColor: Color {
-        colorScheme == .dark
-            ? Color.black.opacity(0.55)
-            : Color.black.opacity(0.08)
-    }
-}
-
 struct HeaderIcon: Identifiable {
     /// Also the accessibility identifier.
     var id: String
@@ -1302,10 +1256,6 @@ extension View {
 
     /// Paywall plans stay borderless. Annual selection uses a recessed emerald
     /// wash; Monthly stays a quiet secondary anchor.
-    func paywallPlanSurface(isSelected: Bool, isAnchor: Bool) -> some View {
-        modifier(PaywallPlanSurfaceModifier(isSelected: isSelected, isAnchor: isAnchor))
-    }
-
     func watchInputField(cornerRadius: CGFloat = AppTheme.Radius.sm) -> some View {
         modifier(WatchInputFieldModifier(cornerRadius: cornerRadius, isCapsule: false))
     }
