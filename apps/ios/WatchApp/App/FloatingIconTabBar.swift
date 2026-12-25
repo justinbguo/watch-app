@@ -4,6 +4,7 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable {
     case collection
     case wishlist
     case feed
+    case leaderboard
     case profile
 
     var id: String { rawValue }
@@ -13,6 +14,7 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable {
         case .collection: return "Collection"
         case .wishlist: return "Wishlist"
         case .feed: return "Feed"
+        case .leaderboard: return "Leaderboard"
         case .profile: return "Profile"
         }
     }
@@ -22,6 +24,7 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable {
         case .collection: return "watch.analog"
         case .wishlist: return "heart"
         case .feed: return "rectangle.stack"
+        case .leaderboard: return "globe"
         case .profile: return "person.crop.circle"
         }
     }
@@ -30,7 +33,8 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable {
 }
 
 struct FloatingIconTabBar: View {
-    @Binding var selection: AppTab
+    let selection: AppTab
+    let onSelect: (AppTab) -> Void
 
     var body: some View {
         HStack(spacing: AppTheme.Space.xs) {
@@ -57,17 +61,16 @@ struct FloatingIconTabBar: View {
         return Button {
             guard selection != tab else { return }
             Haptics.selection()
-            withAnimation(AppTheme.Motion.snappy) {
-                selection = tab
-            }
+            // The page swaps at once. Only the pill in the bar animates.
+            onSelect(tab)
         } label: {
             Image(systemName: tab.systemImage)
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(isSelected ? AppTheme.Color.tabBarSelectedIcon : AppTheme.Color.tabBarInactiveIcon)
-                .offset(SoftEnamelGlyph.opticalOffset(for: tab.systemImage))
+                .offset(ButtonGlyph.opticalOffset(for: tab.systemImage))
                 .frame(width: AppTheme.Layout.tabSelectedWidth, height: AppTheme.Layout.tabSelectedHeight)
         }
-        .buttonStyle(SoftEnamelTabButtonStyle(isSelected: isSelected))
+        .buttonStyle(FlatButtonTabButtonStyle(isSelected: isSelected))
         .accessibilityLabel(tab.title)
         .accessibilityIdentifier(tab.accessibilityIdentifier)
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
@@ -75,7 +78,7 @@ struct FloatingIconTabBar: View {
 }
 
 /// Press feedback for tab icons. Selected tabs use a neutral elevated capsule.
-struct SoftEnamelTabButtonStyle: ButtonStyle {
+struct FlatButtonTabButtonStyle: ButtonStyle {
     var isSelected: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -87,8 +90,7 @@ struct SoftEnamelTabButtonStyle: ButtonStyle {
                         .fill(AppTheme.Color.tabBarSelectedFill)
                 }
             }
-            .scaleEffect(configuration.isPressed && !reduceMotion ? AppTheme.SoftEnamel.pressedScale : 1)
-            .offset(y: configuration.isPressed && !reduceMotion ? AppTheme.SoftEnamel.pressedSettle : 0)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? AppTheme.FlatButton.pressedScale : 1)
             .opacity(configuration.isPressed ? 0.94 : 1)
             .animation(AppTheme.Motion.snappy, value: isSelected)
             .animation(AppTheme.Motion.press, value: configuration.isPressed)

@@ -20,7 +20,7 @@ struct FeedPostCard: View {
                     router.open(.collector(post.authorID))
                 } label: {
                     HStack(alignment: .center, spacing: AppTheme.Space.sm) {
-                        CollectorAvatar(name: post.resolvedAuthorName, size: 32)
+                        CollectorAvatar(name: post.resolvedAuthorName, collectorID: post.authorID, size: 32)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(post.resolvedAuthorName)
                                 .font(AppTheme.Typography.headline)
@@ -37,7 +37,7 @@ struct FeedPostCard: View {
                     .frame(minHeight: AppTheme.TapTarget.minimum)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(SoftEnamelTextButtonStyle())
+                .buttonStyle(QuietButtonStyle())
                 .accessibilityHint("Opens their profile")
                 .accessibilityIdentifier("feed-author-\(post.resolvedHandle)")
                 if let ratingLabel = post.ratingLabel {
@@ -105,7 +105,7 @@ struct FeedPostCard: View {
                     HStack(spacing: AppTheme.Space.xs) {
                         Image(systemName: post.likedByMe ? "heart.fill" : "heart")
                             .font(.system(size: 16, weight: .semibold))
-                            .offset(SoftEnamelGlyph.opticalOffset(for: post.likedByMe ? "heart.fill" : "heart"))
+                            .offset(ButtonGlyph.opticalOffset(for: post.likedByMe ? "heart.fill" : "heart"))
                         Text("\(post.likeCount)")
                             .monospacedDigit()
                     }
@@ -113,7 +113,7 @@ struct FeedPostCard: View {
                     .foregroundStyle(post.likedByMe ? AppTheme.Color.accent : AppTheme.Color.textSecondary)
                     .frame(minHeight: AppTheme.TapTarget.minimum)
                 }
-                .buttonStyle(SoftEnamelTextButtonStyle())
+                .buttonStyle(QuietButtonStyle())
                 .accessibilityIdentifier("feed-like-\(post.id.uuidString)")
                 .accessibilityLabel(post.likedByMe ? "Unlike" : "Like")
 
@@ -131,7 +131,7 @@ struct FeedPostCard: View {
                     .foregroundStyle(AppTheme.Color.textSecondary)
                     .frame(minHeight: AppTheme.TapTarget.minimum)
                 }
-                .buttonStyle(SoftEnamelTextButtonStyle())
+                .buttonStyle(QuietButtonStyle())
                 .accessibilityIdentifier("feed-comment-\(post.resolvedHandle)")
                 .accessibilityLabel("Comment")
                 .accessibilityValue("\(commentCount)")

@@ -1,11 +1,12 @@
 import Foundation
 import Combine
+import UIKit
 
 @MainActor
 final class AppState: ObservableObject {
     @Published var profile: Profile
-    @Published var watches: [Watch]
-    @Published var valuations: [WatchValuation]
+    @Published var watches: [Watch] { didSet { portfolioCache = PortfolioCache() } }
+    @Published var valuations: [WatchValuation] { didSet { portfolioCache = PortfolioCache() } }
     @Published var wishlist: [WishlistItem]
     @Published var wearLogs: [WearLogEntry]
     @Published var feedPosts: [FeedPost]
@@ -21,10 +22,20 @@ final class AppState: ObservableObject {
     @Published var preferences: CollectorPreferences
     @Published var comments: [FeedComment]
     @Published var notifications: [FeedNotification]
+    @Published var follows: [Follow]
     @Published var paywallPlacement: PaywallPlacement?
     @Published var showNotificationPrompt = false
     @Published var messageThreads: [MessageThread]
     @Published var messagesByThread: [UUID: [DirectMessage]]
+    private var cachedAvatar: (path: String, image: UIImage)?
+    private var portfolioCache = PortfolioCache()
+
+    /// Views read these many times per render. A change to watches or valuations clears them.
+    private struct PortfolioCache {
+        var totals: PortfolioTotals?
+        var latest: [UUID: WatchValuation]?
+        var series: [PortfolioRange: (day: Date, points: [PortfolioPoint])] = [:]
+    }
 
     let service: SupabaseService
     let messaging: MessagingServing
@@ -56,6 +67,7 @@ final class AppState: ObservableObject {
         self.preferences = snapshot.preferences
         self.comments = snapshot.comments
         self.notifications = snapshot.notifications
+        self.follows = snapshot.follows
         Haptics.userEnabled = snapshot.preferences.hapticsEnabled
         service.track(AnalyticsEvent(name: "app_opened"))
         refresh()
@@ -98,7 +110,10 @@ final class AppState: ObservableObject {
     }
 
     var portfolioTotals: PortfolioTotals {
-        PortfolioAggregator.totals(watches: watches, valuations: valuations)
+        if let totals = portfolioCache.totals { return totals }
+        let totals = PortfolioAggregator.totals(watches: watches, valuations: valuations)
+        portfolioCache.totals = totals
+        return totals
     }
 
     var collectionValueCents: Int {
@@ -138,7 +153,19 @@ final class AppState: ObservableObject {
     }
 
     func latestValuation(for watchID: UUID) -> WatchValuation? {
-        PortfolioAggregator.latestValuation(for: watchID, in: valuations)
+        if let latest = portfolioCache.latest { return latest[watchID] }
+        let latest = PortfolioAggregator.latestByWatch(valuations)
+        portfolioCache.latest = latest
+        return latest[watchID]
+    }
+
+    func gainLoss(for watch: Watch) -> (cents: Int, tenthsOfPercent: Int?) {
+        let value = latestValuation(for: watch.id)?.estimatedValueCents ?? 0
+        let cost = watch.costCents ?? 0
+        return (
+            CurrencyMath.gainLossCents(valueCents: value, costCents: cost),
+            CurrencyMath.gainLossTenthsOfPercent(valueCents: value, costCents: cost)
+        )
     }
 
     func series(for watchID: UUID) -> [WatchValuation] {
@@ -146,12 +173,16 @@ final class AppState: ObservableObject {
     }
 
     func portfolioSeries(range: PortfolioRange, now: Date = Date()) -> [PortfolioPoint] {
-        PortfolioAggregator.portfolioSeries(
+        let day = Calendar.current.startOfDay(for: now)
+        if let cached = portfolioCache.series[range], cached.day == day { return cached.points }
+        let points = PortfolioAggregator.portfolioSeries(
             watches: watches,
             valuations: valuations,
             range: range,
             now: now
         )
+        portfolioCache.series[range] = (day, points)
+        return points
     }
 
     func wearLogs(for watchID: UUID) -> [WearLogEntry] {
@@ -166,33 +197,39 @@ final class AppState: ObservableObject {
 
     func refresh() {
         let snapshot = service.loadSnapshot()
-        profile = snapshot.profile
-        watches = snapshot.watches
-        valuations = snapshot.valuations
-        wishlist = snapshot.wishlist
-        wearLogs = snapshot.wearLogs
-        feedPosts = snapshot.feedPosts
-        entitlement = snapshot.entitlement
-        entitlementState = snapshot.entitlementState
-        inviteGate = snapshot.inviteGate
-        onboarding = snapshot.onboarding
-        acceptedInviteCount = snapshot.acceptedInviteCount
-        referrals = snapshot.referrals
-        reports = snapshot.reports
-        blockedUsers = snapshot.blockedUsers
-        dailyWearReminderEnabled = snapshot.dailyWearReminderEnabled
-        preferences = snapshot.preferences
-        comments = snapshot.comments
-        notifications = snapshot.notifications
+        publish(\.profile, snapshot.profile)
+        publish(\.watches, snapshot.watches)
+        publish(\.valuations, snapshot.valuations)
+        publish(\.wishlist, snapshot.wishlist)
+        publish(\.wearLogs, snapshot.wearLogs)
+        publish(\.feedPosts, snapshot.feedPosts)
+        publish(\.entitlement, snapshot.entitlement)
+        publish(\.entitlementState, snapshot.entitlementState)
+        publish(\.inviteGate, snapshot.inviteGate)
+        publish(\.onboarding, snapshot.onboarding)
+        publish(\.acceptedInviteCount, snapshot.acceptedInviteCount)
+        publish(\.referrals, snapshot.referrals)
+        publish(\.reports, snapshot.reports)
+        publish(\.blockedUsers, snapshot.blockedUsers)
+        publish(\.dailyWearReminderEnabled, snapshot.dailyWearReminderEnabled)
+        publish(\.preferences, snapshot.preferences)
+        publish(\.comments, snapshot.comments)
+        publish(\.notifications, snapshot.notifications)
+        publish(\.follows, snapshot.follows)
         Haptics.userEnabled = snapshot.preferences.hapticsEnabled
         refreshMessaging()
     }
 
     func refreshMessaging() {
-        messageThreads = messaging.threads()
-        messagesByThread = Dictionary(
+        publish(\.messageThreads, messaging.threads())
+        publish(\.messagesByThread, Dictionary(
             uniqueKeysWithValues: messageThreads.map { ($0.id, messaging.messages(in: $0.id)) }
-        )
+        ))
+    }
+
+    /// Every assignment re-renders all five tabs, so unchanged values are skipped.
+    private func publish<Value: Equatable>(_ keyPath: ReferenceWritableKeyPath<AppState, Value>, _ value: Value) {
+        if self[keyPath: keyPath] != value { self[keyPath: keyPath] = value }
     }
 
     @discardableResult
@@ -429,6 +466,16 @@ final class AppState: ObservableObject {
         return post
     }
 
+    func updateFeedPost(id: UUID, with draft: FeedPostDraft) throws {
+        _ = try service.updateFeedPost(id: id, with: draft)
+        refresh()
+    }
+
+    func deleteFeedPost(id: UUID) throws {
+        try service.deleteFeedPost(id: id)
+        refresh()
+    }
+
     func toggleLike(postID: UUID) throws {
         _ = try service.toggleLike(postID: postID)
         refresh()
@@ -505,11 +552,66 @@ final class AppState: ObservableObject {
             return CollectorProfile(
                 collector: currentCollector,
                 bio: profile.bio,
-                watches: watches.map(CollectorWatch.init(watch:))
+                watches: watches.map(CollectorWatch.init(watch:)),
+                wishlist: wishlist.map(CollectorWatch.init(item:)),
+                collectionValueCents: profile.showCollectionValue && !watches.isEmpty ? collectionValueCents : nil,
+                wearingToday: todaysWear.map { CollectorWatch(watch: $0.watch) }
             )
         }
         guard otherCollectors.contains(where: { $0.id == id }) else { return nil }
         return FeedSeed.profiles.first { $0.id == id }
+    }
+
+    /// Collectors who show their collection total, highest first.
+    func leaderboard() -> [LeaderboardEntry] {
+        ([profile.id] + otherCollectors.map(\.id))
+            .compactMap { collectorProfile(id: $0) }
+            .compactMap { profile in profile.collectionValueCents.map { (profile, $0) } }
+            .sorted { lhs, rhs in
+                if lhs.1 != rhs.1 { return lhs.1 > rhs.1 }
+                return lhs.0.collector.resolvedDisplayName < rhs.0.collector.resolvedDisplayName
+            }
+            .enumerated()
+            .map { index, ranked in
+                LeaderboardEntry(
+                    collector: ranked.0.collector,
+                    rank: index + 1,
+                    collectionValueCents: ranked.1,
+                    watchCount: ranked.0.watches.count
+                )
+            }
+    }
+
+    // MARK: - Follows
+
+    /// Newest first.
+    func followList(_ kind: FollowListKind, of collectorID: UUID) -> [MessageCollector] {
+        let edges = follows.sorted { $0.createdAt > $1.createdAt }
+        let ids = switch kind {
+        case .followers: edges.filter { $0.followeeID == collectorID }.map(\.followerID)
+        case .following: edges.filter { $0.followerID == collectorID }.map(\.followeeID)
+        }
+        let known = Dictionary(
+            ([currentCollector] + otherCollectors).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        return ids.compactMap { known[$0] }
+    }
+
+    func isFollowing(_ collectorID: UUID) -> Bool {
+        follows.contains { $0.followerID == profile.id && $0.followeeID == collectorID }
+    }
+
+    func setFollowing(_ collectorID: UUID, _ isFollowing: Bool) throws {
+        try service.setFollowing(collectorID, isFollowing)
+        refresh()
+    }
+
+    @discardableResult
+    func simulateNewFollower() -> MessageCollector? {
+        let actor = service.simulateNewFollower()
+        refresh()
+        return actor
     }
 
     /// Mentions resolve by handle, so two collectors cannot share one.
@@ -554,8 +656,27 @@ final class AppState: ObservableObject {
         refresh()
     }
 
+    func setAvatar(_ jpeg: Data?) throws {
+        try service.setAvatar(jpeg)
+        refresh()
+    }
+
+    /// Only your own photo exists on this device. Every save gets a new file name, so the path is the cache key.
+    func avatarImage(for collectorID: UUID?) -> UIImage? {
+        guard collectorID == profile.id, let path = profile.avatarURL else { return nil }
+        if let cachedAvatar, cachedAvatar.path == path { return cachedAvatar.image }
+        guard let data = photoData(for: path), let image = UIImage(data: data) else { return nil }
+        cachedAvatar = (path, image)
+        return image
+    }
+
     func updateProfile(displayName: String, handle: String, bio: String?) {
         service.updateProfile(displayName: displayName, handle: handle, bio: bio)
+        refresh()
+    }
+
+    func setShowsCollectionValue(_ isShown: Bool) {
+        service.setShowsCollectionValue(isShown)
         refresh()
     }
 

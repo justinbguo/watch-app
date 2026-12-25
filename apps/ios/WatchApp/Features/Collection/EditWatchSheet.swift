@@ -23,7 +23,7 @@ struct EditWatchSheet: View {
         _brand = State(initialValue: watch.brand ?? "")
         _model = State(initialValue: watch.model ?? "")
         _reference = State(initialValue: watch.reference ?? "")
-        _cost = State(initialValue: watch.costCents.map { String($0 / 100) } ?? "")
+        _cost = State(initialValue: watch.costCents.map(CurrencyMath.fieldText(cents:)) ?? "")
         _notes = State(initialValue: watch.personalNotes ?? "")
         _condition = State(initialValue: watch.condition ?? "")
         _hasBox = State(initialValue: watch.hasBox ?? false)
@@ -32,54 +32,38 @@ struct EditWatchSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: AppTheme.Space.sm) {
-                Text("Edit Watch")
-                    .font(AppTheme.Typography.title)
-                    .tracking(AppTheme.Tracking.title)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("edit-watch-title")
-                Spacer(minLength: AppTheme.Space.sm)
-                CloseIconButton(accessibilityID: "edit-watch-close") { close() }
+        EditTray(
+            title: "Edit Watch",
+            saveTitle: "Save",
+            titleID: "edit-watch-title",
+            closeID: "edit-watch-close",
+            saveID: "edit-watch-save",
+            onClose: close,
+            onSave: save
+        ) {
+            HStack(spacing: AppTheme.Space.sm) {
+                TrayField(title: "Brand", text: $brand, accessibilityID: "edit-brand")
+                TrayField(title: "Model", text: $model, accessibilityID: "edit-model")
             }
-            .padding(.horizontal, AppTheme.Space.md)
-            .padding(.top, AppTheme.Space.sm)
-            .padding(.bottom, AppTheme.Space.xs)
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: Tokens.Space.md) {
-                    LabeledField(title: "Brand", text: $brand, accessibilityID: "edit-brand")
-                    LabeledField(title: "Model", text: $model, accessibilityID: "edit-model")
-                    LabeledField(title: "Reference", text: $reference, accessibilityID: "edit-reference")
-                    LabeledField(title: "Purchase price", text: $cost, keyboard: .decimalPad, accessibilityID: "edit-cost")
-                    LabeledField(title: "Condition", text: $condition, accessibilityID: "edit-condition")
-
-                    DatePicker("Purchase date", selection: $monthBought, displayedComponents: .date)
-                        .font(Tokens.Typography.body)
-                        .accessibilityIdentifier("edit-purchase-date")
-
-                    Toggle("Box", isOn: $hasBox)
-                        .accessibilityIdentifier("edit-box")
-                    Toggle("Papers", isOn: $hasPapers)
-                        .accessibilityIdentifier("edit-papers")
-
-                    WatchNotesEditor(text: $notes, accessibilityID: "edit-notes")
-
-                    if let errorMessage {
-                        Text(errorMessage)
-                            .font(Tokens.Typography.caption)
-                            .foregroundStyle(Tokens.Color.negative)
+            HStack(spacing: AppTheme.Space.sm) {
+                TrayField(title: "Reference", text: $reference, usesMono: true, accessibilityID: "edit-reference")
+                TrayField(title: "Purchase price", text: $cost, keyboard: .decimalPad, usesMono: true, accessibilityID: "edit-cost")
+            }
+            TrayDateField(title: "Purchase date", date: $monthBought, accessibilityID: "edit-purchase-date")
+            TrayChipRow(title: "Condition") {
+                ForEach(WatchCondition.options(including: watch.condition), id: \.self) { option in
+                    let isSelected = WatchCondition.matches(option, condition)
+                    TrayChip(title: option, isSelected: isSelected, accessibilityID: "edit-condition-\(option.lowercased())") {
+                        condition = isSelected ? "" : option
                     }
-
-                    PrimaryButton(title: "Save changes", accessibilityID: "edit-watch-save", action: save)
                 }
-                .padding(Tokens.Space.md)
             }
-            .scrollIndicators(.hidden)
-            .watchScreenBackground()
+            TrayBoxAndPapers(hasBox: $hasBox, hasPapers: $hasPapers, idPrefix: "edit")
+            TrayField(title: "Notes", text: $notes, lines: 2...5, accessibilityID: "edit-notes")
+            if let errorMessage {
+                TrayError(message: errorMessage, accessibilityID: "edit-watch-error")
+            }
         }
-        .watchScreenBackground()
     }
 
     private func save() {

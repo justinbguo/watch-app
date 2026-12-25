@@ -3,7 +3,16 @@ import UIKit
 final class LocalWatchAppService: SupabaseService {
     static let eventFlushDelay: TimeInterval = 1
 
+    /// Shared by every instance, so a reload always reads the last write.
+    private static let writeQueue = DispatchQueue(label: "app.watchcollection.store", qos: .utility)
+
     private var pendingEventFlush: DispatchWorkItem?
+    /// Photo paths are never reused, so an entry only goes stale when its file is deleted.
+    private let photos: NSCache<NSString, NSData> = {
+        let cache = NSCache<NSString, NSData>()
+        cache.totalCostLimit = 40 * 1_024 * 1_024
+        return cache
+    }()
     private var resignObserver: NSObjectProtocol?
     private let directory: URL
     private let fileURL: URL
@@ -18,6 +27,7 @@ final class LocalWatchAppService: SupabaseService {
         self.directory = resolved
         self.fileURL = resolved.appendingPathComponent("store.json")
         self.photosDirectory = resolved.appendingPathComponent("photos", isDirectory: true)
+        Self.writeQueue.sync {}
         self.encoder = JSONEncoder()
         self.decoder = JSONDecoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -101,14 +111,15 @@ final class LocalWatchAppService: SupabaseService {
     /// Every write encodes the whole store, so a burst of events shares one write.
     private func scheduleEventFlush() {
         guard pendingEventFlush == nil else { return }
-        let flush = DispatchWorkItem { [weak self] in self?.flushPendingEvents() }
+        let flush = DispatchWorkItem { [weak self] in self?.persist() }
         pendingEventFlush = flush
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.eventFlushDelay, execute: flush)
     }
 
+    /// Returns once everything is on disk. iOS can end the app right after it resigns active.
     func flushPendingEvents() {
-        guard pendingEventFlush != nil else { return }
-        persist()
+        if pendingEventFlush != nil { persist() }
+        Self.writeQueue.sync {}
     }
 
     func persistOnboarding(_ onboarding: OnboardingState, profile: Profile) {
@@ -152,6 +163,7 @@ final class LocalWatchAppService: SupabaseService {
         let filename = "\(watchID.uuidString).jpg"
         let url = photosDirectory.appendingPathComponent(filename)
         try data.write(to: url, options: .atomic)
+        photos.setObject(data as NSData, forKey: filename as NSString, cost: data.count)
         return filename
     }
 
@@ -287,8 +299,10 @@ final class LocalWatchAppService: SupabaseService {
     }
 
     func photoData(path: String) -> Data? {
-        let url = photosDirectory.appendingPathComponent(path)
-        return try? Data(contentsOf: url)
+        if let cached = photos.object(forKey: path as NSString) { return cached as Data }
+        guard let data = try? Data(contentsOf: photosDirectory.appendingPathComponent(path)) else { return nil }
+        photos.setObject(data as NSData, forKey: path as NSString, cost: data.count)
+        return data
     }
 
     func startTrial(plan: EntitlementState.Plan, offer: EntitlementState.Offer) {
@@ -379,6 +393,61 @@ final class LocalWatchAppService: SupabaseService {
         )
         track(AnalyticsEvent(name: "core_action", properties: ["action": "take_posted"]))
         return post
+    }
+
+    func updateFeedPost(id: UUID, with draft: FeedPostDraft) throws -> FeedPost {
+        let oldPhoto = store.feedPosts.first { $0.id == id }?.photoPath
+        let photoPath = try draft.photoData.map { try savePhoto($0, watchID: UUID()) } ?? draft.keptPhotoPath
+        let post = try LocalStoreMutations.updateFeedPost(id: id, with: draft, photoPath: photoPath, in: &store)
+        persist()
+        removePhotoIfUnused(oldPhoto)
+        track(
+            AnalyticsEvent(
+                name: "take_updated",
+                properties: [
+                    "source": "editor",
+                    "rating_tenths": post.ratingTenths.map(String.init) ?? "none",
+                    "has_photo": post.photoPath == nil ? "false" : "true"
+                ]
+            )
+        )
+        return post
+    }
+
+    func deleteFeedPost(id: UUID) throws {
+        let post = try LocalStoreMutations.deleteFeedPost(id: id, in: &store)
+        persist()
+        removePhotoIfUnused(post.photoPath)
+        track(AnalyticsEvent(name: "take_deleted", properties: ["post_id": id.uuidString]))
+    }
+
+    /// A post and its wear share one photo file, so the file goes only when neither needs it.
+    private func removePhotoIfUnused(_ path: String?) {
+        guard let path,
+              store.profile.avatarURL != path,
+              !store.feedPosts.contains(where: { $0.photoPath == path }),
+              !store.wearLogs.contains(where: { $0.photoPath == path }),
+              !store.watches.contains(where: { $0.photoPaths.contains(path) }) else { return }
+        try? FileManager.default.removeItem(at: photosDirectory.appendingPathComponent(path))
+        photos.removeObject(forKey: path as NSString)
+    }
+
+    func setFollowing(_ collectorID: UUID, _ isFollowing: Bool) throws {
+        try LocalStoreMutations.setFollowing(collectorID, isFollowing, in: &store)
+        persist()
+        track(
+            AnalyticsEvent(
+                name: isFollowing ? "collector_followed" : "collector_unfollowed",
+                properties: ["collector_id": collectorID.uuidString]
+            )
+        )
+    }
+
+    func simulateNewFollower() -> MessageCollector? {
+        let actor = LocalStoreMutations.simulateNewFollower(in: &store)
+        persist()
+        track(AnalyticsEvent(name: "tester_new_follower", properties: ["added": actor == nil ? "false" : "true"]))
+        return actor
     }
 
     func postWear(entryID: UUID) throws -> FeedPost {
@@ -519,10 +588,26 @@ final class LocalWatchAppService: SupabaseService {
         )
     }
 
+    func setAvatar(_ jpeg: Data?) throws {
+        let oldPath = store.profile.avatarURL
+        store.profile.avatarURL = try jpeg.map { try savePhoto($0, watchID: UUID()) }
+        store.profile.updatedAt = Date()
+        persist()
+        removePhotoIfUnused(oldPath)
+        track(AnalyticsEvent(name: jpeg == nil ? "avatar_removed" : "avatar_updated"))
+    }
+
     func updateProfile(displayName: String, handle: String, bio: String?) {
         LocalStoreMutations.updateProfile(displayName: displayName, handle: handle, bio: bio, in: &store)
         persist()
         track(AnalyticsEvent(name: "profile_updated"))
+    }
+
+    func setShowsCollectionValue(_ isShown: Bool) {
+        store.profile.showCollectionValue = isShown
+        store.profile.updatedAt = Date()
+        persist()
+        track(AnalyticsEvent(name: "collection_value_visibility_changed", properties: ["shown": isShown ? "true" : "false"]))
     }
 
     func setDailyWearReminder(_ enabled: Bool) {
@@ -636,6 +721,7 @@ final class LocalWatchAppService: SupabaseService {
 
     func resetForTesting() {
         Self.wipe(directory: directory)
+        photos.removeAllObjects()
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try? FileManager.default.createDirectory(at: photosDirectory, withIntermediateDirectories: true)
         store = .fresh()
@@ -649,17 +735,20 @@ final class LocalWatchAppService: SupabaseService {
         pendingEventFlush = nil
         store.events = logger.events.isEmpty ? store.events : logger.events
         logger.replace(store.events)
-        do {
-            let data = try encoder.encode(store)
-            try data.write(to: fileURL, options: .atomic)
-        } catch {
-            #if DEBUG
-            print("persist failed \(error)")
-            #endif
+        Self.writeQueue.async { [store, encoder, fileURL] in
+            do {
+                try encoder.encode(store).write(to: fileURL, options: .atomic)
+            } catch {
+                #if DEBUG
+                print("persist failed \(error)")
+                #endif
+            }
         }
     }
 
     private static func wipe(directory: URL) {
+        // A queued write would put the deleted account back.
+        writeQueue.sync {}
         try? FileManager.default.removeItem(at: directory)
     }
 }

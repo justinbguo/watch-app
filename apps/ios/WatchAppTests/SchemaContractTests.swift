@@ -30,6 +30,7 @@ final class SchemaContractTests: XCTestCase {
     /// - FeedPost display fields (`author_display_name`, `author_handle`, `watch_name`, `artwork_style`,
     ///   `photo_path`, `like_count`, `liked_by_me`) are local feed presentation. `feed_posts` has no like table yet.
     /// - `rating_tenths` on FeedPost: local 0.0...10.0 rating in tenths. Postgres `feed_posts.rating` stays a 1...10 smallint.
+    /// - `Follow` has no table yet. Follows persist in the local JSON store.
     /// - `invitee_display_name` on Referral: local label for a redeemed friend code.
     /// - `display_name` and `handle` on BlockedUser: local labels for the blocked-users list.
     /// - `MessageThread`, `DirectMessage`, and `MessageWatchContext` are session-only mock

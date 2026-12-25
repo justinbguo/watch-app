@@ -16,75 +16,32 @@ struct MoveToCollectionSheet: View {
 
     var body: some View {
         // No NavigationStack here: nested under a pushed page, it pops the outer stack.
-        VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: AppTheme.Space.sm) {
-                Text("Move to Collection")
-                    .font(AppTheme.Typography.title)
-                    .tracking(AppTheme.Tracking.title)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("move-title")
-                Spacer(minLength: AppTheme.Space.sm)
-                CloseIconButton(accessibilityID: "move-close") { close() }
+        EditTray(
+            title: "Move to Collection",
+            saveTitle: "Move to Collection",
+            titleID: "move-title",
+            closeID: "move-close",
+            saveID: "move-confirm",
+            onClose: close,
+            onSave: confirm
+        ) {
+            Text("Confirm the purchase details. This removes the \(item.displayName) from your wishlist.")
+                .font(AppTheme.Typography.callout)
+                .foregroundStyle(AppTheme.Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            TrayField(
+                title: "Purchase price",
+                text: $purchasePrice,
+                keyboard: .decimalPad,
+                usesMono: true,
+                accessibilityID: "move-purchase-price"
+            )
+            TrayDateField(title: "Purchase date", date: $purchaseDate, accessibilityID: "move-purchase-date")
+            TrayBoxAndPapers(hasBox: $hasBox, hasPapers: $hasPapers, idPrefix: "move")
+            if let errorMessage {
+                TrayError(message: errorMessage, accessibilityID: "move-error")
             }
-            .padding(.horizontal, AppTheme.Space.md)
-            .padding(.top, AppTheme.Space.sm)
-            .padding(.bottom, AppTheme.Space.xs)
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: Tokens.Space.md) {
-                    HStack(spacing: Tokens.Space.md) {
-                        WatchArtworkView(item: item, size: AppTheme.Layout.moveWatchArtwork, presentation: .plain)
-                        VStack(alignment: .leading, spacing: Tokens.Space.xxs) {
-                            Text(item.brand ?? item.displayName)
-                                .font(Tokens.Typography.headline)
-                                .tracking(Tokens.Tracking.headline)
-                            Text(WatchNameFormatting.displayModel(brand: item.brand, model: item.model))
-                                .font(Tokens.Typography.callout)
-                                .foregroundStyle(Tokens.Color.textSecondary)
-                            if let reference = item.reference, !reference.isEmpty {
-                                Text(reference)
-                                    .font(Tokens.Typography.mono(size: 12, weight: .medium))
-                                    .monospacedDigit()
-                                    .tracking(Tokens.Tracking.numeric)
-                                    .foregroundStyle(Tokens.Color.textSecondary)
-                            }
-                            SampleDataBadge()
-                        }
-                    }
-
-                    Text("Confirm the purchase details. This removes the watch from your wishlist.")
-                        .font(Tokens.Typography.callout)
-                        .foregroundStyle(Tokens.Color.textSecondary)
-
-                    LabeledField(
-                        title: "Purchase price",
-                        text: $purchasePrice,
-                        keyboard: .decimalPad,
-                        accessibilityID: "move-purchase-price"
-                    )
-
-                    DatePicker("Purchase date", selection: $purchaseDate, displayedComponents: .date)
-                        .accessibilityIdentifier("move-purchase-date")
-
-                    Toggle("Box", isOn: $hasBox)
-                        .accessibilityIdentifier("move-box")
-                    Toggle("Papers", isOn: $hasPapers)
-                        .accessibilityIdentifier("move-papers")
-
-                    if let errorMessage {
-                        Text(errorMessage)
-                            .font(Tokens.Typography.caption)
-                            .foregroundStyle(Tokens.Color.negative)
-                    }
-
-                    PrimaryButton(title: "Move to Collection", accessibilityID: "move-confirm", action: confirm)
-                }
-                .padding(Tokens.Space.md)
-            }
-            .scrollIndicators(.hidden)
         }
-        .watchScreenBackground()
         .onAppear {
             if purchasePrice.isEmpty, let cents = item.estimatedPriceCents {
                 purchasePrice = CurrencyMath.fieldText(cents: cents)

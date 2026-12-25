@@ -51,7 +51,7 @@ struct FeedUnlockGateView: View {
         }
         .padding(.horizontal, AppTheme.Space.lg)
         .padding(.top, AppTheme.Space.md)
-        .padding(.bottom, AppTheme.Space.md + homeIndicatorInset)
+        .padding(.bottom, AppTheme.Space.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .topLeading) {
             AccessibilityStageMarker(identifier: "feed-invite-tray")
@@ -200,7 +200,7 @@ struct FeedUnlockGateView: View {
             HStack(spacing: AppTheme.Space.xs) {
                 Image(systemName: "square.and.arrow.up")
                     .font(.system(size: 16, weight: .semibold))
-                    .offset(SoftEnamelGlyph.opticalOffset(for: "square.and.arrow.up"))
+                    .offset(ButtonGlyph.opticalOffset(for: "square.and.arrow.up"))
                 Text(CollectorPassTray.shareTitle)
                     .font(AppTheme.Typography.headline)
                     .tracking(AppTheme.Tracking.headline)
@@ -210,7 +210,7 @@ struct FeedUnlockGateView: View {
             .background(AppTheme.Color.inviteTrayShareFill)
             .clipShape(RoundedRectangle(cornerRadius: AppTheme.InviteTray.shareRadius, style: .continuous))
         }
-        .buttonStyle(SoftEnamelTextButtonStyle())
+        .buttonStyle(QuietButtonStyle())
         .accessibilityIdentifier("feed-share-invite")
         .accessibilityLabel(CollectorPassTray.shareTitle)
         .simultaneousGesture(TapGesture().onEnded {
@@ -229,7 +229,7 @@ struct FeedUnlockGateView: View {
                 .foregroundStyle(AppTheme.Color.textSecondary)
                 .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
         }
-        .buttonStyle(SoftEnamelTextButtonStyle())
+        .buttonStyle(QuietButtonStyle())
         .accessibilityIdentifier("feed-redeem")
     }
 
@@ -247,7 +247,7 @@ struct FeedUnlockGateView: View {
                 .foregroundStyle(AppTheme.Color.textSecondary)
                 .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
         }
-        .buttonStyle(SoftEnamelTextButtonStyle())
+        .buttonStyle(QuietButtonStyle())
         .disabled(appState.isFeedUnlocked)
         .accessibilityIdentifier("tester-simulate-friend")
     }
@@ -260,11 +260,4 @@ struct FeedUnlockGateView: View {
     /// Overlay ignores the bottom safe area so the tray can sit flush with the
     /// physical screen edge. Read the home-indicator inset from the key window
     /// so Redeem stays above that region.
-    private var homeIndicatorInset: CGFloat {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let windows = scenes.flatMap(\.windows)
-        return windows.first(where: \.isKeyWindow)?.safeAreaInsets.bottom
-            ?? windows.first?.safeAreaInsets.bottom
-            ?? 0
-    }
 }

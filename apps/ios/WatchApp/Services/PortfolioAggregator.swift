@@ -8,6 +8,10 @@ enum PortfolioAggregator {
             .max(by: { $0.valuedAt < $1.valuedAt })
     }
 
+    static func latestByWatch(_ valuations: [WatchValuation]) -> [UUID: WatchValuation] {
+        Dictionary(valuations.map { ($0.watchID, $0) }) { $0.valuedAt < $1.valuedAt ? $1 : $0 }
+    }
+
     static func series(for watchID: UUID, in valuations: [WatchValuation]) -> [WatchValuation] {
         valuations
             .filter { $0.watchID == watchID }
@@ -15,9 +19,8 @@ enum PortfolioAggregator {
     }
 
     static func totals(watches: [Watch], valuations: [WatchValuation]) -> PortfolioTotals {
-        let valueCents = watches.reduce(0) { partial, watch in
-            partial + (latestValuation(for: watch.id, in: valuations)?.estimatedValueCents ?? 0)
-        }
+        let latest = latestByWatch(valuations)
+        let valueCents = watches.reduce(0) { $0 + (latest[$1.id]?.estimatedValueCents ?? 0) }
         let costCents = watches.reduce(0) { $0 + ($1.costCents ?? 0) }
         return PortfolioTotals(
             valueCents: valueCents,
@@ -63,12 +66,26 @@ enum PortfolioAggregator {
             return [PortfolioPoint(date: now, valueCents: totals.valueCents)]
         }
 
-        return sortedDates.map { date in
-            let value = watches.reduce(0) { partial, watch in
-                partial + valueOnOrBefore(date, watchID: watch.id, valuations: relevant, calendar: calendar)
-            }
-            return PortfolioPoint(date: date, valueCents: value)
+        // Days and samples both run in date order, so each watch's samples are read once.
+        let byWatch = Dictionary(grouping: relevant, by: \.watchID).mapValues { samples in
+            samples
+                .sorted { $0.valuedAt < $1.valuedAt }
+                .map { (day: calendar.startOfDay(for: $0.valuedAt), cents: $0.estimatedValueCents) }
         }
+        var totals = [Int](repeating: 0, count: sortedDates.count)
+        for watch in watches {
+            guard let samples = byWatch[watch.id] else { continue }
+            var next = 0
+            var cents = 0
+            for (index, date) in sortedDates.enumerated() {
+                while next < samples.count, samples[next].day <= date {
+                    cents = samples[next].cents
+                    next += 1
+                }
+                totals[index] += cents
+            }
+        }
+        return zip(sortedDates, totals).map { PortfolioPoint(date: $0, valueCents: $1) }
     }
 
     /// One watch's market history, bucketed to days and trimmed to a chart range.
@@ -102,20 +119,6 @@ enum PortfolioAggregator {
         return [prior] + visible
     }
 
-    static func valueOnOrBefore(
-        _ date: Date,
-        watchID: UUID,
-        valuations: [WatchValuation],
-        calendar: Calendar = Calendar(identifier: .gregorian)
-    ) -> Int {
-        let series = series(for: watchID, in: valuations)
-        let day = calendar.startOfDay(for: date)
-        if let match = series.last(where: { calendar.startOfDay(for: $0.valuedAt) <= day }) {
-            return match.estimatedValueCents
-        }
-        return 0
-    }
-
     static func sortedWatches(
         _ watches: [Watch],
         valuations: [WatchValuation],
@@ -137,16 +140,21 @@ enum PortfolioAggregator {
 
         switch sort {
         case .value:
+            let latest = latestByWatch(valuations)
             return filtered.sorted { lhs, rhs in
-                let left = latestValuation(for: lhs.id, in: valuations)?.estimatedValueCents ?? 0
-                let right = latestValuation(for: rhs.id, in: valuations)?.estimatedValueCents ?? 0
+                let left = latest[lhs.id]?.estimatedValueCents ?? 0
+                let right = latest[rhs.id]?.estimatedValueCents ?? 0
                 if left == right { return lhs.displayName < rhs.displayName }
                 return left > right
             }
         case .gainLoss:
+            let latest = latestByWatch(valuations)
+            func gain(_ watch: Watch) -> Int {
+                CurrencyMath.gainLossCents(valueCents: latest[watch.id]?.estimatedValueCents ?? 0, costCents: watch.costCents ?? 0)
+            }
             return filtered.sorted { lhs, rhs in
-                let left = gainLossCents(for: lhs, valuations: valuations)
-                let right = gainLossCents(for: rhs, valuations: valuations)
+                let left = gain(lhs)
+                let right = gain(rhs)
                 if left == right { return lhs.displayName < rhs.displayName }
                 return left > right
             }

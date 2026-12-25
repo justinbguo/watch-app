@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Card and option press. Buttons use `SoftEnamelButtonStyle` instead.
+/// Card and option press. Buttons use `FlatButtonStyle` instead.
 struct TactileButtonStyle: ButtonStyle {
     var pressedScale: CGFloat = 0.97
 
@@ -13,21 +13,19 @@ struct TactileButtonStyle: ButtonStyle {
     }
 }
 
-enum SoftEnamelKind: Equatable {
+enum FlatButtonKind: Equatable {
     case emerald
-    case porcelain
-    case porcelainDestructive
-    /// Porcelain geometry with a quiet gray label. Used for Message controls.
-    case porcelainNeutral
+    case quiet
+    case destructive
 }
 
-enum SoftEnamelShape: Equatable {
+enum FlatButtonShape: Equatable {
     case roundedRect(CGFloat)
     case capsule
     case circle
 }
 
-enum SoftEnamelSize: Equatable {
+enum FlatButtonSize: Equatable {
     case primary
     case compactPill
     case filterPill
@@ -62,7 +60,7 @@ enum SoftEnamelSize: Equatable {
     }
 }
 
-enum SoftEnamelContent: Equatable {
+enum ButtonContent: Equatable {
     case text(String)
     case icon(String)
     case iconAndText(icon: String, title: String)
@@ -98,7 +96,7 @@ enum SoftEnamelContent: Equatable {
 }
 
 /// Optical nudges for asymmetric SF Symbols. Hit targets stay put.
-enum SoftEnamelGlyph {
+enum ButtonGlyph {
     static func opticalOffset(for systemImage: String) -> CGSize {
         switch systemImage {
         case "chevron.left":
@@ -144,37 +142,37 @@ enum SoftEnamelGlyph {
         }
     }
 
-    static func labelColor(kind: SoftEnamelKind) -> Color {
+    static func labelColor(kind: FlatButtonKind) -> Color {
         switch kind {
         case .emerald:
             return AppTheme.Color.buttonLabel
-        case .porcelain, .porcelainNeutral:
+        case .quiet:
             return AppTheme.Color.textPrimary
-        case .porcelainDestructive:
-            return AppTheme.Color.enamelDestructive
+        case .destructive:
+            return AppTheme.Color.negative
         }
     }
 }
 
-struct SoftEnamelGlyphView: View {
+struct ButtonGlyphView: View {
     let systemImage: String
-    var size: SoftEnamelSize
-    var kind: SoftEnamelKind
+    var size: FlatButtonSize
+    var kind: FlatButtonKind
 
     var body: some View {
         Image(systemName: systemImage)
             .font(.system(size: size.iconPointSize, weight: .semibold))
             .imageScale(.medium)
-            .offset(SoftEnamelGlyph.opticalOffset(for: systemImage))
+            .offset(ButtonGlyph.opticalOffset(for: systemImage))
             .accessibilityHidden(true)
     }
 }
 
 /// Centers text-only, icon-only, and bare icon + label as one visual unit.
-struct SoftEnamelLabel: View {
-    var content: SoftEnamelContent
-    var size: SoftEnamelSize
-    var kind: SoftEnamelKind
+struct FlatButtonLabel: View {
+    var content: ButtonContent
+    var size: FlatButtonSize
+    var kind: FlatButtonKind
     var isLoading: Bool = false
     var foreground: Color? = nil
 
@@ -184,10 +182,10 @@ struct SoftEnamelLabel: View {
                 .opacity(isLoading ? 0 : 1)
             if isLoading {
                 ProgressView()
-                    .tint(foreground ?? SoftEnamelGlyph.labelColor(kind: kind == .emerald ? .emerald : .porcelain))
+                    .tint(foreground ?? ButtonGlyph.labelColor(kind: kind == .emerald ? .emerald : .quiet))
             }
         }
-        .foregroundStyle(foreground ?? SoftEnamelGlyph.labelColor(kind: kind))
+        .foregroundStyle(foreground ?? ButtonGlyph.labelColor(kind: kind))
         .accessibilityHidden(isLoading)
     }
 
@@ -200,10 +198,10 @@ struct SoftEnamelLabel: View {
                 .tracking(size == .filterPill ? AppTheme.Tracking.tight : AppTheme.Tracking.headline)
                 .lineLimit(1)
         case .icon(let systemImage):
-            SoftEnamelGlyphView(systemImage: systemImage, size: size, kind: kind)
+            ButtonGlyphView(systemImage: systemImage, size: size, kind: kind)
         case .iconAndText(let systemImage, let title):
             HStack(spacing: size.iconLabelSpacing) {
-                SoftEnamelGlyphView(systemImage: systemImage, size: size, kind: kind)
+                ButtonGlyphView(systemImage: systemImage, size: size, kind: kind)
                 Text(title)
                     .font(size.labelFont)
                     .tracking(AppTheme.Tracking.headline)
@@ -213,124 +211,37 @@ struct SoftEnamelLabel: View {
     }
 }
 
-struct SoftEnamelFill: View {
-    var kind: SoftEnamelKind
-    var shape: SoftEnamelShape
-    var isPressed: Bool
-    var compactGlow: Bool = false
-    @Environment(\.colorScheme) private var colorScheme
+struct FlatButtonFill: View {
+    var kind: FlatButtonKind
+    var shape: FlatButtonShape
+    var isPressed = false
 
     var body: some View {
         switch shape {
         case .roundedRect(let radius):
-            enamel(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill)
         case .capsule:
-            enamel(Capsule(style: .continuous))
+            Capsule(style: .continuous).fill(fill)
         case .circle:
-            enamel(Circle())
+            Circle().fill(fill)
         }
     }
 
-    private func enamel<S: InsettableShape>(_ shape: S) -> some View {
-        shape
-            .fill(fillGradient)
-            .overlay {
-                shape
-                    .strokeBorder(specularGradient, lineWidth: AppTheme.SoftEnamel.specularLineWidth)
-                    .mask(
-                        LinearGradient(
-                            colors: [.white, .white.opacity(0.15), .clear],
-                            startPoint: .top,
-                            endPoint: .center
-                        )
-                    )
-                    .allowsHitTesting(false)
-            }
-            .shadow(color: shadowColor, radius: shadowRadius, y: shadowY)
-    }
-
-    private var fillGradient: LinearGradient {
-        LinearGradient(colors: fillColors, startPoint: .top, endPoint: .bottom)
-    }
-
-    private var fillColors: [Color] {
+    private var fill: Color {
         switch kind {
         case .emerald:
-            return isPressed
-                ? [AppTheme.Color.enamelEmeraldPressedTop, AppTheme.Color.enamelEmeraldPressedBottom]
-                : [AppTheme.Color.enamelEmeraldTop, AppTheme.Color.enamelEmeraldBottom]
-        case .porcelain, .porcelainDestructive, .porcelainNeutral:
-            return isPressed
-                ? [AppTheme.Color.enamelPorcelainPressedTop, AppTheme.Color.enamelPorcelainPressedBottom]
-                : [AppTheme.Color.enamelPorcelainTop, AppTheme.Color.enamelPorcelainBottom]
-        }
-    }
-
-    private var specularGradient: LinearGradient {
-        let topOpacity: Double
-        switch kind {
-        case .emerald:
-            topOpacity = colorScheme == .dark ? 0.42 : 0.38
-        case .porcelain, .porcelainDestructive, .porcelainNeutral:
-            topOpacity = colorScheme == .dark ? 0.28 : 0.78
-        }
-        return LinearGradient(
-            colors: [
-                AppTheme.Color.enamelSpecular.opacity(topOpacity),
-                AppTheme.Color.enamelSpecular.opacity(0.04)
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-    }
-
-    private var shadowColor: Color {
-        switch kind {
-        case .emerald:
-            return AppTheme.Color.enamelGlow.opacity(colorScheme == .dark ? 0.34 : 0.28)
-        case .porcelain, .porcelainDestructive, .porcelainNeutral:
-            return Color.black.opacity(colorScheme == .dark ? 0.42 : 0.10)
-        }
-    }
-
-    private var shadowRadius: CGFloat {
-        switch kind {
-        case .emerald:
-            if compactGlow {
-                return isPressed ? AppTheme.SoftEnamel.emeraldGlowCompactPressedRadius : AppTheme.SoftEnamel.emeraldGlowCompactRadius
-            }
-            return isPressed ? AppTheme.SoftEnamel.emeraldGlowPressedRadius : AppTheme.SoftEnamel.emeraldGlowRadius
-        case .porcelain, .porcelainDestructive, .porcelainNeutral:
-            if compactGlow {
-                return isPressed ? AppTheme.SoftEnamel.porcelainShadowCompactPressedRadius : AppTheme.SoftEnamel.porcelainShadowCompactRadius
-            }
-            return isPressed ? AppTheme.SoftEnamel.porcelainShadowPressedRadius : AppTheme.SoftEnamel.porcelainShadowRadius
-        }
-    }
-
-    private var shadowY: CGFloat {
-        switch kind {
-        case .emerald:
-            if compactGlow {
-                return isPressed ? AppTheme.SoftEnamel.emeraldGlowCompactPressedY : AppTheme.SoftEnamel.emeraldGlowCompactY
-            }
-            return isPressed ? AppTheme.SoftEnamel.emeraldGlowPressedY : AppTheme.SoftEnamel.emeraldGlowY
-        case .porcelain, .porcelainDestructive, .porcelainNeutral:
-            if compactGlow {
-                return isPressed ? AppTheme.SoftEnamel.porcelainShadowCompactPressedY : AppTheme.SoftEnamel.porcelainShadowCompactY
-            }
-            return isPressed ? AppTheme.SoftEnamel.porcelainShadowPressedY : AppTheme.SoftEnamel.porcelainShadowY
+            return isPressed ? AppTheme.Color.buttonFillPressed : AppTheme.Color.buttonFill
+        case .quiet, .destructive:
+            return AppTheme.Color.matteChalkInactiveFill.opacity(isPressed ? 0.7 : 1)
         }
     }
 }
 
-struct SoftEnamelButtonStyle: ButtonStyle {
-    var kind: SoftEnamelKind
-    var shape: SoftEnamelShape
+struct FlatButtonStyle: ButtonStyle {
+    var kind: FlatButtonKind
+    var shape: FlatButtonShape
     /// Keep compact visuals (28 / 36 pt) while the tap target stays 44 pt.
     var expandsHitTarget: Bool = false
-    /// Compact pills use a tighter glow so the selected capsule stays smooth.
-    var compactGlow: Bool = false
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -338,20 +249,19 @@ struct SoftEnamelButtonStyle: ButtonStyle {
         let pressed = configuration.isPressed && isEnabled
         configuration.label
             .background {
-                SoftEnamelFill(kind: kind, shape: shape, isPressed: pressed, compactGlow: compactGlow)
+                FlatButtonFill(kind: kind, shape: shape, isPressed: pressed)
             }
             .frame(
                 minWidth: expandsHitTarget ? AppTheme.TapTarget.minimum : nil,
                 minHeight: expandsHitTarget ? AppTheme.TapTarget.minimum : nil
             )
             .contentShape(Rectangle())
-            .scaleEffect(pressed && !reduceMotion ? AppTheme.SoftEnamel.pressedScale : 1)
-            .offset(y: pressed && !reduceMotion ? AppTheme.SoftEnamel.pressedSettle : 0)
+            .scaleEffect(pressed && !reduceMotion ? AppTheme.FlatButton.pressedScale : 1)
             .animation(AppTheme.Motion.press, value: pressed)
     }
 }
 
-struct SoftEnamelTextButtonStyle: ButtonStyle {
+struct QuietButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
@@ -366,7 +276,7 @@ enum HairlineGhostShape: Equatable {
     case rounded(CGFloat)
     case capsule
 
-    static let standard = HairlineGhostShape.rounded(AppTheme.HairlineGhost.cornerRadius)
+    static let standard = HairlineGhostShape.capsule
 }
 
 enum HairlineGhostSize: Equatable {
@@ -397,7 +307,7 @@ enum HairlineGhostSize: Equatable {
 
 /// Bare icon + Inter Medium label for Hairline Ghost secondary buttons.
 struct HairlineGhostLabel: View {
-    var content: SoftEnamelContent
+    var content: ButtonContent
     var size: HairlineGhostSize = .standard
     var isLoading: Bool = false
     var ink: Color? = nil
@@ -426,13 +336,13 @@ struct HairlineGhostLabel: View {
         case .icon(let systemImage):
             Image(systemName: systemImage)
                 .font(.system(size: size.iconPointSize, weight: .medium))
-                .offset(SoftEnamelGlyph.opticalOffset(for: systemImage))
+                .offset(ButtonGlyph.opticalOffset(for: systemImage))
                 .accessibilityHidden(true)
         case .iconAndText(let systemImage, let title):
             HStack(spacing: size.iconLabelSpacing) {
                 Image(systemName: systemImage)
                     .font(.system(size: size.iconPointSize, weight: .medium))
-                    .offset(SoftEnamelGlyph.opticalOffset(for: systemImage))
+                    .offset(ButtonGlyph.opticalOffset(for: systemImage))
                     .accessibilityHidden(true)
                 Text(title)
                     .font(size.labelFont)
@@ -522,7 +432,7 @@ struct PrimaryButton: View {
             Haptics.mediumImpact()
             action()
         } label: {
-            SoftEnamelLabel(
+            FlatButtonLabel(
                 content: content,
                 size: .primary,
                 kind: .emerald,
@@ -531,15 +441,15 @@ struct PrimaryButton: View {
             .padding(.horizontal, Tokens.Layout.buttonHorizontalPadding)
             .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.button)
         }
-        .buttonStyle(SoftEnamelButtonStyle(kind: .emerald, shape: .roundedRect(Tokens.Radius.md)))
+        .buttonStyle(FlatButtonStyle(kind: .emerald, shape: .capsule))
         .disabled(!isEnabled || isLoading)
-        .opacity(isEnabled && !isLoading ? 1 : AppTheme.SoftEnamel.disabledOpacity)
+        .opacity(isEnabled && !isLoading ? 1 : AppTheme.FlatButton.disabledOpacity)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(accessibilityID ?? title)
         .accessibilityValue(isLoading ? "Loading" : "")
     }
 
-    private var content: SoftEnamelContent {
+    private var content: ButtonContent {
         if let systemImage {
             return .iconAndText(icon: systemImage, title: title)
         }
@@ -582,13 +492,13 @@ struct SecondaryButton: View {
             }
             .buttonStyle(HairlineGhostButtonStyle(shape: .standard))
             .disabled(!isEnabled || isLoading)
-            .opacity(isEnabled && !isLoading ? 1 : AppTheme.SoftEnamel.disabledOpacity)
+            .opacity(isEnabled && !isLoading ? 1 : AppTheme.FlatButton.disabledOpacity)
             .accessibilityIdentifier(accessibilityID ?? title)
             .accessibilityValue(isLoading ? "Loading" : "")
         }
     }
 
-    private var content: SoftEnamelContent {
+    private var content: ButtonContent {
         if let systemImage {
             return .iconAndText(icon: systemImage, title: title)
         }
@@ -613,7 +523,7 @@ struct TertiaryDestructiveButton: View {
             HStack(spacing: AppTheme.Space.xs) {
                 Image(systemName: systemImage)
                     .font(.system(size: 15, weight: .medium))
-                    .offset(SoftEnamelGlyph.opticalOffset(for: systemImage))
+                    .offset(ButtonGlyph.opticalOffset(for: systemImage))
                     .accessibilityHidden(true)
                 Text(title)
                     .font(AppTheme.Typography.hairlineGhost)
@@ -624,9 +534,9 @@ struct TertiaryDestructiveButton: View {
             .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
             .contentShape(Rectangle())
         }
-        .buttonStyle(SoftEnamelTextButtonStyle())
+        .buttonStyle(QuietButtonStyle())
         .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : AppTheme.SoftEnamel.disabledOpacity)
+        .opacity(isEnabled ? 1 : AppTheme.FlatButton.disabledOpacity)
         .accessibilityIdentifier(accessibilityID ?? title)
     }
 }
@@ -646,19 +556,19 @@ struct TextLinkButton: View {
                 .foregroundStyle(Tokens.Color.accent)
                 .frame(minHeight: Tokens.TapTarget.minimum)
         }
-        .buttonStyle(SoftEnamelTextButtonStyle())
+        .buttonStyle(QuietButtonStyle())
         .accessibilityIdentifier(accessibilityID ?? title)
     }
 }
 
 struct CircularIconButton: View {
     let systemImage: String
-    var kind: SoftEnamelKind = .porcelain
+    var kind: FlatButtonKind = .quiet
     var diameter: CGFloat = AppTheme.TapTarget.minimum
     var accessibilityID: String
     var accessibilityLabel: String
     var isEnabled: Bool = true
-    /// Filled enamel is reserved for the Messages send control. Every other
+    /// A filled circle is reserved for the Messages send control. Every other
     /// icon-only button draws a bare glyph with no circular well.
     var filled: Bool = false
     var action: () -> Void
@@ -670,37 +580,37 @@ struct CircularIconButton: View {
             action()
         } label: {
             if filled {
-                SoftEnamelLabel(content: .icon(systemImage), size: .circular, kind: kind)
+                FlatButtonLabel(content: .icon(systemImage), size: .circular, kind: kind)
                     .frame(width: diameter, height: diameter)
                     .frame(minWidth: AppTheme.TapTarget.minimum, minHeight: AppTheme.TapTarget.minimum)
                     .contentShape(Circle())
             } else {
                 Image(systemName: systemImage)
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(kind == .porcelainDestructive ? AppTheme.Color.enamelDestructive : AppTheme.Color.textPrimary)
-                    .offset(SoftEnamelGlyph.opticalOffset(for: systemImage))
+                    .foregroundStyle(kind == .destructive ? AppTheme.Color.negative : AppTheme.Color.textPrimary)
+                    .offset(ButtonGlyph.opticalOffset(for: systemImage))
                     .frame(width: max(diameter, AppTheme.TapTarget.minimum), height: max(diameter, AppTheme.TapTarget.minimum))
                     .contentShape(Rectangle())
             }
         }
         .buttonStyle(CircularIconButtonStyle(kind: kind, filled: filled))
         .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : AppTheme.SoftEnamel.disabledOpacity)
+        .opacity(isEnabled ? 1 : AppTheme.FlatButton.disabledOpacity)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityIdentifier(accessibilityID)
     }
 }
 
 private struct CircularIconButtonStyle: ButtonStyle {
-    var kind: SoftEnamelKind
+    var kind: FlatButtonKind
     var filled: Bool
 
     @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
         if filled {
-            SoftEnamelButtonStyle(kind: kind, shape: .circle).makeBody(configuration: configuration)
+            FlatButtonStyle(kind: kind, shape: .circle).makeBody(configuration: configuration)
         } else {
-            SoftEnamelTextButtonStyle().makeBody(configuration: configuration)
+            QuietButtonStyle().makeBody(configuration: configuration)
         }
     }
 }
@@ -737,11 +647,11 @@ struct BareHeaderIconButton: View {
             Image(systemName: systemImage)
                 .font(.system(size: glyphSize, weight: .semibold))
                 .foregroundStyle(foreground)
-                .offset(SoftEnamelGlyph.opticalOffset(for: systemImage))
+                .offset(ButtonGlyph.opticalOffset(for: systemImage))
                 .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(SoftEnamelTextButtonStyle())
+        .buttonStyle(QuietButtonStyle())
         .accessibilityLabel(accessibilityLabel)
         .accessibilityIdentifier(accessibilityID)
     }
@@ -776,19 +686,19 @@ struct CompactHeaderPillButton: View {
             Haptics.mediumImpact()
             action()
         } label: {
-            SoftEnamelLabel(content: content, size: .compactPill, kind: .emerald)
+            FlatButtonLabel(content: content, size: .compactPill, kind: .emerald)
                 .padding(.horizontal, title == nil ? 0 : AppTheme.Layout.headerPillHorizontalPadding)
                 .frame(
                     minWidth: AppTheme.TapTarget.minimum,
                     minHeight: AppTheme.Layout.headerPillHeight
                 )
         }
-        .buttonStyle(SoftEnamelButtonStyle(kind: .emerald, shape: .capsule, expandsHitTarget: true))
+        .buttonStyle(FlatButtonStyle(kind: .emerald, shape: .capsule, expandsHitTarget: true))
         .accessibilityLabel(accessibilityLabel)
         .accessibilityIdentifier(accessibilityID)
     }
 
-    private var content: SoftEnamelContent {
+    private var content: ButtonContent {
         if let systemImage, let title {
             return .iconAndText(icon: systemImage, title: title)
         }
@@ -832,6 +742,27 @@ struct Card<Content: View>: View {
             .padding(Tokens.Space.md)
             .frame(maxWidth: .infinity, alignment: .leading)
             .tactileCard()
+    }
+}
+
+/// Hairline Ghost capsule for a text action inside a row.
+struct CompactGhostButton: View {
+    let title: String
+    var fillsWidth = false
+    var accessibilityID: String
+    var action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptics.lightImpact()
+            action()
+        } label: {
+            HairlineGhostLabel(content: .text(title), size: .compact)
+                .padding(.horizontal, AppTheme.HairlineGhost.compactHorizontalPadding)
+                .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: AppTheme.TapTarget.feedMessage)
+        }
+        .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true))
+        .accessibilityIdentifier(accessibilityID)
     }
 }
 
@@ -901,7 +832,7 @@ struct GroupedRow<Trailing: View>: View {
                 } else if let systemImage {
                     Image(systemName: systemImage)
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(AppTheme.Color.accent)
+                        .foregroundStyle(titleColor)
                         .frame(width: 28, height: 28)
                         .accessibilityHidden(true)
                 }
@@ -1004,19 +935,6 @@ struct EmptyState: View {
     }
 }
 
-struct SampleDataBadge: View {
-    var body: some View {
-        Text("Sample data")
-            .font(Tokens.Typography.caption)
-            .foregroundStyle(Tokens.Color.textSecondary)
-            .padding(.horizontal, Tokens.Space.xs)
-            .padding(.vertical, Tokens.Space.xxs)
-            .background(Tokens.Color.surfaceSecondary)
-            .clipShape(Capsule())
-            .accessibilityLabel("Sample data")
-    }
-}
-
 struct ConfidenceBadge: View {
     let confidence: Double
 
@@ -1036,6 +954,7 @@ struct MoneyText: View {
     let cents: Int
     var font: Font = Tokens.Typography.money
     var signed: Bool = false
+    var color: Color = Tokens.Color.textPrimary
 
     var body: some View {
         Text(signed ? CurrencyMath.formatSignedUSD(cents: cents) : CurrencyMath.formatUSD(cents: cents))
@@ -1044,7 +963,7 @@ struct MoneyText: View {
             .tracking(Tokens.Tracking.numeric)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
-            .foregroundStyle(signed ? (cents >= 0 ? Tokens.Color.positive : Tokens.Color.negative) : Tokens.Color.textPrimary)
+            .foregroundStyle(signed ? (cents >= 0 ? Tokens.Color.positive : Tokens.Color.negative) : color)
     }
 }
 
@@ -1278,7 +1197,7 @@ struct TabScreenHeader: View {
                             .foregroundStyle(AppTheme.Color.accent)
                             .frame(minWidth: AppTheme.TapTarget.minimum, minHeight: AppTheme.TapTarget.minimum)
                     }
-                    .buttonStyle(SoftEnamelTextButtonStyle())
+                    .buttonStyle(QuietButtonStyle())
                     .accessibilityLabel(leadingTitle ?? "Back")
                     .accessibilityIdentifier(leadingAccessibilityID ?? leadingTitle ?? "header-leading")
                 }
@@ -1312,7 +1231,7 @@ struct TabScreenHeader: View {
                         ZStack(alignment: .topTrailing) {
                             CircularIconButton(
                                 systemImage: icon.systemImage,
-                                kind: .porcelainNeutral,
+                                kind: .quiet,
                                 accessibilityID: icon.id,
                                 accessibilityLabel: icon.showsBadge ? "\(icon.label), unread" : icon.label,
                                 action: icon.action

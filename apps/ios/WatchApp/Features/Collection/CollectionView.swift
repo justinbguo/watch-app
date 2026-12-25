@@ -318,14 +318,15 @@ struct CollectionView: View {
 
     private var watchList: some View {
         VStack(spacing: 0) {
-            ForEach(Array(visibleWatches.enumerated()), id: \.element.id) { index, watch in
+            let visible = visibleWatches
+            ForEach(Array(visible.enumerated()), id: \.element.id) { index, watch in
                 NavigationLink(value: watch) {
                     WatchListRow(
                         watch: watch,
                         valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents ?? 0,
-                        gainCents: PortfolioAggregator.gainLossCents(for: watch, valuations: appState.valuations),
-                        tenthsOfPercent: PortfolioAggregator.gainLossTenthsOfPercent(for: watch, valuations: appState.valuations),
-                        showsDivider: index < visibleWatches.count - 1
+                        gainCents: appState.gainLoss(for: watch).cents,
+                        tenthsOfPercent: appState.gainLoss(for: watch).tenthsOfPercent,
+                        showsDivider: index < visible.count - 1
                     )
                 }
                 .buttonStyle(.plain)
@@ -343,8 +344,8 @@ struct CollectionView: View {
                     CollectionWatchCard(
                         watch: watch,
                         valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents ?? 0,
-                        gainCents: PortfolioAggregator.gainLossCents(for: watch, valuations: appState.valuations),
-                        tenthsOfPercent: PortfolioAggregator.gainLossTenthsOfPercent(for: watch, valuations: appState.valuations),
+                        gainCents: appState.gainLoss(for: watch).cents,
+                        tenthsOfPercent: appState.gainLoss(for: watch).tenthsOfPercent,
                         mode: viewMode
                     )
                 }

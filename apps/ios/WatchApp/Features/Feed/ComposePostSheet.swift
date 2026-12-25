@@ -35,6 +35,12 @@ struct ComposePostSheet: View {
     @State private var publishError: String?
     @State private var scrollTarget: Anchor?
     @FocusState private var isCaptionFocused: Bool
+    /// Set while the edited post still shows the photo it already had.
+    @State private var keptPhotoPath: String?
+    @State private var hasLoadedPost = false
+
+    /// `nil` writes a new post.
+    var editing: FeedPost?
 
     private var hasMedia: Bool { photoData != nil || subject != nil }
 
@@ -58,6 +64,7 @@ struct ComposePostSheet: View {
                 watchPicker
             }
         }
+        .onAppear(perform: loadEditedPost)
         .photosPicker(isPresented: $showPhotoPicker, selection: $pickerItem, matching: .images)
         .onChange(of: pickerItem) { _, item in
             guard let item else { return }
@@ -69,7 +76,7 @@ struct ComposePostSheet: View {
 
     private var editor: some View {
         VStack(spacing: 0) {
-            header(title: "New post") {
+            header(title: editing == nil ? "New post" : "Edit post") {
                 CloseIconButton(accessibilityID: "feed-compose-close", action: close)
             }
 
@@ -86,6 +93,13 @@ struct ComposePostSheet: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollDismissesKeyboard(.interactively)
+                .task(id: isCaptionFocused) {
+                    // The keyboard and the dock cover the caption once a preview sits above it.
+                    guard isCaptionFocused else { return }
+                    try? await Task.sleep(for: .milliseconds(350))
+                    guard !Task.isCancelled else { return }
+                    scrollTarget = .caption
+                }
                 .onChange(of: scrollTarget) { _, target in
                     guard let target else { return }
                     withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.morph, reduceMotion: reduceMotion)) {
@@ -100,7 +114,7 @@ struct ComposePostSheet: View {
                 if let publishError {
                     ComposeErrorLabel(text: publishError, accessibilityID: "feed-compose-publish-error")
                 }
-                PrimaryButton(title: "Publish", accessibilityID: "feed-compose-publish", action: publish)
+                PrimaryButton(title: editing == nil ? "Publish" : "Save", accessibilityID: "feed-compose-publish", action: publish)
             }
             .padding(.horizontal, AppTheme.Space.md)
             .padding(.top, AppTheme.Space.sm)
@@ -190,7 +204,7 @@ struct ComposePostSheet: View {
                         .frame(minHeight: AppTheme.TapTarget.minimum)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(SoftEnamelTextButtonStyle())
+                .buttonStyle(QuietButtonStyle())
                 .fixedSize()
                 .accessibilityIdentifier("feed-compose-remove")
             }
@@ -262,7 +276,7 @@ struct ComposePostSheet: View {
                 .frame(minHeight: AppTheme.TapTarget.minimum)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(SoftEnamelTextButtonStyle())
+            .buttonStyle(QuietButtonStyle())
             .accessibilityIdentifier("feed-compose-rating-add")
         }
     }
@@ -359,6 +373,28 @@ struct ComposePostSheet: View {
 
     // MARK: - Actions
 
+    private var saveVerb: String { editing == nil ? "publishing" : "saving" }
+
+    private func loadEditedPost() {
+        guard let editing, !hasLoadedPost else { return }
+        hasLoadedPost = true
+        caption = editing.description ?? ""
+        ratingTenths = editing.ratingTenths
+        subject = editedSubject(editing)
+        if let path = editing.photoPath, let data = appState.photoData(for: path) {
+            photoData = data
+            keptPhotoPath = path
+        }
+    }
+
+    private func editedSubject(_ post: FeedPost) -> ComposeSubject? {
+        if let watch = appState.watches.first(where: { $0.id == post.watchID }) { return .owned(watch) }
+        if let item = appState.wishlist.first(where: { $0.id == post.wishlistItemID }) { return .wishlist(item) }
+        // A photo posted without a watch has no artwork to fall back on.
+        guard let style = post.artworkStyle, style != .generic || post.watchID != nil else { return nil }
+        return .past(post)
+    }
+
     private var ratingBinding: Binding<Double> {
         Binding(
             get: { FeedRating.score(fromTenths: ratingTenths ?? Self.defaultRatingTenths) },
@@ -376,6 +412,7 @@ struct ComposePostSheet: View {
 
     private func attach(_ data: Data, isWristShot: Bool) {
         photoData = data
+        keptPhotoPath = nil
         photoIsWristShot = isWristShot
         mediaError = nil
         if stage != .edit { show(.edit) }
@@ -384,6 +421,7 @@ struct ComposePostSheet: View {
     private func removeMedia() {
         if photoData != nil {
             photoData = nil
+            keptPhotoPath = nil
         } else {
             subject = nil
         }
@@ -403,9 +441,9 @@ struct ComposePostSheet: View {
 
     private func publish() {
         publishError = nil
-        mediaError = hasMedia ? nil : "Add a photo or pick a watch before publishing."
+        mediaError = hasMedia ? nil : "Add a photo or pick a watch before \(saveVerb)."
         captionError = caption.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? "Write a caption before publishing."
+            ? "Write a caption before \(saveVerb)."
             : nil
         if mediaError != nil || captionError != nil {
             Haptics.selection()
@@ -417,21 +455,28 @@ struct ComposePostSheet: View {
         var draft = FeedPostDraft(
             watchName: subject?.displayName,
             artworkStyle: subject?.artworkStyle ?? .generic,
-            photoData: photoData,
+            photoData: keptPhotoPath == nil ? photoData : nil,
+            keptPhotoPath: keptPhotoPath,
             caption: caption,
             ratingTenths: ratingTenths
         )
         switch subject {
         case .owned(let watch): draft.watchID = watch.id
         case .wishlist(let item): draft.wishlistItemID = item.id
-        case nil: break
+        case .past, nil: break
         }
         do {
-            _ = try appState.createFeedPost(draft)
+            if let editing {
+                try appState.updateFeedPost(id: editing.id, with: draft)
+            } else {
+                _ = try appState.createFeedPost(draft)
+            }
             Haptics.success()
             close()
         } catch {
-            publishError = "Your post did not publish. Try again."
+            publishError = editing == nil
+                ? "Your post did not publish. Try again."
+                : "Your changes did not save. Try again."
         }
     }
 

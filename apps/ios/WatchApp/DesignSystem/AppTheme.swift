@@ -23,105 +23,45 @@ enum AppTheme {
         static let emerald = SwiftUI.Color("Emerald")
         /// Filled primary buttons stay `#006039` in both appearances.
         static let buttonFill = SwiftUI.Color("ButtonFill")
+        static let buttonFillPressed = FlatButton.adaptive(light: FlatButton.pressedFillHex, dark: FlatButton.pressedFillHex)
         static let buttonLabel = SwiftUI.Color("ButtonLabel")
         static let positive = SwiftUI.Color("Positive")
         static let negative = SwiftUI.Color("Negative")
 
         /// Softly spotlit studio tile behind watch cutouts.
-        static let studioTile = SoftEnamel.adaptive(light: 0xF3F0EA, dark: 0x161D19)
-        static let studioTileHighlight = SoftEnamel.adaptive(light: 0xFFFCF7, dark: 0x24302A)
+        static let studioTile = FlatButton.adaptive(light: 0xF3F0EA, dark: 0x161D19)
+        static let studioTileHighlight = FlatButton.adaptive(light: 0xFFFCF7, dark: 0x24302A)
         /// Quiet Demo tag. Never emerald enamel.
-        static let demoPillFill = SoftEnamel.adaptive(light: 0xE6E8E6, dark: 0x1C211E)
-        static let demoPillInk = SoftEnamel.adaptive(light: 0x3A433E, dark: 0xC5CDC8)
+        static let demoPillFill = FlatButton.adaptive(light: 0xE6E8E6, dark: 0x1C211E)
+        static let demoPillInk = FlatButton.adaptive(light: 0x3A433E, dark: 0xC5CDC8)
         /// Wishlist Matte Chalk tabs.
-        static let matteChalkActiveFill = SoftEnamel.adaptive(light: 0x111613, dark: 0xF2F4F2)
-        static let matteChalkActiveInk = SoftEnamel.adaptive(light: 0xFFFFFF, dark: 0x0A0F0C)
-        static let matteChalkInactiveFill = SoftEnamel.adaptive(light: 0xECEDEC, dark: 0x161B18)
-        static let matteChalkInactiveInk = SoftEnamel.adaptive(light: 0x5C6761, dark: 0x9AA59F)
+        static let matteChalkActiveFill = FlatButton.adaptive(light: 0x111613, dark: 0xF2F4F2)
+        static let matteChalkActiveInk = FlatButton.adaptive(light: 0xFFFFFF, dark: 0x0A0F0C)
+        static let matteChalkInactiveFill = FlatButton.adaptive(light: 0xECEDEC, dark: 0x161B18)
+        static let matteChalkInactiveInk = FlatButton.adaptive(light: 0x5C6761, dark: 0x9AA59F)
         /// Collection view-mode toggle hairline. The only outlined control on Collection.
-        static let viewToggleOutline = SoftEnamel.adaptive(light: 0xD5D8D6, dark: 0x2A332E)
+        static let viewToggleOutline = FlatButton.adaptive(light: 0xD5D8D6, dark: 0x2A332E)
         /// Neutral floating tab bar. No emerald fill or glow.
-        static let tabBarFill = SoftEnamel.adaptive(light: 0xF7F7F6, dark: 0x141716)
-        static let tabBarSelectedFill = SoftEnamel.adaptive(light: 0xE6E7E6, dark: 0x242826)
+        static let tabBarFill = FlatButton.adaptive(light: 0xF7F7F6, dark: 0x141716)
+        static let tabBarSelectedFill = FlatButton.adaptive(light: 0xE6E7E6, dark: 0x242826)
         /// Collector Pass Tray: crisp light surface, matte `#111212` in Dark mode.
-        static let inviteTraySurface = SoftEnamel.adaptive(light: InviteTray.lightSurfaceHex, dark: InviteTray.darkSurfaceHex)
-        static let inviteTrayShareFill = SoftEnamel.adaptive(light: InviteTray.shareFillLightHex, dark: InviteTray.shareFillDarkHex)
-        static let inviteTrayShareInk = SoftEnamel.adaptive(light: InviteTray.shareInkLightHex, dark: InviteTray.shareInkDarkHex)
-        static let inviteTrayJoinedFill = SoftEnamel.adaptive(light: 0x111212, dark: 0xF4F5F4)
-        static let inviteTrayJoinedInk = SoftEnamel.adaptive(light: 0xFFFFFF, dark: 0x0B0C0C)
-        static let tabBarSelectedIcon = SoftEnamel.adaptive(light: 0x111613, dark: 0xFFFFFF)
-        static let tabBarInactiveIcon = SoftEnamel.adaptive(light: 0x6B736E, dark: 0x8B938E)
+        static let inviteTraySurface = FlatButton.adaptive(light: InviteTray.lightSurfaceHex, dark: InviteTray.darkSurfaceHex)
+        static let inviteTrayShareFill = FlatButton.adaptive(light: InviteTray.shareFillLightHex, dark: InviteTray.shareFillDarkHex)
+        static let inviteTrayShareInk = FlatButton.adaptive(light: InviteTray.shareInkLightHex, dark: InviteTray.shareInkDarkHex)
+        static let inviteTrayJoinedFill = FlatButton.adaptive(light: 0x111212, dark: 0xF4F5F4)
+        static let inviteTrayJoinedInk = FlatButton.adaptive(light: 0xFFFFFF, dark: 0x0B0C0C)
+        static let tabBarSelectedIcon = FlatButton.adaptive(light: 0x111613, dark: 0xFFFFFF)
+        static let tabBarInactiveIcon = FlatButton.adaptive(light: 0x6B736E, dark: 0x8B938E)
 
-        /// Soft Enamel Bevel fills. Light emerald sheen is `#0D7A4E` → `#005130`.
-        static let enamelEmeraldTop = SoftEnamel.emeraldTop
-        static let enamelEmeraldBottom = SoftEnamel.emeraldBottom
-        static let enamelEmeraldPressedTop = SoftEnamel.emeraldPressedTop
-        static let enamelEmeraldPressedBottom = SoftEnamel.emeraldPressedBottom
-        static let enamelPorcelainTop = SoftEnamel.porcelainTop
-        static let enamelPorcelainBottom = SoftEnamel.porcelainBottom
-        static let enamelPorcelainPressedTop = SoftEnamel.porcelainPressedTop
-        static let enamelPorcelainPressedBottom = SoftEnamel.porcelainPressedBottom
-        static let enamelGlow = SoftEnamel.emeraldGlow
-        static let enamelSpecular = SoftEnamel.specular
-        static let enamelDestructive = SoftEnamel.destructive
         /// Hairline Ghost secondary label. Dark mode uses `#E6EAE7`.
         static let hairlineGhostLabel = HairlineGhost.label
     }
 
-    /// Canonical Soft Enamel Bevel tokens. Hex values stay here so tests and
-    /// `DESIGN.md` share one source of truth with the runtime `Color`s.
-    enum SoftEnamel {
-        static let emeraldTopHex: UInt32 = 0x0D7A4E
-        static let emeraldBottomHex: UInt32 = 0x005130
-        static let emeraldPressedTopHex: UInt32 = 0x0A6842
-        static let emeraldPressedBottomHex: UInt32 = 0x003D24
-        static let emeraldDarkTopHex: UInt32 = 0x14945E
-        static let emeraldDarkBottomHex: UInt32 = 0x006039
-        static let emeraldDarkPressedTopHex: UInt32 = 0x0F7A4C
-        static let emeraldDarkPressedBottomHex: UInt32 = 0x004D2E
-
-        static let porcelainLightTopHex: UInt32 = 0xFFFFFF
-        static let porcelainLightBottomHex: UInt32 = 0xEEF3F0
-        static let porcelainLightPressedTopHex: UInt32 = 0xF4F7F5
-        static let porcelainLightPressedBottomHex: UInt32 = 0xE3EBE6
-        static let porcelainDarkTopHex: UInt32 = 0x24332C
-        static let porcelainDarkBottomHex: UInt32 = 0x17241E
-        static let porcelainDarkPressedTopHex: UInt32 = 0x1C2923
-        static let porcelainDarkPressedBottomHex: UInt32 = 0x121C18
-
-        static let emeraldTop = adaptive(light: emeraldTopHex, dark: emeraldDarkTopHex)
-        static let emeraldBottom = adaptive(light: emeraldBottomHex, dark: emeraldDarkBottomHex)
-        static let emeraldPressedTop = adaptive(light: emeraldPressedTopHex, dark: emeraldDarkPressedTopHex)
-        static let emeraldPressedBottom = adaptive(light: emeraldPressedBottomHex, dark: emeraldDarkPressedBottomHex)
-        static let porcelainTop = adaptive(light: porcelainLightTopHex, dark: porcelainDarkTopHex)
-        static let porcelainBottom = adaptive(light: porcelainLightBottomHex, dark: porcelainDarkBottomHex)
-        static let porcelainPressedTop = adaptive(light: porcelainLightPressedTopHex, dark: porcelainDarkPressedTopHex)
-        static let porcelainPressedBottom = adaptive(light: porcelainLightPressedBottomHex, dark: porcelainDarkPressedBottomHex)
-        static let emeraldGlow = adaptive(light: 0x006039, dark: 0x3DDC97)
-        static let specular = SwiftUI.Color.white
-        static let destructive = AppTheme.Color.negative
-
-        static let pressedScale: CGFloat = 0.97
-        static let pressedSettle: CGFloat = 1
+    /// Primary and quiet buttons: one flat color, no gradient, rim, or glow.
+    enum FlatButton {
+        static let pressedFillHex: UInt32 = 0x004D2E
+        static let pressedScale: CGFloat = 0.98
         static let disabledOpacity: CGFloat = 0.45
-        static let specularLineWidth: CGFloat = 1
-        static let emeraldGlowRadius: CGFloat = 10
-        static let emeraldGlowPressedRadius: CGFloat = 4
-        static let emeraldGlowY: CGFloat = 4
-        static let emeraldGlowPressedY: CGFloat = 1
-        /// Compact filter pills keep a tighter glow that hugs the capsule.
-        static let emeraldGlowCompactRadius: CGFloat = 5
-        static let emeraldGlowCompactPressedRadius: CGFloat = 2
-        static let emeraldGlowCompactY: CGFloat = 2
-        static let emeraldGlowCompactPressedY: CGFloat = 1
-        static let porcelainShadowRadius: CGFloat = 8
-        static let porcelainShadowPressedRadius: CGFloat = 3
-        static let porcelainShadowY: CGFloat = 3
-        static let porcelainShadowPressedY: CGFloat = 1
-        static let porcelainShadowCompactRadius: CGFloat = 4
-        static let porcelainShadowCompactPressedRadius: CGFloat = 2
-        static let porcelainShadowCompactY: CGFloat = 1
-        static let porcelainShadowCompactPressedY: CGFloat = 0
 
         static func adaptive(light: UInt32, dark: UInt32) -> SwiftUI.Color {
             SwiftUI.Color(uiColor: UIColor { traits in
@@ -144,7 +84,7 @@ enum AppTheme {
         static let compactHeight: CGFloat = 32
         static let compactHorizontalPadding: CGFloat = 10
 
-        static let label = SoftEnamel.adaptive(light: lightLabelHex, dark: darkLabelHex)
+        static let label = FlatButton.adaptive(light: lightLabelHex, dark: darkLabelHex)
 
         static func fill(for colorScheme: ColorScheme, pressed: Bool = false) -> SwiftUI.Color {
             let opacity = pressed ? pressedFillOpacity : fillOpacity
@@ -182,10 +122,10 @@ enum AppTheme {
         static let pressedTopDarkHex: UInt32 = 0x1E2822
         static let pressedBottomDarkHex: UInt32 = 0x141C18
 
-        static let top = SoftEnamel.adaptive(light: topLightHex, dark: topDarkHex)
-        static let bottom = SoftEnamel.adaptive(light: bottomLightHex, dark: bottomDarkHex)
-        static let pressedTop = SoftEnamel.adaptive(light: pressedTopLightHex, dark: pressedTopDarkHex)
-        static let pressedBottom = SoftEnamel.adaptive(light: pressedBottomLightHex, dark: pressedBottomDarkHex)
+        static let top = FlatButton.adaptive(light: topLightHex, dark: topDarkHex)
+        static let bottom = FlatButton.adaptive(light: bottomLightHex, dark: bottomDarkHex)
+        static let pressedTop = FlatButton.adaptive(light: pressedTopLightHex, dark: pressedTopDarkHex)
+        static let pressedBottom = FlatButton.adaptive(light: pressedBottomLightHex, dark: pressedBottomDarkHex)
 
         static let cornerRadius: CGFloat = 14
         static let strokeLineWidth: CGFloat = 1
@@ -204,6 +144,38 @@ enum AppTheme {
             colorScheme == .dark
                 ? SwiftUI.Color.white.opacity(darkStrokeOpacity)
                 : SwiftUI.Color.black.opacity(lightStrokeOpacity)
+        }
+    }
+
+    /// Gold, silver, and bronze for the top three, then soft green.
+    enum Leaderboard {
+        static func badge(rank: Int) -> SwiftUI.Color {
+            switch rank {
+            case 1: return SwiftUI.Color(uiColor: UIColor(hex: 0xE3B341))
+            case 2: return SwiftUI.Color(uiColor: UIColor(hex: 0xBCC6CF))
+            case 3: return SwiftUI.Color(uiColor: UIColor(hex: 0xD0925C))
+            default: return FlatButton.adaptive(light: 0xDCEBE3, dark: 0x1F3A2D)
+            }
+        }
+
+        static func badgeInk(rank: Int) -> SwiftUI.Color {
+            rank <= 3 ? SwiftUI.Color(uiColor: UIColor(hex: 0x111613)) : Color.textPrimary
+        }
+    }
+
+    /// Backdrops for today's watch on a profile. Each reference always gets the same one.
+    enum TodayGradient {
+        private static let palette: [[SwiftUI.Color]] = [
+            [FlatButton.adaptive(light: 0xCFE3FA, dark: 0x1D3A5C), FlatButton.adaptive(light: 0xD9CFF7, dark: 0x3A2C63)],
+            [FlatButton.adaptive(light: 0xFFE0B8, dark: 0x5C3A17), FlatButton.adaptive(light: 0xF9C3C0, dark: 0x5E2630)],
+            [FlatButton.adaptive(light: 0xC8EFD9, dark: 0x174A36), FlatButton.adaptive(light: 0xBFE0F2, dark: 0x17415A)],
+            [FlatButton.adaptive(light: 0xF6D0E4, dark: 0x57264A), FlatButton.adaptive(light: 0xCFCBF8, dark: 0x2E2C66)],
+            [FlatButton.adaptive(light: 0xFBEDB4, dark: 0x54450F), FlatButton.adaptive(light: 0xC6E8C4, dark: 0x1F4A2A)]
+        ]
+
+        /// Swift's `hashValue` changes on every launch, so this sums the characters.
+        static func colors(for reference: String) -> [SwiftUI.Color] {
+            palette[reference.unicodeScalars.reduce(0) { $0 + Int($1.value) } % palette.count]
         }
     }
 
@@ -407,7 +379,7 @@ enum AppTheme {
 
     enum Radius {
         static let sm: CGFloat = 10
-        /// Hairline Ghost secondary buttons use a 12 pt continuous rectangle.
+        /// Hairline Ghost controls that are not capsules use a 12 pt continuous rectangle.
         static let hairlineGhost: CGFloat = 12
         static let md: CGFloat = 16
         static let lg: CGFloat = 22
@@ -562,6 +534,11 @@ enum AppTheme {
         static let commentThreadSpacing: CGFloat = 24
         static let commentReplySpacing: CGFloat = 16
         static let collectorProfileAvatar: CGFloat = 72
+        static let editProfileAvatar: CGFloat = 88
+        static let trayFieldRadius: CGFloat = 14
+        static let trayChipHeight: CGFloat = 36
+        /// Tray fill below the content, so the keyboard and home indicator never show the page behind.
+        static let trayOverrun: CGFloat = 600
         static let notificationThumb: CGFloat = 44
         /// Watch tiles in the Log Wear picker.
         static let logWearTileWidth: CGFloat = 116

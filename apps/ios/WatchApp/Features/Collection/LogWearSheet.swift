@@ -249,7 +249,7 @@ struct LogWearSheet: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("log-wear-title")
 
-                if let photoData, let uiImage = UIImage(data: photoData) {
+                if let photoData, let uiImage = PhotoCache.image(from: photoData) {
                     capturedPhotoPreview(uiImage)
                 } else if let selectedWatch {
                     selectedWatchSummary(selectedWatch)
@@ -297,7 +297,7 @@ struct LogWearSheet: View {
                             .font(AppTheme.Typography.captionEmphasis)
                             .foregroundStyle(AppTheme.Color.accent)
                     }
-                    .buttonStyle(SoftEnamelTextButtonStyle())
+                    .buttonStyle(QuietButtonStyle())
                     .accessibilityIdentifier("log-wear-retake")
                 }
                 .padding(.horizontal, AppTheme.Space.xxs)
@@ -372,20 +372,20 @@ struct LogWearSheet: View {
             .frame(minHeight: AppTheme.TapTarget.minimum)
             .contentShape(Rectangle())
         }
-        .buttonStyle(SoftEnamelTextButtonStyle())
+        .buttonStyle(QuietButtonStyle())
         .disabled(isPosted)
         .animation(AppTheme.Motion.quick, value: postsToFeed)
         .accessibilityIdentifier("log-wear-post")
         .accessibilityValue(postsToFeed || isPosted ? "Checked" : "Not checked")
     }
 
-    // MARK: - Bottom CTA Dock (Flat Matte Pill — No Enamel)
+    // MARK: - Bottom CTA Dock
 
     private var bottomDock: some View {
         VStack(spacing: 0) {
             switch step {
             case .watch:
-                FlatMattePrimaryButton(
+                PrimaryButton(
                     title: "Continue",
                     accessibilityID: "log-wear-next",
                     isEnabled: selectedWatch != nil,
@@ -394,7 +394,7 @@ struct LogWearSheet: View {
             case .photo:
                 EmptyView()
             case .description:
-                FlatMattePrimaryButton(
+                PrimaryButton(
                     title: isUpdatingToday ? "Update today's wear" : "Log Wear",
                     accessibilityID: "log-wear-save",
                     isEnabled: selectedWatch != nil,
@@ -488,35 +488,5 @@ struct LogWearSheet: View {
 
     private func close() {
         WatchPresentedDismiss.close(presented: presentedDismiss, system: systemDismiss)
-    }
-}
-
-/// Flat matte pill CTA (no enamel bevel, no specular gradient, no drop shadow).
-private struct FlatMattePrimaryButton: View {
-    let title: String
-    let accessibilityID: String
-    var isEnabled: Bool = true
-    let action: () -> Void
-
-    var body: some View {
-        Button {
-            Haptics.lightImpact()
-            action()
-        } label: {
-            Text(title)
-                .font(AppTheme.Typography.headline)
-                .tracking(AppTheme.Tracking.tight)
-                .foregroundStyle(AppTheme.Color.buttonLabel)
-                .frame(maxWidth: .infinity)
-                .frame(height: AppTheme.TapTarget.button)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(AppTheme.Color.accent)
-                )
-        }
-        .buttonStyle(TactileButtonStyle(pressedScale: 0.98))
-        .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : 0.42)
-        .accessibilityIdentifier(accessibilityID)
     }
 }

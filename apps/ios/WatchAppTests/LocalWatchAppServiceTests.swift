@@ -45,6 +45,7 @@ final class LocalWatchAppServiceTests: XCTestCase {
     func testEventBurstSharesOneWriteAndSurvivesResigningActive() throws {
         let service = LocalWatchAppService(directory: directory)
         let storeURL = directory.appendingPathComponent("store.json")
+        service.flushPendingEvents()
         let before = try Data(contentsOf: storeURL)
         for index in 0..<5 {
             service.track(AnalyticsEvent(name: "burst_\(index)"))
@@ -55,6 +56,17 @@ final class LocalWatchAppServiceTests: XCTestCase {
         NotificationCenter.default.post(name: UIApplication.willResignActiveNotification, object: nil)
         let reloaded = LocalWatchAppService(directory: directory).loadSnapshot()
         XCTAssertEqual(reloaded.events.suffix(5).map(\.name), (0..<5).map { "burst_\($0)" })
+    }
+
+    func testSavedPhotoIsServedUntilTheAccountIsDeleted() throws {
+        let service = LocalWatchAppService(directory: directory)
+        let photo = Data("photo".utf8)
+        let path = try service.savePhoto(photo, watchID: UUID())
+        XCTAssertEqual(service.photoData(path: path), photo)
+        XCTAssertEqual(LocalWatchAppService(directory: directory).photoData(path: path), photo, "The photo must be on disk")
+
+        service.deleteAccount()
+        XCTAssertNil(service.photoData(path: path), "A cached photo must not outlive the account")
     }
 
     func testPlaceholderIdentificationMatchesSampleAndAllowsManualOverride() {

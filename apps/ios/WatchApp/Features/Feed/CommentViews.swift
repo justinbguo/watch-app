@@ -32,7 +32,7 @@ struct CommentThreadView: View {
                                 .foregroundStyle(AppTheme.Color.textSecondary)
                                 .commentActionTarget()
                         }
-                        .buttonStyle(SoftEnamelTextButtonStyle())
+                        .buttonStyle(QuietButtonStyle())
                         .accessibilityIdentifier("comment-more-replies")
                     }
                 }
@@ -63,10 +63,10 @@ struct CommentRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: AppTheme.Space.sm) {
             Button(action: openAuthor) {
-                CollectorAvatar(name: comment.author.resolvedDisplayName, size: avatarSize)
+                CollectorAvatar(name: comment.author.resolvedDisplayName, collectorID: comment.author.id, size: avatarSize)
                     .contentShape(Circle().inset(by: (avatarSize - AppTheme.TapTarget.minimum) / 2))
             }
-            .buttonStyle(SoftEnamelTextButtonStyle())
+            .buttonStyle(QuietButtonStyle())
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
@@ -104,7 +104,7 @@ struct CommentRow: View {
                 .lineLimit(1)
                 .contentShape(Rectangle().inset(by: -AppTheme.Space.xs))
             }
-            .buttonStyle(SoftEnamelTextButtonStyle())
+            .buttonStyle(QuietButtonStyle())
             .accessibilityIdentifier("comment-author-\(comment.author.resolvedHandle)")
 
             Text("· \(CompactTime.label(for: comment.createdAt))")
@@ -130,7 +130,7 @@ struct CommentRow: View {
                 .foregroundStyle(comment.likedByMe ? AppTheme.Color.accent : AppTheme.Color.textSecondary)
                 .commentActionTarget()
             }
-            .buttonStyle(SoftEnamelTextButtonStyle())
+            .buttonStyle(QuietButtonStyle())
             .accessibilityLabel(comment.likedByMe ? "Unlike comment" : "Like comment")
             .accessibilityValue("\(comment.likeCount)")
             .accessibilityIdentifier("comment-like-\(comment.author.resolvedHandle)")
@@ -145,7 +145,7 @@ struct CommentRow: View {
                         .foregroundStyle(AppTheme.Color.textSecondary)
                         .commentActionTarget()
                 }
-                .buttonStyle(SoftEnamelTextButtonStyle())
+                .buttonStyle(QuietButtonStyle())
                 .accessibilityLabel("Reply to \(comment.author.resolvedDisplayName)")
                 .accessibilityIdentifier("comment-reply-\(comment.author.resolvedHandle)")
             }
@@ -165,7 +165,7 @@ struct CommentRow: View {
                     .foregroundStyle(AppTheme.Color.textSecondary)
                     .commentActionTarget(alignment: .trailing)
             }
-            .buttonStyle(SoftEnamelTextButtonStyle())
+            .buttonStyle(QuietButtonStyle())
             .accessibilityLabel("Comment options")
             .accessibilityIdentifier("comment-menu-\(comment.author.resolvedHandle)")
         }
@@ -199,7 +199,7 @@ struct MentionSuggestions: View {
                     onSelect(collector)
                 } label: {
                     HStack(spacing: AppTheme.Space.sm) {
-                        CollectorAvatar(name: collector.resolvedDisplayName, size: 28)
+                        CollectorAvatar(name: collector.resolvedDisplayName, collectorID: collector.id, size: 28)
                         Text(collector.resolvedDisplayName)
                             .font(AppTheme.Typography.inter(size: 15, weight: .semibold, relativeTo: .callout))
                             .foregroundStyle(AppTheme.Color.textPrimary)
@@ -213,7 +213,7 @@ struct MentionSuggestions: View {
                     .frame(minHeight: AppTheme.TapTarget.minimum)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(SoftEnamelTextButtonStyle())
+                .buttonStyle(QuietButtonStyle())
                 .accessibilityIdentifier("mention-suggestion-\(collector.resolvedHandle)")
             }
         }

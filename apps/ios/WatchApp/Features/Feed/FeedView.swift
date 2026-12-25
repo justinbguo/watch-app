@@ -4,7 +4,9 @@ struct FeedView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isTabActive) private var isTabActive
+    @Environment(\.tabSelection) private var tabSelection
     @StateObject private var router = SocialRouter()
+    @State private var section: FeedSection = .forYou
     @State private var showCompose = false
     @State private var showBlockedUsers = false
     @State private var wall = FeedGateWall()
@@ -85,8 +87,44 @@ struct FeedView: View {
         if appState.feedPosts.isEmpty {
             emptyFeed
         } else {
-            feedScroll
+            EditorialRailRow(
+                options: FeedSection.allCases,
+                selection: $section,
+                title: \.rawValue,
+                accessibilityID: { $0 == .forYou ? "feed-tab-for-you" : "feed-tab-following" }
+            )
+            .padding(.horizontal, AppTheme.Space.md)
+            .onChange(of: section) { _, section in
+                appState.track("feed_section_changed", properties: ["section": section.rawValue])
+            }
+            // Your new post is only in For you.
+            .onChange(of: appState.feedPosts.first?.id) { _, _ in
+                if appState.feedPosts.first?.authorID == appState.profile.id { section = .forYou }
+            }
+            if previewPosts.isEmpty && teaserPosts.isEmpty {
+                emptyFollowing
+            } else {
+                feedScroll
+            }
         }
+    }
+
+    private var emptyFollowing: some View {
+        let followsAnyone = !followedIDs.isEmpty
+        return EmptyState(
+            title: followsAnyone ? "No posts yet" : "Follow a collector",
+            message: followsAnyone
+                ? "New posts from collectors you follow show up here."
+                : "Posts from collectors you follow show up here.",
+            actionTitle: "Find collectors",
+            actionAccessibilityID: "feed-find-collectors",
+            action: { tabSelection?.select(.leaderboard) }
+        )
+        .watchTabBarClearance()
+    }
+
+    private var followedIDs: Set<UUID> {
+        Set(appState.followList(.following, of: appState.profile.id).map(\.id))
     }
 
     @ViewBuilder
@@ -131,11 +169,18 @@ struct FeedView: View {
     }
 
     private var previewPosts: [FeedPost] {
-        FeedPreviewGate.previewPosts(appState.feedPosts, unlocked: appState.isFeedUnlocked)
+        // The gate applies first, so Following never shows a post the locked Feed hides.
+        section.posts(
+            FeedPreviewGate.previewPosts(appState.feedPosts, unlocked: appState.isFeedUnlocked),
+            followedIDs: followedIDs
+        )
     }
 
     private var teaserPosts: [FeedPost] {
-        FeedPreviewGate.teaserPosts(appState.feedPosts, unlocked: appState.isFeedUnlocked)
+        section.posts(
+            FeedPreviewGate.teaserPosts(appState.feedPosts, unlocked: appState.isFeedUnlocked),
+            followedIDs: followedIDs
+        )
     }
 
     private var feedScroll: some View {
@@ -151,8 +196,10 @@ struct FeedView: View {
                             // A lazy stack estimates its height, which would move the wall.
                             VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                                 ForEach(previewPosts) { postCard($0) }
-                                FeedGateTeaser(post: teaserPosts.first, progress: appState.inviteGate.progressLabel) {
-                                    router.showsInvite = true
+                                if section == .forYou || !teaserPosts.isEmpty {
+                                    FeedGateTeaser(post: teaserPosts.first, progress: appState.inviteGate.progressLabel) {
+                                        router.showsInvite = true
+                                    }
                                 }
                             }
                         }
@@ -182,6 +229,10 @@ struct FeedView: View {
                 proxy.scrollTo(Self.feedScrollTopID, anchor: .top)
                 wall.reset()
             }
+            .onChange(of: section) { _, _ in
+                proxy.scrollTo(Self.feedScrollTopID, anchor: .top)
+                wall.reset()
+            }
         }
     }
 
@@ -189,7 +240,8 @@ struct FeedView: View {
     private static let scrollSpace = "feed-scroll-space"
 
     private func checkWall(offset: CGFloat, distanceToEnd: CGFloat) {
-        guard isTabActive, !appState.isFeedUnlocked, router.path.isEmpty, !router.showsInvite else { return }
+        // Following can be shorter than the screen, which would open the tray at once.
+        guard section == .forYou, isTabActive, !appState.isFeedUnlocked, router.path.isEmpty, !router.showsInvite else { return }
         var next = wall
         let shouldPresent = next.shouldPresent(offset: offset, distanceToEnd: distanceToEnd)
         if next != wall { wall = next }

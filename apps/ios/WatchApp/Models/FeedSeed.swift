@@ -77,24 +77,41 @@ enum FeedSeed {
         makeProfile(
             maya,
             bio: "One watch on, two in the box. Mostly steel sports.",
-            watches: [SampleWatchCatalog.rolexSubmariner, SampleWatchCatalog.grandSeikoSnowflake, SampleWatchCatalog.casioGShock]
+            watches: [SampleWatchCatalog.rolexSubmariner, SampleWatchCatalog.grandSeikoSnowflake, SampleWatchCatalog.casioGShock],
+            wishlist: [SampleWatchCatalog.patekNautilus, SampleWatchCatalog.iwcPortugieser],
+            wearing: SampleWatchCatalog.grandSeikoSnowflake
         ),
         makeProfile(
             julian,
             bio: "Chronographs and the stories behind them.",
-            watches: [SampleWatchCatalog.omegaSpeedmaster, SampleWatchCatalog.tagHeuerMonaco, SampleWatchCatalog.breitlingNavitimer]
+            watches: [SampleWatchCatalog.omegaSpeedmaster, SampleWatchCatalog.tagHeuerMonaco, SampleWatchCatalog.breitlingNavitimer],
+            wishlist: [SampleWatchCatalog.iwcPortugieser, SampleWatchCatalog.jlcReverso],
+            wearing: SampleWatchCatalog.breitlingNavitimer
         ),
         makeProfile(
             elena,
             bio: "Daily wearer. If it can't take a scratch, it stays home.",
-            watches: [SampleWatchCatalog.tudorBlackBay58, SampleWatchCatalog.seikoSKX]
+            watches: [SampleWatchCatalog.tudorBlackBay58, SampleWatchCatalog.seikoSKX],
+            wishlist: [SampleWatchCatalog.paneraiLuminor]
         ),
         makeProfile(
             noah,
             bio: "Shaped cases, short straps, long lunches.",
-            watches: [SampleWatchCatalog.cartierSantos, SampleWatchCatalog.jlcReverso]
+            watches: [SampleWatchCatalog.cartierSantos, SampleWatchCatalog.jlcReverso],
+            wishlist: [SampleWatchCatalog.apRoyalOak, SampleWatchCatalog.grandSeikoSnowflake],
+            wearing: SampleWatchCatalog.cartierSantos
         )
     ]
+
+    /// Sample collectors follow each other. None follows you until you add one.
+    static func follows(now: Date = Date()) -> [Follow] {
+        [
+            (mayaID, julianID), (mayaID, elenaID),
+            (julianID, mayaID),
+            (elenaID, mayaID), (elenaID, noahID),
+            (noahID, mayaID), (noahID, elenaID)
+        ].map { Follow(followerID: $0.0, followeeID: $0.1, createdAt: now) }
+    }
 
     /// Comments are timed from their post, so stores seeded by an older build
     /// still read in order.
@@ -154,9 +171,18 @@ enum FeedSeed {
     private static func makeProfile(
         _ collector: MessageCollector,
         bio: String,
-        watches: [SampleWatchReference]
+        watches: [SampleWatchReference],
+        wishlist: [SampleWatchReference],
+        wearing: SampleWatchReference? = nil
     ) -> CollectorProfile {
-        CollectorProfile(collector: collector, bio: bio, watches: watches.map(CollectorWatch.init(sample:)))
+        CollectorProfile(
+            collector: collector,
+            bio: bio,
+            watches: watches.map(CollectorWatch.init(sample:)),
+            wishlist: wishlist.map(CollectorWatch.init(sample:)),
+            collectionValueCents: watches.reduce(0) { $0 + $1.estimatedMarketValueCents },
+            wearingToday: wearing.map(CollectorWatch.init(sample:))
+        )
     }
 
     private static func makePost(
@@ -196,6 +222,17 @@ enum FeedSeed {
 }
 
 /// Locked Feed shows a short preview of real collector posts, then an invite overlay.
+enum FeedSection: String, CaseIterable, Identifiable {
+    case forYou = "For you"
+    case following = "Following"
+
+    var id: String { rawValue }
+
+    func posts(_ posts: [FeedPost], followedIDs: Set<UUID>) -> [FeedPost] {
+        self == .forYou ? posts : posts.filter { followedIDs.contains($0.authorID) }
+    }
+}
+
 enum FeedPreviewGate {
     static let previewPostLimit = 3
 

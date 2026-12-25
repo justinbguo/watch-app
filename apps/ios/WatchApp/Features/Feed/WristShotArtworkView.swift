@@ -26,7 +26,7 @@ struct WristShotArtworkView: View {
                 endRadius: height * 0.62
             )
 
-            if let photoData, let image = UIImage(data: photoData) {
+            if let photoData, let image = PhotoCache.image(from: photoData) {
                 // The overlay keeps a wide photo from stretching the card.
                 Color.clear.overlay {
                     Image(uiImage: image)

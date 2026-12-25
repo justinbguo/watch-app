@@ -4,42 +4,26 @@ struct BlockedUsersView: View {
     @EnvironmentObject private var appState: AppState
 
     var body: some View {
-        Group {
+        SettingsPage(title: "Blocked Users", stageID: "blocked-users") {
             if appState.blockedUsers.isEmpty {
                 EmptyState(
                     title: "No blocked collectors",
-                    message: "Blocked accounts disappear from your feed. You can unblock them here.",
-                    actionTitle: nil,
-                    action: nil
+                    message: "Blocked accounts disappear from your feed. You can unblock them here."
                 )
             } else {
-                List {
+                GroupedSection(title: nil) {
                     ForEach(appState.blockedUsers) { user in
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(user.displayName)
-                                    .font(Tokens.Typography.headline)
-                                Text(user.handle)
-                                    .font(Tokens.Typography.caption)
-                                    .foregroundStyle(Tokens.Color.textSecondary)
-                            }
-                            Spacer()
-                            Button("Unblock") {
+                        HStack(spacing: AppTheme.Space.sm) {
+                            CollectorRowLabel(name: user.displayName, handle: user.handle)
+                            CompactGhostButton(title: "Unblock", accessibilityID: "blocked-unblock-\(user.handle)") {
                                 try? appState.unblockUser(blockedID: user.blockedID)
                             }
-                            .accessibilityIdentifier("blocked-unblock-\(user.handle)")
                         }
-                        .padding(.vertical, Tokens.Space.xs)
+                        .padding(.horizontal, AppTheme.Space.md)
+                        .padding(.vertical, AppTheme.Space.xxs)
                     }
                 }
-                .scrollIndicators(.hidden)
-                .scrollContentBackground(.hidden)
             }
         }
-        .watchScreenBackground()
-        .watchTabBarClearance()
-        .navigationTitle("Blocked Users")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
     }
 }

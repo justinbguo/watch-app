@@ -20,6 +20,10 @@ struct LocalStore: Codable {
     var comments: [FeedComment]
     var commentsSeeded: Bool
     var notifications: [FeedNotification]
+    var follows: [Follow]
+    var followsSeeded: Bool
+    /// Stores saved before the Edit Profile switch hold `false` that nobody chose.
+    var valueVisibilityMigrated: Bool
 
     enum CodingKeys: String, CodingKey {
         case profile
@@ -41,6 +45,9 @@ struct LocalStore: Codable {
         case comments
         case commentsSeeded
         case notifications
+        case follows
+        case followsSeeded
+        case valueVisibilityMigrated
     }
 
     init(
@@ -62,7 +69,10 @@ struct LocalStore: Codable {
         preferences: CollectorPreferences = .default,
         comments: [FeedComment] = [],
         commentsSeeded: Bool = false,
-        notifications: [FeedNotification] = []
+        notifications: [FeedNotification] = [],
+        follows: [Follow] = [],
+        followsSeeded: Bool = false,
+        valueVisibilityMigrated: Bool = true
     ) {
         self.profile = profile
         self.watches = watches
@@ -83,6 +93,9 @@ struct LocalStore: Codable {
         self.comments = comments
         self.commentsSeeded = commentsSeeded
         self.notifications = notifications
+        self.follows = follows
+        self.followsSeeded = followsSeeded
+        self.valueVisibilityMigrated = valueVisibilityMigrated
     }
 
     init(from decoder: Decoder) throws {
@@ -106,6 +119,12 @@ struct LocalStore: Codable {
         comments = try container.decodeIfPresent([FeedComment].self, forKey: .comments) ?? []
         commentsSeeded = try container.decodeIfPresent(Bool.self, forKey: .commentsSeeded) ?? false
         notifications = try container.decodeIfPresent([FeedNotification].self, forKey: .notifications) ?? []
+        follows = try container.decodeIfPresent([Follow].self, forKey: .follows) ?? []
+        followsSeeded = try container.decodeIfPresent(Bool.self, forKey: .followsSeeded) ?? false
+        if try container.decodeIfPresent(Bool.self, forKey: .valueVisibilityMigrated) != true {
+            profile.showCollectionValue = true
+        }
+        valueVisibilityMigrated = true
     }
 
     static func fresh(now: Date = Date()) -> LocalStore {
@@ -122,7 +141,7 @@ struct LocalStore: Codable {
             preferredPriceMaxCents: nil,
             preferredCaseWidthMm: nil,
             preferredColors: [],
-            showCollectionValue: false,
+            showCollectionValue: true,
             feedUnlockedAt: nil,
             createdAt: now,
             updatedAt: now,
@@ -163,6 +182,10 @@ struct LocalStore: Codable {
         notifications
             .filter { !blockedIDs.contains($0.actor.id) }
             .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    var visibleFollows: [Follow] {
+        follows.filter { !blockedIDs.contains($0.followerID) && !blockedIDs.contains($0.followeeID) }
     }
 
     var currentCollector: MessageCollector {
@@ -404,6 +427,10 @@ enum LocalStoreMutations {
     }
 
     static func seedFeedIfNeeded(in store: inout LocalStore, now: Date = Date()) {
+        if !store.followsSeeded {
+            store.follows.append(contentsOf: FeedSeed.follows(now: now))
+            store.followsSeeded = true
+        }
         defer { seedCommentsIfNeeded(in: &store) }
         if store.feedSeeded { return }
         let existingIDs = Set(store.feedPosts.map(\.id))
@@ -454,6 +481,44 @@ enum LocalStoreMutations {
         now: Date = Date()
     ) throws -> FeedPost {
         guard store.isFeedUnlocked || draft.allowsWhileLocked else { throw LocalStoreError.feedLocked }
+        let content = try postContent(draft, photoPath: photoPath, in: store)
+        let post = FeedPost(
+            id: UUID(),
+            authorID: store.profile.id,
+            watchID: content.watchID,
+            wishlistItemID: content.wishlistItemID,
+            imageURL: nil,
+            rating: content.ratingTenths.flatMap(FeedRating.schemaRating(fromTenths:)),
+            description: content.caption,
+            createdAt: now,
+            updatedAt: now,
+            authorDisplayName: store.profile.resolvedDisplayName,
+            authorHandle: store.profile.resolvedHandle,
+            watchName: content.watchName,
+            artworkStyle: content.artworkStyle,
+            photoPath: photoPath,
+            ratingTenths: content.ratingTenths,
+            likeCount: 0,
+            likedByMe: false
+        )
+        store.feedPosts.insert(post, at: 0)
+        return post
+    }
+
+    private struct PostContent {
+        var caption: String
+        var ratingTenths: Int?
+        var watchID: UUID?
+        var wishlistItemID: UUID?
+        var watchName: String
+        var artworkStyle: WatchArtworkStyle
+    }
+
+    private static func postContent(
+        _ draft: FeedPostDraft,
+        photoPath: String?,
+        in store: LocalStore
+    ) throws -> PostContent {
         let caption = draft.caption.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !caption.isEmpty else { throw LocalStoreError.invalidFeedPost }
         let tenths = draft.ratingTenths
@@ -482,27 +547,98 @@ enum LocalStoreMutations {
             }
         }
 
-        let post = FeedPost(
-            id: UUID(),
-            authorID: store.profile.id,
+        return PostContent(
+            caption: caption,
+            ratingTenths: tenths,
             watchID: watchID,
             wishlistItemID: wishlistItemID,
-            imageURL: nil,
-            rating: tenths.flatMap(FeedRating.schemaRating(fromTenths:)),
-            description: caption,
-            createdAt: now,
-            updatedAt: now,
-            authorDisplayName: store.profile.resolvedDisplayName,
-            authorHandle: store.profile.resolvedHandle,
             watchName: watchName ?? "Wrist shot",
-            artworkStyle: artwork ?? .generic,
-            photoPath: photoPath,
-            ratingTenths: tenths,
-            likeCount: 0,
-            likedByMe: false
+            artworkStyle: artwork ?? .generic
         )
-        store.feedPosts.insert(post, at: 0)
+    }
+
+    /// Works while the Feed is locked, because a wear can post before the unlock.
+    static func updateFeedPost(
+        id: UUID,
+        with draft: FeedPostDraft,
+        photoPath: String?,
+        in store: inout LocalStore,
+        now: Date = Date()
+    ) throws -> FeedPost {
+        let index = try ownPostIndex(id, in: store)
+        let content = try postContent(draft, photoPath: photoPath, in: store)
+        store.feedPosts[index].watchID = content.watchID
+        store.feedPosts[index].wishlistItemID = content.wishlistItemID
+        store.feedPosts[index].watchName = content.watchName
+        store.feedPosts[index].artworkStyle = content.artworkStyle
+        store.feedPosts[index].description = content.caption
+        store.feedPosts[index].photoPath = photoPath
+        store.feedPosts[index].ratingTenths = content.ratingTenths
+        store.feedPosts[index].rating = content.ratingTenths.flatMap(FeedRating.schemaRating(fromTenths:))
+        store.feedPosts[index].updatedAt = now
+        syncWear(with: store.feedPosts[index], in: &store)
+        return store.feedPosts[index]
+    }
+
+    /// A later wear edit rewrites its post, so the wear must hold the same photo and note.
+    private static func syncWear(with post: FeedPost, in store: inout LocalStore) {
+        guard let index = store.wearLogs.firstIndex(where: { $0.feedPostID == post.id }) else { return }
+        guard store.wearLogs[index].watchID == post.watchID else {
+            store.wearLogs[index].feedPostID = nil
+            return
+        }
+        store.wearLogs[index].photoPath = post.photoPath
+        if store.wearLogs[index].note != nil || post.description != FeedPostDraft.wearFallbackCaption {
+            store.wearLogs[index].note = post.description
+        }
+    }
+
+    /// Takes the post's comments and notifications with it. The wear behind it stays.
+    static func deleteFeedPost(id: UUID, in store: inout LocalStore) throws -> FeedPost {
+        let post = store.feedPosts.remove(at: try ownPostIndex(id, in: store))
+        store.comments.removeAll { $0.postID == id }
+        store.notifications.removeAll { $0.postID == id }
+        for index in store.wearLogs.indices where store.wearLogs[index].feedPostID == id {
+            store.wearLogs[index].feedPostID = nil
+        }
         return post
+    }
+
+    private static func ownPostIndex(_ id: UUID, in store: LocalStore) throws -> Int {
+        guard let index = store.feedPosts.firstIndex(where: {
+            $0.id == id && $0.authorID == store.profile.id
+        }) else {
+            throw LocalStoreError.postNotFound
+        }
+        return index
+    }
+
+    static func setFollowing(
+        _ collectorID: UUID,
+        _ isFollowing: Bool,
+        in store: inout LocalStore,
+        now: Date = Date()
+    ) throws {
+        guard FeedSeed.profiles.contains(where: { $0.id == collectorID }),
+              !store.blockedIDs.contains(collectorID) else {
+            throw LocalStoreError.collectorNotFound
+        }
+        store.follows.removeAll { $0.followerID == store.profile.id && $0.followeeID == collectorID }
+        if isFollowing {
+            store.follows.append(Follow(followerID: store.profile.id, followeeID: collectorID, createdAt: now))
+        }
+    }
+
+    /// Tester control. The next sample collector who does not follow you yet does.
+    static func simulateNewFollower(in store: inout LocalStore, now: Date = Date()) -> MessageCollector? {
+        let me = store.profile.id
+        let current = Set(store.follows.filter { $0.followeeID == me }.map(\.followerID))
+        guard let actor = FeedSeed.profiles.map(\.collector).first(where: {
+            !store.blockedIDs.contains($0.id) && !current.contains($0.id)
+        }) else { return nil }
+        store.follows.append(Follow(followerID: actor.id, followeeID: me, createdAt: now))
+        store.notifications.append(FeedNotification(id: UUID(), kind: .follow, actor: actor, createdAt: now))
+        return actor
     }
 
     /// Shares a wear's photo and description. A wear that already has a post
@@ -724,6 +860,11 @@ enum LocalStoreMutations {
             handle: Profile.normalizedHandle(handle)
         )
         store.blockedUsers.append(blocked)
+        // An unblock does not bring the follow back in either direction.
+        store.follows.removeAll {
+            ($0.followerID == blockedID && $0.followeeID == store.profile.id)
+                || ($0.followerID == store.profile.id && $0.followeeID == blockedID)
+        }
         return blocked
     }
 

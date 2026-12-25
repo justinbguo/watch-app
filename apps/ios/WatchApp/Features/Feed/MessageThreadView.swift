@@ -33,7 +33,7 @@ struct MessageThreadView: View {
                         router.open(.collector(thread.collector.id))
                     } label: {
                         HStack(spacing: AppTheme.Space.xs) {
-                            CollectorAvatar(name: thread.collector.resolvedDisplayName, size: 32)
+                            CollectorAvatar(name: thread.collector.resolvedDisplayName, collectorID: thread.collector.id, size: 32)
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(thread.collector.resolvedDisplayName)
                                     .font(AppTheme.Typography.headline)
@@ -47,7 +47,7 @@ struct MessageThreadView: View {
                             }
                         }
                     }
-                    .buttonStyle(SoftEnamelTextButtonStyle())
+                    .buttonStyle(QuietButtonStyle())
                     .accessibilityHint("Opens their profile")
                     .accessibilityIdentifier("message-thread-header")
                 }
