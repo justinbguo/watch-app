@@ -336,6 +336,7 @@ final class LocalWatchAppService: SupabaseService {
             AnalyticsEvent(
                 name: "take_posted",
                 properties: [
+                    "subject": post.watchID != nil ? "collection" : post.wishlistItemID != nil ? "wishlist" : "none",
                     "rating_tenths": post.ratingTenths.map(String.init) ?? "none",
                     "has_photo": photoPath == nil ? "false" : "true"
                 ]
@@ -381,9 +382,63 @@ final class LocalWatchAppService: SupabaseService {
         return post
     }
 
-    func reportPost(postID: UUID, reason: String, details: String?) throws -> ContentReport {
-        let report = try LocalStoreMutations.reportPost(
+    func addComment(postID: UUID, replyingTo replyID: UUID?, body: String) throws -> FeedComment {
+        let comment = try LocalStoreMutations.addComment(
             postID: postID,
+            replyingTo: replyID,
+            body: body,
+            in: &store
+        )
+        persist()
+        track(
+            AnalyticsEvent(
+                name: "comment_posted",
+                properties: [
+                    "post_id": postID.uuidString,
+                    "is_reply": comment.parentID == nil ? "false" : "true",
+                    "mention_count": "\(Mentions.matches(in: comment.body).count)"
+                ]
+            )
+        )
+        return comment
+    }
+
+    func toggleCommentLike(commentID: UUID) throws -> FeedComment {
+        let comment = try LocalStoreMutations.toggleCommentLike(commentID: commentID, in: &store)
+        persist()
+        track(
+            AnalyticsEvent(
+                name: "comment_liked",
+                properties: [
+                    "comment_id": commentID.uuidString,
+                    "liked": comment.likedByMe ? "true" : "false"
+                ]
+            )
+        )
+        return comment
+    }
+
+    func deleteComment(commentID: UUID) throws {
+        try LocalStoreMutations.deleteComment(commentID: commentID, in: &store)
+        persist()
+        track(AnalyticsEvent(name: "comment_deleted", properties: ["comment_id": commentID.uuidString]))
+    }
+
+    func markNotificationsRead() {
+        LocalStoreMutations.markNotificationsRead(in: &store)
+        persist()
+    }
+
+    func simulateFeedActivity() -> [FeedNotification] {
+        let created = LocalStoreMutations.simulateFeedActivity(in: &store)
+        persist()
+        track(AnalyticsEvent(name: "tester_feed_activity", properties: ["count": "\(created.count)"]))
+        return created
+    }
+
+    func reportContent(_ target: ReportTarget, reason: String, details: String?) throws -> ContentReport {
+        let report = try LocalStoreMutations.reportContent(
+            target,
             reason: reason,
             details: details,
             in: &store
@@ -393,7 +448,7 @@ final class LocalWatchAppService: SupabaseService {
             AnalyticsEvent(
                 name: "content_reported",
                 properties: [
-                    "target_type": "post",
+                    "target_type": target.type.rawValue,
                     "reason": reason
                 ]
             )

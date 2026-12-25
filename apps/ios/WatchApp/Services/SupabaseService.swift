@@ -18,6 +18,8 @@ struct AppSnapshot {
     var blockedUsers: [BlockedUser]
     var dailyWearReminderEnabled: Bool
     var preferences: CollectorPreferences
+    var comments: [FeedComment]
+    var notifications: [FeedNotification]
 }
 
 /// Thin boundary around database, auth, and storage.
@@ -46,7 +48,12 @@ protocol SupabaseService: AnyObject {
     func createFeedPost(_ draft: FeedPostDraft) throws -> FeedPost
     func postWear(entryID: UUID) throws -> FeedPost
     func toggleLike(postID: UUID) throws -> FeedPost
-    func reportPost(postID: UUID, reason: String, details: String?) throws -> ContentReport
+    func addComment(postID: UUID, replyingTo replyID: UUID?, body: String) throws -> FeedComment
+    func toggleCommentLike(commentID: UUID) throws -> FeedComment
+    func deleteComment(commentID: UUID) throws
+    func markNotificationsRead()
+    func simulateFeedActivity() -> [FeedNotification]
+    func reportContent(_ target: ReportTarget, reason: String, details: String?) throws -> ContentReport
     func blockUser(blockedID: UUID, displayName: String, handle: String) throws -> BlockedUser
     func unblockUser(blockedID: UUID) throws
     func updateProfile(displayName: String, handle: String, bio: String?)
@@ -182,8 +189,28 @@ final class StubSupabaseService: SupabaseService {
         try LocalStoreMutations.toggleLike(postID: postID, in: &store)
     }
 
-    func reportPost(postID: UUID, reason: String, details: String?) throws -> ContentReport {
-        try LocalStoreMutations.reportPost(postID: postID, reason: reason, details: details, in: &store)
+    func addComment(postID: UUID, replyingTo replyID: UUID?, body: String) throws -> FeedComment {
+        try LocalStoreMutations.addComment(postID: postID, replyingTo: replyID, body: body, in: &store)
+    }
+
+    func toggleCommentLike(commentID: UUID) throws -> FeedComment {
+        try LocalStoreMutations.toggleCommentLike(commentID: commentID, in: &store)
+    }
+
+    func deleteComment(commentID: UUID) throws {
+        try LocalStoreMutations.deleteComment(commentID: commentID, in: &store)
+    }
+
+    func markNotificationsRead() {
+        LocalStoreMutations.markNotificationsRead(in: &store)
+    }
+
+    func simulateFeedActivity() -> [FeedNotification] {
+        LocalStoreMutations.simulateFeedActivity(in: &store)
+    }
+
+    func reportContent(_ target: ReportTarget, reason: String, details: String?) throws -> ContentReport {
+        try LocalStoreMutations.reportContent(target, reason: reason, details: details, in: &store)
     }
 
     func blockUser(blockedID: UUID, displayName: String, handle: String) throws -> BlockedUser {
@@ -276,7 +303,9 @@ func snapshot(from store: LocalStore) -> AppSnapshot {
         reports: store.reports,
         blockedUsers: store.blockedUsers.sorted { $0.createdAt > $1.createdAt },
         dailyWearReminderEnabled: store.dailyWearReminderEnabled,
-        preferences: store.preferences
+        preferences: store.preferences,
+        comments: store.visibleComments,
+        notifications: store.visibleNotifications
     )
 }
 

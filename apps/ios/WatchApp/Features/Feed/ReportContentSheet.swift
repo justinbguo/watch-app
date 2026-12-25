@@ -1,19 +1,24 @@
 import SwiftUI
 
-struct ReportPostSheet: View {
+struct ReportContentSheet: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.watchPresentedDismiss) private var presentedDismiss
-    let post: FeedPost
+    let target: ReportTarget
 
-    @State private var reason = ContentReport.postReasons[0]
+    @State private var reason: String
     @State private var submitted = false
     @State private var errorMessage: String?
+
+    init(target: ReportTarget) {
+        self.target = target
+        _reason = State(initialValue: target.reasons[0])
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.md) {
             HStack {
-                Text(submitted ? "Report received" : "Report Post")
+                Text(submitted ? "Report received" : target.title)
                     .font(AppTheme.Typography.title)
                     .tracking(AppTheme.Tracking.title)
                     .foregroundStyle(AppTheme.Color.textPrimary)
@@ -22,7 +27,7 @@ struct ReportPostSheet: View {
             }
 
             if submitted {
-                Text("Thanks for flagging this take. We recorded the report on this device.")
+                Text("Thanks for flagging this. We recorded the report on this device.")
                     .font(AppTheme.Typography.callout)
                     .foregroundStyle(AppTheme.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -36,7 +41,7 @@ struct ReportPostSheet: View {
                     .foregroundStyle(AppTheme.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                ForEach(ContentReport.postReasons, id: \.self) { option in
+                ForEach(target.reasons, id: \.self) { option in
                     Button {
                         Haptics.selection()
                         reason = option
@@ -72,7 +77,7 @@ struct ReportPostSheet: View {
 
     private func submit() {
         do {
-            try appState.reportPost(postID: post.id, reason: reason)
+            try appState.reportContent(target, reason: reason)
             submitted = true
         } catch {
             errorMessage = "Could not record that report."

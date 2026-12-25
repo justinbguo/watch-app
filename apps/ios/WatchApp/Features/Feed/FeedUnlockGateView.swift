@@ -29,6 +29,13 @@ struct FeedUnlockGateView: View {
         ) {
             RedeemInviteSheet()
         }
+        .task(id: appState.isFeedUnlocked) {
+            guard appState.isFeedUnlocked else { return }
+            showRedeem = false
+            Haptics.success()
+            try? await Task.sleep(for: CollectorPassTray.unlockedHold)
+            if !Task.isCancelled { close() }
+        }
     }
 
     private var gateContent: some View {
@@ -38,6 +45,9 @@ struct FeedUnlockGateView: View {
             inviteCodeRow
             shareInviteButton
             redeemButton
+            #if DEBUG
+            simulateJoinButton
+            #endif
         }
         .padding(.horizontal, AppTheme.Space.lg)
         .padding(.top, AppTheme.Space.md)
@@ -51,7 +61,7 @@ struct FeedUnlockGateView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
             HStack(alignment: .center, spacing: AppTheme.Space.sm) {
-                Text(CollectorPassTray.title)
+                Text(appState.isFeedUnlocked ? CollectorPassTray.unlockedTitle : CollectorPassTray.title)
                     .font(AppTheme.Typography.title3)
                     .tracking(AppTheme.Tracking.title)
                     .foregroundStyle(AppTheme.Color.textPrimary)
@@ -62,7 +72,7 @@ struct FeedUnlockGateView: View {
                     close()
                 }
             }
-            Text(CollectorPassTray.subtitle)
+            Text(appState.isFeedUnlocked ? CollectorPassTray.unlockedSubtitle : CollectorPassTray.subtitle)
                 .font(AppTheme.Typography.callout)
                 .foregroundStyle(AppTheme.Color.textSecondary)
                 .lineLimit(1)
@@ -222,6 +232,26 @@ struct FeedUnlockGateView: View {
         .buttonStyle(SoftEnamelTextButtonStyle())
         .accessibilityIdentifier("feed-redeem")
     }
+
+    #if DEBUG
+    /// Runs the real invite path one friend at a time. Never in a release build.
+    private var simulateJoinButton: some View {
+        Button {
+            Haptics.lightImpact()
+            withAnimation(AppTheme.Motion.snappy) {
+                appState.simulateFriendJoined()
+            }
+        } label: {
+            Text("Test: simulate a friend joining")
+                .font(AppTheme.Typography.inviteTrayRedeem)
+                .foregroundStyle(AppTheme.Color.textSecondary)
+                .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum)
+        }
+        .buttonStyle(SoftEnamelTextButtonStyle())
+        .disabled(appState.isFeedUnlocked)
+        .accessibilityIdentifier("tester-simulate-friend")
+    }
+    #endif
 
     private func close() {
         WatchPresentedDismiss.close(presented: presentedDismiss, system: systemDismiss)

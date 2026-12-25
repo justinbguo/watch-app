@@ -84,6 +84,7 @@ Intentional client-only fields, documented in that test:
 - `WearLogEntry`, including its optional `note`, `photo_path`, and `feed_post_id` (`wear_logs` is not a table in `0001_initial_schema.sql`; entries persist in the local JSON store)
 - `Profile.handle` (local collector handle; `profiles` has no handle column yet)
 - `FeedPost` display fields: `author_display_name`, `author_handle`, `watch_name`, `artwork_style`, `photo_path`, `rating_tenths`, `like_count`, `liked_by_me`. Postgres `feed_posts.rating` stays a 1...10 smallint; the client stores 0.0...10.0 ratings as integer tenths.
+- `FeedComment` and `FeedNotification` (no comment or notification tables in `0001_initial_schema.sql`; both persist in the local JSON store)
 - `Referral.invitee_display_name` and `BlockedUser.display_name` / `BlockedUser.handle`
 - `UserProfile` is a computed Profile-tab snapshot, not a table
 
@@ -151,7 +152,9 @@ Watch Detail sets the watch on a deep green stage. A sheet below it, scrolling w
 
 Collection `Log Wear` opens a full-screen 3-slide flow: pick a watch, add an optional wrist shot, then add an optional description and check `Post to Feed` (off by default, allowed while the Feed is locked). The post carries the wear's photo and description, and later edits update it. After a wear today, `LogWearTodayCard` replaces the prompt with the photo, note, and a rotating emoji. Watch Detail counts wears in a `Wears` row under `Condition`, one per watch per day. Editorial Rail sort tabs lead the watch-list header row; a bare `plus` that opens Add Watch, the cycling view-mode icon, and a bare `Share` icon sit at the trailing edge. See `docs/decisions/0045-log-wear.md`.
 
-Current verification: `WatchAppTests` 197 tests, `WatchAppUITests` 26 tests.
+Feed posts open `PostDetailView`: the post, its comments, and a composer with `@username` suggestions. Comment threads are one level deep, and mentions link to `CollectorProfileView`, which never shows prices. A bell in the Feed header (`feed-notifications`) opens `NotificationsView`. `SocialRouter` owns navigation and pop-ups for posts, comments, and collectors in both Feed and Profile. A locked Feed ends at a fixed-height teaser, and `FeedGateWall` opens the Collector Pass Tray 48 pt from that end. Debug builds add `Test: simulate a friend joining` to the tray. See `docs/decisions/0047-feed-comments-profiles-notifications.md`. A double tap on a post photo likes it. Compose is full screen with three sources (gallery, wrist shot, or a Collection or Wishlist watch), errors under their fields, and an optional star rating. See `docs/decisions/0048-compose-sources-and-double-tap-like.md`.
+
+Current verification: `WatchAppTests` 217 tests, `WatchAppUITests` 33 tests.
 
 Collector Pass Tray is the locked Feed invite gate: a bottom-anchored custom tray with a pyramid of three friend slots, a split invite-code row, a white Share invite CTA, and a muted redeem action.
 

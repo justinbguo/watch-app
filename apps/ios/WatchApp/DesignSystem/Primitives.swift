@@ -486,6 +486,57 @@ struct CheckboxMark: View {
     }
 }
 
+/// Two-column studio card that picks one watch. Used by Log Wear and Compose.
+struct SelectableWatchCard<Artwork: View>: View {
+    let title: String
+    let subtitle: String
+    var highlightsSubtitle = false
+    let isSelected: Bool
+    let accessibilityLabel: String
+    let accessibilityID: String
+    let action: () -> Void
+    @ViewBuilder let artwork: () -> Artwork
+
+    var body: some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                StudioWatchTile(shape: .portrait) { artwork() }
+                    .overlay(alignment: .topTrailing) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 22, weight: .semibold))
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(AppTheme.Color.buttonLabel, AppTheme.Color.accent)
+                            .padding(AppTheme.Space.xs)
+                            .opacity(isSelected ? 1 : 0)
+                            .scaleEffect(isSelected ? 1 : 0.95)
+                    }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(AppTheme.Typography.editorialCardTitle)
+                        .tracking(AppTheme.Tracking.tight)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                    Text(subtitle)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(highlightsSubtitle ? AppTheme.Color.accent : AppTheme.Color.textSecondary)
+                }
+                .lineLimit(1)
+                .truncationMode(.tail)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TactileButtonStyle())
+        .animation(AppTheme.Motion.snappy, value: isSelected)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier(accessibilityID)
+    }
+}
+
 /// Collection daily prompt: the last worn watch, a question, and `Log Wear`.
 /// The whole card is one button, so the pill is only its label.
 struct LogWearCard: View {
@@ -638,11 +689,12 @@ struct RotatingEmoji: View {
     }
 }
 
-/// Compact `#006039` unread mark for inbox rows and the Feed messages icon.
+/// Unread mark for inbox rows, notifications, and the Feed header icons.
+/// Uses `accent`, not `buttonFill`: `#006039` disappears on the Dark background.
 struct UnreadBadgeDot: View {
     var body: some View {
         Circle()
-            .fill(AppTheme.Color.buttonFill)
+            .fill(AppTheme.Color.accent)
             .frame(width: AppTheme.Layout.unreadBadge, height: AppTheme.Layout.unreadBadge)
             .accessibilityHidden(true)
     }
@@ -655,12 +707,17 @@ struct CollectorAvatar: View {
 
     var body: some View {
         Text(String(name.prefix(1)))
-            .font(size >= 40 ? AppTheme.Typography.headline : AppTheme.Typography.captionEmphasis)
+            .font(font)
             .foregroundStyle(AppTheme.Color.textPrimary)
             .frame(width: size, height: size)
             .background(AppTheme.Color.accentMuted)
             .clipShape(Circle())
             .accessibilityHidden(true)
+    }
+
+    private var font: Font {
+        if size >= AppTheme.Layout.collectorProfileAvatar { return AppTheme.Typography.title }
+        return size >= 40 ? AppTheme.Typography.headline : AppTheme.Typography.captionEmphasis
     }
 }
 
@@ -760,6 +817,7 @@ struct MessageComposerBar: View {
     var placeholder: String = "Message"
     var inputAccessibilityID: String = "message-composer-input"
     var sendAccessibilityID: String = "message-composer-send"
+    var focus: FocusState<Bool>.Binding? = nil
     var onSend: () -> Void
 
     private var canSend: Bool {
@@ -776,6 +834,7 @@ struct MessageComposerBar: View {
                 .padding(.vertical, 10)
                 .frame(minHeight: AppTheme.Layout.messageComposerMinHeight)
                 .watchInputField(cornerRadius: AppTheme.Radius.lg)
+                .modifier(OptionalFocus(binding: focus))
                 .accessibilityIdentifier(inputAccessibilityID)
 
             CircularIconButton(
@@ -797,3 +856,14 @@ struct MessageComposerBar: View {
     }
 }
 
+private struct OptionalFocus: ViewModifier {
+    var binding: FocusState<Bool>.Binding?
+
+    func body(content: Content) -> some View {
+        if let binding {
+            content.focused(binding)
+        } else {
+            content
+        }
+    }
+}
