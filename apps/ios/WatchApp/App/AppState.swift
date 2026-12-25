@@ -14,7 +14,6 @@ final class AppState: ObservableObject {
     @Published var inviteGate: InviteGateState
     @Published var onboarding: OnboardingState
     @Published var acceptedInviteCount: Int
-    @Published var events: [AnalyticsEvent]
     @Published var referrals: [Referral]
     @Published var reports: [ContentReport]
     @Published var blockedUsers: [BlockedUser]
@@ -50,7 +49,6 @@ final class AppState: ObservableObject {
         self.inviteGate = snapshot.inviteGate
         self.onboarding = snapshot.onboarding
         self.acceptedInviteCount = snapshot.acceptedInviteCount
-        self.events = snapshot.events
         self.referrals = snapshot.referrals
         self.reports = snapshot.reports
         self.blockedUsers = snapshot.blockedUsers
@@ -179,7 +177,6 @@ final class AppState: ObservableObject {
         inviteGate = snapshot.inviteGate
         onboarding = snapshot.onboarding
         acceptedInviteCount = snapshot.acceptedInviteCount
-        events = snapshot.events
         referrals = snapshot.referrals
         reports = snapshot.reports
         blockedUsers = snapshot.blockedUsers
@@ -242,9 +239,9 @@ final class AppState: ObservableObject {
         refreshMessaging()
     }
 
+    /// Records an event without publishing: every publish redraws all four mounted tabs.
     func track(_ name: String, properties: [String: String] = [:]) {
         service.track(AnalyticsEvent(name: name, properties: properties))
-        refresh()
     }
 
     func saveOnboarding() {
