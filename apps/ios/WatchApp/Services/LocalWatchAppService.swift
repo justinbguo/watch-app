@@ -336,6 +336,7 @@ final class LocalWatchAppService: SupabaseService {
             AnalyticsEvent(
                 name: "take_posted",
                 properties: [
+                    "subject": post.watchID != nil ? "collection" : post.wishlistItemID != nil ? "wishlist" : "none",
                     "rating_tenths": post.ratingTenths.map(String.init) ?? "none",
                     "has_photo": photoPath == nil ? "false" : "true"
                 ]

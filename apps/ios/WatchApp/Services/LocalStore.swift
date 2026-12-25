@@ -471,11 +471,22 @@ enum LocalStoreMutations {
             watchID = nil
         }
 
+        var wishlistItemID: UUID?
+        if let itemID = draft.wishlistItemID {
+            if let item = store.wishlist.first(where: { $0.id == itemID }) {
+                wishlistItemID = item.id
+                watchName = item.displayName
+                artwork = item.artworkStyle
+            } else if photoPath == nil && draft.photoData == nil {
+                throw LocalStoreError.watchNotFound
+            }
+        }
+
         let post = FeedPost(
             id: UUID(),
             authorID: store.profile.id,
             watchID: watchID,
-            wishlistItemID: nil,
+            wishlistItemID: wishlistItemID,
             imageURL: nil,
             rating: tenths.flatMap(FeedRating.schemaRating(fromTenths:)),
             description: caption,

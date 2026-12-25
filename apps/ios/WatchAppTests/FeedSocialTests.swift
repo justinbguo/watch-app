@@ -19,6 +19,28 @@ final class FeedSocialTests: XCTestCase {
         return service
     }
 
+    // MARK: - Posts
+
+    func testWishlistPostKeepsItsWatchAndNeedsNoRating() throws {
+        let service = unlockedService()
+        let item = try service.addWishlistItem(
+            WishlistDraft(
+                brand: "Cartier", model: "Santos Medium", reference: "WSSA0029",
+                estimatedPriceCents: nil, notes: nil, artworkStyle: .generic, catalogID: nil
+            )
+        )
+        let post = try service.createFeedPost(FeedPostDraft(wishlistItemID: item.id, caption: "Next one."))
+        XCTAssertEqual(post.wishlistItemID, item.id)
+        XCTAssertNil(post.watchID)
+        XCTAssertEqual(post.watchName, item.displayName)
+        XCTAssertNil(post.rating)
+        XCTAssertNil(post.ratingLabel)
+
+        XCTAssertThrowsError(
+            try service.createFeedPost(FeedPostDraft(wishlistItemID: UUID(), caption: "Gone."))
+        ) { XCTAssertEqual($0 as? LocalStoreError, .watchNotFound) }
+    }
+
     // MARK: - Comments
 
     func testSeededCommentsBelongToSeededPostsAndReadInOrder() {

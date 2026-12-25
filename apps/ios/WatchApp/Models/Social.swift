@@ -195,7 +195,7 @@ struct FeedPost: Identifiable, Codable, Hashable {
         }
     }
 
-    /// `nil` on wear posts, which carry no rating.
+    /// `nil` when the post carries no rating.
     var ratingLabel: String? {
         ratingTenths.map(FeedRating.label(tenths:))
     }
@@ -245,6 +245,7 @@ enum FeedRating {
 
 struct FeedPostDraft: Hashable {
     var watchID: UUID?
+    var wishlistItemID: UUID?
     var watchName: String?
     var artworkStyle: WatchArtworkStyle?
     var photoData: Data?

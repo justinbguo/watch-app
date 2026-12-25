@@ -37,6 +37,8 @@ WISHLIST = [
 ]
 FEED = ["testFeedUnlockComposeReportAndBlock", "testFeedEmptyWhenAllAuthorsBlockedOffersBlockedUsers"]
 GATE = ["testFeedShowsInviteGateWithNoFriendsJoined", "testLockedFeedStopsAtTheWallAndUnlocksFromTheTray"]
+COMPOSE = FEED[:1] + ["testComposeFromGalleryWristShotAndWishlist"]
+DOUBLE_TAP = ["testDoubleTapLikesWithoutOpeningThePost"]
 SOCIAL = ["testCommentReplyMentionAndCollectorProfile"]
 BELL = ["testNotificationsBellOpensTheComment", "testNotificationsListLikesCommentsAndReplies"]
 PUBLIC_PROFILE = ["testPublicProfileFromProfileTab"]
@@ -69,15 +71,17 @@ SCREENS = {
     "Features/Feed/RedeemInviteSheet.swift": GATE,
     "Features/Feed/MessagesInboxView.swift": MESSAGES,
     "Features/Feed/MessageThreadView.swift": MESSAGES,
-    "Features/Feed/ComposePostSheet.swift": FEED[:1],
+    "Features/Feed/ComposePostSheet.swift": COMPOSE,
+    "Features/Feed/ComposeWatchPicker.swift": COMPOSE,
     "Features/Feed/ReportContentSheet.swift": FEED[:1],
+    "Features/Feed/FeedPostCard.swift": FEED + SOCIAL + DOUBLE_TAP,
     "Features/Feed/PostDetailView.swift": SOCIAL + BELL,
     "Features/Feed/CommentViews.swift": SOCIAL + BELL,
     "Features/Feed/MentionText.swift": SOCIAL,
     "Features/Feed/CollectorProfileView.swift": SOCIAL + PUBLIC_PROFILE,
     "Features/Feed/NotificationsView.swift": BELL,
     "Features/Feed/SocialRouter.swift": FEED + GATE + MESSAGES + SOCIAL + BELL + PUBLIC_PROFILE,
-    "Features/Feed/": FEED + GATE + SOCIAL,
+    "Features/Feed/": FEED + GATE + SOCIAL + DOUBLE_TAP,
     "Features/Profile/BlockedUsersView.swift": FEED[1:],
     "Features/Profile/": PROFILE + PUBLIC_PROFILE,
     "Features/Paywall/": PAYWALL + ONBOARDING,

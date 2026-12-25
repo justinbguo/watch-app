@@ -673,8 +673,9 @@ final class WatchAppUITests: XCTestCase {
 
         tapTab("Feed")
         app.buttons["feed-compose"].tap()
-        let caption = app.textViews["feed-compose-caption"]
-        if !caption.waitForExistence(timeout: 3) || !caption.isHittable { app.swipeUp() }
+        pickFirstComposeWatch()
+        let caption = app.descendants(matching: .any)["feed-compose-caption"].firstMatch
+        XCTAssertTrue(caption.waitForExistence(timeout: 3))
         caption.tap()
         caption.typeText("Night shot after the unlock.")
         app.buttons["feed-compose-publish"].tap()
@@ -705,6 +706,106 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["notification-reply"].firstMatch.tap()
         XCTAssertTrue(commentBody(containing: "That is the one I would keep").waitForExistence(timeout: 5))
         attachScreenshot(named: "notification-reply-target")
+    }
+
+    func testDoubleTapLikesWithoutOpeningThePost() throws {
+        launchSkippingOnboarding()
+        tapTab("Feed")
+        let post = app.buttons["feed-post-@maya.wrist"]
+        XCTAssertTrue(post.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Unlike"].exists)
+        post.doubleTap()
+        XCTAssertTrue(app.buttons["Unlike"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.navigationBars["Post"].waitForExistence(timeout: 1), "A double tap should not open the post")
+        attachScreenshot(named: "feed-double-tap-liked")
+        post.doubleTap()
+        XCTAssertTrue(app.buttons["Unlike"].waitForExistence(timeout: 2), "A second double tap should keep the like")
+        post.tap()
+        XCTAssertTrue(app.navigationBars["Post"].waitForExistence(timeout: 5))
+    }
+
+    func testComposeFromGalleryWristShotAndWishlist() throws {
+        launchSkippingOnboarding()
+        tapTab("Wishlist")
+        let heart = app.buttons["wishlist-heart-rolex-submariner-124060"]
+        XCTAssertTrue(heart.waitForExistence(timeout: 5))
+        heart.tap()
+        unlockFeedFromProfile()
+        tapTab("Feed")
+        app.buttons["feed-compose"].tap()
+
+        let publish = app.buttons["feed-compose-publish"]
+        XCTAssertTrue(publish.waitForExistence(timeout: 5))
+        publish.tap()
+        XCTAssertTrue(app.staticTexts["feed-compose-media-error"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "compose-errors")
+
+        app.buttons["feed-compose-watches"].tap()
+        XCTAssertTrue(app.staticTexts["Choose a watch"].waitForExistence(timeout: 3))
+        app.buttons["feed-compose-source-wishlist"].tap()
+        attachScreenshot(named: "compose-wishlist")
+        composeWatchCards.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["From your wishlist"].waitForExistence(timeout: 3))
+
+        publish.tap()
+        let captionError = app.staticTexts["feed-compose-caption-error"]
+        let caption = app.descendants(matching: .any)["feed-compose-caption"].firstMatch
+        XCTAssertTrue(captionError.waitForExistence(timeout: 3))
+        XCTAssertGreaterThanOrEqual(captionError.frame.minY, caption.frame.maxY, "The error belongs under the caption")
+        XCTAssertLessThan(captionError.frame.minY - caption.frame.maxY, 40)
+        XCTAssertTrue(captionError.isHittable)
+        attachScreenshot(named: "compose-caption-error")
+        caption.typeText("Next one on the list.")
+        attachScreenshot(named: "compose-keyboard")
+        XCTAssertTrue(captionError.waitForNonExistence(timeout: 3))
+
+        app.buttons["feed-compose-camera"].tap()
+        XCTAssertTrue(app.buttons["feed-compose-shutter"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "compose-camera")
+        app.buttons["feed-compose-shutter"].tap()
+        XCTAssertTrue(app.buttons["feed-compose-remove"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["feed-compose-remove"].label, "Remove photo")
+
+        app.buttons["feed-compose-gallery"].tap()
+        let galleryPhoto = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+        XCTAssertTrue(galleryPhoto.waitForExistence(timeout: 15), "The gallery should list photos")
+        attachScreenshot(named: "compose-gallery")
+        // The system picker runs out of process, so its cells never report as hittable.
+        galleryPhoto.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let selectedGallery = NSPredicate(format: "isSelected == true")
+        wait(for: [expectation(for: selectedGallery, evaluatedWith: app.buttons["feed-compose-gallery"])], timeout: 10)
+        attachScreenshot(named: "compose-photo-and-watch")
+
+        XCTAssertFalse(app.staticTexts["feed-compose-rating-value"].exists, "A rating starts off")
+        let addRating = app.buttons["feed-compose-rating-add"]
+        for _ in 0..<4 where addRating.frame.maxY > publish.frame.minY {
+            app.swipeUp()
+        }
+        attachScreenshot(named: "compose-before-rating")
+        addRating.tap()
+        XCTAssertTrue(app.staticTexts["feed-compose-rating-value"].waitForExistence(timeout: 3))
+        attachScreenshot(named: "compose-rating")
+        app.buttons["feed-compose-rating-remove"].tap()
+        XCTAssertTrue(addRating.waitForExistence(timeout: 3))
+
+        publish.tap()
+        XCTAssertTrue(app.staticTexts["Next one on the list."].waitForExistence(timeout: 5))
+        attachScreenshot(named: "compose-published-unrated")
+    }
+
+    private var composeWatchCards: XCUIElementQuery {
+        app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'feed-compose-watch-'"
+        ))
+    }
+
+    private func pickFirstComposeWatch() {
+        let open = app.buttons["feed-compose-watches"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
+        XCTAssertTrue(composeWatchCards.firstMatch.waitForExistence(timeout: 5))
+        composeWatchCards.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["feed-compose-subject"].waitForExistence(timeout: 3))
     }
 
     func testPublicProfileFromProfileTab() throws {
@@ -831,12 +932,10 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "feed-unlocked")
 
         app.buttons["feed-compose"].tap()
-        XCTAssertTrue(app.navigationBars["Compose"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["New post"].waitForExistence(timeout: 5))
         attachScreenshot(named: "feed-compose")
-        let caption = app.textViews["feed-compose-caption"]
-        if !caption.waitForExistence(timeout: 3) || !caption.isHittable {
-            app.swipeUp()
-        }
+        pickFirstComposeWatch()
+        let caption = app.descendants(matching: .any)["feed-compose-caption"].firstMatch
         XCTAssertTrue(caption.waitForExistence(timeout: 3))
         caption.tap()
         caption.typeText("Night shot after the unlock.")
@@ -1164,7 +1263,7 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5))
         attachScreenshot(named: "08-feed-unlocked")
         app.buttons["feed-compose"].tap()
-        XCTAssertTrue(app.navigationBars["Compose"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["New post"].waitForExistence(timeout: 5))
         attachScreenshot(named: "09-feed-compose")
         app.buttons["feed-compose-close"].tap()
 

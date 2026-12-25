@@ -1,4 +1,3 @@
-import AVFoundation
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -29,7 +28,6 @@ struct LogWearSheet: View {
     @State private var photoData: Data?
     @State private var prefilledPhotoData: Data?
     @State private var torchOn = false
-    @State private var cameraAuthorized = false
     @State private var note = ""
     @State private var prefilledNote = ""
     @State private var postsToFeed = false
@@ -44,14 +42,6 @@ struct LogWearSheet: View {
     init(watches: [Watch]) {
         self.watches = watches
         _selectedWatchID = State(initialValue: watches.count == 1 ? watches.first?.id : nil)
-    }
-
-    private var usesSimulatorCapture: Bool {
-        #if targetEnvironment(simulator)
-        true
-        #else
-        false
-        #endif
     }
 
     private var isCameraSlide: Bool {
@@ -97,11 +87,7 @@ struct LogWearSheet: View {
         .onAppear(perform: loadTodaysWear)
         .onChange(of: selectedWatchID) { _, _ in loadTodaysWear() }
         .onChange(of: step) { _, newStep in
-            if newStep == .photo {
-                prepareCamera()
-            } else {
-                torchOn = false
-            }
+            if newStep != .photo { torchOn = false }
         }
         .onChange(of: pickerItem) { _, newItem in
             guard let newItem else { return }
@@ -191,12 +177,21 @@ struct LogWearSheet: View {
 
                 LazyVGrid(columns: watchColumns, spacing: AppTheme.Space.md) {
                     ForEach(watches) { watch in
-                        LogWearWatchCard(
-                            watch: watch,
+                        let wornToday = appState.wearToday(for: watch.id) != nil
+                        SelectableWatchCard(
+                            title: WatchNameFormatting.displayModel(brand: watch.brand, model: watch.model),
+                            subtitle: wornToday ? "Worn today" : (watch.brand ?? ""),
+                            highlightsSubtitle: wornToday,
                             isSelected: selectedWatchID == watch.id,
-                            wornToday: appState.wearToday(for: watch.id) != nil
+                            accessibilityLabel: wornToday ? "\(watch.displayName), worn today" : watch.displayName,
+                            accessibilityID: "log-wear-watch-\(watch.brand ?? "watch")",
+                            action: { selectedWatchID = watch.id }
                         ) {
-                            selectedWatchID = watch.id
+                            WatchArtworkView(
+                                watch: watch,
+                                size: AppTheme.Layout.collectionTwoColumnArtwork,
+                                presentation: .studio
+                            )
                         }
                     }
                 }
@@ -211,155 +206,32 @@ struct LogWearSheet: View {
     // MARK: - Slide 2: Live Camera with Dial Frame
 
     private var cameraBackground: some View {
-        ZStack {
-            Color.black
-            if usesSimulatorCapture {
-                LinearGradient(
-                    colors: [Color(white: 0.12), Color(white: 0.04)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            } else if cameraAuthorized {
-                CameraPreviewView(torchOn: torchOn) { data in
-                    guard let data else { return }
-                    photoData = data
-                    Haptics.mediumImpact()
-                    advance()
-                }
-            } else {
-                VStack(spacing: AppTheme.Space.sm) {
-                    Text("Camera access is off")
-                        .font(AppTheme.Typography.headline)
-                        .foregroundStyle(.white)
-                    Text("Choose a photo from your library or skip for now.")
-                        .font(AppTheme.Typography.callout)
-                        .foregroundStyle(Color.white.opacity(0.72))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, AppTheme.Space.lg)
-                }
-            }
-
-            // Bottom scrim for shutter legibility
-            VStack {
-                Spacer()
-                LinearGradient(
-                    colors: [Color.black.opacity(0), Color.black.opacity(0.72)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .frame(height: AppTheme.Layout.cameraHUDScrimHeight)
-            }
-            .allowsHitTesting(false)
+        WristShotCameraPreview(
+            torchOn: torchOn,
+            deniedMessage: "Choose a photo from your library or skip for now."
+        ) { data in
+            photoData = data
+            advance()
         }
     }
 
     private var photoHUDSlide: some View {
         VStack(spacing: 0) {
             AccessibilityStageMarker(identifier: "log-wear-stage-photo")
-
-            HStack {
-                if let selectedWatch {
-                    Text(selectedWatch.displayName)
-                        .font(AppTheme.Typography.callout)
-                        .foregroundStyle(Color.white.opacity(0.82))
-                        .lineLimit(1)
-                        .accessibilityIdentifier("log-wear-title")
+            WristShotCameraHUD(
+                title: selectedWatch?.displayName,
+                titleAccessibilityID: "log-wear-title",
+                idPrefix: "log-wear",
+                torchOn: $torchOn,
+                simulatorImageName: selectedWatch.flatMap { ComposeSubject.owned($0).bundledImageName },
+                trailingTitle: photoData == nil ? "Skip" : "Keep",
+                onTrailing: advance,
+                onLibrary: { showPhotoPicker = true },
+                onSimulatorPhoto: { data in
+                    photoData = data
+                    advance()
                 }
-                Spacer()
-                Button {
-                    Haptics.selection()
-                    torchOn.toggle()
-                } label: {
-                    Image(systemName: torchOn ? "bolt.fill" : "bolt.slash")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(torchOn ? AppTheme.Color.emerald : .white)
-                        .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(TactileButtonStyle())
-                .accessibilityLabel(torchOn ? "Turn flash off" : "Turn flash on")
-                .accessibilityIdentifier("log-wear-torch")
-            }
-            .padding(.horizontal, AppTheme.Space.md)
-
-            Spacer()
-
-            // Dial reticle frame
-            VStack(spacing: AppTheme.Space.sm) {
-                RoundedRectangle(cornerRadius: AppTheme.Layout.cameraReticleRadius, style: .continuous)
-                    .stroke(Color.white.opacity(0.55), lineWidth: AppTheme.Layout.cameraReticleStroke)
-                    .frame(width: AppTheme.Layout.cameraReticle, height: AppTheme.Layout.cameraReticle)
-                    .accessibilityHidden(true)
-
-                Text(AddWatchFlow.cameraAlignCaption)
-                    .font(AppTheme.Typography.inter(size: 13, weight: .regular, relativeTo: .caption))
-                    .foregroundStyle(Color.white.opacity(0.72))
-            }
-
-            Spacer()
-
-            // Shutter row: Library | Shutter | Skip
-            HStack {
-                Button {
-                    Haptics.lightImpact()
-                    showPhotoPicker = true
-                } label: {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(Color.white.opacity(0.14))
-                        Image(systemName: "photo.on.rectangle")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(.white)
-                    }
-                    .frame(
-                        width: AppTheme.Layout.cameraLibraryThumb,
-                        height: AppTheme.Layout.cameraLibraryThumb
-                    )
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .stroke(Color.white.opacity(0.55), lineWidth: 1)
-                    }
-                    .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(TactileButtonStyle())
-                .accessibilityLabel("Choose from library")
-                .accessibilityIdentifier("log-wear-photo-pick")
-
-                Spacer()
-
-                Button(action: fireShutter) {
-                    ZStack {
-                        Circle()
-                            .stroke(Color.white, lineWidth: 3.5)
-                            .frame(width: AppTheme.Layout.cameraShutter, height: AppTheme.Layout.cameraShutter)
-                        Circle()
-                            .fill(Color.white)
-                            .frame(
-                                width: AppTheme.Layout.cameraShutterInner,
-                                height: AppTheme.Layout.cameraShutterInner
-                            )
-                    }
-                    .frame(width: AppTheme.TapTarget.button, height: AppTheme.TapTarget.button)
-                }
-                .buttonStyle(TactileButtonStyle())
-                .accessibilityLabel("Take wrist shot")
-                .accessibilityIdentifier("log-wear-shutter")
-
-                Spacer()
-
-                Button(action: advance) {
-                    Text(photoData == nil ? "Skip" : "Keep")
-                        .font(AppTheme.Typography.inter(size: 15, weight: .medium, relativeTo: .callout))
-                        .foregroundStyle(Color.white.opacity(0.88))
-                        .frame(minWidth: AppTheme.TapTarget.minimum, minHeight: AppTheme.TapTarget.minimum)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(TactileButtonStyle())
-                .accessibilityIdentifier("log-wear-next")
-            }
-            .padding(.horizontal, AppTheme.Space.lg)
-            .padding(.bottom, AppTheme.Space.lg)
+            )
         }
     }
 
@@ -550,60 +422,6 @@ struct LogWearSheet: View {
         appState.isPostedToFeed(selectedWatchID.flatMap(appState.wearToday(for:)))
     }
 
-    private func prepareCamera() {
-        guard !usesSimulatorCapture else { return }
-        switch AVCaptureDevice.authorizationStatus(for: .video) {
-        case .authorized:
-            cameraAuthorized = true
-        case .notDetermined:
-            AVCaptureDevice.requestAccess(for: .video) { granted in
-                DispatchQueue.main.async { cameraAuthorized = granted }
-            }
-        default:
-            cameraAuthorized = false
-        }
-    }
-
-    private func fireShutter() {
-        Haptics.mediumImpact()
-        if usesSimulatorCapture {
-            photoData = simulatorCaptureData()
-            advance()
-            return
-        }
-        NotificationCenter.default.post(name: .timeboxCaptureWatchPhoto, object: nil)
-    }
-
-    private func simulatorCaptureData() -> Data? {
-        let size = CGSize(width: 900, height: 600)
-        let renderer = UIGraphicsImageRenderer(size: size)
-        let image = renderer.image { ctx in
-            UIColor(red: 0.96, green: 0.95, blue: 0.93, alpha: 1).setFill()
-            ctx.fill(CGRect(origin: .zero, size: size))
-            if let slug = selectedWatch.flatMap({
-                WatchArtworkAsset.bundledImageName(
-                    slug: nil,
-                    brand: $0.brand,
-                    model: $0.model,
-                    reference: $0.reference,
-                    style: $0.artworkStyle
-                )
-            }), let watchImage = UIImage(named: slug) {
-                let targetHeight: CGFloat = 520
-                let aspect = watchImage.size.width / max(watchImage.size.height, 1)
-                let targetWidth = targetHeight * aspect
-                let rect = CGRect(
-                    x: (size.width - targetWidth) / 2,
-                    y: (size.height - targetHeight) / 2,
-                    width: targetWidth,
-                    height: targetHeight
-                )
-                watchImage.draw(in: rect)
-            }
-        }
-        return image.jpegData(compressionQuality: 0.85)
-    }
-
     private func advance() {
         isNoteFocused = false
         Haptics.selection()
@@ -700,57 +518,5 @@ private struct FlatMattePrimaryButton: View {
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.42)
         .accessibilityIdentifier(accessibilityID)
-    }
-}
-
-private struct LogWearWatchCard: View {
-    let watch: Watch
-    var isSelected: Bool
-    var wornToday: Bool
-    var action: () -> Void
-
-    var body: some View {
-        Button {
-            Haptics.selection()
-            action()
-        } label: {
-            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                StudioWatchTile(shape: .portrait) {
-                    WatchArtworkView(
-                        watch: watch,
-                        size: AppTheme.Layout.collectionTwoColumnArtwork,
-                        presentation: .studio
-                    )
-                }
-                .overlay(alignment: .topTrailing) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 22, weight: .semibold))
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(AppTheme.Color.buttonLabel, AppTheme.Color.accent)
-                        .padding(AppTheme.Space.xs)
-                        .opacity(isSelected ? 1 : 0)
-                        .scaleEffect(isSelected ? 1 : 0.95)
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(WatchNameFormatting.displayModel(brand: watch.brand, model: watch.model))
-                        .font(AppTheme.Typography.editorialCardTitle)
-                        .tracking(AppTheme.Tracking.tight)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                    Text(wornToday ? "Worn today" : (watch.brand ?? ""))
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(wornToday ? AppTheme.Color.accent : AppTheme.Color.textSecondary)
-                }
-                .lineLimit(1)
-                .truncationMode(.tail)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(TactileButtonStyle())
-        .animation(AppTheme.Motion.snappy, value: isSelected)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(wornToday ? "\(watch.displayName), worn today" : watch.displayName)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-        .accessibilityIdentifier("log-wear-watch-\(watch.brand ?? "watch")")
     }
 }

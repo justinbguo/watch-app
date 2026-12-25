@@ -18,7 +18,7 @@ struct FeedView: View {
                     actionTitle: appState.isFeedUnlocked ? "Post" : nil,
                     actionSystemImage: appState.isFeedUnlocked ? "square.and.pencil" : nil,
                     actionAccessibilityID: "feed-compose",
-                    actionAccessibilityLabel: "Compose a wrist-shot post",
+                    actionAccessibilityLabel: "Compose a post",
                     action: appState.isFeedUnlocked ? { showCompose = true } : nil,
                     trailingIcons: [
                         HeaderIcon(
@@ -58,10 +58,12 @@ struct FeedView: View {
         .socialPopups(router)
         .customPopup(
             isPresented: $showCompose,
-            style: .fullCard,
+            style: .fullScreen,
             accessibilityID: "feed-compose-popup",
             closeAccessibilityID: "feed-compose-popup-close",
-            showsCloseButton: false
+            showsCloseButton: false,
+            allowsBackdropDismiss: false,
+            allowsDragDismiss: false
         ) {
             ComposePostSheet()
         }
@@ -93,7 +95,7 @@ struct FeedView: View {
             if appState.blockedUsers.isEmpty {
                 EmptyState(
                     title: "No takes yet",
-                    message: "Post a wrist shot, a rating, and a short note.",
+                    message: "Post a photo or a watch, with a short note.",
                     actionTitle: "Compose a post",
                     actionSystemImage: "square.and.pencil",
                     actionAccessibilityID: "feed-empty-compose",

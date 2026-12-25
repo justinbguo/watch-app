@@ -486,6 +486,57 @@ struct CheckboxMark: View {
     }
 }
 
+/// Two-column studio card that picks one watch. Used by Log Wear and Compose.
+struct SelectableWatchCard<Artwork: View>: View {
+    let title: String
+    let subtitle: String
+    var highlightsSubtitle = false
+    let isSelected: Bool
+    let accessibilityLabel: String
+    let accessibilityID: String
+    let action: () -> Void
+    @ViewBuilder let artwork: () -> Artwork
+
+    var body: some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                StudioWatchTile(shape: .portrait) { artwork() }
+                    .overlay(alignment: .topTrailing) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 22, weight: .semibold))
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(AppTheme.Color.buttonLabel, AppTheme.Color.accent)
+                            .padding(AppTheme.Space.xs)
+                            .opacity(isSelected ? 1 : 0)
+                            .scaleEffect(isSelected ? 1 : 0.95)
+                    }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(AppTheme.Typography.editorialCardTitle)
+                        .tracking(AppTheme.Tracking.tight)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                    Text(subtitle)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(highlightsSubtitle ? AppTheme.Color.accent : AppTheme.Color.textSecondary)
+                }
+                .lineLimit(1)
+                .truncationMode(.tail)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TactileButtonStyle())
+        .animation(AppTheme.Motion.snappy, value: isSelected)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier(accessibilityID)
+    }
+}
+
 /// Collection daily prompt: the last worn watch, a question, and `Log Wear`.
 /// The whole card is one button, so the pill is only its label.
 struct LogWearCard: View {
