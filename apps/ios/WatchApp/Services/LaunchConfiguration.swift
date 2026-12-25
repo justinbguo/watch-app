@@ -28,6 +28,11 @@ enum LaunchConfiguration {
         return count
     }
 
+    /// `-UITestFreePlan` keeps seeded watches on the Free plan, so 3 of them reach the cap.
+    static var seedsFreePlan: Bool {
+        arguments.contains("-UITestFreePlan")
+    }
+
     /// Cold-start overlay hold. UI tests skip the splash so journeys stay deterministic.
     static var splashHoldNanoseconds: UInt64 {
         isUITestMode ? 0 : 600_000_000

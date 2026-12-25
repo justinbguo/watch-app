@@ -79,7 +79,7 @@ final class LocalWatchAppService: SupabaseService {
             service.persistOnboarding(snapshot.onboarding, profile: snapshot.profile)
         }
         if let count = LaunchConfiguration.collectionCount {
-            service.seedCollection(count: count)
+            service.seedCollection(count: count, plan: LaunchConfiguration.seedsFreePlan ? .free : .premiumAnnual)
         }
         return service
     }
@@ -609,8 +609,8 @@ final class LocalWatchAppService: SupabaseService {
     }
 
     /// Test-only seed past the paid caps. Repeats the catalog after 14 watches.
-    func seedCollection(count: Int) {
-        LocalStoreMutations.setPlan(.premiumAnnual, offer: .listPrice, in: &store)
+    func seedCollection(count: Int, plan: EntitlementState.Plan = .premiumAnnual) {
+        LocalStoreMutations.setPlan(plan, offer: .listPrice, in: &store)
         let catalog = SampleWatchCatalog.all
         for index in 0..<count {
             addSample(catalog[index % catalog.count])
