@@ -3,16 +3,32 @@
 #   run-ui-tests.sh              uncommitted changes
 #   run-ui-tests.sh --base main  everything since the merge base with main
 #   run-ui-tests.sh --all        every journey
+#   run-ui-tests.sh --only NAME  one journey or test target; repeat for more
 #   --list                       print the selection without running it
+#   --keep                       leave the simulator booted for the next run
+# Runs from every worktree share one lock, so they queue instead of competing.
 # Needs full permissions: the sandbox blocks CoreSimulator.
 set -euo pipefail
 
 ALL=0
 LIST=0
+KEEP=0
+PICKED=""
 BASE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --all) ALL=1 ;;
+    --only)
+      NAME="${2:?--only needs a journey or test target}"
+      case "$NAME" in
+        test*) NAME="WatchAppUITests/WatchAppUITests/$NAME" ;;
+        WatchAppTests*|WatchAppUITests*) ;;
+        *) echo "Unknown test: $NAME" >&2; exit 2 ;;
+      esac
+      PICKED="${PICKED:+$PICKED
+}$NAME"
+      shift ;;
+    --keep) KEEP=1 ;;
     --list) LIST=1 ;;
     --base) BASE="${2:?--base needs a git ref}"; shift ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
@@ -43,7 +59,9 @@ pick_simulator() {
 }
 
 # Select
-if [ "$ALL" = "1" ]; then
+if [ -n "$PICKED" ]; then
+  TARGETS="$PICKED"
+elif [ "$ALL" = "1" ]; then
   TARGETS="WatchAppTests
 WatchAppUITests"
 else
@@ -71,6 +89,7 @@ if [ -z "${UDID:-}" ] || [ "$UDID" = "$DEVICE" ]; then
 fi
 
 mkdir -p "$OUT"
+. "$(dirname "$0")/verify-lock.sh"
 WAS_BOOTED="$(xcrun simctl list devices | grep -F "$UDID" | grep -c Booted || true)"
 
 # Drive
@@ -98,7 +117,7 @@ xcrun xcresulttool export attachments \
 } | tee "$OUT/summary.txt"
 
 # Cleanup: shut down only a simulator this run booted. Evidence stays.
-if [ "$WAS_BOOTED" = "0" ]; then
+if [ "$WAS_BOOTED" = "0" ] && [ "$KEEP" = "0" ]; then
   xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true
 fi
 

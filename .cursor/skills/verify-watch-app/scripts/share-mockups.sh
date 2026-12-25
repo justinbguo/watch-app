@@ -28,6 +28,7 @@ LINE="$(grep -F "${WATCH_SIM:-iPhone} (" <<< "$DEVICES" | head -1 || true)"
 UDID="$(sed -nE 's/.*\(([0-9A-F-]{36})\).*/\1/p' <<< "$LINE")"
 [ -n "$UDID" ] || { echo "No available iPhone Simulator found." >&2; exit 2; }
 mkdir -p "$OUT"
+. "$(dirname "$0")/verify-lock.sh"
 
 if [ -n "$COUNT" ]; then
   xcodebuild build -project "$PROJECT" -scheme WatchApp \
