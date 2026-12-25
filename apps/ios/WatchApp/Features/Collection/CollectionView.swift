@@ -134,10 +134,14 @@ struct CollectionView: View {
             )
         }
         .background {
-            if showSharePopup || showAddWatch || showLogWear {
+            if showsPopup {
                 Color.clear.watchHidesTabBar()
             }
         }
+    }
+
+    private var showsPopup: Bool {
+        showSharePopup || showAddWatch || showLogWear
     }
 
     @ViewBuilder
@@ -148,6 +152,8 @@ struct CollectionView: View {
                 entry: today.entry,
                 photoData: today.entry.photoPath.flatMap { appState.photoData(for: $0) },
                 accessibilityCaption: logWearCaption,
+                // RootView presents the paywall over every tab.
+                isCovered: showsPopup || appState.paywallPlacement != nil,
                 action: openLogWear
             )
             .padding(.horizontal, AppTheme.Space.md)

@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import WatchApp
 
@@ -64,5 +65,17 @@ final class CollectionViewModeTests: XCTestCase {
         XCTAssertEqual(CollectionViewMode.default, .list)
         defaults.set("not-a-mode", forKey: CollectionViewMode.storageKey)
         XCTAssertEqual(CollectionViewMode.load(from: defaults), .list)
+    }
+
+    func testRotatingEmojiRunsOnlyWhileTheCollectorCanSeeIt() {
+        XCTAssertTrue(RotatingEmoji.rotates(reduceMotion: false, isTabActive: true, isCovered: false))
+        XCTAssertFalse(RotatingEmoji.rotates(reduceMotion: false, isTabActive: false, isCovered: false), "Another tab is showing")
+        XCTAssertFalse(RotatingEmoji.rotates(reduceMotion: false, isTabActive: true, isCovered: true), "A pop-up covers the card")
+        XCTAssertFalse(RotatingEmoji.rotates(reduceMotion: true, isTabActive: true, isCovered: false), "Reduce Motion holds the first emoji")
+    }
+
+    func testRotatingEmojiRunsByDefaultOutsideTheTabShell() {
+        XCTAssertTrue(EnvironmentValues().isTabActive)
+        XCTAssertFalse(RotatingEmoji().isCovered)
     }
 }
