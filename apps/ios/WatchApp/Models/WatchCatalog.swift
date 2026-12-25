@@ -2,7 +2,7 @@ import Foundation
 
 /// Brand and reference catalog for Add Watch search and Wishlist discovery.
 /// The fourteen bundled collectible watches stay in `SampleWatchCatalog.all`.
-/// Extra references reuse those PNGs when the line already has artwork.
+/// Extra references have their own PNG or reuse one from the same line.
 enum WatchCatalog {
     static let extraReferences: [SampleWatchReference] = [
         extra("rolex-submariner-126610ln", "Rolex", "Submariner", "126610LN", 1_280_000, .submariner, "Calibre 3235", "41 mm"),
@@ -70,14 +70,26 @@ enum WatchCatalog {
     /// Bundled `watch-<slug>` for a catalog reference, including extra refs that
     /// share a line with one of the fourteen iconic watches.
     static func bundledArtworkID(for sample: SampleWatchReference) -> String? {
-        if SampleWatchCatalog.reference(id: sample.id) != nil {
+        if renderedReferences.contains(where: { $0.id == sample.id }) {
             return sample.id
         }
         let line = lineName(for: sample)
-        return SampleWatchCatalog.all.first {
+        return renderedReferences.first {
             $0.brand == sample.brand && lineName(for: $0) == line
         }?.id
     }
+
+    /// Every reference with its own `watch-<id>` image, the fourteen iconic watches first.
+    static let renderedReferences: [SampleWatchReference] = SampleWatchCatalog.all + extraReferences.filter {
+        renderedExtraIDs.contains($0.id)
+    }
+
+    private static let renderedExtraIDs: Set<String> = [
+        "rolex-daytona-126500ln", "rolex-datejust-126334", "rolex-gmt-master-ii-126710blnr",
+        "omega-seamaster-300m", "omega-constellation-39", "tudor-pelagos-25600tn",
+        "patek-aquanaut-5167a", "patek-calatrava-5227g", "ap-royal-oak-offshore", "cartier-tank-must",
+        "seiko-5-sports-srpd55", "grand-seiko-heritage-sbgh273", "breitling-superocean", "tag-heuer-carrera"
+    ]
 
     static let allBrandsTitle = "All"
 
@@ -252,7 +264,8 @@ enum WatchScanOdometer {
         if t >= 1 { return target }
         let eased = 1 - pow(1 - t, 3)
         let value = Double(start) + (Double(target - start) * eased)
-        return min(target, max(start, Int(value.rounded())))
+        // Whole dollars only, so cents never flicker while the number rolls.
+        return min(target, max(start, Int(value / 100) * 100))
     }
 
     static func formattedUSD(cents: Int) -> String {

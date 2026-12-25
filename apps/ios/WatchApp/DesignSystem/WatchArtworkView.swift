@@ -332,7 +332,7 @@ enum WatchArtworkAsset {
     }
 
     static var bundledCatalogAssetNames: [String] {
-        SampleWatchCatalog.all.map { catalogPrefix + $0.id }
+        WatchCatalog.renderedReferences.map { catalogPrefix + $0.id }
     }
 }
 

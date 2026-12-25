@@ -23,7 +23,11 @@ final class WatchCatalogTests: XCTestCase {
         let extra = WatchCatalog.reference(id: "rolex-submariner-126610ln")
         XCTAssertEqual(extra?.referenceNumber, "126610LN")
         XCTAssertEqual(WatchCatalog.bundledArtworkID(for: extra!), SampleWatchCatalog.rolexSubmariner.id)
-        XCTAssertNil(WatchCatalog.bundledArtworkID(for: WatchCatalog.reference(id: "rolex-datejust-126300")!))
+        XCTAssertEqual(
+            WatchCatalog.bundledArtworkID(for: WatchCatalog.reference(id: "rolex-datejust-126300")!),
+            "rolex-datejust-126334"
+        )
+        XCTAssertNil(WatchCatalog.bundledArtworkID(for: WatchCatalog.reference(id: "seiko-presage-srpb41")!))
     }
 
     func testIconicCatalogStaysAtFourteenBundledWatches() {
