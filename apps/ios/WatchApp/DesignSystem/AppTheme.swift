@@ -550,6 +550,9 @@ enum AppTheme {
         static let wishlistDiscoverCardHeight: CGFloat = 236
         static let feedPostArtworkHeight: CGFloat = 268
         static let feedPostWatchArtwork: CGFloat = 220
+        static let likeBurstGlyph: CGFloat = 84
+        static let composePreviewHeight: CGFloat = 220
+        static let composeSourceHeight: CGFloat = 76
         /// Fixed end of the locked Feed, so the invite tray always opens at the same point.
         static let feedGateTeaserHeight: CGFloat = 220
         static let commentAvatar: CGFloat = 32

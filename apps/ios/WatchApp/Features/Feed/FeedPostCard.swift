@@ -8,6 +8,8 @@ struct FeedPostCard: View {
     var onOpen: (() -> Void)? = nil
     var onComment: () -> Void = {}
 
+    @State private var likeBursts = 0
+
     private var isMine: Bool { post.authorID == appState.profile.id }
 
     var body: some View {
@@ -39,12 +41,18 @@ struct FeedPostCard: View {
                 .accessibilityHint("Opens their profile")
                 .accessibilityIdentifier("feed-author-\(post.resolvedHandle)")
                 if let ratingLabel = post.ratingLabel {
-                    Text(ratingLabel)
-                        .font(AppTheme.Typography.mono(size: 18, weight: .medium))
-                        .monospacedDigit()
-                        .tracking(AppTheme.Tracking.numeric)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .accessibilityLabel("Rating \(ratingLabel) out of 10")
+                    HStack(spacing: AppTheme.Space.xxs) {
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                        Text(ratingLabel)
+                            .font(AppTheme.Typography.mono(size: 18, weight: .medium))
+                            .monospacedDigit()
+                            .tracking(AppTheme.Tracking.numeric)
+                    }
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .fixedSize()
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Rating \(ratingLabel) out of 10")
                 }
                 BareHeaderIconButton(
                     systemImage: "ellipsis",
@@ -61,17 +69,23 @@ struct FeedPostCard: View {
             }
 
             if let onOpen {
-                Button {
-                    Haptics.lightImpact()
-                    onOpen()
-                } label: {
-                    watch.contentShape(Rectangle())
-                }
-                .buttonStyle(SoftEnamelTextButtonStyle())
-                .accessibilityLabel("Open \(post.resolvedAuthorName)'s \(post.resolvedWatchName) post")
-                .accessibilityIdentifier("feed-post-\(post.resolvedHandle)")
+                // Not a Button: that would open the post on the first of two taps.
+                watch
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 2, perform: likeFromDoubleTap)
+                    .onTapGesture {
+                        Haptics.lightImpact()
+                        onOpen()
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { onOpen() }
+                    .accessibilityLabel("Open \(post.resolvedAuthorName)'s \(post.resolvedWatchName) post")
+                    .accessibilityIdentifier("feed-post-\(post.resolvedHandle)")
             } else {
                 watch
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 2, perform: likeFromDoubleTap)
             }
 
             if let caption = post.description, !caption.isEmpty {
@@ -141,6 +155,14 @@ struct FeedPostCard: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// Only ever likes. The heart button is the way to unlike.
+    private func likeFromDoubleTap() {
+        Haptics.mediumImpact()
+        likeBursts += 1
+        guard !post.likedByMe else { return }
+        try? appState.toggleLike(postID: post.id)
+    }
+
     private var commentCount: Int { appState.commentCount(for: post.id) }
 
     private var watch: some View {
@@ -150,6 +172,7 @@ struct FeedPostCard: View {
                 photoData: post.photoPath.flatMap { appState.photoData(for: $0) },
                 watchName: post.resolvedWatchName
             )
+            .overlay { LikeBurst(trigger: likeBursts, isOnPhoto: post.photoPath != nil) }
             Text(post.resolvedWatchName)
                 .font(AppTheme.Typography.title3)
                 .tracking(AppTheme.Tracking.title)
@@ -159,9 +182,46 @@ struct FeedPostCard: View {
     }
 
     private func relativeTime(_ date: Date) -> String {
+        if Date().timeIntervalSince(date) < 60 { return "Just now" }
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .short
         return formatter.localizedString(for: date, relativeTo: Date())
+    }
+}
+
+/// The heart that answers a double tap.
+private struct LikeBurst: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let trigger: Int
+    let isOnPhoto: Bool
+
+    private struct Frame {
+        var scale = 0.95
+        var opacity = 0.0
+    }
+
+    var body: some View {
+        Image(systemName: "heart.fill")
+            .font(.system(size: AppTheme.Layout.likeBurstGlyph, weight: .semibold))
+            .foregroundStyle(isOnPhoto ? Color.white : AppTheme.Color.accent)
+            .shadow(color: .black.opacity(0.22), radius: 12, y: 4)
+            .keyframeAnimator(initialValue: Frame(), trigger: trigger) { heart, frame in
+                heart
+                    .scaleEffect(reduceMotion ? 1 : frame.scale)
+                    .opacity(frame.opacity)
+            } keyframes: { _ in
+                KeyframeTrack(\.opacity) {
+                    LinearKeyframe(1, duration: 0.08)
+                    LinearKeyframe(1, duration: 0.47)
+                    LinearKeyframe(0, duration: 0.2)
+                }
+                KeyframeTrack(\.scale) {
+                    SpringKeyframe(1.12, duration: 0.18)
+                    SpringKeyframe(1, duration: 0.2)
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
