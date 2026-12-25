@@ -32,7 +32,8 @@ Annual: $119.88/year, shown as $9.99/mo with "Billed $119.88/year" and a Save 50
 | Serve Edge Functions | `supabase functions serve` |
 | Regenerate Xcode project | `apps/ios/scripts/generate-project.sh` |
 | Open iOS app | `./apps/ios/scripts/generate-project.sh` then `open apps/ios/WatchApp.xcodeproj` |
-| Unit + schema contract tests | `xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp -destination 'platform=iOS Simulator,id=<UDID>' -only-testing:WatchAppTests` |
+| Unit + schema contract tests | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --only WatchAppTests` |
+| Rerun one failed journey | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --only <testName> --keep` |
 | UI verification (affected journeys + unit tests) | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh` |
 | Preview the selection | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --list` |
 | Share poster mockups, 1-15 watches | `.cursor/skills/verify-watch-app/scripts/share-mockups.sh` (`--studio` adds share-screen shots) |
@@ -58,7 +59,7 @@ If a change makes any of those files wrong, the PR is not done.
 
 ## Rules
 
-1. Run the relevant checks before done. iOS: `WatchAppTests` (including `SchemaContractTests`) and, for UI changes, `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh`. That script runs only the journeys the diff can affect. Do not widen a page-specific change to `--all`; use `--all` only when the user asks or before a release. Read screenshots only for the screens it selects. When you add a screen or a journey, update `SCREENS` in `affected-tests.py`. SQL: apply migrations on a local Supabase (`supabase db reset`). GitHub Actions runs `WatchAppTests` on every pull request and on pushes to `main` (`.github/workflows/ios-ci.yml`).
+1. Run the relevant checks before done. iOS: `WatchAppTests` (including `SchemaContractTests`) and, for UI changes, `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh`. That script runs only the journeys the diff can affect. Do not widen a page-specific change to `--all`; use `--all` only when the user asks or before a release. Read screenshots only for the screens it selects. When you add a screen or a journey, update `SCREENS` in `affected-tests.py`. SQL: apply migrations on a local Supabase (`supabase db reset`). GitHub Actions runs `WatchAppTests` on Mac Catalyst for every pull request and on the iPhone simulator for pushes to `main` (`.github/workflows/ios-ci.yml`).
 2. Ask before adding dependencies or vendors. Do not introduce a second backend, a second auth provider stack, or an ORM.
 3. Keep database, auth, and storage calls behind thin service boundaries so a future backend migration stays localized.
 4. AI keys never ship in the iOS app. Stream or return identification results from the server. Log every AI call (`ai_call`) with cost.
@@ -154,7 +155,7 @@ Collection `Log Wear` opens a full-screen 3-slide flow: pick a watch, add an opt
 
 Feed posts open `PostDetailView`: the post, its comments, and a composer with `@username` suggestions. Comment threads are one level deep, and mentions link to `CollectorProfileView`, which never shows prices. A bell in the Feed header (`feed-notifications`) opens `NotificationsView`. `SocialRouter` owns navigation and pop-ups for posts, comments, and collectors in both Feed and Profile. A locked Feed ends at a fixed-height teaser, and `FeedGateWall` opens the Collector Pass Tray 48 pt from that end. Debug builds add `Test: simulate a friend joining` to the tray. See `docs/decisions/0047-feed-comments-profiles-notifications.md`. A double tap on a post photo likes it. Compose is full screen with three sources (gallery, wrist shot, or a Collection or Wishlist watch), errors under their fields, and an optional star rating. See `docs/decisions/0048-compose-sources-and-double-tap-like.md`.
 
-Current verification: `WatchAppTests` 226 tests, `WatchAppUITests` 33 tests.
+Do not write test counts in docs. Every branch that adds a test would edit the same line and conflict.
 
 Collector Pass Tray is the locked Feed invite gate: a bottom-anchored custom tray with a pyramid of three friend slots, a split invite-code row, a white Share invite CTA, and a muted redeem action.
 

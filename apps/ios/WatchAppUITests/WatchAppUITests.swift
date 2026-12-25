@@ -1078,9 +1078,7 @@ final class WatchAppUITests: XCTestCase {
     }
 
     func testFreeCapOpensPaywallOnAddWatch() throws {
-        launchSkippingOnboarding()
-        addOwnedWatchFromSearch(referenceID: "rolex-submariner-124060", query: "124060")
-        addOwnedWatchFromSearch(referenceID: "omega-speedmaster-professional", query: "Speedmaster")
+        launchOnFreePlan(ownedWatches: 2)
         addOwnedWatchFromSearch(referenceID: "tudor-black-bay-58", query: "Black Bay 58")
         tapTab("Collection")
         XCTAssertTrue(app.buttons["collection-add"].waitForExistence(timeout: 5))
@@ -1094,10 +1092,7 @@ final class WatchAppUITests: XCTestCase {
     }
 
     func testFreeCapOnWishlistMoveKeepsItem() throws {
-        launchSkippingOnboarding()
-        addOwnedWatchFromSearch(referenceID: "rolex-submariner-124060", query: "124060")
-        addOwnedWatchFromSearch(referenceID: "omega-speedmaster-professional", query: "Speedmaster")
-        addOwnedWatchFromSearch(referenceID: "tudor-black-bay-58", query: "Black Bay 58")
+        launchOnFreePlan(ownedWatches: 3)
         tapTab("Wishlist")
         XCTAssertTrue(app.buttons["wishlist-tab-For-you"].waitForExistence(timeout: 5))
         addGrandSeikoFromWishlistCatalog()
@@ -1363,6 +1358,13 @@ final class WatchAppUITests: XCTestCase {
         app.launch()
     }
 
+    private func launchOnFreePlan(ownedWatches: Int) {
+        app.launchArguments = [
+            "-UITestMode", "-UITestSkipOnboarding", "-UITestFreePlan", "-UITestCollectionCount", "\(ownedWatches)"
+        ]
+        app.launch()
+    }
+
     private func tabHeader(_ name: String) -> XCUIElement {
         app.descendants(matching: .any)["tab-header-\(name.lowercased())"]
     }
@@ -1589,6 +1591,23 @@ final class WatchAppUITests: XCTestCase {
 }
 
 private extension XCUIElement {
+    /// Shadows XCTest's version, which waits about 1 s before its first check even when the
+    /// element is already on screen. A tap on a pop-up or slide that is still moving gets lost,
+    /// so this also waits until the frame holds still for 0.3 s.
+    func waitForExistence(timeout: TimeInterval) -> Bool {
+        let deadline = Date(timeIntervalSinceNow: timeout)
+        var lastFrame: CGRect?
+        var stillSince = Date()
+        while true {
+            let current = exists ? firstMatch.frame : nil
+            if current == nil || current != lastFrame { stillSince = Date() }
+            if current != nil, Date().timeIntervalSince(stillSince) >= 0.3 { return true }
+            guard Date() < deadline else { return current != nil }
+            lastFrame = current
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
+        }
+    }
+
     func clearAndType(_ text: String) {
         guard let current = value as? String else {
             typeText(text)

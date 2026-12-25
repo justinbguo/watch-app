@@ -9,7 +9,7 @@ The app runs on `LocalWatchAppService`, so no backend or API keys are needed. Th
 
 The Xcode project is generated from `apps/ios/project.yml`. If a new Swift file is missing from the build, run `apps/ios/scripts/generate-project.sh` and retry. Do not hand-edit `project.pbxproj`.
 
-Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `FeedSocialTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `CatalogBrandMappingTests`, `PricingCatalogTests`, `ProfilePreferencesTests`, `TypographyTrackingTests`, `SoftEnamelButtonTests`, `BrushedSteelButtonTests`, `HairlineGhostButtonTests`, `StudioWatchTileProportionTests`, `WatchNameFormattingTests`, `WishlistWatchTests`, `WishlistDiscoveryTests`, `WatchCatalogTests`, `AddWatchFlowTests`, `ConfirmWatchPresentationTests`, `MessagingStoreTests`, `CollectionViewModeTests`, `CollectionShareRendererTests`, `WatchScanFlowTests`, demo-cap coverage in `CollectionWishlistServiceTests`, chart formatting coverage in `PortfolioAggregatorTests`, Feed preview-gate coverage in `FeedProfileServiceTests`, and paywall / reminder copy coverage in `PricingCatalogTests`, live in `WatchAppTests` (226 tests). `WatchAppUITests` has 33 journeys. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
+Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `FeedSocialTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `CatalogBrandMappingTests`, `PricingCatalogTests`, `ProfilePreferencesTests`, `TypographyTrackingTests`, `SoftEnamelButtonTests`, `BrushedSteelButtonTests`, `HairlineGhostButtonTests`, `StudioWatchTileProportionTests`, `WatchNameFormattingTests`, `WishlistWatchTests`, `WishlistDiscoveryTests`, `WatchCatalogTests`, `AddWatchFlowTests`, `ConfirmWatchPresentationTests`, `MessagingStoreTests`, `CollectionViewModeTests`, `CollectionShareRendererTests`, `WatchScanFlowTests`, demo-cap coverage in `CollectionWishlistServiceTests`, chart formatting coverage in `PortfolioAggregatorTests`, Feed preview-gate coverage in `FeedProfileServiceTests`, and paywall / reminder copy coverage in `PricingCatalogTests`, live in `WatchAppTests`. GitHub Actions runs `WatchAppTests` on every pull request (`.github/workflows/ios-ci.yml`). This skill covers UI verification.
 
 ## Scope
 
@@ -31,6 +31,7 @@ Launch arguments:
 - `-UITestMode` resets the local JSON store so each test starts clean.
 - `-UITestSkipOnboarding` marks onboarding complete and opens the tab shell.
 - `-UITestCollectionCount N` seeds N sample watches on the unlimited plan. It needs `-UITestMode`.
+- `-UITestFreePlan` keeps those seeded watches on the Free plan. Use it to start at or near the 3-watch cap.
 
 Tab and Feed tests pass both arguments. The onboarding test passes only `-UITestMode`.
 
@@ -89,7 +90,7 @@ Proof standards for this app:
 
 ## Cleanup
 
-The helper shuts down the simulator only if this run booted it. It never kills processes by name. Evidence stays in `$WATCH_VERIFY_OUT`. Cleanup does not delete it.
+The helper shuts down the simulator only if this run booted it and `--keep` is off. It never kills processes by name. Evidence stays in `$WATCH_VERIFY_OUT`. Cleanup does not delete it.
 
 ## Helpers
 
@@ -100,7 +101,13 @@ Run from the repo root:
 .cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --base main  # committed work too
 .cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --list       # preview, no run
 .cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --all        # every journey
+.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --only WatchAppTests --keep  # unit tests, simulator stays booted
+.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --only testWatchDetailAndEdit  # one journey
 ```
+
+While you fix a failure, rerun only the failed test with `--only` (repeat it for more tests). Add `--keep` when another run follows, and leave it off the last run so the simulator shuts down.
+
+Use the helper instead of a raw `xcodebuild test`. Runs from every worktree share `/tmp/watch-app-verify.lock`, so they queue instead of competing for CPU and the simulator. A raw `xcodebuild` skips that queue. Do not delete DerivedData to fix a failure before you read `xcodebuild.log`.
 
 Each run includes `WatchAppTests` when app code changed. Use `--all` only when the user asks or before a release.
 
@@ -115,12 +122,6 @@ After a Share Collection change, render the posters and read the contact sheet:
 `--open` resets the app's local data in that simulator.
 
 Set `WATCH_SIM` to pick a device and `WATCH_VERIFY_OUT` to change the evidence folder. The script exits non-zero when the tests fail.
-
-Unit + schema contract tests:
-
-```bash
-xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp -destination "platform=iOS Simulator,id=<UDID>" -only-testing:WatchAppTests
-```
 
 ## Gotchas
 
