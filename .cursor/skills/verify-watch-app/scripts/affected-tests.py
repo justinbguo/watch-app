@@ -201,7 +201,18 @@ def screen_tests(path):
     return SCREENS[max(folders, key=len)] if folders else None
 
 
-def trace(symbols, origin, sources):
+def index_words(sources):
+    """{word: {path: [indexes of the code lines that contain it]}}"""
+    index = {}
+    for path, lines in sources.items():
+        for i, line in enumerate(lines):
+            if is_code(line):
+                for word in set(re.findall(r"\w+", line)):
+                    index.setdefault(word, {}).setdefault(path, []).append(i)
+    return index
+
+
+def trace(symbols, origin, sources, index, owners):
     """Follow symbols through shared files until they reach mapped screens."""
     screens, queue, seen = set(), [(s, origin) for s in symbols], set()
     while queue:
@@ -210,12 +221,12 @@ def trace(symbols, origin, sources):
             continue
         seen.add((name, qualifier, holder))
         called = False
-        bare = re.compile(rf"\b{re.escape(name)}\b")
         # Static members are read as `Type.name`, or `.name` when the type is inferred.
-        used = re.compile(rf"(?:\b{re.escape(qualifier)}|(?<![\w)\]?]))\.{re.escape(name)}\b") if qualifier else bare
-        for path, lines in sources.items():
-            pattern = bare if path == home else used
-            hits = [i for i, line in enumerate(lines) if is_code(line) and pattern.search(line)]
+        used = re.compile(rf"(?:\b{re.escape(qualifier)}|(?<![\w)\]?]))\.{re.escape(name)}\b") if qualifier else None
+        for path, hits in index.get(name, {}).items():
+            lines = sources[path]
+            if used and path != home:
+                hits = [i for i in hits if used.search(lines[i])]
             hits = [i for i in hits if not ((m := DECL.match(lines[i])) and m["name"] == name)]
             if not hits:
                 continue
@@ -224,9 +235,10 @@ def trace(symbols, origin, sources):
                 screens.add(path)
                 continue
             for i in hits:
-                symbol = owner(lines, i)
-                if symbol:
-                    queue.append((symbol, path))
+                if (path, i) not in owners:
+                    owners[path, i] = owner(lines, i)
+                if owners[path, i]:
+                    queue.append((owners[path, i], path))
         # Protocol witnesses can have no visible caller, so follow the type instead.
         if not called and holder:
             queue.append(((holder, None, None), home))
@@ -280,6 +292,7 @@ def main():
         str(p.relative_to(ROOT)): p.read_text(encoding="utf-8").splitlines()
         for p in sorted((ROOT / APP).rglob("*.swift"))
     }
+    index, owners = index_words(sources), {}
     selected, unit = set(), False
 
     def select(tests, reason):
@@ -306,7 +319,7 @@ def main():
             if not resolved:
                 select(all_tests, f"{name}: change outside any symbol")
                 continue
-            tests, users = set(), sorted(trace(symbols, path, sources))
+            tests, users = set(), sorted(trace(symbols, path, sources, index, owners))
             for user in users:
                 tests.update(all_tests if user in EVERYTHING else screen_tests(user))
             names = ", ".join(sorted({s[0] for s in symbols})) or "comments only"
