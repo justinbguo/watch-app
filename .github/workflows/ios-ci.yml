@@ -45,6 +45,10 @@ jobs:
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
 
+      # `simctl boot` returns before the boot finishes, so the boot overlaps the build.
+      - name: Start simulator boot
+        run: xcrun simctl boot "${{ steps.simulator.outputs.udid }}"
+
       - name: Run WatchAppTests
         run: |
           set -euo pipefail
