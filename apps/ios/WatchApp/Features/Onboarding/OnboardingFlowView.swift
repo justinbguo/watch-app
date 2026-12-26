@@ -27,7 +27,7 @@ struct OnboardingFlowView: View {
     }
 
     private var isOnStage: Bool {
-        [.hook, .scanTry, .scanResult, .brandInsight, .watchCountInsight, .collectionWorth, .priceAlerts, .community, .ratings, .birthYear, .personalizing].contains(step)
+        [.hook, .scanTry, .scanResult, .brandInsight, .watchCount, .watchCountInsight, .collectionWorth, .priceTimeInsight, .priceAlerts, .community, .ratings, .birthYear, .goalPlan, .personalizing].contains(step)
     }
 
     private var background: some View {
@@ -79,7 +79,7 @@ struct OnboardingFlowView: View {
             ChoiceQuestionView(
                 title: OnboardingCopy.yearsTitle,
                 titleID: "years-title",
-                options: CollectingYears.allCases.map { OnboardingOption(id: "\($0)", title: $0.rawValue) },
+                options: dialOptions(CollectingYears.allCases),
                 selectedID: answers.collectionYears.flatMap(CollectingYears.init(rawValue:)).map { "\($0)" },
                 idPrefix: "years"
             ) { id in
@@ -113,7 +113,7 @@ struct OnboardingFlowView: View {
             ChoiceQuestionView(
                 title: OnboardingCopy.frequencyTitle,
                 titleID: "frequency-title",
-                options: PriceCheckFrequency.allCases.map { OnboardingOption(id: "\($0)", title: $0.rawValue) },
+                options: dialOptions(PriceCheckFrequency.allCases.reversed()).reversed(),
                 selectedID: answers.priceCheckFrequency.flatMap(PriceCheckFrequency.init(rawValue:)).map { "\($0)" },
                 idPrefix: "frequency"
             ) { id in
@@ -123,6 +123,10 @@ struct OnboardingFlowView: View {
             TrackedPricesView(savedCount: answers.trackedPriceCount) { count in
                 update { $0.trackedPriceCount = count }
                 finish(choice: TrackedPrices.label(count))
+            }
+        case .priceTimeInsight:
+            if let time = PriceCheckTime(answers: answers) {
+                PriceTimeInsightView(time: time) { finish(choice: "continue") }
             }
         case .community:
             CommunityView { finish(choice: "continue") }
@@ -165,6 +169,10 @@ struct OnboardingFlowView: View {
             ) { id in
                 choose(id) { $0.collectorGoal = CollectorGoal.allCases.first { "\($0)" == id }?.rawValue }
             }
+        case .goalPlan:
+            if let plan = GoalPlan(answers: answers) {
+                GoalPlanView(plan: plan, watch: answers.favoriteSample) { finish(choice: "continue") }
+            }
         case .personalizing:
             PersonalizingView(
                 watch: answers.favoriteSample,
@@ -192,6 +200,17 @@ struct OnboardingFlowView: View {
                     finish(choice: "apple")
                 },
                 onStart: { finish(choice: "signed_in") }
+            )
+        }
+    }
+
+    /// Each row's dial is fuller than the last, so the answers read as a scale.
+    private func dialOptions<Answer: RawRepresentable>(_ answers: [Answer]) -> [OnboardingOption] where Answer.RawValue == String {
+        answers.enumerated().map { index, answer in
+            OnboardingOption(
+                id: "\(answer)",
+                title: answer.rawValue,
+                dialFraction: Double(index + 1) / Double(answers.count)
             )
         }
     }

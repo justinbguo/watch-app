@@ -161,6 +161,8 @@ struct OnboardingOption: Identifiable {
     let id: String
     let title: String
     var symbolName: String?
+    /// How much of a small dial is filled, for answers on a scale.
+    var dialFraction: Double?
 }
 
 /// One-tap answers. Rows arrive one after another the first time a question shows.
@@ -192,6 +194,7 @@ struct OnboardingOptionList: View {
                         .frame(width: 28)
                         .accessibilityHidden(true)
                 }
+                if let fraction = option.dialFraction { OptionDial(fraction: fraction) }
                 Text(option.title)
                     .font(AppTheme.Typography.body)
                     .foregroundStyle(AppTheme.Color.textPrimary)
@@ -208,6 +211,28 @@ struct OnboardingOptionList: View {
         .buttonStyle(TactileButtonStyle())
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityIdentifier("\(idPrefix)-\(option.id)")
+    }
+}
+
+private struct OptionDial: View {
+    let fraction: Double
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(AppTheme.Color.accentMuted, lineWidth: 4)
+            Circle()
+                .trim(from: 0, to: fraction)
+                .stroke(AppTheme.Color.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Capsule()
+                .fill(AppTheme.Color.accent)
+                .frame(width: 2.5, height: 8)
+                .offset(y: -4)
+                .rotationEffect(.degrees(fraction * 360))
+        }
+        .frame(width: 26, height: 26)
+        .padding(.trailing, AppTheme.Space.xxs)
+        .accessibilityHidden(true)
     }
 }
 

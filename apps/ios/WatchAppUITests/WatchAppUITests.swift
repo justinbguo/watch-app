@@ -107,11 +107,13 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertFalse(app.buttons["size-save"].isEnabled)
         box.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.15)).tap()
         app.buttons["size-save"].tap()
-        tapOption("size-insight-continue")
+        XCTAssertTrue(app.staticTexts["size-insight-percent"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "onboarding-size-insight-one")
+        app.buttons["size-insight-continue"].tap()
         tapOption("worth-continue")
-        tapOption("alerts-continue")
         tapOption("frequency-rarely")
         tapOption("tracked-save")
+        tapOption("alerts-continue")
         tapOption("community-continue")
         tapOption("ratings-continue")
 
@@ -127,6 +129,7 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["name-save"].tap()
         enterBirthday(year: "1999")
         tapOption("goal-nextGrail")
+        tapOption("goal-plan-continue")
         XCTAssertTrue(app.staticTexts["Make room for the next grail"].waitForExistence(timeout: 10))
         app.buttons["paywall-monthly"].tap()
         attachScreenshot(named: "onboarding-paywall-monthly")
@@ -1620,8 +1623,10 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["size-save"].tap()
 
         XCTAssertTrue(app.staticTexts["size-insight-percent"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["size-insight-percent"].label, "Top 15%")
+        XCTAssertEqual(app.staticTexts["size-insight-percent"].label, "Top 3.0%")
         shot("onboarding-size-insight")
+        app.buttons["size-rank-3"].tap()
+        XCTAssertEqual(app.staticTexts["size-insight-percent"].label, "Top 18.7%")
         app.buttons["size-insight-continue"].tap()
 
         XCTAssertTrue(app.staticTexts["worth-total"].waitForExistence(timeout: 5))
@@ -1630,11 +1635,6 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["worth-total"].label, "$17,250")
         shot("onboarding-worth")
         app.buttons["worth-continue"].tap()
-
-        XCTAssertTrue(app.buttons["alerts-sell"].waitForExistence(timeout: 5))
-        shot("onboarding-alerts")
-        app.buttons["alerts-sell"].tap()
-        app.buttons["alerts-continue"].tap()
 
         XCTAssertTrue(app.buttons["frequency-weekly"].waitForExistence(timeout: 5))
         shot("onboarding-frequency")
@@ -1647,6 +1647,18 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertGreaterThan(Int(dial.value as? String ?? "") ?? 0, 5, "Turning the bezel clockwise adds prices")
         shot("onboarding-tracked")
         app.buttons["tracked-save"].tap()
+
+        XCTAssertTrue(app.staticTexts["price-time-amount"].waitForExistence(timeout: 5))
+        let atOneMinute = app.staticTexts["price-time-amount"].label
+        shot("onboarding-price-time")
+        app.buttons["price-time-120"].tap()
+        XCTAssertNotEqual(app.staticTexts["price-time-amount"].label, atOneMinute)
+        app.buttons["price-time-continue"].tap()
+
+        XCTAssertTrue(app.buttons["alerts-sell"].waitForExistence(timeout: 5))
+        shot("onboarding-alerts")
+        app.buttons["alerts-sell"].tap()
+        app.buttons["alerts-continue"].tap()
 
         XCTAssertTrue(app.buttons["community-like"].firstMatch.waitForExistence(timeout: 5))
         shot("onboarding-community")
@@ -1665,6 +1677,10 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["What are you here for?"].waitForExistence(timeout: 5))
         shot("onboarding-goal")
         tapOption("goal-trackValue")
+
+        XCTAssertTrue(app.staticTexts["goal-plan-title"].waitForExistence(timeout: 5))
+        shot("onboarding-goal-plan")
+        app.buttons["goal-plan-continue"].tap()
 
         XCTAssertTrue(app.staticTexts["personalizing-title"].waitForExistence(timeout: 5))
         shot("onboarding-personalizing")

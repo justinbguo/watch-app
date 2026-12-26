@@ -20,6 +20,8 @@ Feedback on 0056: the welcome page had dead space, its tags blended into the gre
 - Show a catalog reel that stops on the match while a photo is identified. The reel is decoration: it lands on the result the identifier returned.
 - Reveal the scan result in two beats: a price over a labeled watch, then a sheet with the value, trend, and usual range. This was picked from three mockups. It replaces the chart, pricing tiers, About note, and condition.
 - Ask for the purchase price as one large amount that works out the gain. The cost basis tray uses the same control.
+- Answer the collector back after collection size, price checks, and goal. Each slide uses their own answers or a cited source. Collection size uses a 2025 Asmarq survey of 631 watch owners in Japan, which replaces percentages that had no source.
+- Put price alerts after the price-check slide, so the problem comes before the fix.
 
 ## Consequences
 
@@ -31,3 +33,6 @@ Feedback on 0056: the welcome page had dead space, its tags blended into the gre
 - The welcome reactions and gains are samples, not real activity or market data.
 - The usual range is a placeholder, 8% either side of the estimate. It needs a price source before release.
 - A watch with no cutout skips the labels and opens on the sheet.
+- The ownership survey covers Japan and counts smartwatches. Its top group is about 6 people. Replace it if a larger or US survey turns up.
+- Onboarding is two slides longer. Watch `onboarding_step` for drop-off.
+- Price alerts are promised but not built. Build them or change the page before release.

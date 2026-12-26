@@ -12,8 +12,8 @@ enum OnboardingFlow {
     private static let allSteps: [OnboardingState.Step] = [
         .hook, .favoriteBrand, .brandInsight, .scanTry, .scanResult,
         .collectionYears, .watchCount, .watchCountInsight,
-        .collectionWorth, .priceAlerts, .priceCheckFrequency, .trackedPrices,
-        .community, .ratings, .name, .birthday, .birthYear, .collectorGoal,
+        .collectionWorth, .priceCheckFrequency, .trackedPrices, .priceTimeInsight, .priceAlerts,
+        .community, .ratings, .name, .birthday, .birthYear, .collectorGoal, .goalPlan,
         .personalizing, .paywall, .done
     ]
 
@@ -22,10 +22,16 @@ enum OnboardingFlow {
         return steps[(index + 1)...].first { !skips($0, answers: answers) }
     }
 
-    /// The newest birth years open before anyone writes their fact.
     private static func skips(_ step: OnboardingState.Step, answers: OnboardingAnswers) -> Bool {
-        guard step == .birthYear, let birthday = answers.birthday else { return false }
-        return BirthYearFact.forYear(birthday.year) == nil
+        switch step {
+        case .birthYear:
+            // The newest birth years open before anyone writes their fact.
+            return answers.birthday.map { BirthYearFact.forYear($0.year) == nil } ?? false
+        case .priceTimeInsight:
+            return PriceCheckTime(answers: answers) == nil
+        default:
+            return false
+        }
     }
 
     /// Setup runs while personalizing, so nothing after that goes back.
@@ -53,6 +59,8 @@ enum OnboardingFlow {
             return .favoriteBrand
         }
         if saved == .watchCountInsight, CollectionSize.count(from: answers.watchCount) == nil { return .watchCount }
+        if saved == .priceTimeInsight, PriceCheckTime(answers: answers) == nil { return .priceCheckFrequency }
+        if saved == .goalPlan, answers.goal == nil { return .collectorGoal }
         if saved == .birthYear, answers.birthday.flatMap({ BirthYearFact.forYear($0.year) }) == nil { return .birthday }
         return saved
     }
@@ -116,77 +124,6 @@ enum CollectionSize {
 
     static func answer(_ count: Int) -> String { count >= slots ? "20+" : "\(count)" }
     static func count(from answer: String?) -> Int? { answer.flatMap { Int($0.filter(\.isNumber)) } }
-
-    struct Tier: Identifiable, Hashable {
-        let id: String
-        let rangeLabel: String
-        let topPercent: Int
-        let heightFraction: CGFloat
-        let title: String
-        let body: String
-    }
-
-    static let tiers: [Tier] = [
-        Tier(
-            id: "1",
-            rangeLabel: "1",
-            topPercent: 75,
-            heightFraction: 0.28,
-            title: "Every collection starts with one",
-            body: "Log your first piece, track its value, and see where the box goes from here."
-        ),
-        Tier(
-            id: "2-3",
-            rangeLabel: "2–3",
-            topPercent: 50,
-            heightFraction: 0.44,
-            title: "You’re in the top 50% of collectors",
-            body: "Most people stop at one watch. Two or three is where a real rotation starts."
-        ),
-        Tier(
-            id: "4-6",
-            rangeLabel: "4–6",
-            topPercent: 30,
-            heightFraction: 0.60,
-            title: "You’re in the top 30% of collectors",
-            body: "At this size, keeping track of what you paid and what each piece is worth actually matters."
-        ),
-        Tier(
-            id: "7-11",
-            rangeLabel: "7–11",
-            topPercent: 15,
-            heightFraction: 0.76,
-            title: "You’re in the top 15% of collectors",
-            body: "You’re well past a casual rotation. TimeBox keeps every ref, box, and price in one place."
-        ),
-        Tier(
-            id: "12-19",
-            rangeLabel: "12–19",
-            topPercent: 5,
-            heightFraction: 0.90,
-            title: "You’re in the top 5% of collectors",
-            body: "Few collectors build a box this deep. Know your total number before you insure, trade, or sell."
-        ),
-        Tier(
-            id: "20+",
-            rangeLabel: "20+",
-            topPercent: 1,
-            heightFraction: 1.0,
-            title: "You’re in the top 1% of collectors",
-            body: "A full 20-slot box puts you in rare company. Keep every ref, cost basis, and note organized."
-        )
-    ]
-
-    static func tier(for count: Int) -> Tier {
-        switch count {
-        case ..<2: return tiers[0]
-        case 2...3: return tiers[1]
-        case 4...6: return tiers[2]
-        case 7...11: return tiers[3]
-        case 12...19: return tiers[4]
-        default: return tiers[5]
-        }
-    }
 }
 
 /// The bezel question. The last click means "50 or more".
@@ -267,7 +204,6 @@ enum OnboardingCopy {
     static let yearsTitle = "How long have you been collecting?"
     static let sizeTitle = "How big is your collection?"
     static let sizeSubtitle = "Slide across the box to fill it."
-    static let sizeInsightNote = "Estimated across watch collectors."
 
     /// Bundled values, not market data. Remove when a licensed price source ships.
     static let estimateLabel = "Sample estimate"
@@ -290,7 +226,7 @@ enum OnboardingCopy {
     static let marketSource = "Source: BCG, 2023"
 
     static let alertsTitle = "Buy low. Sell high."
-    static let alertsSubtitle = "Timing a buy or sale can save thousands. Price alerts ping you when a watch hits your number."
+    static let alertsSubtitle = "Pick your price and stop checking. Alerts ping you when a watch hits it."
 
     static let frequencyTitle = "How often do you check watch prices?"
     static let trackedTitle = "How many prices do you usually track?"
@@ -330,9 +266,9 @@ enum OnboardingCopy {
 
     /// Each line names something the app does with the answers.
     static func personalizingStages(answers: OnboardingAnswers) -> [String] {
-        var stages = ["Saving your preferences"]
-        if let brand = answers.resolvedFavoriteBrand { stages.append("Pulling \(brand) market data") }
-        stages.append("Setting up your watch box")
+        var stages = ["Saving your answers"]
+        if let brand = answers.resolvedFavoriteBrand { stages.append("Putting \(brand) first in your Wishlist") }
+        stages.append("Lining up your first steps")
         return stages
     }
 

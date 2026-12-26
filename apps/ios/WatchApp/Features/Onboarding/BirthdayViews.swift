@@ -58,15 +58,17 @@ struct BirthYearView: View {
 
     var body: some View {
         OnboardingStagePage {
-            VStack(spacing: AppTheme.Space.md) {
-                VStack(spacing: AppTheme.Space.xxs) {
-                    Text(year < BirthYearFact.firstYear ? "Born before the quartz era" : "From the year you were born")
+            VStack(spacing: -AppTheme.Space.md) {
+                VStack(spacing: 0) {
+                    Text("The year you were born")
                         .font(AppTheme.Typography.callout)
                         .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.8))
                         .accessibilityIdentifier("birth-year-context")
                     Text(String(shownYear))
-                        .font(AppTheme.Typography.mono(size: 64, weight: .bold))
-                        .tracking(AppTheme.Tracking.numeric)
+                        .font(AppTheme.Typography.mono(size: 96, weight: .bold))
+                        .tracking(-6)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .foregroundStyle(AppTheme.WatchStage.ink)
                         .accessibilityLabel(String(year))
                         .accessibilityIdentifier("birth-year")
@@ -74,8 +76,8 @@ struct BirthYearView: View {
                 Image(fact.imageName)
                     .resizable()
                     .scaledToFit()
-                    .frame(maxHeight: AppTheme.Layout.onboardingStageWatch)
-                    .shadow(color: .black.opacity(0.35), radius: 18, y: 12)
+                    .frame(maxHeight: 216)
+                    .shadow(color: .black.opacity(0.5), radius: 20, y: 12)
                     .scaleEffect(hasLanded || reduceMotion ? 1 : 0.95)
                     .offset(y: hasLanded || reduceMotion ? 0 : 24)
                     .opacity(hasLanded ? 1 : 0)
@@ -84,8 +86,22 @@ struct BirthYearView: View {
             .padding(.vertical, AppTheme.Space.md)
             .frame(maxHeight: .infinity)
         } sheet: {
-            OnboardingSheetHeader(title: fact.title, subtitle: fact.text, titleID: "birth-year-title")
-                .opacity(hasLanded ? 1 : 0)
+            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                Text(fact.headline)
+                    .font(AppTheme.Typography.stepTitle)
+                    .tracking(AppTheme.Tracking.stepTitle)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("birth-year-title")
+                Text(fact.title)
+                    .font(AppTheme.Typography.headline)
+                    .foregroundStyle(AppTheme.Color.accent)
+                Text(fact.text)
+                    .font(AppTheme.Typography.callout)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .opacity(hasLanded ? 1 : 0)
         } footer: {
             PrimaryButton(title: "Continue", accessibilityID: "birth-year-continue", action: onContinue)
         }

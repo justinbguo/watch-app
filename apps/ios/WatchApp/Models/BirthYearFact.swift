@@ -6,6 +6,8 @@ struct BirthYearFact {
     let title: String
     let text: String
     let imageDescription: String
+    /// How the watch ties to the year. Most came out that year.
+    var headline = "You and this watch are the same age"
 
     /// `nil` for a year with no fact yet, so nobody sees another year's watch as theirs.
     static func forYear(_ year: Int) -> BirthYearFact? {
@@ -16,9 +18,10 @@ struct BirthYearFact {
 
     static let beforeFirstYear = BirthYearFact(
         imageName: "year-before-1966",
-        title: "You’re older than the quartz watch",
+        title: "Seiko Quartz Astron, 1969",
         text: "The first one went on sale in Tokyo on December 25, 1969. It cost about as much as a Toyota Corolla.",
-        imageDescription: "Seiko Quartz Astron 35SQ from 1969: textured gold cushion case, champagne dial, brown leather strap."
+        imageDescription: "Seiko Quartz Astron 35SQ from 1969: textured gold cushion case, champagne dial, brown leather strap.",
+        headline: "You’re older than the quartz watch"
     )
 
     static let byYear: [Int: BirthYearFact] = [
@@ -50,7 +53,8 @@ struct BirthYearFact {
             imageName: "year-1970",
             title: "Omega Seamaster 600 Ploprof",
             text: "Three divers wore prototypes four hours a day for eight days on a deep-sea mission. A red button unlocks its outer ring.",
-            imageDescription: "Wide, asymmetric steel Omega Ploprof with a guarded square crown on the left, red button at upper right, black numbered bezel and large orange minute hand on a steel mesh bracelet."
+            imageDescription: "Wide, asymmetric steel Omega Ploprof with a guarded square crown on the left, red button at upper right, black numbered bezel and large orange minute hand on a steel mesh bracelet.",
+            headline: "Divers tested this watch the year you were born"
         ),
         1971: BirthYearFact(
             imageName: "year-1971",
@@ -98,7 +102,8 @@ struct BirthYearFact {
             imageName: "year-1978",
             title: "Santos de Cartier",
             text: "Cartier relaunched its Santos watch in steel and gold at a gala in a Paris air museum. The original dates back to 1904.",
-            imageDescription: "Square steel Cartier Santos with a gold bezel, white dial, Roman numerals, blue hands and a steel bracelet with gold screws."
+            imageDescription: "Square steel Cartier Santos with a gold bezel, white dial, Roman numerals, blue hands and a steel bracelet with gold screws.",
+            headline: "This watch made its comeback the year you were born"
         ),
         1979: BirthYearFact(
             imageName: "year-1979",
@@ -116,7 +121,8 @@ struct BirthYearFact {
             imageName: "year-1981",
             title: "Seiko H357 Duo Display",
             text: "Roger Moore wore this Seiko as James Bond in For Your Eyes Only. It has both clock hands and a digital screen.",
-            imageDescription: "Square steel Seiko with a black bezel, white hands and markers, and a narrow digital screen above the dial."
+            imageDescription: "Square steel Seiko with a black bezel, white hands and markers, and a narrow digital screen above the dial.",
+            headline: "James Bond wore this the year you were born"
         ),
         1982: BirthYearFact(
             imageName: "year-1982",
@@ -200,7 +206,8 @@ struct BirthYearFact {
             imageName: "year-1995",
             title: "Omega Seamaster 300M",
             text: "Pierce Brosnan wore this Seamaster in GoldenEye. It was the first Bond film to feature an Omega.",
-            imageDescription: "Steel Omega Seamaster 2541.80 with a blue wave dial, blue bezel and steel bracelet."
+            imageDescription: "Steel Omega Seamaster 2541.80 with a blue wave dial, blue bezel and steel bracelet.",
+            headline: "James Bond wore this the year you were born"
         ),
         1996: BirthYearFact(
             imageName: "year-1996",

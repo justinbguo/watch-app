@@ -11,29 +11,41 @@ Goal: the collector sees what the app does, learns what a watch of theirs is wor
 | 3 | Brand figures | "Rolex is up 6.4% in a year", 1 year, 5 years, average price | Swipe through the brand's watches |
 | 4 | Scan | "Scan a watch", with up to five from that brand | Swipe to pick one, then scan with rising ticks |
 | 5 | Scan result | Labeled watch and price, then value, trend, usual range, and facts | Plays on its own; tap to skip ahead |
-| 6 | Years | "How long have you been collecting?" | One tap |
+| 6 | Years | "How long have you been collecting?" | One tap; a dial fills up the scale |
 | 7 | Size | "How big is your collection?" | Slide across a 20-slot walnut box |
-| 8 | Size insight | "You’re in the top X% of collectors" | Tap any tier bar to compare, then continue |
+| 8 | Size insight | "Top 3.0% of watch owners" for 8 watches | 100 dials light up; tap a count to compare |
 | 9 | Worth | "There’s money sitting in your watch box" | Tap watches to add them up |
-| 9 | Alerts | "Buy low. Sell high. Catch the deals." | Switch between buy, sell, and deal examples |
 | 10 | Frequency | "How often do you check watch prices?" | One tap |
 | 11 | Tracked prices | "How many prices do you usually track?" | Turn a bezel, one tick per price |
-| 12 | Community | "Meet people who get it" | Swipe a carousel and like sample posts |
-| 13 | Ratings | "What collectors say" | Stars fill one at a time, then three reviews land |
-| 14 | Username | "Claim your username" | Suggested from the name |
-| 15 | Birthday | "When’s your birthday?" | Spin the date wheels; ages 13 and up |
-| 16 | Birth year | A watch from that year and one fact, such as "Patek Philippe Nautilus" for 1976 | The year rolls back, then the watch lands |
-| 17 | Goal | "What matters most right now?" | One tap of seven; sets the paywall title and next step |
-| 18 | Personalizing | "Personalizing your TimeBox" | A bezel lights up as the answers land |
-| 19 | Paywall | Title follows the goal | Trial, or `X` to the gift |
-| 20 | Tour | Add a watch, search in the camera, Feed, Profile | `Next`, or `X` to leave |
+| 12 | Price time | "That’s 624 lookups a year", or 10.4 hours | The dial winds; pick 30 sec, 1 min, or 2 min each |
+| 13 | Alerts | "Buy low. Sell high." | Switch between buy, sell, and deal examples |
+| 14 | Community | "Meet people who get it" | Swipe a carousel and like sample posts |
+| 15 | Ratings | "What collectors say" | Stars fill one at a time, then three reviews land |
+| 16 | Username | "Claim your username" | Suggested from the name |
+| 17 | Birthday | "When’s your birthday?" | Spin the date wheels; ages 13 and up |
+| 18 | Birth year | "You and this watch are the same age" | The year rolls back, then the watch lands |
+| 19 | Goal | "What are you here for?" | One tap of seven; sets the plan, paywall title, and next step |
+| 20 | Goal plan | Title follows the goal, such as "Know your number before you sell" | Three first steps land one by one |
+| 21 | Personalizing | "Setting up your TimeBox" | A bezel lights up as the answers land |
+| 22 | Paywall | Title follows the goal | Trial, or `X` to the gift |
+| 23 | Tour | Add a watch, search in the camera, Feed, Profile | `Next`, or `X` to leave |
 
 - Every question needs an answer. The size question starts at one watch.
 - Onboarding saves no watch. The brand's best-known watch is artwork only.
-- When Apple shares a name, screen 14 asks only for the username.
+- When Apple shares a name, screen 16 asks only for the username.
 - A relaunch resumes on the last step that can still be answered. Steps from older versions restart at Welcome.
-- `docs/birth-year-facts.md` holds the source for every birth year. Years before 1966 share one fact. A year with no fact skips screen 16. Analytics get the birth year, never the full birthday.
+- `docs/birth-year-facts.md` holds the source for every birth year. Years before 1966 share one fact. A year with no fact skips screen 18. Analytics get the birth year, never the full birthday.
 - Reduce Motion stops the tilt, slides, and drawn lines.
+
+## Answer slides
+
+Each one uses only the collector's own answers or a cited source.
+
+- Size insight: Asmarq, "Wristwatch Survey (2025 Edition)", https://asmarq.co.jp/data/survey_watch_2025. A web survey of 1,000 people in Japan, ages 10 to 59, October 2025, smartwatches included. The percentages are the share of the 631 owners with at least that many. The survey groups 6 to 9 and 10 or more, so 6 to 9 watches all read 3.0% and 10 or more all read 1.0%. That top group is about 6 people. Say "watch owners", never "collectors".
+- One watch shows the 56.9% who own exactly one, because everyone owns at least one.
+- Price time: prices × checks a year × time per lookup. It shows only when the total reaches an hour a year at one minute each, so "Only when I buy or sell" skips it.
+- Goal plan: the first three steps from `SetupChecklist`, the same ones Collection shows.
+- Years has no slide of its own. No sourced figure was found for it.
 
 ## Money framing
 

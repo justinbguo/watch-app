@@ -31,26 +31,27 @@ struct CollectionSizeView: View {
     private var rows: Int { CollectionSize.slots / columns }
 
     var body: some View {
-        OnboardingStepPage(
-            title: OnboardingCopy.sizeTitle,
-            subtitle: OnboardingCopy.sizeSubtitle,
-            titleID: "size-title"
-        ) {
+        OnboardingStagePage {
             VStack(spacing: AppTheme.Space.md) {
                 HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
                     Text(CollectionSize.answer(count))
-                        .font(AppTheme.Typography.moneyLarge)
+                        .font(AppTheme.Typography.mono(size: 60, weight: .bold))
                         .tracking(AppTheme.Tracking.hero)
                         .contentTransition(.numericText(value: Double(count)))
-                        .foregroundStyle(AppTheme.Color.textPrimary)
                         .accessibilityIdentifier("size-count")
                     Text(count == 1 ? "watch" : "watches")
                         .font(AppTheme.Typography.title3)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
                 }
+                .foregroundStyle(AppTheme.WatchStage.ink)
                 box
             }
-            .frame(maxWidth: .infinity)
+            .padding(.horizontal, AppTheme.Space.lg)
+        } sheet: {
+            OnboardingSheetHeader(
+                title: OnboardingCopy.sizeTitle,
+                subtitle: OnboardingCopy.sizeSubtitle,
+                titleID: "size-title"
+            )
         } footer: {
             PrimaryButton(title: "Continue", accessibilityID: "size-save", isEnabled: count > 0) { onSave(count) }
         }
@@ -81,7 +82,7 @@ struct CollectionSizeView: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
-        .shadow(color: .black.opacity(0.25), radius: 14, y: 10)
+        .shadow(color: .black.opacity(0.45), radius: 22, y: 16)
         .overlay {
             GeometryReader { proxy in
                 Color.clear
@@ -104,7 +105,7 @@ struct CollectionSizeView: View {
         let isFilled = index < count
         return RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous)
             .fill(AppTheme.WatchBox.slot.opacity(0.7))
-            .aspectRatio(0.86, contentMode: .fit)
+            .aspectRatio(0.8, contentMode: .fit)
             .overlay {
                 GeometryReader { proxy in
                     CatalogWatchArtwork(sample: samples[index % samples.count], size: proxy.size.height * 0.92)
@@ -126,106 +127,6 @@ struct CollectionSizeView: View {
         guard next != count else { return }
         Haptics.tick(0.35 + 0.65 * Double(next) / Double(CollectionSize.slots))
         withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.snappy, reduceMotion: reduceMotion)) { count = next }
-    }
-}
-
-/// Interactive percentile breakdown after the collector enters their collection size.
-struct CollectionSizeInsightView: View {
-    let count: Int
-    var onContinue: () -> Void
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var activeTier: CollectionSize.Tier
-    @State private var hasAppeared = false
-
-    private let userTier: CollectionSize.Tier
-
-    init(count: Int, onContinue: @escaping () -> Void) {
-        self.count = count
-        self.onContinue = onContinue
-        let tier = CollectionSize.tier(for: count)
-        self.userTier = tier
-        _activeTier = State(initialValue: tier)
-    }
-
-    var body: some View {
-        OnboardingStagePage {
-            VStack(spacing: AppTheme.Space.lg) {
-                VStack(spacing: AppTheme.Space.xxs) {
-                    Text("\(CollectionSize.answer(count)) \(count == 1 ? "watch" : "watches")")
-                        .font(AppTheme.Typography.callout)
-                        .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.75))
-                    Text("Top \(activeTier.topPercent)%")
-                        .font(AppTheme.Typography.mono(size: 56, weight: .bold))
-                        .tracking(AppTheme.Tracking.hero)
-                        .contentTransition(.numericText(value: Double(activeTier.topPercent)))
-                        .foregroundStyle(AppTheme.WatchStage.ink)
-                        .accessibilityIdentifier("size-insight-percent")
-                    Text("of watch collectors")
-                        .font(AppTheme.Typography.callout)
-                        .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.75))
-                }
-                tierLadder
-            }
-            .padding(.horizontal, AppTheme.Space.lg)
-            .padding(.vertical, AppTheme.Space.md)
-        } sheet: {
-            VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-                OnboardingSheetHeader(
-                    title: activeTier.title,
-                    subtitle: activeTier.body,
-                    titleID: "size-insight-title"
-                )
-                Text(OnboardingCopy.sizeInsightNote)
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Color.textTertiary)
-            }
-        } footer: {
-            PrimaryButton(title: "Continue", accessibilityID: "size-insight-continue", action: onContinue)
-        }
-        .onAppear {
-            withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion)) {
-                hasAppeared = true
-            }
-        }
-    }
-
-    private var tierLadder: some View {
-        HStack(alignment: .bottom, spacing: AppTheme.Space.xs) {
-            ForEach(CollectionSize.tiers) { tier in
-                let isSelected = tier == activeTier
-                let isUser = tier == userTier
-                Button {
-                    Haptics.selection()
-                    withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.snappy, reduceMotion: reduceMotion)) {
-                        activeTier = tier
-                    }
-                } label: {
-                    VStack(spacing: AppTheme.Space.xxs) {
-                        Text(isUser ? "You" : " ")
-                            .font(AppTheme.Typography.caption)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(AppTheme.WatchStage.ink)
-                            .opacity(isUser ? 1 : 0)
-                        RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous)
-                            .fill(AppTheme.WatchStage.ink.opacity(isSelected ? 0.95 : 0.22))
-                            .frame(height: hasAppeared || reduceMotion ? 116 * tier.heightFraction : 16)
-                        Text(tier.rangeLabel)
-                            .font(AppTheme.Typography.mono(size: 11, weight: isSelected ? .bold : .medium))
-                            .foregroundStyle(AppTheme.WatchStage.ink.opacity(isSelected ? 1 : 0.65))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(tier.rangeLabel) watches, top \(tier.topPercent) percent\(isUser ? ", your tier" : "")")
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-                .accessibilityIdentifier("size-tier-\(tier.id)")
-            }
-        }
-        .frame(height: 160, alignment: .bottom)
     }
 }
 

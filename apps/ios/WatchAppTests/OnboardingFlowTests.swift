@@ -14,13 +14,14 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(Array(steps.prefix(5)), [.hook, .favoriteBrand, .brandInsight, .scanTry, .scanResult])
         XCTAssertEqual(Array(steps.suffix(3)), [.personalizing, .paywall, .done])
         XCTAssertEqual(Set(steps).count, steps.count)
-        XCTAssertEqual(OnboardingFlow.next(after: .priceAlerts), .priceCheckFrequency)
+        XCTAssertEqual(OnboardingFlow.next(after: .priceTimeInsight), .priceAlerts)
+        XCTAssertEqual(OnboardingFlow.next(after: .collectorGoal), .goalPlan)
         XCTAssertEqual(OnboardingFlow.previous(before: .name), .ratings)
         XCTAssertEqual(OnboardingFlow.previous(before: .ratings), .community)
         XCTAssertNil(OnboardingFlow.previous(before: .hook))
         XCTAssertNil(OnboardingFlow.previous(before: .personalizing))
         XCTAssertNil(OnboardingFlow.previous(before: .paywall))
-        XCTAssertEqual(OnboardingFlow.progress(for: .collectorGoal), 1)
+        XCTAssertEqual(OnboardingFlow.progress(for: .goalPlan), 1)
         XCTAssertLessThan(OnboardingFlow.progress(for: .brandInsight), OnboardingFlow.progress(for: .scanTry))
     }
 
@@ -94,13 +95,48 @@ final class OnboardingFlowTests: XCTestCase {
             ["@sam.lee", "Omega", "20+ watches", "12 prices"]
         )
         XCTAssertEqual(OnboardingCopy.personalizingFacts(answers: .empty, handle: nil), [])
-        XCTAssertEqual(OnboardingCopy.personalizingStages(answers: .empty), ["Saving your preferences", "Setting up your watch box"])
-        XCTAssertEqual(CollectionSize.tier(for: 1).topPercent, 75)
-        XCTAssertEqual(CollectionSize.tier(for: 5).topPercent, 30)
-        XCTAssertEqual(CollectionSize.tier(for: 20).topPercent, 1)
+        XCTAssertEqual(OnboardingCopy.personalizingStages(answers: .empty), ["Saving your answers", "Lining up your first steps"])
         XCTAssertEqual(OnboardingFlow.resumeStep(.watchCountInsight, answers: .empty), .favoriteBrand)
         XCTAssertEqual(OnboardingFlow.resumeStep(.watchCountInsight, answers: self.answers()), .watchCount)
         XCTAssertNil(AppleSignInButton.displayName(PersonNameComponents()))
+    }
+
+    func testOwnershipRanksMatchTheSurvey() {
+        XCTAssertEqual(OwnershipRank.all.map(\.percentTenths), [569, 431, 187, 87, 54, 30, 10])
+        XCTAssertEqual(OwnershipRank.forCount(1).headline, "56.9%")
+        XCTAssertEqual(OwnershipRank.forCount(8).headline, "Top 3.0%")
+        XCTAssertEqual(OwnershipRank.forCount(8).title(isCollector: true), "You own more watches than 97.0% of owners")
+        XCTAssertEqual(OwnershipRank.forCount(20), OwnershipRank.forCount(10))
+    }
+
+    func testPriceCheckTimeAddsUpTheAnswers() throws {
+        var answers = answers()
+        XCTAssertNil(PriceCheckTime(answers: answers))
+        XCTAssertEqual(OnboardingFlow.resumeStep(.priceTimeInsight, answers: answers), .priceCheckFrequency)
+        answers.trackedPriceCount = 12
+        answers.priceCheckFrequency = PriceCheckFrequency.weekly.rawValue
+        let weekly = try XCTUnwrap(PriceCheckTime(answers: answers))
+        XCTAssertEqual(weekly.checks, 624)
+        XCTAssertEqual(weekly.amount(secondsPerCheck: 60), "10.4")
+        XCTAssertEqual(weekly.unit(secondsPerCheck: 60), "hours a year")
+        XCTAssertEqual(OnboardingFlow.next(after: .trackedPrices, answers: answers), .priceTimeInsight)
+        answers.trackedPriceCount = 1
+        XCTAssertNil(PriceCheckTime(answers: answers), "Under an hour a year")
+        answers.priceCheckFrequency = PriceCheckFrequency.rarely.rawValue
+        XCTAssertNil(PriceCheckTime(answers: answers))
+        XCTAssertEqual(OnboardingFlow.next(after: .trackedPrices, answers: answers), .priceAlerts)
+    }
+
+    func testEveryGoalGetsThreeStepsFromTheChecklist() throws {
+        XCTAssertEqual(OnboardingFlow.resumeStep(.goalPlan, answers: answers()), .collectorGoal)
+        for goal in CollectorGoal.allCases {
+            var answers = answers()
+            answers.collectorGoal = goal.rawValue
+            answers.watchCount = "1"
+            let plan = try XCTUnwrap(GoalPlan(answers: answers))
+            XCTAssertEqual(plan.steps.count, 3, goal.rawValue)
+            XCTAssertFalse(plan.steps.contains { $0.step == .addSecondWatch })
+        }
     }
 
     func testUsernamesAreCleanedAndSuggestedFromTheName() {
