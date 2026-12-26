@@ -129,6 +129,106 @@ struct CollectionSizeView: View {
     }
 }
 
+/// Interactive percentile breakdown after the collector enters their collection size.
+struct CollectionSizeInsightView: View {
+    let count: Int
+    var onContinue: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var activeTier: CollectionSize.Tier
+    @State private var hasAppeared = false
+
+    private let userTier: CollectionSize.Tier
+
+    init(count: Int, onContinue: @escaping () -> Void) {
+        self.count = count
+        self.onContinue = onContinue
+        let tier = CollectionSize.tier(for: count)
+        self.userTier = tier
+        _activeTier = State(initialValue: tier)
+    }
+
+    var body: some View {
+        OnboardingStagePage {
+            VStack(spacing: AppTheme.Space.lg) {
+                VStack(spacing: AppTheme.Space.xxs) {
+                    Text("\(CollectionSize.answer(count)) \(count == 1 ? "watch" : "watches")")
+                        .font(AppTheme.Typography.callout)
+                        .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.75))
+                    Text("Top \(activeTier.topPercent)%")
+                        .font(AppTheme.Typography.mono(size: 56, weight: .bold))
+                        .tracking(AppTheme.Tracking.hero)
+                        .contentTransition(.numericText(value: Double(activeTier.topPercent)))
+                        .foregroundStyle(AppTheme.WatchStage.ink)
+                        .accessibilityIdentifier("size-insight-percent")
+                    Text("of watch collectors")
+                        .font(AppTheme.Typography.callout)
+                        .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.75))
+                }
+                tierLadder
+            }
+            .padding(.horizontal, AppTheme.Space.lg)
+            .padding(.vertical, AppTheme.Space.md)
+        } sheet: {
+            VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+                OnboardingSheetHeader(
+                    title: activeTier.title,
+                    subtitle: activeTier.body,
+                    titleID: "size-insight-title"
+                )
+                Text(OnboardingCopy.sizeInsightNote)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(AppTheme.Color.textTertiary)
+            }
+        } footer: {
+            PrimaryButton(title: "Continue", accessibilityID: "size-insight-continue", action: onContinue)
+        }
+        .onAppear {
+            withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion)) {
+                hasAppeared = true
+            }
+        }
+    }
+
+    private var tierLadder: some View {
+        HStack(alignment: .bottom, spacing: AppTheme.Space.xs) {
+            ForEach(CollectionSize.tiers) { tier in
+                let isSelected = tier == activeTier
+                let isUser = tier == userTier
+                Button {
+                    Haptics.selection()
+                    withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.snappy, reduceMotion: reduceMotion)) {
+                        activeTier = tier
+                    }
+                } label: {
+                    VStack(spacing: AppTheme.Space.xxs) {
+                        Text(isUser ? "You" : " ")
+                            .font(AppTheme.Typography.caption)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(AppTheme.WatchStage.ink)
+                            .opacity(isUser ? 1 : 0)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous)
+                            .fill(AppTheme.WatchStage.ink.opacity(isSelected ? 0.95 : 0.22))
+                            .frame(height: hasAppeared || reduceMotion ? 116 * tier.heightFraction : 16)
+                        Text(tier.rangeLabel)
+                            .font(AppTheme.Typography.mono(size: 11, weight: isSelected ? .bold : .medium))
+                            .foregroundStyle(AppTheme.WatchStage.ink.opacity(isSelected ? 1 : 0.65))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(tier.rangeLabel) watches, top \(tier.topPercent) percent\(isUser ? ", your tier" : "")")
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .accessibilityIdentifier("size-tier-\(tier.id)")
+            }
+        }
+        .frame(height: 160, alignment: .bottom)
+    }
+}
+
 /// A dive bezel that clicks once per price.
 struct TrackedPricesView: View {
     let savedCount: Int?

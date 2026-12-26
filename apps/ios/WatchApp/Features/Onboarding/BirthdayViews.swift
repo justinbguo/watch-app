@@ -59,12 +59,18 @@ struct BirthYearView: View {
     var body: some View {
         OnboardingStagePage {
             VStack(spacing: AppTheme.Space.md) {
-                Text(String(shownYear))
-                    .font(AppTheme.Typography.mono(size: 64, weight: .bold))
-                    .tracking(AppTheme.Tracking.numeric)
-                    .foregroundStyle(AppTheme.WatchStage.ink)
-                    .accessibilityLabel(String(year))
-                    .accessibilityIdentifier("birth-year")
+                VStack(spacing: AppTheme.Space.xxs) {
+                    Text(year < BirthYearFact.firstYear ? "Born before the quartz era" : "From the year you were born")
+                        .font(AppTheme.Typography.callout)
+                        .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.8))
+                        .accessibilityIdentifier("birth-year-context")
+                    Text(String(shownYear))
+                        .font(AppTheme.Typography.mono(size: 64, weight: .bold))
+                        .tracking(AppTheme.Tracking.numeric)
+                        .foregroundStyle(AppTheme.WatchStage.ink)
+                        .accessibilityLabel(String(year))
+                        .accessibilityIdentifier("birth-year")
+                }
                 Image(fact.imageName)
                     .resizable()
                     .scaledToFit()

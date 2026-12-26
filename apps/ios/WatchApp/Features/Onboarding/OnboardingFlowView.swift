@@ -27,7 +27,7 @@ struct OnboardingFlowView: View {
     }
 
     private var isOnStage: Bool {
-        [.hook, .scanTry, .scanResult, .brandInsight, .collectionWorth, .priceAlerts, .community, .ratings, .birthYear, .personalizing].contains(step)
+        [.hook, .scanTry, .scanResult, .brandInsight, .watchCountInsight, .collectionWorth, .priceAlerts, .community, .ratings, .birthYear, .personalizing].contains(step)
     }
 
     private var background: some View {
@@ -92,6 +92,10 @@ struct OnboardingFlowView: View {
                     $0.watchIntent = .own
                 }
                 finish(choice: CollectionSize.answer(count))
+            }
+        case .watchCountInsight:
+            if let count = CollectionSize.count(from: answers.watchCount) {
+                CollectionSizeInsightView(count: count) { finish(choice: "continue") }
             }
         case .favoriteBrand:
             BrandPickerView(selected: answers.resolvedFavoriteBrand) { brand in

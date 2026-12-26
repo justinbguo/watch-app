@@ -397,7 +397,8 @@ Implement from `apps/ios/WatchApp/DesignSystem/` and `@apps/ios/WatchApp/DesignS
 - **Stage tags:** tags over the green stage use `AppTheme.StageTag`, solid white or mint with dark ink. Never set one in translucent green.
 - **Watch box:** the collection size question fills a walnut box (`AppTheme.WatchBox`) with dark slots.
 - **Community cards:** a horizontal carousel with the next card peeking in, page dots, and one nudge. Do not stack cards.
-- **Birth year page:** a 64 pt mono year on the stage rolls back from today with ticks, then the watch from that year lands above a sheet with its name and one fact. Reduce Motion shows the year at once.
+- **Birth year page:** a context line ("From the year you were born" or "Born before the quartz era") over a 64 pt mono year on the stage rolls back from today with ticks, then the watch from that year lands above a sheet with its name and one fact. Reduce Motion shows the year at once.
+- **Size insight page:** a 56 pt mono `Top X%` on the stage over an interactive six-tier bar ladder (`1`, `2–3`, `4–6`, `7–11`, `12–19`, `20+`) with the collector's tier labeled `You` and custom headline and body on the sheet.
 - **Ratings page:** a 64 pt mono score, five stage-ink stars that fill one at a time, and three review cards. Label samples on the cards and in the subtitle. Never present a sample as an App Store rating.
 - **Empty Collection:** the full page always shows, with `$0`, a flat gray line where the chart goes and no caption, and `EmptyCollectionGuide`: a tappable `Start here` bubble whose arrow points up at the header `plus`. Never swap the page for a prompt.
 - **Stage footer:** 24 pt under the main button. The paywall uses 8 pt because legal links sit below its button, and Confirm Watch uses 16 pt.

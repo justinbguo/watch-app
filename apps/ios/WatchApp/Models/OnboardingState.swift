@@ -31,6 +31,7 @@ struct OnboardingState: Codable, Hashable {
         case scanResult
         case collectionYears
         case watchCount
+        case watchCountInsight
         case favoriteBrand
         case brandInsight
         case collectionWorth

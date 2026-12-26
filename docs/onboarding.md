@@ -13,7 +13,8 @@ Goal: the collector sees what the app does, learns what a watch of theirs is wor
 | 5 | Scan result | Labeled watch and price, then value, trend, usual range, and facts | Plays on its own; tap to skip ahead |
 | 6 | Years | "How long have you been collecting?" | One tap |
 | 7 | Size | "How big is your collection?" | Slide across a 20-slot walnut box |
-| 8 | Worth | "There’s money sitting in your watch box" | Tap watches to add them up |
+| 8 | Size insight | "You’re in the top X% of collectors" | Tap any tier bar to compare, then continue |
+| 9 | Worth | "There’s money sitting in your watch box" | Tap watches to add them up |
 | 9 | Alerts | "Buy low. Sell high. Catch the deals." | Switch between buy, sell, and deal examples |
 | 10 | Frequency | "How often do you check watch prices?" | One tap |
 | 11 | Tracked prices | "How many prices do you usually track?" | Turn a bezel, one tick per price |

@@ -94,7 +94,12 @@ final class OnboardingFlowTests: XCTestCase {
             ["@sam.lee", "Omega", "20+ watches", "12 prices"]
         )
         XCTAssertEqual(OnboardingCopy.personalizingFacts(answers: .empty, handle: nil), [])
-        XCTAssertEqual(OnboardingCopy.personalizingStages(answers: .empty), ["Reading your answers", "Choosing your first steps"])
+        XCTAssertEqual(OnboardingCopy.personalizingStages(answers: .empty), ["Saving your preferences", "Setting up your watch box"])
+        XCTAssertEqual(CollectionSize.tier(for: 1).topPercent, 75)
+        XCTAssertEqual(CollectionSize.tier(for: 5).topPercent, 30)
+        XCTAssertEqual(CollectionSize.tier(for: 20).topPercent, 1)
+        XCTAssertEqual(OnboardingFlow.resumeStep(.watchCountInsight, answers: .empty), .favoriteBrand)
+        XCTAssertEqual(OnboardingFlow.resumeStep(.watchCountInsight, answers: self.answers()), .watchCount)
         XCTAssertNil(AppleSignInButton.displayName(PersonNameComponents()))
     }
 

@@ -107,6 +107,7 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertFalse(app.buttons["size-save"].isEnabled)
         box.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.15)).tap()
         app.buttons["size-save"].tap()
+        tapOption("size-insight-continue")
         tapOption("worth-continue")
         tapOption("alerts-continue")
         tapOption("frequency-rarely")
@@ -1618,6 +1619,11 @@ final class WatchAppUITests: XCTestCase {
         shot("onboarding-size")
         app.buttons["size-save"].tap()
 
+        XCTAssertTrue(app.staticTexts["size-insight-percent"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["size-insight-percent"].label, "Top 15%")
+        shot("onboarding-size-insight")
+        app.buttons["size-insight-continue"].tap()
+
         XCTAssertTrue(app.staticTexts["worth-total"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["worth-total"].label, "$10,850")
         app.buttons["worth-omega-speedmaster-professional"].tap()
@@ -1656,7 +1662,7 @@ final class WatchAppUITests: XCTestCase {
 
         enterBirthday(year: "1976", shot: shot)
 
-        XCTAssertTrue(app.staticTexts["What matters most right now?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["What are you here for?"].waitForExistence(timeout: 5))
         shot("onboarding-goal")
         tapOption("goal-trackValue")
 
