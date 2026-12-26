@@ -43,12 +43,14 @@ Add a fact, an image, and a source here before each new birth year opens. The pi
 
 ## 1970: Omega Seamaster 600 Ploprof
 
-> Three divers wore it four hours a day for eight days on a deep-sea mission. A red button unlocks its outer ring.
+> Three divers wore prototypes four hours a day for eight days on a deep-sea mission. A red button unlocks its outer ring.
 
 - [christies.com](https://www.christies.com/en/lot/lot-4900078): "professional diver, launched in 1970."; "three divers wore the Seamaster 600 for eight days four hours a day"
 - [sothebys.com](https://sothebys.com/en/auctions/ecatalogue/lot.2211.html/2019/important-watches-hk0862): "Omega launched its first waterproof watch designed and built solely for the professional commercial divers in 1970."; "By pushing the red button, the locked bezel releases an the bezel can then be adjusted."
 - [blog.watchdoctor.biz](https://blog.watchdoctor.biz/2016/06/26/vintage-omega-seamaster-divers-watches/): "the divers spend four hours per day over eight days in the water"
-- Confidence: medium.
+- [revolutionwatch.com](https://revolutionwatch.com/wp-json/wp/v2/posts/60764): "Three prototype Ploprofs accompanied divers on the undersea Janus II expedition, spending four hours a day diving at 255m."
+- [bucherer.com](https://bucherer.com/dk/en/bucherer-world/highlights/curated-originals-omega-seamaster-600-ploprof): "In September 1970, three COMEX divers descended into the Gulf of Ajaccio"
+- Confidence: high for the 1970 dive. Sources give 1970 or 1971 for the first sales, so the fact does not mention them.
 
 ## 1971: Rolex Explorer II
 

@@ -49,7 +49,7 @@ struct BirthYearFact {
         1970: BirthYearFact(
             imageName: "year-1970",
             title: "Omega Seamaster 600 Ploprof",
-            text: "Three divers wore it four hours a day for eight days on a deep-sea mission. A red button unlocks its outer ring.",
+            text: "Three divers wore prototypes four hours a day for eight days on a deep-sea mission. A red button unlocks its outer ring.",
             imageDescription: "Wide, asymmetric steel Omega Ploprof with a guarded square crown on the left, red button at upper right, black numbered bezel and large orange minute hand on a steel mesh bracelet."
         ),
         1971: BirthYearFact(
