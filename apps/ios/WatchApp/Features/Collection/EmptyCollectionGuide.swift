@@ -13,7 +13,7 @@ struct EmptyPortfolioChart: View {
     }
 }
 
-/// The watch list before the first watch: a hint that points up at the plus button, and faded rows for what comes next.
+/// The watch list before the first watch: a hint that points up at the plus button.
 struct EmptyCollectionGuide: View {
     var onAdd: () -> Void
 
@@ -24,18 +24,11 @@ struct EmptyCollectionGuide: View {
     @State private var isBobbing = false
 
     var body: some View {
-        VStack(spacing: AppTheme.Space.sm) {
-            hint
-                .frame(width: Self.plusInset * 2)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-            VStack(spacing: 0) {
-                ghostRow(SampleWatchCatalog.omegaSpeedmaster, opacity: 0.6)
-                ghostRow(SampleWatchCatalog.cartierSantos, opacity: 0.35)
-                ghostRow(SampleWatchCatalog.rolexSubmariner, opacity: 0.2)
-            }
-        }
-        .padding(.horizontal, AppTheme.Space.md)
-        .padding(.top, AppTheme.Space.xs)
+        hint
+            .frame(width: Self.plusInset * 2)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.top, AppTheme.Space.xs)
     }
 
     private var hint: some View {
@@ -71,23 +64,5 @@ struct EmptyCollectionGuide: View {
         }
         .accessibilityLabel("Start here. Add your first watch")
         .accessibilityIdentifier("collection-empty-add")
-    }
-
-    private func ghostRow(_ watch: SampleWatchReference, opacity: Double) -> some View {
-        HStack(spacing: AppTheme.Space.sm) {
-            CatalogWatchArtwork(sample: watch, size: AppTheme.Layout.watchRowArtwork)
-                .saturation(0)
-                .opacity(0.35)
-            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                Capsule().frame(width: 132, height: 10)
-                Capsule().frame(width: 72, height: 8)
-            }
-            Spacer(minLength: 0)
-            Capsule().frame(width: 56, height: 10)
-        }
-        .foregroundStyle(AppTheme.Color.stroke)
-        .padding(.vertical, AppTheme.Layout.watchRowVerticalPadding)
-        .opacity(opacity)
-        .accessibilityHidden(true)
     }
 }

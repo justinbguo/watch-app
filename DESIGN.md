@@ -399,7 +399,7 @@ Implement from `apps/ios/WatchApp/DesignSystem/` and `@apps/ios/WatchApp/DesignS
 - **Community cards:** a horizontal carousel with the next card peeking in, page dots, and one nudge. Do not stack cards.
 - **Birth year page:** a 64 pt mono year on the stage rolls back from today with ticks, then the watch from that year lands above a sheet with its name and one fact. Reduce Motion shows the year at once.
 - **Ratings page:** a 64 pt mono score, five stage-ink stars that fill one at a time, and three review cards. Label samples on the cards and in the subtitle. Never present a sample as an App Store rating.
-- **Empty Collection:** the full page always shows, with `$0`, a flat gray line where the chart goes and no caption, and `EmptyCollectionGuide`: a tappable `Start here` bubble whose arrow points up at the header `plus`, then faded rows. Never swap the page for a prompt.
+- **Empty Collection:** the full page always shows, with `$0`, a flat gray line where the chart goes and no caption, and `EmptyCollectionGuide`: a tappable `Start here` bubble whose arrow points up at the header `plus`. Never swap the page for a prompt.
 - **Stage footer:** 24 pt under the main button. The paywall uses 8 pt because legal links sit below its button, and Confirm Watch uses 16 pt.
 - **First-run tour:** `AppTourOverlay` dims the app at 72%, rings one control in emerald, and puts a card on the roomier side. Mark a control with `tourTarget(_:)`. Four stops at most. The camera shows `Or search by name` until search is used once.
 - **Rolling prices:** `WatchScanOdometer` rolls whole dollars. Cents never show mid-roll.
