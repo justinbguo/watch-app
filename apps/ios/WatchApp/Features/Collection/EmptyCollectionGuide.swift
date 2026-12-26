@@ -1,115 +1,75 @@
 import SwiftUI
 
-/// Where the portfolio line will go. Dashed and gray, so it never reads as a real value.
+/// A flat gray line while the collection is worth $0.
 struct EmptyPortfolioChart: View {
     var body: some View {
-        GeometryReader { proxy in
-            let size = proxy.size
-            Path { path in
-                path.move(to: CGPoint(x: 0, y: size.height * 0.78))
-                path.addCurve(
-                    to: CGPoint(x: size.width, y: size.height * 0.24),
-                    control1: CGPoint(x: size.width * 0.38, y: size.height * 0.86),
-                    control2: CGPoint(x: size.width * 0.56, y: size.height * 0.22)
-                )
-            }
-            .stroke(AppTheme.Color.textTertiary.opacity(0.5), style: StrokeStyle(lineWidth: 2.25, lineCap: .round, dash: [1, 8]))
-        }
-        .frame(height: AppTheme.Layout.portfolioChartHeight)
-        .overlay {
-            Text("Your value over time shows up here")
-                .font(AppTheme.Typography.feedMeta)
-                .foregroundStyle(AppTheme.Color.textSecondary)
-                .padding(.horizontal, AppTheme.Space.sm)
-                .padding(.vertical, AppTheme.Space.xs)
-                .background(AppTheme.Color.canvas, in: Capsule())
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("portfolio-chart-empty")
+        Capsule()
+            .fill(AppTheme.Color.textTertiary.opacity(0.5))
+            .frame(height: 2.25)
+            .frame(height: AppTheme.Layout.portfolioChartHeight)
+            .accessibilityElement()
+            .accessibilityLabel("No value yet")
+            .accessibilityIdentifier("portfolio-chart-empty")
     }
 }
 
-/// The watch list before the first watch: one row to tap, a hint that points at it, and faded rows for what comes next.
+/// The watch list before the first watch: a hint that points up at the plus button, and faded rows for what comes next.
 struct EmptyCollectionGuide: View {
     var onAdd: () -> Void
+
+    /// From the right edge of the header row to the middle of its plus. The view switcher and share icons sit after it.
+    private static let plusInset = AppTheme.TapTarget.minimum * 2.5 - AppTheme.Space.sm
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isBobbing = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(spacing: AppTheme.Space.sm) {
             hint
-                .padding(.leading, AppTheme.Space.xl)
-                .padding(.bottom, AppTheme.Space.sm)
-            addRow
-                .tourTarget(.addWatch)
-            ghostRow(SampleWatchCatalog.omegaSpeedmaster, opacity: 0.5)
-            ghostRow(SampleWatchCatalog.cartierSantos, opacity: 0.25)
+                .frame(width: Self.plusInset * 2)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            VStack(spacing: 0) {
+                ghostRow(SampleWatchCatalog.omegaSpeedmaster, opacity: 0.6)
+                ghostRow(SampleWatchCatalog.cartierSantos, opacity: 0.35)
+                ghostRow(SampleWatchCatalog.rolexSubmariner, opacity: 0.2)
+            }
         }
         .padding(.horizontal, AppTheme.Space.md)
-        .padding(.top, AppTheme.Space.md)
+        .padding(.top, AppTheme.Space.xs)
     }
 
     private var hint: some View {
-        Text("Start here")
-            .font(AppTheme.Typography.watchRowTitle)
-            .foregroundStyle(AppTheme.Color.canvas)
-            .padding(.horizontal, AppTheme.Space.sm)
-            .padding(.vertical, AppTheme.Space.xs)
-            .background(AppTheme.Color.textPrimary, in: Capsule())
-            .overlay(alignment: .bottom) {
-                Image(systemName: "arrowtriangle.down.fill")
-                    .font(.system(size: 12))
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .offset(y: 8)
-            }
-            .offset(y: isBobbing ? 4 : -2)
-            .onAppear {
-                guard !reduceMotion, !LaunchConfiguration.isUITestMode else { return }
-                withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { isBobbing = true }
-            }
-            .accessibilityHidden(true)
-    }
-
-    private var addRow: some View {
         Button {
             Haptics.mediumImpact()
             onAdd()
         } label: {
-            HStack(spacing: AppTheme.Space.sm) {
-                Image(systemName: "camera.viewfinder")
-                    .font(.system(size: 28, weight: .medium))
-                    .foregroundStyle(AppTheme.Color.accent)
-                    .frame(width: 60, height: 60)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Add your first watch")
-                        .font(AppTheme.Typography.watchRowTitle)
-                        .tracking(AppTheme.Tracking.tight)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                    Text("Take a photo or search by name")
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Text("Add")
-                    .font(AppTheme.Typography.inter(size: 14, weight: .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(AppTheme.Color.buttonLabel)
-                    .fixedSize()
-                    .padding(.horizontal, AppTheme.Space.md)
-                    .frame(minHeight: AppTheme.Layout.logWearPillHeight)
-                    .background(AppTheme.Color.buttonFill, in: Capsule())
+            VStack(spacing: 1) {
+                Text("Start here")
+                    .font(AppTheme.Typography.watchRowTitle)
+                Text("Add your first watch")
+                    .font(AppTheme.Typography.caption)
+                    .opacity(0.8)
             }
-            .padding(.horizontal, AppTheme.Space.sm)
+            .fixedSize()
+            .foregroundStyle(AppTheme.Color.canvas)
+            .padding(.horizontal, AppTheme.Space.md)
             .padding(.vertical, AppTheme.Space.xs)
-            .watchInputField(cornerRadius: AppTheme.Radius.md)
-            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+            .background(AppTheme.Color.textPrimary, in: RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+            .overlay(alignment: .top) {
+                Image(systemName: "arrowtriangle.up.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .offset(y: -8)
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(TactileButtonStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityLabel("Add your first watch")
+        .offset(y: isBobbing ? -2 : 4)
+        .onAppear {
+            guard !reduceMotion, !LaunchConfiguration.isUITestMode else { return }
+            withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { isBobbing = true }
+        }
+        .accessibilityLabel("Start here. Add your first watch")
         .accessibilityIdentifier("collection-empty-add")
     }
 

@@ -333,7 +333,7 @@ struct CollectionView: View {
                     accessibilityLabel: "Add a watch",
                     action: addWatch
                 )
-                .tourTarget(isEmpty ? nil : .addWatch)
+                .tourTarget(.addWatch)
                 CollectionViewModeSwitcher(mode: viewModeBinding)
                 BareHeaderIconButton(
                     systemImage: "square.and.arrow.up",

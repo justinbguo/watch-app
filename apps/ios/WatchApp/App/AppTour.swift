@@ -216,10 +216,7 @@ struct AppTourOverlay: View {
 private struct TourDim: Shape {
     var hole: CGRect
 
-    /// Round for tabs and buttons, card-shaped for a taller row.
-    static func radius(for hole: CGRect) -> CGFloat {
-        hole.height > 72 ? AppTheme.Radius.md + 6 : hole.height / 2
-    }
+    static func radius(for hole: CGRect) -> CGFloat { hole.height / 2 }
 
     var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<CGFloat, CGFloat>> {
         get { .init(.init(hole.minX, hole.minY), .init(hole.width, hole.height)) }
