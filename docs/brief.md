@@ -202,7 +202,7 @@ Add (Playbook):
 - AI rules: calls only from the server; timeout and fallback model; log cost per call; per-user quotas; validate model output.
 - This repo starts on Supabase (Postgres, Auth, Storage, Edge Functions) and SwiftUI for iOS. See `docs/decisions/0001-supabase-backend.md`.
 - The iOS Xcode project is generated from `apps/ios/project.yml` so parallel work does not collide on `project.pbxproj`. See `docs/decisions/0002-xcode-project-structure.md`.
-- `SchemaContractTests` keep Swift models aligned with `supabase/migrations/0001_initial_schema.sql`. GitHub Actions runs `WatchAppTests` on every pull request.
+- `SchemaContractTests` keep Swift models aligned with all ordered `supabase/migrations/*.sql` files. GitHub Actions runs `WatchAppTests` and Supabase backend verification on pull requests. See `docs/backend.md` and `docs/decisions/0059-supabase-backend-infrastructure.md`.
 
 ## 10. Security, privacy and store review
 
@@ -220,7 +220,7 @@ Add (Playbook):
 - Free trial length, and what the freemium tier includes.
 - Whether inviting 3 friends unlocks the Feed for free users, subscribers, or both.
 - Price data source for collection value, wishlist tracking and watch profiles.
-- Whether the server should also default the collection total to public. The app does; `profiles.show_collection_value` still defaults to false.
+- Whether the server should also default the collection total to public. Both the app and `profiles.show_collection_value` now default to public (`true`).
 
 ## Sources
 

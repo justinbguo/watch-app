@@ -54,6 +54,11 @@ public = false
 file_size_limit = "10MiB"
 allowed_mime_types = ["image/png", "image/jpeg", "image/heic", "image/webp"]
 
+[storage.buckets.feed-photos]
+public = false
+file_size_limit = "10MiB"
+allowed_mime_types = ["image/png", "image/jpeg", "image/heic", "image/webp"]
+
 [storage.buckets.avatars]
 public = true
 file_size_limit = "5MiB"
@@ -83,7 +88,7 @@ sign_in_sign_ups = 30
 token_verifications = 30
 
 [auth.email]
-enable_signup = true
+enabled = true
 double_confirm_changes = true
 enable_confirmations = false
 secure_password_change = false
@@ -92,7 +97,7 @@ otp_length = 6
 otp_expiry = 3600
 
 [auth.sms]
-enable_signup = false
+enabled = false
 enable_confirmations = false
 
 [auth.external.apple]
@@ -114,6 +119,24 @@ enabled = true
 policy = "per_worker"
 inspector_port = 8083
 deno_version = 2
+
+[functions.health]
+verify_jwt = false
+
+[functions.superwall-webhook]
+verify_jwt = false
+
+[functions.identify-watch]
+verify_jwt = true
+
+[functions.me-entitlements]
+verify_jwt = true
+
+[functions.create-upload-url]
+verify_jwt = true
+
+[functions.delete-account]
+verify_jwt = true
 
 [analytics]
 enabled = true

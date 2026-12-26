@@ -3,11 +3,9 @@
 Post-MVP parking lot. Do not pull these into the current scaffold unless a decision record says otherwise.
 
 - Android client in React Native (`apps/android`)
-- Live watch identification Edge Function (OpenRouter / OpenAI) with quotas and `ai_call` cost logs
-- Superwall paywall placements, webhook verification, and Restore Purchases
-- Licensed price data source (needed before release: placeholder values no longer carry a label)
-- Anonymous-first Supabase session and live account sync
-- Live Supabase Realtime messaging, shared follows, shared comments and notifications, and message report / block. Follows, comments, notifications, the inbox, and 1:1 threads are local today.
-- Push notifications, weekly recap, and share cards
-- Universal links and App Store listing assets
+- Licensed price data source (needed before release: placeholder values in `catalog_price_history` no longer carry a label)
+- Live iOS `SupabaseWatchAppService` sync layer replacing `LocalWatchAppService` when `SupabaseConfiguration.current()` is active
+- Live iOS Supabase Realtime subscription client behind `MessagingServing` and push notification delivery (APNs)
+- Superwall SDK paywall presentation and Restore Purchases wiring on iOS (server webhook verification and entitlement persistence are built)
+- Weekly recap generation and universal links / App Store listing assets
 - Optional backend migration off Supabase, using the existing service boundaries
