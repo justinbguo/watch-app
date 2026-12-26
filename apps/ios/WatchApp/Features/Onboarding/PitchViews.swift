@@ -132,6 +132,7 @@ struct CollectionWorthView: View {
 
 /// Three example alerts. Each one draws its price line, then lands as a notification.
 struct PriceAlertsView: View {
+    let goal: CollectorGoal?
     var onContinue: () -> Void
 
     enum Example: String, CaseIterable, Identifiable {
@@ -140,6 +141,15 @@ struct PriceAlertsView: View {
         case deal = "Deal"
 
         var id: String { rawValue }
+
+        /// The alert that matches what the collector came for.
+        static func first(for goal: CollectorGoal?) -> Example {
+            switch goal {
+            case .sellRight, .trackValue: return .sell
+            case .fairPrice: return .deal
+            default: return .buy
+            }
+        }
 
         var watch: SampleWatchReference {
             switch self {
@@ -185,11 +195,17 @@ struct PriceAlertsView: View {
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var example = Example.buy
+    @State private var example: Example
     @State private var drawn: CGFloat = 0
     @State private var hasLanded = false
 
     private var isStill: Bool { reduceMotion || LaunchConfiguration.isUITestMode }
+
+    init(goal: CollectorGoal?, onContinue: @escaping () -> Void) {
+        self.goal = goal
+        self.onContinue = onContinue
+        _example = State(initialValue: .first(for: goal))
+    }
 
     var body: some View {
         OnboardingShowcasePage(

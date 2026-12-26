@@ -1,6 +1,6 @@
 import Foundation
 
-/// Order of the onboarding screens: start from a favorite brand, scan one of its watches,
+/// Order of the onboarding screens: ask for a goal and a favorite brand, scan one of its watches,
 /// learn about the collector between interactive pitches, then set up the account and show the paywall.
 enum OnboardingFlow {
     static let steps = steps(showsRatings: AppRatings.current != nil)
@@ -10,10 +10,10 @@ enum OnboardingFlow {
     }
 
     private static let allSteps: [OnboardingState.Step] = [
-        .hook, .favoriteBrand, .brandInsight, .scanTry, .scanResult,
+        .hook, .collectorGoal, .favoriteBrand, .brandInsight, .scanTry, .scanResult,
         .collectionYears, .watchCount, .watchCountInsight,
         .collectionWorth, .priceCheckFrequency, .trackedPrices, .priceTimeInsight, .priceAlerts,
-        .community, .ratings, .name, .birthday, .birthYear, .collectorGoal, .goalPlan,
+        .community, .ratings, .name, .birthday, .birthYear, .goalPlan,
         .personalizing, .paywall, .done
     ]
 
@@ -51,16 +51,18 @@ enum OnboardingFlow {
     }
 
     /// Where a relaunch resumes. Steps from older versions restart, and steps after
-    /// the brand question go back to it when its answer is missing.
+    /// the goal or brand question go back to it when its answer is missing.
     static func resumeStep(_ saved: OnboardingState.Step, answers: OnboardingAnswers) -> OnboardingState.Step {
         guard saved != .done, let index = steps.firstIndex(of: saved) else { return .hook }
+        if answers.goal == nil, let goal = steps.firstIndex(of: .collectorGoal), index > goal {
+            return .collectorGoal
+        }
         if answers.resolvedFavoriteBrand == nil,
            let brand = steps.firstIndex(of: .favoriteBrand), index > brand {
             return .favoriteBrand
         }
         if saved == .watchCountInsight, CollectionSize.count(from: answers.watchCount) == nil { return .watchCount }
         if saved == .priceTimeInsight, PriceCheckTime(answers: answers) == nil { return .trackedPrices }
-        if saved == .goalPlan, answers.goal == nil { return .collectorGoal }
         if saved == .birthYear, answers.birthday.flatMap({ BirthYearFact.forYear($0.year) }) == nil { return .birthday }
         return saved
     }

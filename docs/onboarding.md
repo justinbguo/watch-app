@@ -7,24 +7,24 @@ Goal: the collector sees what the app does, learns what a watch of theirs is wor
 | # | Screen | Message | Interaction |
 |---|---|---|---|
 | 1 | Welcome | "Every watch you own, in one place" | Drag to tilt the watch, tap for the next, then Sign in with Apple |
-| 2 | Brand | "What’s your favorite brand?" | One tap |
-| 3 | Brand figures | "Rolex is up 6.4% in a year", 1 year, 5 years, average price | Swipe through the brand's watches |
-| 4 | Scan | "Scan a watch to see its price", with up to five from that brand | Swipe to pick one, then scan with rising ticks |
-| 5 | Scan result | Labeled watch and price, then value, trend, usual range, and facts | Plays on its own; tap to skip ahead |
-| 6 | Years | "How long have you been collecting?" | One tap; a dial fills up the scale |
-| 7 | Size | "How many watches do you own?" | Slide across a 20-slot walnut box |
-| 8 | Size insight | "5 or more watches puts you in the top 5.4% of watch collectors" | None. 100 plain circles light up |
-| 9 | Worth | "You could be sitting on thousands" | Tap watches to add them up |
-| 10 | Frequency | "How often do you check watch prices?" | One tap |
-| 11 | Tracked prices | "How many watch prices do you track?" | Turn a bezel, one tick per price |
-| 12 | Price time | "That’s 1,248 price lookups a year", or 104.0 hours, for 12 prices | None. The dial winds |
-| 13 | Alerts | "We send you price alerts", "So you know when to buy, sell, and get deals." | Switch between buy, sell, and deal examples. A tall chart fills the page |
-| 14 | Community | "Connect with other serious collectors" | Swipe a carousel and like sample posts |
-| 15 | Ratings | "What collectors say about TimeBox" | Stars fill one at a time, then three reviews land |
-| 16 | Username | "Claim your username" | Suggested from the name |
-| 17 | Birthday | "When’s your birthday?" | Spin the date wheels; ages 13 and up |
-| 18 | Birth year | "You and this watch are the same age" | The year rolls back, then the watch lands |
-| 19 | Goal | "What do you want help with?" | One tap of seven; sets the plan, paywall title, and next step |
+| 2 | Goal | "What do you want help with?" | One tap of seven; sets the plan, paywall title, and next step |
+| 3 | Brand | "What’s your favorite brand?" | One tap |
+| 4 | Brand figures | "Rolex is up 6.4% in a year", 1 year, 5 years, average price | Swipe through the brand's watches |
+| 5 | Scan | "Scan a watch to see its price", with up to five from that brand | Swipe to pick one, then scan with rising ticks |
+| 6 | Scan result | Labeled watch and price, then value, trend, usual range, and facts | Plays on its own; tap to skip ahead |
+| 7 | Years | "How long have you been collecting?" | One tap; a dial fills up the scale |
+| 8 | Size | "How many watches do you own?" | Slide across a 20-slot walnut box |
+| 9 | Size insight | "5 or more watches puts you in the top 5.4% of watch collectors" | None. 100 plain circles light up |
+| 10 | Worth | "You could be sitting on thousands" | Tap watches to add them up |
+| 11 | Frequency | "How often do you check watch prices?" | One tap |
+| 12 | Tracked prices | "How many watch prices do you track?" | Turn a bezel, one tick per price |
+| 13 | Price time | "You spend 104 hours a year checking prices", for 12 prices | None. The dial winds over the lookup count |
+| 14 | Alerts | "We send you price alerts", "So you know when to buy, sell, and get deals." | Switch between buy, sell, and deal examples. The goal picks the first example. A tall chart fills the page |
+| 15 | Community | "Connect with other serious collectors" | Swipe a carousel and like sample posts |
+| 16 | Ratings | "What collectors say about TimeBox" | Stars fill one at a time, then three reviews land |
+| 17 | Username | "Claim your username" | Suggested from the name |
+| 18 | Birthday | "When’s your birthday?" | Spin the date wheels; ages 13 and up |
+| 19 | Birth year | "You and this watch are the same age" | The year rolls back, then the watch lands |
 | 20 | Goal plan | Title follows the goal, such as "See your gain before you sell" | Three first steps land one by one |
 | 21 | Personalizing | "Setting up your TimeBox" | A bezel lights up as the answers land |
 | 22 | Paywall | Title follows the goal | Trial, or `X` to the gift |
@@ -32,14 +32,14 @@ Goal: the collector sees what the app does, learns what a watch of theirs is wor
 
 - Every question needs an answer. The size question starts at one watch.
 - Onboarding saves no watch. The brand's best-known watch is artwork only.
-- When Apple shares a name, screen 16 asks only for the username.
+- When Apple shares a name, screen 17 asks only for the username.
 - A relaunch resumes on the last step that can still be answered. Steps from older versions restart at Welcome.
-- `docs/birth-year-facts.md` holds the source for every birth year. Years before 1966 share one fact. A year with no fact skips screen 18. Analytics get the birth year, never the full birthday.
+- `docs/birth-year-facts.md` holds the source for every birth year. Years before 1966 share one fact. A year with no fact skips screen 19. Analytics get the birth year, never the full birthday.
 - Reduce Motion stops the tilt, slides, and drawn lines.
 
 ## Layout
 
-The headline and subtitle sit at the top left of the green stage, under the progress bar. The visual fills the middle and the button sits at the bottom. Three pages keep a bottom sheet: Welcome holds its headline, subtitle, and Apple button there, and the scan result and paywall hold details. Onboarding is dark in both appearance modes, and its main buttons are white with black text. The gift keeps its gold button.
+The headline and subtitle sit at the top left of the green stage, under the progress bar. The visual fills the middle and the button sits at the bottom. Three pages keep a bottom sheet: Welcome holds its headline, subtitle, and Apple button there, and the scan result and paywall hold details. Every page is on the green stage. Onboarding is dark in both appearance modes, and its main buttons are white with black text. The gift keeps its gold button.
 
 ## Answer slides
 
@@ -58,7 +58,7 @@ Say what the collector could do with a price: sell at the right time, buy below 
 ## Paywall
 
 - Placement: right after personalizing. The feature gate and Settings reuse it.
-- Benefit: "Hold 10 watches instead of 3, and know what all of them are worth."
+- Benefit: "Add every watch you own and see what they’re all worth. Free holds 3." Paid plans have no watch limit.
 - Timeline with real dates: today, the reminder on day 5, and the charge on day 7.
 - Annual is preselected at $9.99/mo with "Billed $119.88/year". Monthly is $19.99/mo. `PricingCatalog` owns the amounts.
 - The `X` shows at once. The paywall drops away and a gift lands, once per session. Opening it shows 35% off the first year. Its `X` keeps Free. There is no countdown, because the offer has no deadline.
@@ -83,9 +83,9 @@ Notification permission is asked only after a trial starts. `TrialReminder` send
 
 ## Before release
 
-1. Build price alerts, or remove screen 13. It says "We send you price alerts".
+1. Build price alerts, or remove screen 14. It says "We send you price alerts".
 2. Replace sample prices and `BrandInsight` with a licensed source.
 3. Replace the local Apple button with real Sign in with Apple. App Review guideline 5.1.1 can reject a sign-in or a birthday question that the app does not need, so decide whether both stay required.
 4. Check usernames on a server.
-5. Set `AppRatings.published` from real App Store ratings and reviews. Release builds skip screen 15 until then.
-6. Decide whether screen 8 should say "watch owners" and cite its survey, because its numbers don't come from collectors.
+5. Set `AppRatings.published` from real App Store ratings and reviews. Release builds skip screen 16 until then.
+6. Decide whether screen 9 should say "watch owners" and cite its survey, because its numbers don't come from collectors.

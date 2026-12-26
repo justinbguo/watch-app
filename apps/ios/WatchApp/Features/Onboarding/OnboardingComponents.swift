@@ -11,20 +11,7 @@ struct OnboardingStepPage<Content: View, Footer: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-                VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                    Text(title)
-                        .font(AppTheme.Typography.stepTitle)
-                        .tracking(AppTheme.Tracking.stepTitle)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier(titleID)
-                    if let subtitle {
-                        Text(subtitle)
-                            .font(AppTheme.Typography.callout)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
+                OnboardingStageHeader(title: title, subtitle: subtitle, titleID: titleID)
                 content
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -35,7 +22,7 @@ struct OnboardingStepPage<Content: View, Footer: View>: View {
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            OnboardingFooter(background: AppTheme.Color.canvas) { footer }
+            OnboardingFooter(background: AppTheme.WatchStage.edge) { footer }
         }
     }
 }

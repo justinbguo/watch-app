@@ -22,22 +22,9 @@ struct OnboardingFlowView: View {
                 .transition(transition)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background { background }
+        .background { WatchDetailStage().ignoresSafeArea() }
         .environment(\.primaryButtonKind, .white)
         .onAppear(perform: resume)
-    }
-
-    private var isOnStage: Bool {
-        [.hook, .scanTry, .scanResult, .brandInsight, .watchCount, .watchCountInsight, .collectionWorth, .priceTimeInsight, .priceAlerts, .community, .ratings, .birthYear, .goalPlan, .personalizing].contains(step)
-    }
-
-    private var background: some View {
-        ZStack {
-            AppTheme.Color.canvas
-            WatchDetailStage()
-                .opacity(isOnStage ? 1 : 0)
-        }
-        .ignoresSafeArea()
     }
 
     private var progressHeader: some View {
@@ -106,7 +93,7 @@ struct OnboardingFlowView: View {
         case .collectionWorth:
             CollectionWorthView(favorite: answers.favoriteSample) { finish(choice: "continue") }
         case .priceAlerts:
-            PriceAlertsView { finish(choice: "continue") }
+            PriceAlertsView(goal: answers.goal) { finish(choice: "continue") }
         case .priceCheckFrequency:
             ChoiceQuestionView(
                 title: OnboardingCopy.frequencyTitle,

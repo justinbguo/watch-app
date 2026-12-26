@@ -73,11 +73,11 @@ struct PriceTimeInsightView: View {
             VStack(spacing: AppTheme.Space.xl) {
                 dial
                 VStack(spacing: AppTheme.Space.xxs) {
-                    Text(time.hoursLabel)
+                    Text(time.lookupsLabel)
                         .font(AppTheme.Typography.mono(size: 60, weight: .bold))
                         .tracking(AppTheme.Tracking.hero)
                         .accessibilityIdentifier("price-time-amount")
-                    Text("hours a year")
+                    Text("price lookups a year")
                         .font(AppTheme.Typography.title3)
                     Text(time.assumption)
                         .font(AppTheme.Typography.callout)
