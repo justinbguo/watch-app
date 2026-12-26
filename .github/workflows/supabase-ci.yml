@@ -1,0 +1,53 @@
+name: Supabase Backend CI
+
+on:
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-ci.yml"
+
+concurrency:
+  group: supabase-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  edge-functions-unit:
+    name: Edge Functions type-check & unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check and test Edge Functions
+        working-directory: supabase/functions
+        run: |
+          deno check */index.ts _shared/*.ts
+          deno test --allow-env _shared/*.test.ts
+
+  postgres-and-functions-integration:
+    name: Postgres RLS, domain RPCs, and live Edge Functions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start local Supabase
+        run: supabase start
+      - name: Verify clean migrations and idempotent seed
+        run: |
+          supabase db reset
+          psql "$(supabase status -o env | awk -F= '/^DB_URL=/{gsub(/^"|"$/,"",$2); print $2}')" -v ON_ERROR_STOP=1 -f supabase/seed.sql
+      - name: Run pgTAP RLS and domain workflow tests
+        run: ./supabase/scripts/verify-db.sh
+      - name: Run live Edge Function HTTP integration tests
+        run: ./supabase/scripts/verify-functions.sh
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup

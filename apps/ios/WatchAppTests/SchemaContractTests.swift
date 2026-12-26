@@ -1,18 +1,20 @@
 import XCTest
 
-/// Keeps local-first Swift models aligned with `supabase/migrations/0001_initial_schema.sql`.
-/// No database is required: the test reads the SQL file and the Swift model sources from disk.
+/// Keeps Swift models aligned with all ordered SQL migrations in `supabase/migrations/*.sql`.
+/// No database is required: the test reads the migration files and Swift model sources from disk.
 final class SchemaContractTests: XCTestCase {
-    /// Swift types that persist to a Postgres table in `0001_initial_schema.sql`.
+    /// Swift types that persist to a Postgres table across `supabase/migrations/*.sql`.
     private let tableModels: [(swiftType: String, table: String, sourceFile: String)] = [
         ("Profile", "profiles", "Profile.swift"),
         ("Watch", "watches", "Watch.swift"),
         ("WatchValuation", "watch_valuations", "WatchValuation.swift"),
         ("WishlistItem", "wishlist_items", "WishlistItem.swift"),
+        ("WearLogEntry", "wear_logs", "WearLogEntry.swift"),
         ("Entitlement", "entitlements", "Entitlement.swift"),
         ("Invite", "invites", "Social.swift"),
         ("Friendship", "friendships", "Social.swift"),
         ("FeedPost", "feed_posts", "Social.swift"),
+        ("Follow", "follows", "SocialActivity.swift"),
         ("ContentReport", "content_reports", "Social.swift"),
         ("UserBlock", "user_blocks", "Social.swift"),
         ("Referral", "invites", "Social.swift"),
@@ -20,47 +22,37 @@ final class SchemaContractTests: XCTestCase {
         ("AnalyticsEvent", "events", "AnalyticsEvent.swift")
     ]
 
-    /// CodingKeys that exist only on the client. Document every addition here.
-    /// - `artwork_style`: local sample-identification artwork, not a Postgres column.
-    /// - `currency_code` on Watch / WishlistItem: Swift money helper; those tables have no currency column.
-    ///   `watch_valuations.currency` is a real column and is mapped by `WatchValuation`.
-    /// - `rank` on WishlistItem: persisted locally for ranked wishlist order. `wishlist_items` has no rank column.
-    /// - `artwork_style` on WishlistItem: local catalog artwork for wishlist cards.
-    /// - `handle` on Profile: local collector handle. `profiles` has no handle column yet.
-    /// - FeedPost display fields (`author_display_name`, `author_handle`, `watch_name`, `artwork_style`,
-    ///   `photo_path`, `like_count`, `liked_by_me`) are local feed presentation. `feed_posts` has no like table yet.
-    /// - `rating_tenths` on FeedPost: local 0.0...10.0 rating in tenths. Postgres `feed_posts.rating` stays a 1...10 smallint.
-    /// - `Follow` has no table yet. Follows persist in the local JSON store.
-    /// - `invitee_display_name` on Referral: local label for a redeemed friend code.
-    /// - `display_name` and `handle` on BlockedUser: local labels for the blocked-users list.
-    /// - `MessageThread`, `DirectMessage`, and `MessageWatchContext` are session-only mock
-    ///   messaging models. `0001_initial_schema.sql` has no message tables yet.
+    /// CodingKeys that exist only on the client (projected by RPCs or local display labels).
     private let clientOnlyColumns: [String: Set<String>] = [
-        "Watch": ["artwork_style", "currency_code"],
-        "WishlistItem": ["currency_code", "rank", "artwork_style"],
-        "Profile": ["handle"],
         "FeedPost": [
             "author_display_name",
             "author_handle",
-            "watch_name",
-            "artwork_style",
-            "photo_path",
-            "rating_tenths",
-            "like_count",
             "liked_by_me"
         ],
         "Referral": ["invitee_display_name"],
         "BlockedUser": ["display_name", "handle"]
     ]
 
+    /// Postgres columns managed server-side (RPCs, webhooks, catalog links, ownership FKs)
+    /// that the client model intentionally omits from its local Codable CodingKeys.
+    private let serverOnlyColumns: [String: Set<String>] = [
+        "Profile": ["country_code"],
+        "Watch": ["catalog_id"],
+        "WishlistItem": ["catalog_id"],
+        "WearLogEntry": ["user_id", "updated_at"],
+        "Entitlement": ["plan", "offer", "trial_ends_at", "original_transaction_id", "environment", "last_event_at"],
+        "FeedPost": ["comment_count"]
+    ]
+
     /// Swift stores money as integer cents. Postgres stores the same amounts as `numeric(12, 2)` dollars.
-    /// CodingKeys use the SQL column names. Conversion belongs at the service boundary when a live
-    /// Supabase client lands.
+    /// Conversion belongs at the service boundary (`MoneyConverter`).
     private let moneyColumns: [String: Set<String>] = [
         "profiles": ["preferred_price_min", "preferred_price_max"],
         "watches": ["cost"],
         "watch_valuations": ["estimated_value"],
-        "wishlist_items": ["estimated_price"]
+        "wishlist_items": ["estimated_price"],
+        "watch_catalog": ["estimated_market_value"],
+        "catalog_price_history": ["estimated_value"]
     ]
 
     /// Nested Swift enums whose raw values must match `CHECK (... IN (...))` constraints.
@@ -71,17 +63,20 @@ final class SchemaContractTests: XCTestCase {
         ("ContentReport", "TargetType", "Social.swift", "content_reports", "target_type"),
         ("ContentReport", "Status", "Social.swift", "content_reports", "status"),
         ("Entitlement", "Tier", "Entitlement.swift", "entitlements", "tier"),
-        ("Entitlement", "Status", "Entitlement.swift", "entitlements", "status")
+        ("Entitlement", "Status", "Entitlement.swift", "entitlements", "status"),
+        ("FeedNotification", "Kind", "SocialActivity.swift", "notifications", "kind")
     ]
 
-    func testMigrationFileIsReadableFromRepoRoot() throws {
-        let sql = try loadMigrationSQL()
-        XCTAssertTrue(sql.contains("create table public.profiles"), "0001_initial_schema.sql is missing profiles")
-        XCTAssertFalse(sql.isEmpty)
+    func testMigrationsAreReadableFromRepoRoot() throws {
+        let files = try loadMigrationSQLFiles()
+        XCTAssertGreaterThanOrEqual(files.count, 3, "Expected at least 0001, 0002, and 0003 migrations")
+        let combined = files.map(\.sql).joined(separator: "\n")
+        XCTAssertTrue(combined.contains("create table public.profiles"))
+        XCTAssertTrue(combined.contains("create table public.watch_catalog"))
     }
 
     func testSwiftCodingKeysMatchPostgresColumns() throws {
-        let schema = try PostgresSchema.parse(try loadMigrationSQL())
+        let schema = try PostgresSchema.parse(migrations: try loadMigrationSQLFiles().map(\.sql))
         var failures: [String] = []
 
         for model in tableModels {
@@ -98,27 +93,42 @@ final class SchemaContractTests: XCTestCase {
             )
 
             let mapped = Set(codingKeys.values)
-            let allowedExtras = clientOnlyColumns[model.swiftType] ?? []
+            let allowedClientExtras = clientOnlyColumns[model.swiftType] ?? []
+            let allowedServerOnly = serverOnlyColumns[model.swiftType] ?? []
             let sqlColumns = table.columns
 
-            let missing = sqlColumns.subtracting(mapped).sorted()
+            let missing = sqlColumns.subtracting(mapped).subtracting(allowedServerOnly).sorted()
             if !missing.isEmpty {
                 failures.append(
                     "\(model.swiftType) is missing CodingKeys for public.\(model.table) columns: \(missing.joined(separator: ", "))"
                 )
             }
 
-            let unexpected = mapped.subtracting(sqlColumns).subtracting(allowedExtras).sorted()
+            let unexpected = mapped.subtracting(sqlColumns).subtracting(allowedClientExtras).sorted()
             if !unexpected.isEmpty {
                 failures.append(
                     "\(model.swiftType) CodingKeys are not columns of public.\(model.table) and are not documented client-only fields: \(unexpected.joined(separator: ", "))"
                 )
             }
 
-            let staleClientOnly = allowedExtras.subtracting(mapped).sorted()
+            let staleClientOnly = allowedClientExtras.subtracting(mapped).sorted()
             if !staleClientOnly.isEmpty {
                 failures.append(
                     "\(model.swiftType) documents client-only fields that are no longer CodingKeys: \(staleClientOnly.joined(separator: ", "))"
+                )
+            }
+
+            let promotedClientOnly = allowedClientExtras.intersection(sqlColumns).sorted()
+            if !promotedClientOnly.isEmpty {
+                failures.append(
+                    "\(model.swiftType) documents client-only fields that are now real columns of public.\(model.table): \(promotedClientOnly.joined(separator: ", "))"
+                )
+            }
+
+            let staleServerOnly = allowedServerOnly.subtracting(sqlColumns).sorted()
+            if !staleServerOnly.isEmpty {
+                failures.append(
+                    "\(model.swiftType) documents server-only columns not found on public.\(model.table): \(staleServerOnly.joined(separator: ", "))"
                 )
             }
 
@@ -136,7 +146,7 @@ final class SchemaContractTests: XCTestCase {
     }
 
     func testSwiftEnumRawValuesMatchCheckConstraints() throws {
-        let schema = try PostgresSchema.parse(try loadMigrationSQL())
+        let schema = try PostgresSchema.parse(migrations: try loadMigrationSQLFiles().map(\.sql))
         var failures: [String] = []
 
         for contract in enumContracts {
@@ -171,22 +181,47 @@ final class SchemaContractTests: XCTestCase {
         XCTAssertTrue(failures.isEmpty, failures.joined(separator: "\n"))
     }
 
-    func testClientOnlyTypesAreNotRequiredToMatchATable() throws {
-        let schema = try PostgresSchema.parse(try loadMigrationSQL())
+    func testBackendTablesAndClientSnapshotTypesAreAligned() throws {
+        let schema = try PostgresSchema.parse(migrations: try loadMigrationSQLFiles().map(\.sql))
+        // Computed client snapshots remain non-tables.
         XCTAssertNil(schema.tables["onboarding_states"])
         XCTAssertNil(schema.tables["entitlement_states"])
-        XCTAssertNil(schema.tables["wear_logs"])
         XCTAssertNil(schema.tables["user_profiles"])
-        XCTAssertNotNil(schema.tables["profiles"])
-        XCTAssertNotNil(schema.tables["watches"])
-        XCTAssertNotNil(schema.tables["wishlist_items"])
-        XCTAssertNotNil(schema.tables["feed_posts"])
-        XCTAssertNotNil(schema.tables["invites"])
-        XCTAssertNotNil(schema.tables["content_reports"])
-        XCTAssertNotNil(schema.tables["user_blocks"])
+
+        // Full backend domain tables exist in migrations.
+        let requiredTables = [
+            "profiles",
+            "user_settings",
+            "watch_catalog",
+            "catalog_price_history",
+            "watches",
+            "watch_valuations",
+            "wishlist_items",
+            "wear_logs",
+            "entitlements",
+            "invites",
+            "friendships",
+            "feed_posts",
+            "feed_post_likes",
+            "feed_comments",
+            "feed_comment_likes",
+            "follows",
+            "notifications",
+            "message_threads",
+            "direct_messages",
+            "message_reactions",
+            "content_reports",
+            "user_blocks",
+            "events",
+            "ai_calls",
+            "webhook_events"
+        ]
+        for table in requiredTables {
+            XCTAssertNotNil(schema.tables[table], "Missing required Postgres table public.\(table)")
+        }
     }
 
-    func testPhase3ClientOnlyModelsStayDocumented() throws {
+    func testLocalSnapshotModelsStayDocumented() throws {
         let profile = try loadModelSource("Profile.swift")
         XCTAssertTrue(profile.contains("struct UserProfile"))
         XCTAssertTrue(profile.contains("var handle: String"))
@@ -194,17 +229,6 @@ final class SchemaContractTests: XCTestCase {
         XCTAssertTrue(social.contains("struct Referral"))
         XCTAssertTrue(social.contains("struct BlockedUser"))
         XCTAssertTrue(social.contains("rating_tenths"))
-        let sql = try loadMigrationSQL()
-        XCTAssertTrue(sql.contains("rating smallint check (rating is null or (rating >= 1 and rating <= 10))"))
-        XCTAssertFalse(sql.contains("create table public.user_profiles"))
-    }
-
-    func testWearLogEntriesStayClientOnly() throws {
-        let source = try loadModelSource("WearLogEntry.swift")
-        XCTAssertTrue(source.contains("struct WearLogEntry"))
-        XCTAssertTrue(source.contains("watch_id"))
-        let sql = try loadMigrationSQL()
-        XCTAssertFalse(sql.contains("create table public.wear_logs"))
     }
 
     // MARK: - Paths
@@ -221,9 +245,13 @@ final class SchemaContractTests: XCTestCase {
         throw ContractError.repoRootNotFound(#filePath)
     }
 
-    private func loadMigrationSQL() throws -> String {
-        let url = try repoRoot().appendingPathComponent("supabase/migrations/0001_initial_schema.sql")
-        return try String(contentsOf: url, encoding: .utf8)
+    private func loadMigrationSQLFiles() throws -> [(name: String, sql: String)] {
+        let dir = try repoRoot().appendingPathComponent("supabase/migrations")
+        let urls = try FileManager.default
+            .contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "sql" }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        return try urls.map { ($0.lastPathComponent, try String(contentsOf: $0, encoding: .utf8)) }
     }
 
     private func loadModelSource(_ fileName: String) throws -> String {
@@ -250,26 +278,69 @@ private struct PostgresSchema {
     /// table -> column -> allowed CHECK IN values
     var enums: [String: [String: Set<String>]]
 
-    static func parse(_ sql: String) throws -> PostgresSchema {
+    static func parse(migrations: [String]) throws -> PostgresSchema {
         var tables: [String: Table] = [:]
         var enums: [String: [String: Set<String>]] = [:]
 
         let createTable = try NSRegularExpression(
-            pattern: #"create table public\.([a-z_]+)\s*\("#,
+            pattern: #"create\s+table\s+(?:if\s+not\s+exists\s+)?public\.([a-z_]+)\s*\("#,
             options: [.caseInsensitive]
         )
-        let nsSQL = sql as NSString
-        let matches = createTable.matches(in: sql, range: NSRange(location: 0, length: nsSQL.length))
+        let alterTable = try NSRegularExpression(
+            pattern: #"alter\s+table\s+(?:if\s+exists\s+)?public\.([a-z_]+)\s+([^;]+);"#,
+            options: [.caseInsensitive, .dotMatchesLineSeparators]
+        )
+        let addColumn = try NSRegularExpression(
+            pattern: #"add\s+column\s+(?:if\s+not\s+exists\s+)?([a-z_]+)\b"#,
+            options: [.caseInsensitive]
+        )
 
-        for match in matches {
-            let tableName = nsSQL.substring(with: match.range(at: 1))
-            let bodyStart = match.range.location + match.range.length
-            guard let body = tableBody(in: nsSQL, startingAt: bodyStart) else {
-                throw ContractError.parseFailed("Unclosed CREATE TABLE public.\(tableName)")
+        for rawSQL in migrations {
+            let sql = stripSQLComments(rawSQL)
+            let nsSQL = sql as NSString
+            let fullRange = NSRange(location: 0, length: nsSQL.length)
+
+            for match in createTable.matches(in: sql, range: fullRange) {
+                let tableName = nsSQL.substring(with: match.range(at: 1)).lowercased()
+                let bodyStart = match.range.location + match.range.length
+                guard let body = tableBody(in: nsSQL, startingAt: bodyStart) else {
+                    throw ContractError.parseFailed("Unclosed CREATE TABLE public.\(tableName)")
+                }
+
+                var cols = tables[tableName]?.columns ?? []
+                cols.formUnion(columns(in: body))
+                tables[tableName] = Table(columns: cols)
+
+                var tableEnums = enums[tableName] ?? [:]
+                for (col, vals) in checkInConstraints(in: body) {
+                    tableEnums[col] = vals
+                }
+                enums[tableName] = tableEnums
             }
 
-            tables[tableName] = Table(columns: columns(in: body))
-            enums[tableName] = checkInConstraints(in: body)
+            for match in alterTable.matches(in: sql, range: fullRange) {
+                let tableName = nsSQL.substring(with: match.range(at: 1)).lowercased()
+                let alterBody = nsSQL.substring(with: match.range(at: 2))
+                let nsAlter = alterBody as NSString
+                let alterRange = NSRange(location: 0, length: nsAlter.length)
+
+                var cols = tables[tableName]?.columns ?? []
+                for colMatch in addColumn.matches(in: alterBody, range: alterRange) {
+                    let colName = nsAlter.substring(with: colMatch.range(at: 1)).lowercased()
+                    cols.insert(colName)
+                }
+                if !cols.isEmpty {
+                    tables[tableName] = Table(columns: cols)
+                }
+
+                var tableEnums = enums[tableName] ?? [:]
+                for (col, vals) in checkInConstraints(in: alterBody) {
+                    tableEnums[col] = vals
+                }
+                if !tableEnums.isEmpty {
+                    enums[tableName] = tableEnums
+                }
+            }
         }
 
         return PostgresSchema(tables: tables, enums: enums)
@@ -295,13 +366,15 @@ private struct PostgresSchema {
     private static func columns(in body: String) -> Set<String> {
         var columns: Set<String> = []
         for clause in topLevelClauses(in: body) {
-            let line = stripSQLComments(clause).trimmingCharacters(in: .whitespacesAndNewlines)
+            let line = clause.trimmingCharacters(in: .whitespacesAndNewlines)
             if line.isEmpty { continue }
             let lowered = line.lowercased()
             if lowered.hasPrefix("constraint ")
                 || lowered.hasPrefix("primary key")
                 || lowered.hasPrefix("unique ")
+                || lowered.hasPrefix("unique(")
                 || lowered.hasPrefix("check ")
+                || lowered.hasPrefix("check(")
                 || lowered.hasPrefix("foreign key") {
                 continue
             }

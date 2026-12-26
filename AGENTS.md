@@ -30,6 +30,9 @@ Annual: $119.88/year, shown as $9.99/mo with "Billed $119.88/year" and a Save 50
 | Reset local DB (applies migrations) | `supabase db reset` |
 | Push migrations (staging) | `supabase db push` |
 | Serve Edge Functions | `supabase functions serve` |
+| Postgres RLS + RPC tests | `./supabase/scripts/verify-db.sh` |
+| Edge Function unit tests | `(cd supabase/functions && deno check */index.ts _shared/*.ts && deno test --allow-env _shared/*.test.ts)` |
+| Edge Function live HTTP tests | `./supabase/scripts/verify-functions.sh` |
 | Regenerate Xcode project | `apps/ios/scripts/generate-project.sh` |
 | Open iOS app | `./apps/ios/scripts/generate-project.sh` then `open apps/ios/WatchApp.xcodeproj` |
 | Unit + schema contract tests | `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh --only WatchAppTests` |
@@ -74,22 +77,17 @@ If a change makes any of those files wrong, the PR is not done.
 
 ## Schema contract
 
-`apps/ios/WatchAppTests/SchemaContractTests.swift` reads `supabase/migrations/0001_initial_schema.sql` from disk and checks Swift `CodingKeys` and enum raw values against Postgres columns and `CHECK (... IN (...))` constraints.
+`apps/ios/WatchAppTests/SchemaContractTests.swift` reads all ordered `supabase/migrations/*.sql` files from disk (`CREATE TABLE` and `ALTER TABLE`) and checks Swift `CodingKeys` and enum raw values against Postgres columns and `CHECK (... IN (...))` constraints.
 
-`MessageThread`, `DirectMessage`, and `MessageWatchContext` are session-only mock messaging models. `0001_initial_schema.sql` has no message tables yet.
+Backend tables now cover `profiles` (including `handle` and `country_code`), `user_settings`, `watch_catalog`, `catalog_price_history`, `watches` (including `currency_code`, `artwork_style`, `catalog_id`), `watch_valuations`, `wishlist_items` (including `currency_code`, `rank`, `artwork_style`, `catalog_id`), `wear_logs`, `entitlements`, `invites`, `friendships`, `feed_posts` (including `watch_name`, `artwork_style`, `photo_path`, `rating_tenths`, `like_count`, `comment_count`), `feed_post_likes`, `feed_comments`, `feed_comment_likes`, `follows`, `notifications`, `message_threads`, `direct_messages`, `message_reactions`, `content_reports`, `user_blocks`, `events`, `ai_calls`, and `webhook_events`. See `docs/backend.md` and `docs/decisions/0059-supabase-backend-infrastructure.md`.
 
-Intentional client-only fields, documented in that test:
+Intentional client-only fields, documented in `SchemaContractTests`:
 
-- `Watch.artwork_style` and `Watch.currency_code`
-- `WishlistItem.currency_code`, `WishlistItem.rank`, and `WishlistItem.artwork_style`
-- `WearLogEntry`, including its optional `note`, `photo_path`, and `feed_post_id` (`wear_logs` is not a table in `0001_initial_schema.sql`; entries persist in the local JSON store)
-- `Profile.handle` (local collector handle; `profiles` has no handle column yet)
-- `FeedPost` display fields: `author_display_name`, `author_handle`, `watch_name`, `artwork_style`, `photo_path`, `rating_tenths`, `like_count`, `liked_by_me`. Postgres `feed_posts.rating` stays a 1...10 smallint; the client stores 0.0...10.0 ratings as integer tenths.
-- `FeedComment`, `FeedNotification`, and `Follow` (no comment, notification, or follow tables in `0001_initial_schema.sql`; all persist in the local JSON store)
+- `FeedPost` projected/view fields: `author_display_name`, `author_handle`, `liked_by_me` (projected by `get_feed` RPC)
 - `Referral.invitee_display_name` and `BlockedUser.display_name` / `BlockedUser.handle`
 - `UserProfile` is a computed Profile-tab snapshot, not a table
 
-Money stays integer cents in Swift (`costCents`, `estimatedValueCents`, and so on). Postgres stores those amounts as `numeric(12, 2)` dollars on `cost`, `estimated_value`, `estimated_price`, `preferred_price_min`, and `preferred_price_max`. CodingKeys use the SQL column names. Convert at the service boundary when a live Supabase client lands.
+Money stays integer cents in Swift (`costCents`, `estimatedValueCents`, and so on). Postgres stores those amounts as `numeric(12, 2)` dollars on `cost`, `estimated_value`, `estimated_price`, `preferred_price_min`, `preferred_price_max`, and `estimated_market_value`. CodingKeys use the SQL column names. `MoneyConverter` provides base-10 `Decimal` conversion for live `SupabaseHTTPClient` sync.
 
 ## Done means
 
