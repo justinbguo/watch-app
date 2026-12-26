@@ -14,10 +14,12 @@ Feedback on 0056: the welcome page had dead space, its tags blended into the gre
 - Drop the lid back on the gift, and keep the whole offer on the dark stage with a gold button.
 - Always show the full Collection page. One row and a `Start here` bubble carry the hint.
 - Show a catalog reel that stops on the match while a photo is identified. The reel is decoration: it lands on the result the identifier returned.
+- Reveal the scan result in two beats: a price over a labeled watch, then a sheet with the value, trend, and usual range. This was picked from three mockups. It replaces the chart, pricing tiers, About note, and condition.
 - Ask for the purchase price as one large amount that works out the gain. The cost basis tray uses the same control.
 
 ## Consequences
 
 - Gold now appears on one button. Keep it to the rescue offer.
 - The welcome reactions come from sample collectors, not real activity.
-- The post-scan result page is unchanged until one of three mockups is picked.
+- The usual range is a placeholder, 8% either side of the estimate. It needs a price source before release.
+- A watch with no cutout skips the labels and opens on the sheet.

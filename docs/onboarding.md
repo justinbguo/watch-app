@@ -8,7 +8,7 @@ Goal: the collector sees what the app does, learns what a watch of theirs is wor
 |---|---|---|---|
 | 1 | Welcome | "Every watch you own, in one place" | Drag to tilt the watch, tap for the next, then Sign in with Apple |
 | 2 | Scan | "Scan a watch" | Swipe to a sample, then scan with rising ticks |
-| 3 | Scan result | Value, one-year chart, about, details | Drag the chart |
+| 3 | Scan result | Labeled watch and price, then value, trend, usual range, and facts | Plays on its own; tap to skip ahead |
 | 4 | Years | "How long have you been collecting?" | One tap |
 | 5 | Size | "How big is your collection?" | Slide across a 20-slot walnut box |
 | 6 | Brand | "What’s your favorite brand?" | One tap |
