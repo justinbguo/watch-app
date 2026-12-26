@@ -44,6 +44,7 @@
 		3EE9330DB60EE18850AA758E /* TrialReminder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF527FDA9CF9956CF9DEA61 /* TrialReminder.swift */; };
 		40A422C49FB28C107C5AE146 /* PlaceholderWatchIdentifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0C337CF2700C71AA630E37D /* PlaceholderWatchIdentifier.swift */; };
 		4267499002F2760EF195067D /* PaywallFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1AE6263155B62CB5E4E7F3 /* PaywallFlow.swift */; };
+		460A4E20942BBE32FEAB582B /* WatchNoteTagPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D2AFEF3656B02A9E58EA223 /* WatchNoteTagPicker.swift */; };
 		4627BCD93D6E5CE22876BA5C /* CatalogBrandMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9839E8990595A13D6950E0A8 /* CatalogBrandMappingTests.swift */; };
 		46B7CC0BDB39EBA7B3337BBF /* CustomPopupOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 730A7EE662A3DBF6FFE0EAB3 /* CustomPopupOverlay.swift */; };
 		4729F91A41DABB6B242E22BB /* Inter-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 73E6C90EEEC490E20B1AD72B /* Inter-OFL.txt */; };
@@ -237,6 +238,7 @@
 		599015F671DDB400907CA07B /* CollectionWishlistServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionWishlistServiceTests.swift; sourceTree = "<group>"; };
 		5AD9BA17CF717A40FA3B8B6A /* CollectorWatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectorWatchView.swift; sourceTree = "<group>"; };
 		5B828CFC4FF7B9E3BF22D438 /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Medium.ttf"; sourceTree = "<group>"; };
+		5D2AFEF3656B02A9E58EA223 /* WatchNoteTagPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchNoteTagPicker.swift; sourceTree = "<group>"; };
 		5DDC58968552EC40147C7AD6 /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-SemiBold.ttf"; sourceTree = "<group>"; };
 		5E6D88B8663C2D396C41858F /* PricingCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PricingCatalog.swift; sourceTree = "<group>"; };
 		5EBC2CF24C3C0765AE9A2A5F /* FeedSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedSeed.swift; sourceTree = "<group>"; };
@@ -639,6 +641,7 @@
 				91DF297AED77EDDC26AFA207 /* SampleScanView.swift */,
 				018C667F26190263515C2B03 /* ScanDemoViews.swift */,
 				1885AACDF076E95BC290266D /* WatchFan.swift */,
+				5D2AFEF3656B02A9E58EA223 /* WatchNoteTagPicker.swift */,
 			);
 			path = Onboarding;
 			sourceTree = "<group>";
@@ -929,6 +932,7 @@
 				B46FBEB16A7218E0CC3C9A42 /* WatchIdentificationResult.swift in Sources */,
 				01CA6BC990D9FFA33FF88F35 /* WatchNameFormatting.swift in Sources */,
 				3E8C50C7629351EC4A446812 /* WatchNoteTag.swift in Sources */,
+				460A4E20942BBE32FEAB582B /* WatchNoteTagPicker.swift in Sources */,
 				7570A470462B79D4E9E3D770 /* WatchProfileView.swift in Sources */,
 				166641F5723B699E1EEC63B1 /* WatchValuation.swift in Sources */,
 				7112971048029DF436D064DC /* WatchmakerBrand.swift in Sources */,

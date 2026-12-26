@@ -79,7 +79,7 @@ struct AhaMomentView: View {
                         lines: 1...6,
                         accessibilityID: "field-notes"
                     )
-                    tags
+                    WatchNoteTagPicker(notes: $notes)
                 }
                 if let errorMessage {
                     TrayError(message: errorMessage, accessibilityID: "aha-error")
@@ -195,20 +195,6 @@ struct AhaMomentView: View {
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             content()
-        }
-    }
-
-    /// One tap adds or removes a common note.
-    private var tags: some View {
-        let selected = WatchNoteTag.parts(of: notes)
-        return WrappingRows(spacing: AppTheme.Space.xs) {
-            ForEach(WatchNoteTag.all, id: \.self) { tag in
-                TrayChip(
-                    title: tag,
-                    isSelected: selected.contains(tag),
-                    accessibilityID: "note-\(tag)"
-                ) { notes = WatchNoteTag.toggling(tag, in: notes) }
-            }
         }
     }
 

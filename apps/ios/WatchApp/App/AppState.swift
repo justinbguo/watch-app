@@ -763,6 +763,20 @@ final class AppState: ObservableObject {
         updatePreferences(next)
     }
 
+    func addNoteTag(_ tag: String) {
+        var next = preferences
+        next.customNoteTags.append(tag)
+        updatePreferences(next)
+        track("note_tag_added", properties: ["count": "\(next.customNoteTags.count)"])
+    }
+
+    func deleteNoteTag(_ tag: String) {
+        var next = preferences
+        next.customNoteTags.removeAll { $0 == tag }
+        updatePreferences(next)
+        track("note_tag_deleted", properties: ["count": "\(next.customNoteTags.count)"])
+    }
+
     func toggleAppleSignIn() {
         var next = preferences
         next.signedInWithApple.toggle()

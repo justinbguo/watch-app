@@ -29,6 +29,8 @@ struct CollectorPreferences: Codable, Hashable {
     var appearance: AppearancePreference
     var signedInWithApple: Bool
     var signedInWithGoogle: Bool
+    /// Note tags the collector made. Offered on every watch they add.
+    var customNoteTags: [String] = []
 
     static let `default` = CollectorPreferences(
         hapticsEnabled: true,
@@ -44,6 +46,7 @@ struct CollectorPreferences: Codable, Hashable {
         case appearance
         case signedInWithApple
         case signedInWithGoogle
+        case customNoteTags
     }
 
     init(
@@ -67,5 +70,6 @@ struct CollectorPreferences: Codable, Hashable {
         appearance = try container.decodeIfPresent(AppearancePreference.self, forKey: .appearance) ?? .system
         signedInWithApple = try container.decodeIfPresent(Bool.self, forKey: .signedInWithApple) ?? false
         signedInWithGoogle = try container.decodeIfPresent(Bool.self, forKey: .signedInWithGoogle) ?? false
+        customNoteTags = try container.decodeIfPresent([String].self, forKey: .customNoteTags) ?? []
     }
 }

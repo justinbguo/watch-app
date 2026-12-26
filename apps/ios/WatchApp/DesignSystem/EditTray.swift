@@ -172,6 +172,8 @@ struct TrayDateField: View {
 
 struct TrayChip: View {
     let title: String
+    var logo: String?
+    var systemImage: String?
     let isSelected: Bool
     var accessibilityID: String
     var action: () -> Void
@@ -181,7 +183,16 @@ struct TrayChip: View {
             Haptics.selection()
             action()
         } label: {
-            Text(title)
+            HStack(spacing: 6) {
+                if let logo {
+                    BrandLogoView(assetName: logo, size: 20)
+                        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                }
+                if let systemImage {
+                    Image(systemName: systemImage).accessibilityHidden(true)
+                }
+                Text(title)
+            }
                 .font(AppTheme.Typography.inter(size: 14, weight: .medium, relativeTo: .subheadline))
                 .foregroundStyle(isSelected ? AppTheme.Color.matteChalkActiveInk : AppTheme.Color.matteChalkInactiveInk)
                 .padding(.horizontal, AppTheme.Space.md)
