@@ -1,13 +1,19 @@
 import Foundation
 
-/// Order of the onboarding screens: show the product, learn about the collector between
-/// interactive pitches, then set up the account and show the paywall.
+/// Order of the onboarding screens: start from a favorite brand, scan one of its watches,
+/// learn about the collector between interactive pitches, then set up the account and show the paywall.
 enum OnboardingFlow {
-    static let steps: [OnboardingState.Step] = [
-        .hook, .scanTry, .scanResult,
-        .collectionYears, .watchCount, .favoriteBrand, .brandInsight,
+    static let steps = steps(showsRatings: AppRatings.current != nil)
+
+    static func steps(showsRatings: Bool) -> [OnboardingState.Step] {
+        allSteps.filter { $0 != .ratings || showsRatings }
+    }
+
+    private static let allSteps: [OnboardingState.Step] = [
+        .hook, .favoriteBrand, .brandInsight, .scanTry, .scanResult,
+        .collectionYears, .watchCount,
         .collectionWorth, .priceAlerts, .priceCheckFrequency, .trackedPrices,
-        .community, .name, .age, .collectorGoal,
+        .community, .ratings, .name, .age, .collectorGoal,
         .personalizing, .paywall, .done
     ]
 
@@ -42,6 +48,42 @@ enum OnboardingFlow {
         }
         return saved
     }
+}
+
+/// What the ratings screen shows.
+struct AppRatings {
+    struct Review: Identifiable {
+        let id: Int
+        let stars: Int
+        let quote: String
+        let author: String
+    }
+
+    /// 48 means 4.8 stars.
+    let averageTenths: Int
+    let reviews: [Review]
+    let isSample: Bool
+
+    /// Real App Store ratings only. Release builds skip the screen while this is `nil`.
+    static let published: AppRatings? = nil
+
+    static var current: AppRatings? {
+        #if DEBUG
+        published ?? sample
+        #else
+        published
+        #endif
+    }
+
+    static let sample = AppRatings(
+        averageTenths: 48,
+        reviews: [
+            Review(id: 0, stars: 5, quote: "I finally know what my collection is worth.", author: "Sample review"),
+            Review(id: 1, stars: 5, quote: "Scanned my whole watch box in one evening.", author: "Sample review"),
+            Review(id: 2, stars: 4, quote: "The first place I check before I trade.", author: "Sample review")
+        ],
+        isSample: true
+    )
 }
 
 /// Raw values are stored in onboarding answers.
@@ -159,7 +201,9 @@ enum OnboardingCopy {
     static let appleFailed = "Apple sign-in didn’t work. Try again."
 
     static let scanTitle = "Scan a watch"
-    static let scanSubtitle = "Try it on a sample. Swipe to pick one."
+    static func scanSubtitle(brand: String, hasChoice: Bool) -> String {
+        "Try it on a sample from \(brand)." + (hasChoice ? " Swipe to pick one." : "")
+    }
     static let scanAction = "Scan this watch"
     static let scanStages = ["Reading the dial", "Matching the reference", "Building its price history"]
     static let scanMatched = "Found it"
@@ -167,10 +211,10 @@ enum OnboardingCopy {
     static let yearsTitle = "How long have you been collecting?"
     static let sizeTitle = "How big is your collection?"
     static let sizeSubtitle = "Slide across the box to fill it."
-    static let sizeNone = "I don’t own a watch yet"
 
     /// Bundled values, not market data. Remove when a licensed price source ships.
     static let estimateLabel = "Sample estimate"
+    static let gainLabel = "Sample, 1 year"
     static let revealCaption = "Sample estimate, not a live price."
 
     static let brandTitle = "What’s your favorite brand?"
@@ -197,6 +241,10 @@ enum OnboardingCopy {
 
     static let communityTitle = "Meet people who get it"
     static let communitySubtitle = "Post wrist shots and talk watches. The full Feed opens when three friends join."
+
+    static let ratingsTitle = "What collectors say"
+    static let ratingsSubtitle = "Ratings and reviews from the App Store."
+    static let ratingsSampleSubtitle = "Sample ratings. App Store reviews will replace them."
 
     static let nameTitle = "Claim your username"
     static let nameSubtitle = "It’s how other collectors find you."

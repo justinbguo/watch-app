@@ -38,6 +38,7 @@ struct OnboardingState: Codable, Hashable {
         case priceCheckFrequency
         case trackedPrices
         case community
+        case ratings
         case name
         case age
         case collectorGoal

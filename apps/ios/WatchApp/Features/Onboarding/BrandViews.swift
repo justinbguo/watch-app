@@ -67,15 +67,9 @@ struct BrandInsightView: View {
 
     var body: some View {
         OnboardingStagePage {
-            VStack(spacing: AppTheme.Space.sm) {
-                WatchFan(watches: watches, front: $front)
-                    .frame(maxHeight: AppTheme.Layout.onboardingStageWatch)
-                    .accessibilityLabel("\(brand.displayName) watches")
-                Text(WatchCatalog.lineName(for: watches[front]))
-                    .font(AppTheme.Typography.watchRowTitle)
-                    .foregroundStyle(AppTheme.WatchStage.ink)
-                    .contentTransition(.opacity)
-            }
+            WatchFan(watches: watches, front: $front)
+                .frame(maxHeight: AppTheme.Layout.onboardingStageWatch)
+                .accessibilityLabel("\(brand.displayName) watches")
         } sheet: {
             VStack(alignment: .leading, spacing: AppTheme.Space.md) {
                 OnboardingSheetHeader(

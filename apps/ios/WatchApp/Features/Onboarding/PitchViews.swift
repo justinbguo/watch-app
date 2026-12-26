@@ -443,3 +443,129 @@ struct CommunityView: View {
         }
     }
 }
+
+/// The stars fill one at a time, then the reviews land under them.
+struct RatingsView: View {
+    let ratings: AppRatings
+    var onContinue: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var filledStars = 0
+    @State private var shownReviews = 0
+
+    var body: some View {
+        OnboardingStagePage {
+            ViewThatFits(in: .vertical) {
+                content
+                ScrollView { content }
+                    .scrollIndicators(.hidden)
+            }
+            .frame(maxHeight: .infinity)
+        } sheet: {
+            OnboardingSheetHeader(
+                title: OnboardingCopy.ratingsTitle,
+                subtitle: ratings.isSample ? OnboardingCopy.ratingsSampleSubtitle : OnboardingCopy.ratingsSubtitle,
+                titleID: "ratings-title"
+            )
+        } footer: {
+            PrimaryButton(title: "Continue", accessibilityID: "ratings-continue", action: onContinue)
+        }
+        .task { await play() }
+    }
+
+    private var content: some View {
+        VStack(spacing: AppTheme.Space.xl) {
+            score
+            VStack(spacing: AppTheme.Space.sm) {
+                ForEach(ratings.reviews) { review in
+                    card(review, isShown: review.id < shownReviews)
+                }
+            }
+        }
+        .padding(.horizontal, AppTheme.Space.lg)
+        .padding(.vertical, AppTheme.Space.md)
+    }
+
+    private var average: String { String(format: "%.1f", Double(ratings.averageTenths) / 10) }
+
+    private var score: some View {
+        VStack(spacing: AppTheme.Space.xs) {
+            Text(average)
+                .font(AppTheme.Typography.mono(size: 64, weight: .bold))
+                .tracking(AppTheme.Tracking.numeric)
+            HStack(spacing: AppTheme.Space.xs) {
+                ForEach(0..<5, id: \.self) { index in
+                    let isFilled = index < filledStars
+                    star(fill: isFilled ? starFill(index) : 0)
+                        .scaleEffect(isFilled || reduceMotion ? 1 : 0.9)
+                }
+            }
+        }
+        .foregroundStyle(AppTheme.WatchStage.ink)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(ratings.isSample ? "Sample rating, " : "")\(average) out of 5 stars")
+    }
+
+    /// How much of one star the average covers, from 0 to 1.
+    private func starFill(_ index: Int) -> Double {
+        min(max(Double(ratings.averageTenths) / 10 - Double(index), 0), 1)
+    }
+
+    private func star(fill: Double) -> some View {
+        Image(systemName: "star.fill")
+            .opacity(0.25)
+            .overlay {
+                Image(systemName: "star.fill")
+                    .mask(alignment: .leading) {
+                        Rectangle().scaleEffect(x: fill, anchor: .leading)
+                    }
+            }
+            .font(.system(size: 28))
+    }
+
+    private func card(_ review: AppRatings.Review, isShown: Bool) -> some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+            HStack(spacing: 2) {
+                ForEach(0..<5, id: \.self) { index in
+                    Image(systemName: index < review.stars ? "star.fill" : "star")
+                }
+                Spacer(minLength: AppTheme.Space.sm)
+                Text(review.author)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+            }
+            .font(.system(size: 13))
+            Text(review.quote)
+                .font(AppTheme.Typography.watchRowTitle)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(AppTheme.Color.textPrimary)
+        .padding(AppTheme.Space.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppTheme.Color.surface, in: RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
+        .offset(y: isShown || reduceMotion ? 0 : 16)
+        .opacity(isShown ? 1 : 0)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(review.author), \(review.stars) out of 5 stars. \(review.quote)")
+    }
+
+    private func play() async {
+        guard !reduceMotion, !LaunchConfiguration.isUITestMode else {
+            filledStars = 5
+            shownReviews = ratings.reviews.count
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(300))
+        for count in 1...5 {
+            if Task.isCancelled { return }
+            Haptics.tick(0.3 + 0.1 * Double(count))
+            withAnimation(AppTheme.Motion.snappy) { filledStars = count }
+            try? await Task.sleep(for: .milliseconds(110))
+        }
+        for count in 1...max(ratings.reviews.count, 1) {
+            if Task.isCancelled { return }
+            withAnimation(AppTheme.Motion.reveal) { shownReviews = count }
+            try? await Task.sleep(for: .milliseconds(80))
+        }
+    }
+}

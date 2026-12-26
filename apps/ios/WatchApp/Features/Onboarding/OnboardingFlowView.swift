@@ -10,7 +10,7 @@ struct OnboardingFlowView: View {
     @State private var isAdvancing = false
     @State private var startedAt = Date()
     @State private var hasSeenValue = false
-    @State private var scannedSample = SampleScanView.samples[0]
+    @State private var pickedSample: SampleWatchReference?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -27,7 +27,7 @@ struct OnboardingFlowView: View {
     }
 
     private var isOnStage: Bool {
-        [.hook, .scanTry, .scanResult, .brandInsight, .collectionWorth, .priceAlerts, .community, .personalizing].contains(step)
+        [.hook, .scanTry, .scanResult, .brandInsight, .collectionWorth, .priceAlerts, .community, .ratings, .personalizing].contains(step)
     }
 
     private var background: some View {
@@ -62,8 +62,9 @@ struct OnboardingFlowView: View {
         switch step {
         case .scanTry:
             SampleScanView(
+                samples: scanSamples,
                 selected: scannedSample,
-                onSelect: { scannedSample = $0 },
+                onSelect: { pickedSample = $0 },
                 onScanned: { finish(choice: scannedSample.id) }
             )
         case .scanResult:
@@ -88,7 +89,7 @@ struct OnboardingFlowView: View {
             CollectionSizeView(savedCount: CollectionSize.count(from: answers.watchCount)) { count in
                 update {
                     $0.watchCount = CollectionSize.answer(count)
-                    $0.watchIntent = count == 0 ? .want : .own
+                    $0.watchIntent = .own
                 }
                 finish(choice: CollectionSize.answer(count))
             }
@@ -121,6 +122,10 @@ struct OnboardingFlowView: View {
             }
         case .community:
             CommunityView { finish(choice: "continue") }
+        case .ratings:
+            if let ratings = AppRatings.current {
+                RatingsView(ratings: ratings) { finish(choice: "continue") }
+            }
         case .name:
             NameView(
                 savedName: answers.name,
@@ -187,6 +192,17 @@ struct OnboardingFlowView: View {
                 onStart: { finish(choice: "signed_in") }
             )
         }
+    }
+
+    /// As many as fit in one row under the frame.
+    private var scanSamples: [SampleWatchReference] {
+        let watches = WatchmakerBrand.named(answers.resolvedFavoriteBrand)?.renderedWatches ?? []
+        return watches.isEmpty ? [SampleWatchCatalog.rolexSubmariner] : Array(watches.prefix(5))
+    }
+
+    /// A pick from another brand no longer counts once the favorite changes.
+    private var scannedSample: SampleWatchReference {
+        scanSamples.first { $0.id == pickedSample?.id } ?? scanSamples[0]
     }
 
     /// `nil` while the profile still has the default handle.

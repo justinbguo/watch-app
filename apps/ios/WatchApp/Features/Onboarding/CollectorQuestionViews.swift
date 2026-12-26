@@ -53,7 +53,6 @@ struct CollectionSizeView: View {
             .frame(maxWidth: .infinity)
         } footer: {
             PrimaryButton(title: "Continue", accessibilityID: "size-save", isEnabled: count > 0) { onSave(count) }
-            TextLinkButton(title: OnboardingCopy.sizeNone, accessibilityID: "size-none") { onSave(0) }
         }
         .onAppear { count = savedCount ?? 0 }
     }
@@ -104,7 +103,7 @@ struct CollectionSizeView: View {
         let samples = SampleWatchCatalog.all
         let isFilled = index < count
         return RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous)
-            .fill(isFilled ? AppTheme.WatchBox.cushion : AppTheme.WatchBox.slot.opacity(0.7))
+            .fill(AppTheme.WatchBox.slot.opacity(0.7))
             .aspectRatio(0.86, contentMode: .fit)
             .overlay {
                 GeometryReader { proxy in

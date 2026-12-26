@@ -356,8 +356,11 @@ private struct StageOverSheet: Layout {
 }
 
 /// A smoothed value line. Red when the last value is below the first.
-private struct ValueTrend: View {
+struct ValueTrend: View {
     let values: [Int]
+    var lineWidth: CGFloat = 3
+    /// Share of the line drawn so far.
+    var progress: CGFloat = 1
     var isFilled = false
 
     private var color: Color {
@@ -372,7 +375,8 @@ private struct ValueTrend: View {
                         .fill(LinearGradient(colors: [color.opacity(0.3), .clear], startPoint: .top, endPoint: .bottom))
                 }
                 TrendShape(values: values, isClosed: false)
-                    .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                    .trim(from: 0, to: progress)
+                    .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
             }
             .accessibilityHidden(true)
         }

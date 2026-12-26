@@ -197,7 +197,7 @@ enum AppTheme {
         static let ink = SwiftUI.Color(uiColor: UIColor(hex: 0x0B1F17))
     }
 
-    /// Walnut watch box with cream cushions.
+    /// Walnut watch box with dark slots and cream stitching.
     enum WatchBox {
         static let light = SwiftUI.Color(uiColor: UIColor(hex: 0x7A4E2D))
         static let mid = SwiftUI.Color(uiColor: UIColor(hex: 0x5A3720))

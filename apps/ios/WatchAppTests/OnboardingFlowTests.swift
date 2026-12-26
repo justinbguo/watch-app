@@ -8,25 +8,34 @@ final class OnboardingFlowTests: XCTestCase {
         return answers
     }
 
-    func testTheProductShowsBeforeAnyQuestionAndTheLoaderLeadsToThePaywall() {
+    func testTheBrandLeadsToItsScanAndTheLoaderLeadsToThePaywall() {
         let steps = OnboardingFlow.steps
-        XCTAssertEqual(Array(steps.prefix(3)), [.hook, .scanTry, .scanResult])
+        XCTAssertEqual(Array(steps.prefix(5)), [.hook, .favoriteBrand, .brandInsight, .scanTry, .scanResult])
         XCTAssertEqual(Array(steps.suffix(3)), [.personalizing, .paywall, .done])
         XCTAssertEqual(Set(steps).count, steps.count)
         XCTAssertEqual(OnboardingFlow.next(after: .priceAlerts), .priceCheckFrequency)
-        XCTAssertEqual(OnboardingFlow.previous(before: .name), .community)
+        XCTAssertEqual(OnboardingFlow.previous(before: .name), .ratings)
+        XCTAssertEqual(OnboardingFlow.previous(before: .ratings), .community)
         XCTAssertNil(OnboardingFlow.previous(before: .hook))
         XCTAssertNil(OnboardingFlow.previous(before: .personalizing))
         XCTAssertNil(OnboardingFlow.previous(before: .paywall))
         XCTAssertEqual(OnboardingFlow.progress(for: .collectorGoal), 1)
-        XCTAssertLessThan(OnboardingFlow.progress(for: .scanTry), OnboardingFlow.progress(for: .brandInsight))
+        XCTAssertLessThan(OnboardingFlow.progress(for: .brandInsight), OnboardingFlow.progress(for: .scanTry))
+    }
+
+    func testRatingsShowOnlyWhenThereAreSome() {
+        XCTAssertFalse(OnboardingFlow.steps(showsRatings: false).contains(.ratings))
+        XCTAssertTrue(AppRatings.sample.isSample)
+        if let published = AppRatings.published {
+            XCTAssertFalse(published.isSample, "Samples must never ship as App Store ratings")
+        }
     }
 
     func testRelaunchResumesOnAStepThatCanBeAnswered() {
         XCTAssertEqual(OnboardingFlow.resumeStep(.collectorGoal, answers: answers()), .collectorGoal)
         XCTAssertEqual(OnboardingFlow.resumeStep(.brandInsight, answers: .empty), .favoriteBrand)
         XCTAssertEqual(OnboardingFlow.resumeStep(.personalizing, answers: .empty), .favoriteBrand)
-        XCTAssertEqual(OnboardingFlow.resumeStep(.watchCount, answers: .empty), .watchCount)
+        XCTAssertEqual(OnboardingFlow.resumeStep(.scanTry, answers: .empty), .favoriteBrand)
         for legacy in [OnboardingState.Step.plan, .pickWatch, .reveal, .purchasePrice, .makers, .done] {
             XCTAssertEqual(OnboardingFlow.resumeStep(legacy, answers: answers()), .hook, legacy.rawValue)
         }

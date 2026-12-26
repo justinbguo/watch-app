@@ -1,17 +1,12 @@
 import SwiftUI
 
-/// Hands-on demo: pick a sample watch, scan it, and see what the app returns.
+/// Hands-on demo: pick a watch from the favorite brand, scan it, and see what the app returns.
 struct SampleScanView: View {
+    /// Watches from the favorite brand.
+    let samples: [SampleWatchReference]
     let selected: SampleWatchReference
     var onSelect: (SampleWatchReference) -> Void
     var onScanned: () -> Void
-
-    static let samples = [
-        SampleWatchCatalog.rolexSubmariner,
-        SampleWatchCatalog.omegaSpeedmaster,
-        SampleWatchCatalog.cartierSantos,
-        SampleWatchCatalog.patekNautilus
-    ]
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isScanning = false
@@ -26,14 +21,14 @@ struct SampleScanView: View {
             VStack(spacing: AppTheme.Space.md) {
                 viewfinder
                 ZStack {
-                    thumbnails.opacity(isScanning ? 0 : 1)
+                    thumbnails.opacity(isScanning || samples.count < 2 ? 0 : 1)
                     if isScanning { facts }
                 }
             }
         } sheet: {
             OnboardingSheetHeader(
                 title: headline,
-                subtitle: isScanning ? selected.displayName : OnboardingCopy.scanSubtitle,
+                subtitle: isScanning ? selected.displayName : OnboardingCopy.scanSubtitle(brand: selected.brand, hasChoice: samples.count > 1),
                 titleID: "scan-title"
             )
             .contentTransition(.opacity)
@@ -169,7 +164,7 @@ struct SampleScanView: View {
 
     private var thumbnails: some View {
         HStack(spacing: AppTheme.Space.sm) {
-            ForEach(Self.samples) { sample in
+            ForEach(samples) { sample in
                 let isSelected = sample.id == selected.id
                 Button {
                     pick(sample)
@@ -192,8 +187,8 @@ struct SampleScanView: View {
     }
 
     private func step(_ offset: Int) {
-        guard let index = Self.samples.firstIndex(where: { $0.id == selected.id }) else { return }
-        pick(Self.samples[(index + offset + Self.samples.count) % Self.samples.count])
+        guard let index = samples.firstIndex(where: { $0.id == selected.id }) else { return }
+        pick(samples[(index + offset + samples.count) % samples.count])
     }
 
     private func pick(_ sample: SampleWatchReference) {
