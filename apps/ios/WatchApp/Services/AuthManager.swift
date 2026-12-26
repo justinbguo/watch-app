@@ -1,0 +1,183 @@
+import Foundation
+
+enum AuthProvider: String, Codable, Equatable, Sendable {
+    case apple
+    case localFallback = "local_fallback"
+}
+
+enum AuthState: Equatable, Sendable {
+    case signedOut
+    case anonymous(userID: UUID)
+    case authenticated(userID: UUID, provider: AuthProvider)
+
+    var isSignedIn: Bool {
+        switch self {
+        case .signedOut: return false
+        case .anonymous, .authenticated: return true
+        }
+    }
+
+    var isAppleAuthenticated: Bool {
+        if case .authenticated(_, .apple) = self { return true }
+        return false
+    }
+
+    var userID: UUID? {
+        switch self {
+        case .signedOut: return nil
+        case .anonymous(let id), .authenticated(let id, _): return id
+        }
+    }
+}
+
+/// Owns Supabase Auth session lifecycle (anonymous + Sign in with Apple) and Keychain persistence.
+/// Falls back cleanly to local-only mode when `SupabaseConfiguration` or Apple entitlement is absent.
+@MainActor
+final class AuthManager: ObservableObject {
+    @Published private(set) var state: AuthState = .signedOut
+    @Published private(set) var isBusy = false
+    @Published private(set) var lastError: String?
+
+    let client: SupabaseHTTPClient?
+    private let sessionStore: AuthSessionStoring
+
+    var isRemoteConfigured: Bool { client != nil }
+
+    init(
+        client: SupabaseHTTPClient?,
+        sessionStore: AuthSessionStoring = KeychainSessionStore()
+    ) {
+        self.client = client
+        self.sessionStore = sessionStore
+        if let stored = sessionStore.load() {
+            self.state = Self.authState(from: stored)
+        }
+    }
+
+    static func makeDefault() -> AuthManager {
+        if LaunchConfiguration.isUITestMode {
+            return AuthManager(client: nil, sessionStore: InMemorySessionStore())
+        }
+        let store = KeychainSessionStore()
+        guard let config = SupabaseConfiguration.current() else {
+            return AuthManager(client: nil, sessionStore: store)
+        }
+        let client = SupabaseHTTPClient(configuration: config, initialSession: store.load())
+        return AuthManager(client: client, sessionStore: store)
+    }
+
+    /// Restores a Keychain session (refreshing if expiring) or starts an anonymous Supabase session.
+    @discardableResult
+    func restoreOrStartAnonymousSession() async -> AuthState {
+        guard let client else { return state }
+        isBusy = true
+        lastError = nil
+        defer { isBusy = false }
+
+        if let stored = sessionStore.load() {
+            await client.setSession(stored)
+            if stored.isExpiringSoon() {
+                do {
+                    let refreshed = try await client.refreshSession(refreshToken: stored.refreshToken)
+                    persist(refreshed)
+                    return state
+                } catch {
+                    // Refresh failed (revoked or expired); clear and start a fresh anonymous session.
+                    sessionStore.clear()
+                    await client.setSession(nil)
+                }
+            } else {
+                state = Self.authState(from: stored)
+                return state
+            }
+        }
+
+        do {
+            let session = try await client.signInAnonymously()
+            persist(session)
+        } catch {
+            lastError = Self.describe(error)
+            state = .signedOut
+        }
+        return state
+    }
+
+    /// Exchanges an Apple ID token + raw nonce with Supabase GoTrue when available,
+    /// or falls back to local/anonymous mode on Personal Team / Simulator builds.
+    @discardableResult
+    func signInWithApple(payload: AppleSignInPayload) async -> Bool {
+        lastError = nil
+
+        guard let client else {
+            // Local-first mode (no SUPABASE_URL / SUPABASE_ANON_KEY configured).
+            let localID = state.userID ?? UUID()
+            state = .authenticated(userID: localID, provider: .localFallback)
+            return true
+        }
+
+        isBusy = true
+        defer { isBusy = false }
+
+        if let idToken = payload.idToken, !idToken.isEmpty,
+           let nonce = payload.nonce, !nonce.isEmpty {
+            do {
+                let session = try await client.signInWithApple(idToken: idToken, nonce: nonce)
+                persist(session)
+                return true
+            } catch {
+                lastError = Self.describe(error)
+                return false
+            }
+        }
+
+        // Personal Team / Simulator fallback: no Apple identity token was issued.
+        // Ensure at least an anonymous Supabase session exists so backend calls still work.
+        if await client.currentSession() == nil {
+            _ = await restoreOrStartAnonymousSession()
+        }
+        return true
+    }
+
+    func signOut() async {
+        isBusy = true
+        lastError = nil
+        defer { isBusy = false }
+
+        if let client {
+            try? await client.signOut()
+        }
+        sessionStore.clear()
+        state = .signedOut
+    }
+
+    func deleteAccountAndClearSession() async {
+        isBusy = true
+        lastError = nil
+        defer { isBusy = false }
+
+        if let client, await client.currentSession() != nil {
+            try? await client.deleteAccount()
+        }
+        sessionStore.clear()
+        state = .signedOut
+    }
+
+    private func persist(_ session: SupabaseSession) {
+        sessionStore.save(session)
+        state = Self.authState(from: session)
+    }
+
+    private static func authState(from session: SupabaseSession) -> AuthState {
+        if session.isAnonymous {
+            return .anonymous(userID: session.userID)
+        }
+        return .authenticated(userID: session.userID, provider: .apple)
+    }
+
+    private static func describe(_ error: Error) -> String {
+        if let backend = error as? SupabaseBackendError {
+            return backend.message
+        }
+        return error.localizedDescription
+    }
+}

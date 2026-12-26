@@ -173,9 +173,9 @@ struct OnboardingFlowView: View {
         default:
             HookView(
                 isSignedIn: appState.preferences.signedInWithApple,
-                onAppleSignIn: { name in
-                    appState.signInWithApple(name: name)
-                    if let name {
+                onAppleSignIn: { payload in
+                    appState.signInWithApple(payload: payload)
+                    if let name = payload.fullName {
                         update {
                             $0.name = name
                             $0.hasAppleName = true

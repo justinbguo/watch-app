@@ -3,20 +3,28 @@ import SwiftUI
 
 /// Apple's own button. The name arrives only on the first authorization for an Apple account.
 struct AppleSignInButton: View {
-    /// `nil` when Apple does not share a name.
-    var onSignIn: (String?) -> Void
+    var onSignIn: (AppleSignInPayload) -> Void
     var onFailure: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @State private var currentNonce: String?
 
     var body: some View {
         SignInWithAppleButton(.signIn) { request in
-            request.requestedScopes = [.fullName]
+            let nonce = AppleSignInNonce.random()
+            currentNonce = nonce
+            request.requestedScopes = [.fullName, .email]
+            request.nonce = AppleSignInNonce.sha256(nonce)
         } onCompletion: { result in
             switch result {
             case .success(let authorization):
-                let credential = authorization.credential as? ASAuthorizationAppleIDCredential
-                onSignIn(credential?.fullName.flatMap(Self.displayName))
+                guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential else {
+                    onFailure()
+                    return
+                }
+                let idToken = credential.identityToken.flatMap { String(data: $0, encoding: .utf8) }
+                let fullName = credential.fullName.flatMap(Self.displayName)
+                onSignIn(AppleSignInPayload(idToken: idToken, nonce: currentNonce, fullName: fullName))
             case .failure(let error):
                 // Closing the sheet is a choice, not an error.
                 if (error as? ASAuthorizationError)?.code != .canceled { onFailure() }
@@ -27,18 +35,23 @@ struct AppleSignInButton: View {
         .id(colorScheme)
         .frame(height: AppTheme.TapTarget.button)
         .clipShape(Capsule())
+        #if !SIGN_IN_WITH_APPLE_ENABLED
         .overlay {
             // Local fallback while Sign in with Apple entitlement is off (Personal Team).
-            // Re-enable the system sheet once a paid Apple Developer team is configured.
+            // Define SIGN_IN_WITH_APPLE_ENABLED and add the entitlement on a paid Apple Developer team.
             Button {
                 Haptics.lightImpact()
-                onSignIn(LaunchConfiguration.isUITestMode ? "Sam Lee" : nil)
+                onSignIn(AppleSignInPayload(fullName: LaunchConfiguration.isUITestMode ? "Sam Lee" : nil))
             } label: {
                 Color.white.opacity(0.001)
             }
             .accessibilityLabel("Sign in with Apple")
             .accessibilityIdentifier("hook-apple")
         }
+        #else
+        .accessibilityLabel("Sign in with Apple")
+        .accessibilityIdentifier("hook-apple")
+        #endif
     }
 
     static func displayName(_ components: PersonNameComponents) -> String? {

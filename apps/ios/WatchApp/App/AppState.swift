@@ -39,9 +39,15 @@ final class AppState: ObservableObject {
 
     let service: SupabaseService
     let messaging: MessagingServing
+    let authManager: AuthManager
 
-    init(service: SupabaseService, messaging: MessagingServing? = nil) {
+    init(
+        service: SupabaseService,
+        messaging: MessagingServing? = nil,
+        authManager: AuthManager? = nil
+    ) {
         self.service = service
+        self.authManager = authManager ?? AuthManager.makeDefault()
         let snapshot = service.loadSnapshot()
         let store = messaging ?? MockMessagingStore(currentUserID: snapshot.profile.id)
         self.messaging = store
@@ -71,6 +77,11 @@ final class AppState: ObservableObject {
         Haptics.userEnabled = snapshot.preferences.hapticsEnabled
         service.track(AnalyticsEvent(name: "app_opened"))
         refresh()
+        if self.authManager.isRemoteConfigured {
+            Task { [authManager = self.authManager] in
+                await authManager.restoreOrStartAnonymousSession()
+            }
+        }
     }
 
     var isFeedUnlocked: Bool {
@@ -727,13 +738,19 @@ final class AppState: ObservableObject {
         updateProfile(displayName: name, handle: profile.handle, bio: profile.bio)
     }
 
-    /// Local only: no server verifies the Apple credential until Supabase Auth ships.
     func signInWithApple(name: String?) {
-        if let name { setDisplayName(name) }
+        signInWithApple(payload: AppleSignInPayload(fullName: name))
+    }
+
+    func signInWithApple(payload: AppleSignInPayload) {
+        if let name = payload.fullName { setDisplayName(name) }
         var next = preferences
         next.signedInWithApple = true
         updatePreferences(next)
         track("account_sign_in", properties: ["provider": "apple", "signed_in": "true"])
+        Task { [authManager = self.authManager] in
+            _ = await authManager.signInWithApple(payload: payload)
+        }
     }
 
     func setShowsCollectionValue(_ isShown: Bool) {
@@ -782,6 +799,15 @@ final class AppState: ObservableObject {
         next.signedInWithApple.toggle()
         updatePreferences(next)
         track("account_sign_in", properties: ["provider": "apple", "signed_in": next.signedInWithApple ? "true" : "false"])
+        if next.signedInWithApple {
+            Task { [authManager = self.authManager] in
+                _ = await authManager.signInWithApple(payload: AppleSignInPayload())
+            }
+        } else {
+            Task { [authManager = self.authManager] in
+                await authManager.signOut()
+            }
+        }
     }
 
     func toggleGoogleSignIn() {
@@ -824,6 +850,9 @@ final class AppState: ObservableObject {
         showNotificationPrompt = false
         refresh()
         resetMessaging()
+        Task { [authManager = self.authManager] in
+            await authManager.deleteAccountAndClearSession()
+        }
     }
 
     func trackShareInvite() {
