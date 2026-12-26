@@ -20,7 +20,14 @@ Feedback on 0056: the welcome page had dead space, its tags blended into the gre
 - Show a catalog reel that stops on the match while a photo is identified. The reel is decoration: it lands on the result the identifier returned.
 - Reveal the scan result in two beats: a price over a labeled watch, then a sheet with the value, trend, and usual range. This was picked from three mockups. It replaces the chart, pricing tiers, About note, and condition.
 - Ask for the purchase price as one large amount that works out the gain. The cost basis tray uses the same control.
-- Answer the collector back after collection size, price checks, and goal. Each slide uses their own answers or a cited source. Collection size uses a 2025 Asmarq survey of 631 watch owners in Japan, which replaces percentages that had no source.
+- Answer the collector back after collection size, price checks, and goal. Collection size uses a 2025 Asmarq survey of 631 watch owners in Japan. A power curve through its 6 and 10 points estimates 7 to 9 and 11 up. The slide says "watch collectors" and shows no source.
+- Assume each price lookup takes 5 minutes, twice a week. The slide prints the assumption.
+- Keep the size and price-time slides free of controls. They answer the collector; they don't ask again.
+- Put onboarding headlines at the top of the stage and drop the bottom sheet, except on Welcome. The paywall and scan result keep a sheet for details only.
+- Make onboarding dark in both appearance modes, with white main buttons. White buttons vanish on the Light mode canvas.
+- Offer nine marketplaces as note tags, and let collectors save their own. A picked tag is text in the notes, so there is no new watch field.
+- Hold the paywall text height across plans, so switching plans moves nothing.
+- Drop the emerald ring from the tour. The lit cutout already marks the control.
 - Put price alerts after the price-check slide, so the problem comes before the fix.
 
 ## Consequences
@@ -33,6 +40,8 @@ Feedback on 0056: the welcome page had dead space, its tags blended into the gre
 - The welcome reactions and gains are samples, not real activity or market data.
 - The usual range is a placeholder, 8% either side of the estimate. It needs a price source before release.
 - A watch with no cutout skips the labels and opens on the sheet.
-- The ownership survey covers Japan and counts smartwatches. Its top group is about 6 people. Replace it if a larger or US survey turns up.
+- The ownership survey covers Japan and counts smartwatches. Its top group is about 6 people. Counts above 10 are weak estimates. The slide's "watch collectors" is a stronger claim than the data supports. Settle the wording before release.
+- Marketplace logos are trademarks. Check usage rights before release.
+- The price-time slide can contradict a collector who said they check monthly. The frequency answer now feeds no slide.
 - Onboarding is two slides longer. Watch `onboarding_step` for drop-off.
 - Price alerts are promised but not built. Build them or change the page before release.

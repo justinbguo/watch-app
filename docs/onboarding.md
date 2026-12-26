@@ -9,23 +9,23 @@ Goal: the collector sees what the app does, learns what a watch of theirs is wor
 | 1 | Welcome | "Every watch you own, in one place" | Drag to tilt the watch, tap for the next, then Sign in with Apple |
 | 2 | Brand | "What’s your favorite brand?" | One tap |
 | 3 | Brand figures | "Rolex is up 6.4% in a year", 1 year, 5 years, average price | Swipe through the brand's watches |
-| 4 | Scan | "Scan a watch", with up to five from that brand | Swipe to pick one, then scan with rising ticks |
+| 4 | Scan | "Scan a watch to see its price", with up to five from that brand | Swipe to pick one, then scan with rising ticks |
 | 5 | Scan result | Labeled watch and price, then value, trend, usual range, and facts | Plays on its own; tap to skip ahead |
 | 6 | Years | "How long have you been collecting?" | One tap; a dial fills up the scale |
-| 7 | Size | "How big is your collection?" | Slide across a 20-slot walnut box |
-| 8 | Size insight | "Top 3.0% of watch owners" for 8 watches | 100 dials light up; tap a count to compare |
-| 9 | Worth | "There’s money sitting in your watch box" | Tap watches to add them up |
+| 7 | Size | "How many watches do you own?" | Slide across a 20-slot walnut box |
+| 8 | Size insight | "5 or more watches puts you in the top 5.4% of watch collectors" | None. 100 plain circles light up |
+| 9 | Worth | "You could be sitting on thousands" | Tap watches to add them up |
 | 10 | Frequency | "How often do you check watch prices?" | One tap |
-| 11 | Tracked prices | "How many prices do you usually track?" | Turn a bezel, one tick per price |
-| 12 | Price time | "That’s 624 lookups a year", or 10.4 hours | The dial winds; pick 30 sec, 1 min, or 2 min each |
-| 13 | Alerts | "Buy low. Sell high." | Switch between buy, sell, and deal examples |
-| 14 | Community | "Meet people who get it" | Swipe a carousel and like sample posts |
-| 15 | Ratings | "What collectors say" | Stars fill one at a time, then three reviews land |
+| 11 | Tracked prices | "How many watch prices do you track?" | Turn a bezel, one tick per price |
+| 12 | Price time | "That’s 1,248 price lookups a year", or 104.0 hours, for 12 prices | None. The dial winds |
+| 13 | Alerts | "We send you price alerts", "So you know when to buy, sell, and get deals." | Switch between buy, sell, and deal examples. A tall chart fills the page |
+| 14 | Community | "Connect with other serious collectors" | Swipe a carousel and like sample posts |
+| 15 | Ratings | "What collectors say about TimeBox" | Stars fill one at a time, then three reviews land |
 | 16 | Username | "Claim your username" | Suggested from the name |
 | 17 | Birthday | "When’s your birthday?" | Spin the date wheels; ages 13 and up |
 | 18 | Birth year | "You and this watch are the same age" | The year rolls back, then the watch lands |
-| 19 | Goal | "What are you here for?" | One tap of seven; sets the plan, paywall title, and next step |
-| 20 | Goal plan | Title follows the goal, such as "Know your number before you sell" | Three first steps land one by one |
+| 19 | Goal | "What do you want help with?" | One tap of seven; sets the plan, paywall title, and next step |
+| 20 | Goal plan | Title follows the goal, such as "See your gain before you sell" | Three first steps land one by one |
 | 21 | Personalizing | "Setting up your TimeBox" | A bezel lights up as the answers land |
 | 22 | Paywall | Title follows the goal | Trial, or `X` to the gift |
 | 23 | Tour | Add a watch, search in the camera, Feed, Profile | `Next`, or `X` to leave |
@@ -37,13 +37,17 @@ Goal: the collector sees what the app does, learns what a watch of theirs is wor
 - `docs/birth-year-facts.md` holds the source for every birth year. Years before 1966 share one fact. A year with no fact skips screen 18. Analytics get the birth year, never the full birthday.
 - Reduce Motion stops the tilt, slides, and drawn lines.
 
+## Layout
+
+The headline and subtitle sit at the top left of the green stage, under the progress bar. The visual fills the middle and the button sits at the bottom. Three pages keep a bottom sheet: Welcome holds its headline, subtitle, and Apple button there, and the scan result and paywall hold details. Onboarding is dark in both appearance modes, and its main buttons are white with black text. The gift keeps its gold button.
+
 ## Answer slides
 
-Each one uses only the collector's own answers or a cited source.
+These follow an answer and take no input beyond Continue.
 
-- Size insight: Asmarq, "Wristwatch Survey (2025 Edition)", https://asmarq.co.jp/data/survey_watch_2025. A web survey of 1,000 people in Japan, ages 10 to 59, October 2025, smartwatches included. The percentages are the share of the 631 owners with at least that many. The survey groups 6 to 9 and 10 or more, so 6 to 9 watches all read 3.0% and 10 or more all read 1.0%. That top group is about 6 people. Say "watch owners", never "collectors".
-- One watch shows the 56.9% who own exactly one, because everyone owns at least one.
-- Price time: prices × checks a year × time per lookup. It shows only when the total reaches an hour a year at one minute each, so "Only when I buy or sell" skips it.
+- Size insight: Asmarq, "Wristwatch Survey (2025 Edition)", https://asmarq.co.jp/data/survey_watch_2025. A web survey of 1,000 people in Japan, ages 10 to 59, October 2025, smartwatches included. 631 own a watch. Survey values cover 2 to 6 watches and 10. The survey groups 6 to 9, and 10 or more, so 7 to 9 and 11 to 20 are estimates from a power curve through the 6 and 10 points. About 6 people own 10 or more, so the estimates above 10 are weak. The slide says "watch collectors" and shows no source, by product choice; the data covers watch owners.
+- One watch shows where a second one lands, top 43.1%, because everyone owns at least one.
+- Price time: prices × 2 a week × 52 weeks × 5 minutes. The slide prints these assumptions. The same rate applies whatever the frequency answer was. Zero prices skips it.
 - Goal plan: the first three steps from `SetupChecklist`, the same ones Collection shows.
 - Years has no slide of its own. No sourced figure was found for it.
 
@@ -79,8 +83,9 @@ Notification permission is asked only after a trial starts. `TrialReminder` send
 
 ## Before release
 
-1. Build price alerts, or remove screen 9.
+1. Build price alerts, or remove screen 13. It says "We send you price alerts".
 2. Replace sample prices and `BrandInsight` with a licensed source.
 3. Replace the local Apple button with real Sign in with Apple. App Review guideline 5.1.1 can reject a sign-in or a birthday question that the app does not need, so decide whether both stay required.
 4. Check usernames on a server.
-5. Set `AppRatings.published` from real App Store ratings and reviews. Release builds skip screen 13 until then.
+5. Set `AppRatings.published` from real App Store ratings and reviews. Release builds skip screen 15 until then.
+6. Decide whether screen 8 should say "watch owners" and cite its survey, because its numbers don't come from collectors.

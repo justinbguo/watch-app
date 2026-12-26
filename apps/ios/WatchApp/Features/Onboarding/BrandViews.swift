@@ -66,18 +66,18 @@ struct BrandInsightView: View {
     private var watches: [SampleWatchReference] { brand.renderedWatches }
 
     var body: some View {
-        OnboardingStagePage {
-            WatchFan(watches: watches, front: $front)
-                .frame(maxHeight: AppTheme.Layout.onboardingStageWatch)
-                .accessibilityLabel("\(brand.displayName) watches")
-        } sheet: {
-            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-                OnboardingSheetHeader(
-                    title: OnboardingCopy.brandHeadline(WatchCatalog.catalogBrandName(for: brand), tenths: insight.oneYearTenths),
-                    subtitle: OnboardingCopy.brandNote,
-                    titleID: "brand-insight-title"
-                )
+        OnboardingShowcasePage(
+            title: OnboardingCopy.brandHeadline(WatchCatalog.catalogBrandName(for: brand), tenths: insight.oneYearTenths),
+            subtitle: OnboardingCopy.brandNote,
+            titleID: "brand-insight-title"
+        ) {
+            VStack(spacing: AppTheme.Space.xl) {
+                WatchFan(watches: watches, front: $front)
+                    .frame(minHeight: AppTheme.Layout.onboardingStageWatchMinimum, maxHeight: 340)
+                    .accessibilityLabel("\(brand.displayName) watches")
                 stats
+                    .environment(\.colorScheme, .dark)
+                    .padding(.horizontal, AppTheme.Space.lg)
             }
         } footer: {
             PrimaryButton(title: "Continue", accessibilityID: "brand-insight-continue", action: onContinue)
@@ -99,7 +99,7 @@ struct BrandInsightView: View {
     private func stat(_ title: String, _ value: String, tenths: Int?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(AppTheme.Typography.mono(size: 19, weight: .bold))
+                .font(AppTheme.Typography.mono(size: 22, weight: .bold))
                 .tracking(AppTheme.Tracking.numeric)
                 .foregroundStyle(
                     tenths.map { $0 < 0 ? AppTheme.Color.negative : AppTheme.Color.positive } ?? AppTheme.Color.textPrimary

@@ -1,125 +1,75 @@
 import Foundation
 
-/// How a collection compares with other watch owners.
+/// Where a collection size sits among watch owners.
 /// Asmarq, "Wristwatch Survey (2025 Edition)", Japan, 1,000 people, October 15 to 20, 2025.
 /// 631 of them own a watch. https://asmarq.co.jp/data/survey_watch_2025
-struct OwnershipRank: Identifiable, Hashable {
-    /// The survey groups 6 to 9 and 10 or more, so a larger count can't be ranked any finer.
-    let minimum: Int
+struct OwnershipRank: Equatable {
+    let count: Int
+    /// One watch has nobody below it, so it shows what the second one does.
+    let isNextWatch: Bool
 
-    /// People per 1,000 surveyed, by the smallest count in each survey group.
-    private static let ownersPerThousand = [1: 359, 2: 154, 3: 63, 4: 21, 5: 15, 6: 13, 10: 6]
-    private static let allOwners = ownersPerThousand.values.reduce(0, +)
-
-    static let all = ownersPerThousand.keys.sorted().map(OwnershipRank.init(minimum:))
-    static let source = "Asmarq, 2025. 631 owners in Japan, smartwatches included."
-
-    static func forCount(_ count: Int) -> OwnershipRank {
-        all.last { $0.minimum <= count } ?? all[0]
+    init(watches: Int) {
+        count = max(watches, 2)
+        isNextWatch = watches < 2
     }
 
-    var id: Int { minimum }
+    /// Owners per 1,000 surveyed with at least this many watches, out of 631 with any.
+    private static let ownersAtLeast: [Int: Double] = [2: 272, 3: 118, 4: 55, 5: 34, 6: 19, 10: 6]
+    private static let allOwners = 631.0
 
-    /// Everyone owns at least one, so one watch shows the share who own exactly one.
-    var isSingle: Bool { minimum == 1 }
-
-    var label: String { isSingle ? "1" : "\(minimum)+" }
-
-    /// 30 means 3.0%.
-    var percentTenths: Int {
-        let owners = isSingle
-            ? Self.ownersPerThousand[1, default: 0]
-            : Self.ownersPerThousand.filter { $0.key >= minimum }.values.reduce(0, +)
-        return Int((Double(owners) / Double(Self.allOwners) * 1_000).rounded())
+    /// The survey groups 6 to 9, and 10 or more. A power curve through its 6 and 10 points
+    /// estimates every other count from 7 up.
+    var share: Double {
+        if let owners = Self.ownersAtLeast[count] { return owners / Self.allOwners }
+        let six = Self.ownersAtLeast[6, default: 0] / Self.allOwners
+        let ten = Self.ownersAtLeast[10, default: 0] / Self.allOwners
+        let slope = log(six / ten) / log(10.0 / 6)
+        return six * pow(6 / Double(count), slope)
     }
 
-    var percent: String { Self.format(percentTenths) }
-    var inOneHundred: Int { Int((Double(percentTenths) / 10).rounded()) }
+    /// Two decimals under 1%, so 12 and 15 watches don't read the same.
+    var percent: String { String(format: share < 0.01 ? "%.2f%%" : "%.1f%%", share * 100) }
 
-    var headline: String { isSingle ? percent : "Top \(percent)" }
-    var caption: String { isSingle ? "of watch owners have just one" : "of watch owners" }
-
-    func title(isCollector: Bool) -> String {
-        if isSingle {
-            return isCollector ? "You’re one watch from the top \(Self.all[1].percent)" : "Most owners stop at one"
-        }
-        return isCollector
-            ? "You own more watches than \(Self.format(1_000 - percentTenths)) of owners"
-            : "\(minimum) or more puts you in the top \(percent)"
-    }
-
-    func detail(isCollector: Bool) -> String {
-        if isSingle { return "A second watch puts you ahead of everyone who stopped at one." }
-        let share = "About \(inOneHundred) in 100 watch owners \(inOneHundred == 1 ? "has" : "have") \(minimum) or more."
-        guard isCollector else { return share }
-        return share + (minimum < 4
-            ? " Enough to rotate, and to forget what each one cost."
-            : " That’s a lot of prices and papers to keep straight.")
-    }
-
-    private static func format(_ tenths: Int) -> String { String(format: "%.1f%%", Double(tenths) / 10) }
-}
-
-/// Time spent looking up prices, worked out from the collector's own two answers.
-struct PriceCheckTime {
-    let prices: Int
-    let frequency: PriceCheckFrequency
-
-    static let secondsPerCheck = [30, 60, 120]
-
-    /// `nil` when the total is under an hour a year at a minute each. A small number makes no point.
-    init?(answers: OnboardingAnswers) {
-        guard let prices = answers.trackedPriceCount,
-              let frequency = answers.priceCheckFrequency.flatMap(PriceCheckFrequency.init(rawValue:)) else { return nil }
-        self.prices = prices
-        self.frequency = frequency
-        guard checks >= 60 else { return nil }
-    }
-
-    private var timesPerYear: Int {
-        switch frequency {
-        case .daily: return 365
-        case .weekly: return 52
-        case .monthly: return 12
-        case .rarely: return 0
-        }
-    }
-
-    var checks: Int { prices * timesPerYear }
-
-    func minutes(secondsPerCheck: Int) -> Double { Double(checks * secondsPerCheck) / 60 }
-
-    func amount(secondsPerCheck: Int) -> String {
-        let minutes = minutes(secondsPerCheck: secondsPerCheck)
-        let value = usesHours(minutes) ? minutes / 60 : minutes
-        return value.formatted(.number.precision(.fractionLength(1)))
-    }
-
-    func unit(secondsPerCheck: Int) -> String {
-        usesHours(minutes(secondsPerCheck: secondsPerCheck)) ? "hours a year" : "minutes a year"
-    }
-
-    var sum: String {
-        let period: String
-        switch frequency {
-        case .daily: period = "days"
-        case .weekly: period = "weeks"
-        case .monthly: period = "months"
-        case .rarely: period = "deals"
-        }
-        return "\(TrackedPrices.label(prices)) \(prices == 1 ? "price" : "prices") × \(timesPerYear) \(period)"
-    }
+    var litCircles: Int { max(Int((share * 100).rounded()), 1) }
 
     var title: String {
-        let count = checks.formatted() + (prices >= TrackedPrices.range.upperBound ? "+" : "")
-        return "That’s \(count) lookups a year"
+        isNextWatch
+            ? "Your second watch puts you in the top \(percent) of watch collectors"
+            : "\(count) or more watches puts you in the top \(percent) of watch collectors"
     }
 
-    static let detail = "TimeBox keeps every watch you own or want in one app, so you’re not juggling tabs."
+    var detail: String {
+        if share < 0.01 { return "Fewer than 1 in 100 collectors own \(count) or more." }
+        return "About \(litCircles) in 100 collectors \(litCircles == 1 ? "owns" : "own") \(count) or more."
+    }
+}
 
-    static func pace(_ seconds: Int) -> String { seconds < 60 ? "\(seconds) sec" : "\(seconds / 60) min" }
+/// A year of price lookups for the number of prices the collector tracks.
+struct PriceCheckTime {
+    let prices: Int
 
-    private func usesHours(_ minutes: Double) -> Bool { minutes >= 60 }
+    /// Assumed for everyone and printed on the slide.
+    static let timesPerWeek = 2
+    static let minutesPerLookup = 5
+
+    /// `nil` when there is nothing to add up.
+    init?(answers: OnboardingAnswers) {
+        guard let prices = answers.trackedPriceCount, prices > 0 else { return nil }
+        self.prices = prices
+    }
+
+    private var plus: String { prices >= TrackedPrices.range.upperBound ? "+" : "" }
+
+    var lookups: Int { prices * Self.timesPerWeek * 52 }
+    var hours: Double { Double(lookups * Self.minutesPerLookup) / 60 }
+    var hoursLabel: String { hours.formatted(.number.precision(.fractionLength(1))) + plus }
+    var title: String { "That’s \(lookups.formatted())\(plus) price lookups a year" }
+
+    var assumption: String {
+        "\(TrackedPrices.label(prices)) \(prices == 1 ? "price" : "prices"), twice a week, \(Self.minutesPerLookup) minutes each"
+    }
+
+    static let detail = "TimeBox keeps every watch you own or want in one app."
 }
 
 /// The first steps Collection will really show for a goal.
@@ -137,13 +87,13 @@ struct GoalPlan {
 
     var title: String {
         switch goal {
-        case .trackValue: return "Let’s put a number on your collection"
-        case .sellRight: return "Know your number before you sell"
-        case .fairPrice: return "Check the price before you pay it"
-        case .nextGrail: return "Keep your next grail in sight"
+        case .trackValue: return "See what your collection is worth"
+        case .sellRight: return "See your gain before you sell"
+        case .fairPrice: return "Compare the asking price before you buy"
+        case .nextGrail: return "Save your next grail with a target price"
         case .community: return "Show collectors what you wear"
-        case .insurance: return "Have the record before you need it"
-        case .boxAndPapers: return "Keep the full set together"
+        case .insurance: return "Keep a record for your insurer"
+        case .boxAndPapers: return "Track which watches have box and papers"
         }
     }
 

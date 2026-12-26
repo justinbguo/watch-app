@@ -27,7 +27,10 @@ struct WatchScanResultView: View {
 
     var body: some View {
         StageOverSheet {
-            stage
+            VStack(spacing: 0) {
+                if isDetailed { name.transition(.opacity) }
+                stage
+            }
             if isDetailed {
                 sheet
                     // Moves the text and its background as one piece.
@@ -188,6 +191,33 @@ struct WatchScanResultView: View {
         return image.size.width / image.size.height
     }
 
+    private var name: some View {
+        HStack(spacing: AppTheme.Space.sm) {
+            if let logo = WatchmakerBrand.logoAssetName(forWatchBrand: result.brand) {
+                BrandLogoView(assetName: logo, size: 44)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(result.displayName)
+                    .font(AppTheme.Typography.stepTitle)
+                    .tracking(AppTheme.Tracking.stepTitle)
+                    .foregroundStyle(AppTheme.WatchStage.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("scan-result-name")
+                Text(result.referenceNumber)
+                    .font(AppTheme.Typography.mono(size: 14, weight: .medium))
+                    .tracking(AppTheme.Tracking.numeric)
+                    .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.8))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, AppTheme.Space.lg)
+        // Add Watch puts its close button in this corner.
+        .padding(.trailing, AppTheme.Space.lg + 44)
+        .padding(.top, AppTheme.Space.lg)
+        .environment(\.colorScheme, .dark)
+    }
+
     // MARK: Sheet
 
     private var sheet: some View {
@@ -220,24 +250,6 @@ struct WatchScanResultView: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-            HStack(spacing: AppTheme.Space.sm) {
-                if let logo = WatchmakerBrand.logoAssetName(forWatchBrand: result.brand) {
-                    BrandLogoView(assetName: logo, size: 44)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(result.displayName)
-                        .font(AppTheme.Typography.title3)
-                        .tracking(AppTheme.Tracking.title)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("scan-result-name")
-                    Text(result.referenceNumber)
-                        .font(AppTheme.Typography.mono(size: 14, weight: .medium))
-                        .tracking(AppTheme.Tracking.numeric)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                }
-            }
             HStack(alignment: .bottom, spacing: AppTheme.Space.md) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Worth about")

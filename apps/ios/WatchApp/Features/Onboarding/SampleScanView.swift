@@ -17,7 +17,11 @@ struct SampleScanView: View {
     @GestureState private var drag: CGFloat = 0
 
     var body: some View {
-        OnboardingStagePage {
+        OnboardingShowcasePage(
+            title: headline,
+            subtitle: isScanning ? selected.displayName : OnboardingCopy.scanSubtitle(brand: selected.brand, hasChoice: samples.count > 1),
+            titleID: "scan-title"
+        ) {
             VStack(spacing: AppTheme.Space.md) {
                 viewfinder
                 ZStack {
@@ -25,13 +29,6 @@ struct SampleScanView: View {
                     if isScanning { facts }
                 }
             }
-        } sheet: {
-            OnboardingSheetHeader(
-                title: headline,
-                subtitle: isScanning ? selected.displayName : OnboardingCopy.scanSubtitle(brand: selected.brand, hasChoice: samples.count > 1),
-                titleID: "scan-title"
-            )
-            .contentTransition(.opacity)
         } footer: {
             PrimaryButton(
                 title: OnboardingCopy.scanAction,

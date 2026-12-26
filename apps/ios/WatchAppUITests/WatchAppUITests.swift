@@ -113,6 +113,7 @@ final class WatchAppUITests: XCTestCase {
         tapOption("worth-continue")
         tapOption("frequency-rarely")
         tapOption("tracked-save")
+        tapOption("price-time-continue")
         tapOption("alerts-continue")
         tapOption("community-continue")
         tapOption("ratings-continue")
@@ -131,7 +132,11 @@ final class WatchAppUITests: XCTestCase {
         tapOption("goal-nextGrail")
         tapOption("goal-plan-continue")
         XCTAssertTrue(app.staticTexts["Make room for the next grail"].waitForExistence(timeout: 10))
+        let trialButton = app.buttons["paywall-start-trial"].frame
+        let planCard = app.buttons["paywall-monthly"].frame
         app.buttons["paywall-monthly"].tap()
+        XCTAssertEqual(app.buttons["paywall-start-trial"].frame, trialButton, "Switching plans must not move the page")
+        XCTAssertEqual(app.buttons["paywall-monthly"].frame.minY, planCard.minY, accuracy: 1)
         attachScreenshot(named: "onboarding-paywall-monthly")
         app.buttons["paywall-start-trial"].tap()
 
@@ -1339,6 +1344,8 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 5))
         app.buttons["collection-empty-add"].tap()
         selectWatchFromCameraFirstSearch(referenceID: "rolex-submariner-124060", query: "124060")
+        XCTAssertTrue(app.buttons["scan-result-continue"].waitForExistence(timeout: 12))
+        attachScreenshot(named: "add-watch-scan-result")
         continuePastScanResultIfNeeded()
         XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 8))
         XCTAssertFalse(app.staticTexts["Your first watch"].exists)
@@ -1361,6 +1368,19 @@ final class WatchAppUITests: XCTestCase {
         if !app.buttons["note-Might sell"].isHittable { app.swipeUp() }
         for tag in ["note-Bought new", "note-Grail"] { app.buttons[tag].tap() }
         XCTAssertTrue(app.buttons["note-Grail"].isSelected)
+        app.buttons["note-new"].tap()
+        XCTAssertTrue(app.textFields["note-new-field"].waitForExistence(timeout: 3))
+        app.textFields["note-new-field"].typeText("From Dad")
+        attachScreenshot(named: "confirm-watch-new-tag")
+        app.buttons["note-new-add"].tap()
+        XCTAssertTrue(app.buttons["note-From Dad"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["note-From Dad"].isSelected)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        attachScreenshot(named: "confirm-watch-tags")
+        if !app.buttons["note-Chrono24"].isHittable { app.swipeDown() }
+        app.buttons["note-Chrono24"].tap()
+        XCTAssertTrue(app.buttons["note-Chrono24"].isSelected)
+        attachScreenshot(named: "confirm-watch-marketplaces")
         let box = app.switches["field-box"]
         if !box.isHittable { app.swipeDown() }
         box.switches.firstMatch.tap()
@@ -1623,10 +1643,8 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["size-save"].tap()
 
         XCTAssertTrue(app.staticTexts["size-insight-percent"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["size-insight-percent"].label, "Top 3.0%")
+        XCTAssertEqual(app.staticTexts["size-insight-percent"].label, "Top 1.6%")
         shot("onboarding-size-insight")
-        app.buttons["size-rank-3"].tap()
-        XCTAssertEqual(app.staticTexts["size-insight-percent"].label, "Top 18.7%")
         app.buttons["size-insight-continue"].tap()
 
         XCTAssertTrue(app.staticTexts["worth-total"].waitForExistence(timeout: 5))
@@ -1649,10 +1667,7 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["tracked-save"].tap()
 
         XCTAssertTrue(app.staticTexts["price-time-amount"].waitForExistence(timeout: 5))
-        let atOneMinute = app.staticTexts["price-time-amount"].label
         shot("onboarding-price-time")
-        app.buttons["price-time-120"].tap()
-        XCTAssertNotEqual(app.staticTexts["price-time-amount"].label, atOneMinute)
         app.buttons["price-time-continue"].tap()
 
         XCTAssertTrue(app.buttons["alerts-sell"].waitForExistence(timeout: 5))
@@ -1674,7 +1689,7 @@ final class WatchAppUITests: XCTestCase {
 
         enterBirthday(year: "1976", shot: shot)
 
-        XCTAssertTrue(app.staticTexts["What are you here for?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["What do you want help with?"].waitForExistence(timeout: 5))
         shot("onboarding-goal")
         tapOption("goal-trackValue")
 

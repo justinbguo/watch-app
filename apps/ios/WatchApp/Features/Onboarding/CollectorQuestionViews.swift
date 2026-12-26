@@ -31,7 +31,11 @@ struct CollectionSizeView: View {
     private var rows: Int { CollectionSize.slots / columns }
 
     var body: some View {
-        OnboardingStagePage {
+        OnboardingShowcasePage(
+            title: OnboardingCopy.sizeTitle,
+            subtitle: OnboardingCopy.sizeSubtitle,
+            titleID: "size-title"
+        ) {
             VStack(spacing: AppTheme.Space.md) {
                 HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
                     Text(CollectionSize.answer(count))
@@ -46,12 +50,6 @@ struct CollectionSizeView: View {
                 box
             }
             .padding(.horizontal, AppTheme.Space.lg)
-        } sheet: {
-            OnboardingSheetHeader(
-                title: OnboardingCopy.sizeTitle,
-                subtitle: OnboardingCopy.sizeSubtitle,
-                titleID: "size-title"
-            )
         } footer: {
             PrimaryButton(title: "Continue", accessibilityID: "size-save", isEnabled: count > 0) { onSave(count) }
         }

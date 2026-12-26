@@ -15,6 +15,8 @@ struct TactileButtonStyle: ButtonStyle {
 
 enum FlatButtonKind: Equatable {
     case emerald
+    /// Main button on the dark onboarding pages.
+    case white
     case quiet
     case destructive
 }
@@ -146,6 +148,8 @@ enum ButtonGlyph {
         switch kind {
         case .emerald:
             return AppTheme.Color.buttonLabel
+        case .white:
+            return .black
         case .quiet:
             return AppTheme.Color.textPrimary
         case .destructive:
@@ -182,7 +186,7 @@ struct FlatButtonLabel: View {
                 .opacity(isLoading ? 0 : 1)
             if isLoading {
                 ProgressView()
-                    .tint(foreground ?? ButtonGlyph.labelColor(kind: kind == .emerald ? .emerald : .quiet))
+                    .tint(foreground ?? ButtonGlyph.labelColor(kind: kind == .destructive ? .quiet : kind))
             }
         }
         .foregroundStyle(foreground ?? ButtonGlyph.labelColor(kind: kind))
@@ -231,6 +235,8 @@ struct FlatButtonFill: View {
         switch kind {
         case .emerald:
             return isPressed ? AppTheme.Color.buttonFillPressed : AppTheme.Color.buttonFill
+        case .white:
+            return .white.opacity(isPressed ? 0.85 : 1)
         case .quiet, .destructive:
             return AppTheme.Color.matteChalkInactiveFill.opacity(isPressed ? 0.7 : 1)
         }
@@ -418,7 +424,20 @@ struct HairlineGhostButtonStyle: ButtonStyle {
     }
 }
 
+private struct PrimaryButtonKindKey: EnvironmentKey {
+    static let defaultValue = FlatButtonKind.emerald
+}
+
+extension EnvironmentValues {
+    /// Onboarding sets `.white`. Everywhere else the main button is emerald.
+    var primaryButtonKind: FlatButtonKind {
+        get { self[PrimaryButtonKindKey.self] }
+        set { self[PrimaryButtonKindKey.self] = newValue }
+    }
+}
+
 struct PrimaryButton: View {
+    @Environment(\.primaryButtonKind) private var kind
     let title: String
     var systemImage: String? = nil
     var accessibilityID: String?
@@ -435,13 +454,13 @@ struct PrimaryButton: View {
             FlatButtonLabel(
                 content: content,
                 size: .primary,
-                kind: .emerald,
+                kind: kind,
                 isLoading: isLoading
             )
             .padding(.horizontal, Tokens.Layout.buttonHorizontalPadding)
             .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.button)
         }
-        .buttonStyle(FlatButtonStyle(kind: .emerald, shape: .capsule))
+        .buttonStyle(FlatButtonStyle(kind: kind, shape: .capsule))
         .disabled(!isEnabled || isLoading)
         .opacity(isEnabled && !isLoading ? 1 : AppTheme.FlatButton.disabledOpacity)
         .accessibilityAddTraits(.isButton)

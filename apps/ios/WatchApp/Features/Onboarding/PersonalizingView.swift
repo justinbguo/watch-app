@@ -22,25 +22,20 @@ struct PersonalizingView: View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: AppTheme.Space.xxl) {
-                    bezel
-                    VStack(spacing: AppTheme.Space.xs) {
-                        Text(isReady ? readyTitle : OnboardingCopy.personalizingTitle)
-                            .font(AppTheme.Typography.stepTitle)
-                            .tracking(AppTheme.Tracking.stepTitle)
-                            .foregroundStyle(AppTheme.WatchStage.ink)
-                            .accessibilityAddTraits(.isHeader)
-                            .accessibilityIdentifier("personalizing-title")
-                        Text(status)
-                            .font(AppTheme.Typography.body)
-                            .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.7))
-                    }
-                    .multilineTextAlignment(.center)
+                    OnboardingStageHeader(
+                        title: isReady ? readyTitle : OnboardingCopy.personalizingTitle,
+                        subtitle: status,
+                        titleID: "personalizing-title"
+                    )
                     .contentTransition(.opacity)
+                    Spacer(minLength: 0)
+                    bezel
                     WrappingRows(spacing: AppTheme.Space.xs, alignment: .center) {
                         ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
                             chip(fact, isShown: isShown(index))
                         }
                     }
+                    Spacer(minLength: 0)
                 }
                 .padding(.horizontal, AppTheme.Space.lg)
                 .padding(.vertical, AppTheme.Space.lg)

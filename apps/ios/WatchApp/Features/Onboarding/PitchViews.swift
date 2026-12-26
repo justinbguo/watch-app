@@ -27,7 +27,11 @@ struct CollectionWorthView: View {
     }
 
     var body: some View {
-        OnboardingStagePage {
+        OnboardingShowcasePage(
+            title: OnboardingCopy.worthTitle,
+            subtitle: OnboardingCopy.worthSubtitle,
+            titleID: "worth-title"
+        ) {
             VStack(spacing: AppTheme.Space.md) {
                 VStack(spacing: 2) {
                     Text(CurrencyMath.formatUSD(cents: totalCents))
@@ -49,36 +53,32 @@ struct CollectionWorthView: View {
                         }
                     }
                 }
+                market
             }
             .padding(.horizontal, AppTheme.Space.lg)
-        } sheet: {
-            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-                OnboardingSheetHeader(
-                    title: OnboardingCopy.worthTitle,
-                    subtitle: OnboardingCopy.worthSubtitle,
-                    titleID: "worth-title"
-                )
-                HairlineDivider()
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
-                        Text(OnboardingCopy.marketFigure)
-                            .font(AppTheme.Typography.mono(size: 20, weight: .bold))
-                            .tracking(AppTheme.Tracking.numeric)
-                            .foregroundStyle(AppTheme.Color.accent)
-                        Text(OnboardingCopy.marketDetail)
-                            .font(AppTheme.Typography.feedMeta)
-                            .foregroundStyle(AppTheme.Color.textPrimary)
-                    }
-                    Text(OnboardingCopy.marketSource)
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityElement(children: .combine)
-            }
         } footer: {
             PrimaryButton(title: "Continue", accessibilityID: "worth-continue", action: onContinue)
         }
+    }
+
+    private var market: some View {
+        VStack(spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
+                Text(OnboardingCopy.marketFigure)
+                    .font(AppTheme.Typography.mono(size: 18, weight: .bold))
+                    .tracking(AppTheme.Tracking.numeric)
+                    .foregroundStyle(AppTheme.StageTag.highlight)
+                Text(OnboardingCopy.marketDetail)
+                    .font(AppTheme.Typography.feedMeta)
+                    .foregroundStyle(AppTheme.WatchStage.ink)
+            }
+            Text(OnboardingCopy.marketSource)
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.7))
+        }
+        .multilineTextAlignment(.center)
+        .padding(.top, AppTheme.Space.xs)
+        .accessibilityElement(children: .combine)
     }
 
     private func tile(_ watch: SampleWatchReference) -> some View {
@@ -166,6 +166,14 @@ struct PriceAlertsView: View {
             }
         }
 
+        /// What the dashed line stands for.
+        var lineLabel: String {
+            switch self {
+            case .buy, .sell: return "Your target \(CurrencyMath.formatUSD(cents: watch.estimatedMarketValueCents))"
+            case .deal: return "New listing"
+            }
+        }
+
         /// Heights from 0 (top) to 1 (bottom), ending at the target line.
         var line: [CGFloat] {
             switch self {
@@ -184,8 +192,12 @@ struct PriceAlertsView: View {
     private var isStill: Bool { reduceMotion || LaunchConfiguration.isUITestMode }
 
     var body: some View {
-        OnboardingStagePage {
-            VStack(spacing: AppTheme.Space.lg) {
+        OnboardingShowcasePage(
+            title: OnboardingCopy.alertsTitle,
+            subtitle: OnboardingCopy.alertsSubtitle,
+            titleID: "alerts-title"
+        ) {
+            VStack(spacing: AppTheme.Space.xl) {
                 picker
                 notification
                     .opacity(hasLanded ? 1 : 0)
@@ -194,12 +206,6 @@ struct PriceAlertsView: View {
                 chart
             }
             .padding(.horizontal, AppTheme.Space.lg)
-        } sheet: {
-            OnboardingSheetHeader(
-                title: OnboardingCopy.alertsTitle,
-                subtitle: OnboardingCopy.alertsSubtitle,
-                titleID: "alerts-title"
-            )
         } footer: {
             PrimaryButton(title: "Continue", accessibilityID: "alerts-continue", action: onContinue)
         }
@@ -272,6 +278,12 @@ struct PriceAlertsView: View {
                     .trim(from: 0, to: drawn)
                     .stroke(AppTheme.WatchStage.ink, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
                 if let end = points.last {
+                    Text(example.lineLabel)
+                        .font(AppTheme.Typography.feedMeta)
+                        .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.8))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        // The buy and deal lines fall to the target, so its empty side is below.
+                        .offset(y: end.y + (example == .sell ? -26 : 8))
                     Circle()
                         .fill(AppTheme.WatchStage.ink)
                         .frame(width: 14, height: 14)
@@ -281,7 +293,7 @@ struct PriceAlertsView: View {
                 }
             }
         }
-        .frame(height: 120)
+        .frame(minHeight: 200, maxHeight: .infinity)
         .padding(.trailing, AppTheme.Space.xs)
         .accessibilityHidden(true)
     }
@@ -321,7 +333,11 @@ struct CommunityView: View {
     }
 
     var body: some View {
-        OnboardingStagePage {
+        OnboardingShowcasePage(
+            title: OnboardingCopy.communityTitle,
+            subtitle: OnboardingCopy.communitySubtitle,
+            titleID: "community-title"
+        ) {
             VStack(spacing: AppTheme.Space.md) {
                 ScrollView(.horizontal) {
                     HStack(spacing: AppTheme.Space.sm) {
@@ -346,12 +362,6 @@ struct CommunityView: View {
                 dots
             }
             .frame(maxHeight: .infinity)
-        } sheet: {
-            OnboardingSheetHeader(
-                title: OnboardingCopy.communityTitle,
-                subtitle: OnboardingCopy.communitySubtitle,
-                titleID: "community-title"
-            )
         } footer: {
             PrimaryButton(title: "Continue", accessibilityID: "community-continue", action: onContinue)
         }
@@ -454,19 +464,17 @@ struct RatingsView: View {
     @State private var shownReviews = 0
 
     var body: some View {
-        OnboardingStagePage {
+        OnboardingShowcasePage(
+            title: OnboardingCopy.ratingsTitle,
+            subtitle: ratings.isSample ? OnboardingCopy.ratingsSampleSubtitle : OnboardingCopy.ratingsSubtitle,
+            titleID: "ratings-title"
+        ) {
             ViewThatFits(in: .vertical) {
                 content
                 ScrollView { content }
                     .scrollIndicators(.hidden)
             }
             .frame(maxHeight: .infinity)
-        } sheet: {
-            OnboardingSheetHeader(
-                title: OnboardingCopy.ratingsTitle,
-                subtitle: ratings.isSample ? OnboardingCopy.ratingsSampleSubtitle : OnboardingCopy.ratingsSubtitle,
-                titleID: "ratings-title"
-            )
         } footer: {
             PrimaryButton(title: "Continue", accessibilityID: "ratings-continue", action: onContinue)
         }

@@ -16,7 +16,8 @@ struct RootView: View {
             // Covers a collector who turned notifications on in Settings.
             appState.refreshTrialReminder()
         }
-        .preferredColorScheme(appState.preferences.appearance.colorScheme)
+        // Onboarding is always dark, so its white buttons stand out in both modes.
+        .preferredColorScheme(appState.shouldShowOnboarding ? .dark : appState.preferences.appearance.colorScheme)
         .customPopup(
             isPresented: notificationBinding,
             style: .card,

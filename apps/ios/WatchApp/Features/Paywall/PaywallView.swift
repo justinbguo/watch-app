@@ -54,22 +54,25 @@ struct PaywallView: View {
 
     private var primaryPaywall: some View {
         OnboardingStagePage(footerPadding: AppTheme.Space.xs) {
-            WatchFan(watches: fanWatches, front: $frontWatch, reach: 2)
-                .frame(maxHeight: 260)
-                .accessibilityLabel("Watches")
-        } sheet: {
-            VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-                OnboardingSheetHeader(
+            VStack(spacing: AppTheme.Space.md) {
+                OnboardingStageHeader(
                     title: title,
                     subtitle: placement == .featureGate ? featureGateCopy : PaywallCopy.valueLine,
                     titleID: "paywall-title"
                 )
-                PaywallTimeline(steps: PaywallCopy.timeline(
-                    trialDays: EntitlementState.trialLengthDays,
-                    billedDisplay: selectedPricing.period == .monthly
-                        ? selectedPricing.list.monthlyDisplay
-                        : selectedPricing.list.annualDisplay
-                ))
+                .padding(.leading, AppTheme.Space.lg)
+                // Clears the close button.
+                .padding(.trailing, AppTheme.TapTarget.minimum + AppTheme.Space.md)
+                WatchFan(watches: fanWatches, front: $frontWatch, reach: 2)
+                    .frame(minHeight: 120, maxHeight: 260)
+                    .accessibilityLabel("Watches")
+            }
+        } sheet: {
+            VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+                PaywallTimeline(
+                    steps: timeline(for: selectedPricing),
+                    sizing: PricingCatalog.paidPlans.map(timeline(for:))
+                )
                 PaywallPlanPicker(selection: $selectedPlan)
             }
         } footer: {
@@ -80,11 +83,10 @@ struct PaywallView: View {
                 appState.startTrial(plan: selectedPlan, offer: .listPrice)
                 onFinished()
             }
-            Text(billingDisclosure)
+            SteadyText(disclosure(for: selectedPricing), sizing: PricingCatalog.paidPlans.map(disclosure(for:)))
                 .font(AppTheme.Typography.paywallFooter)
                 .foregroundStyle(AppTheme.Color.textSecondary)
                 .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, AppTheme.Space.xs)
                 .accessibilityIdentifier("paywall-billing-disclosure")
             PaywallFooterLinks(legalDocument: $legalDocument, onRestore: restore)
@@ -100,13 +102,19 @@ struct PaywallView: View {
         PricingCatalog.pricing(for: selectedPlan) ?? PricingCatalog.annual
     }
 
-    private var billingDisclosure: String {
-        let priced = selectedPricing.list
-        return PaywallCopy.billingDisclosure(
+    private func timeline(for pricing: PricingCatalog.PlanPricing) -> [PaywallCopy.TimelineStep] {
+        PaywallCopy.timeline(
             trialDays: EntitlementState.trialLengthDays,
-            isMonthly: selectedPricing.period == .monthly,
-            monthlyDisplay: priced.monthlyDisplay,
-            annualDisplay: priced.annualDisplay
+            billedDisplay: pricing.period == .monthly ? pricing.list.monthlyDisplay : pricing.list.annualDisplay
+        )
+    }
+
+    private func disclosure(for pricing: PricingCatalog.PlanPricing) -> String {
+        PaywallCopy.billingDisclosure(
+            trialDays: EntitlementState.trialLengthDays,
+            isMonthly: pricing.period == .monthly,
+            monthlyDisplay: pricing.list.monthlyDisplay,
+            annualDisplay: pricing.list.annualDisplay
         )
     }
 

@@ -57,13 +57,12 @@ struct BirthYearView: View {
     }
 
     var body: some View {
-        OnboardingStagePage {
+        OnboardingShowcasePage(
+            title: fact.headline,
+            titleID: "birth-year-title"
+        ) {
             VStack(spacing: -AppTheme.Space.md) {
                 VStack(spacing: 0) {
-                    Text("The year you were born")
-                        .font(AppTheme.Typography.callout)
-                        .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.8))
-                        .accessibilityIdentifier("birth-year-context")
                     Text(String(shownYear))
                         .font(AppTheme.Typography.mono(size: 96, weight: .bold))
                         .tracking(-6)
@@ -76,32 +75,28 @@ struct BirthYearView: View {
                 Image(fact.imageName)
                     .resizable()
                     .scaledToFit()
-                    .frame(maxHeight: 216)
+                    .frame(maxHeight: 260)
                     .shadow(color: .black.opacity(0.5), radius: 20, y: 12)
                     .scaleEffect(hasLanded || reduceMotion ? 1 : 0.95)
                     .offset(y: hasLanded || reduceMotion ? 0 : 24)
                     .opacity(hasLanded ? 1 : 0)
                     .accessibilityLabel(fact.imageDescription)
+                VStack(spacing: AppTheme.Space.xs) {
+                    Text(fact.title)
+                        .font(AppTheme.Typography.title3)
+                        .foregroundStyle(AppTheme.WatchStage.ink)
+                        .accessibilityIdentifier("birth-year-watch")
+                    Text(fact.text)
+                        .font(AppTheme.Typography.callout)
+                        .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.8))
+                }
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, AppTheme.Space.lg)
+                .padding(.top, AppTheme.Space.xxl)
+                .opacity(hasLanded ? 1 : 0)
             }
-            .padding(.vertical, AppTheme.Space.md)
             .frame(maxHeight: .infinity)
-        } sheet: {
-            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                Text(fact.headline)
-                    .font(AppTheme.Typography.stepTitle)
-                    .tracking(AppTheme.Tracking.stepTitle)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("birth-year-title")
-                Text(fact.title)
-                    .font(AppTheme.Typography.headline)
-                    .foregroundStyle(AppTheme.Color.accent)
-                Text(fact.text)
-                    .font(AppTheme.Typography.callout)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .opacity(hasLanded ? 1 : 0)
         } footer: {
             PrimaryButton(title: "Continue", accessibilityID: "birth-year-continue", action: onContinue)
         }

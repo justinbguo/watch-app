@@ -1,57 +1,32 @@
 import SwiftUI
 
-/// One hundred small dials stand for one hundred watch owners. The lit ones own as many as you.
+/// One hundred circles stand for one hundred collectors. The lit ones own as many watches as you.
 struct CollectionSizeInsightView: View {
-    let count: Int
+    let rank: OwnershipRank
     var onContinue: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var active: OwnershipRank
     @State private var isLit = false
 
-    private let own: OwnershipRank
     private let columns = 10
 
-    init(count: Int, onContinue: @escaping () -> Void) {
-        self.count = count
-        self.onContinue = onContinue
-        own = OwnershipRank.forCount(count)
-        _active = State(initialValue: own)
-    }
-
     var body: some View {
-        OnboardingStagePage {
-            VStack(spacing: AppTheme.Space.md) {
-                VStack(spacing: AppTheme.Space.xxs) {
-                    Text(active.headline)
-                        .font(AppTheme.Typography.mono(size: 52, weight: .bold))
-                        .tracking(AppTheme.Tracking.hero)
-                        .contentTransition(.numericText(value: Double(active.percentTenths)))
-                        .foregroundStyle(AppTheme.WatchStage.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .accessibilityIdentifier("size-insight-percent")
-                    Text(active.caption)
-                        .font(AppTheme.Typography.callout)
-                        .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.8))
-                }
-                owners
-                ranks
+        OnboardingShowcasePage(title: rank.title, titleID: "size-insight-title") {
+            VStack(spacing: AppTheme.Space.xl) {
+                Text("Top \(rank.percent)")
+                    .font(AppTheme.Typography.mono(size: 52, weight: .bold))
+                    .tracking(AppTheme.Tracking.hero)
+                    .foregroundStyle(AppTheme.WatchStage.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .accessibilityIdentifier("size-insight-percent")
+                circles
+                Text(rank.detail)
+                    .font(AppTheme.Typography.callout)
+                    .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.8))
+                    .multilineTextAlignment(.center)
             }
             .padding(.horizontal, AppTheme.Space.lg)
-        } sheet: {
-            VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-                OnboardingSheetHeader(
-                    title: active.title(isCollector: active == own),
-                    subtitle: active.detail(isCollector: active == own),
-                    titleID: "size-insight-title"
-                )
-                Text(OwnershipRank.source)
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(minHeight: 150, alignment: .top)
         } footer: {
             PrimaryButton(title: "Continue", accessibilityID: "size-insight-continue", action: onContinue)
         }
@@ -61,103 +36,58 @@ struct CollectionSizeInsightView: View {
         }
     }
 
-    private var owners: some View {
-        VStack(spacing: 6) {
+    private var circles: some View {
+        VStack(spacing: 8) {
             ForEach(0..<columns, id: \.self) { row in
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     ForEach(0..<columns, id: \.self) { column in
-                        owner(row * columns + column)
+                        circle(row * columns + column)
                     }
                 }
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(active.inOneHundred) of 100 watch owners")
+        .accessibilityHidden(true)
     }
 
-    private func owner(_ index: Int) -> some View {
-        let isOn = (isLit || reduceMotion) && index < active.inOneHundred
-        return ZStack {
-            Circle().fill(AppTheme.WatchStage.ink.opacity(0.13))
-            Circle().fill(AppTheme.StageTag.highlight)
-                .opacity(isOn ? 1 : 0)
-                .scaleEffect(isOn || reduceMotion ? 1 : 0.6)
-            DialHands(hourDegrees: 305, minuteDegrees: 60)
-                .foregroundStyle(isOn ? AppTheme.StageTag.ink : AppTheme.WatchStage.ink.opacity(0.35))
-        }
-        .frame(width: 18, height: 18)
-        .animation(
-            reduceMotion ? nil : AppTheme.Motion.snappy.delay(Double(index) * 0.008),
-            value: isOn
-        )
-    }
-
-    private var ranks: some View {
-        HStack(spacing: AppTheme.Space.xxs) {
-            ForEach(OwnershipRank.all) { rank in
-                StageChip(
-                    title: rank.label,
-                    isSelected: rank == active,
-                    accessibilityLabel: "\(rank.label) watches\(rank == own ? ", yours" : "")",
-                    accessibilityID: "size-rank-\(rank.minimum)"
-                ) {
-                    withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.snappy, reduceMotion: reduceMotion)) {
-                        active = rank
-                    }
-                }
-            }
-        }
+    private func circle(_ index: Int) -> some View {
+        let isOn = (isLit || reduceMotion) && index < rank.litCircles
+        return Circle()
+            .fill(isOn ? AppTheme.StageTag.highlight : AppTheme.WatchStage.ink.opacity(0.14))
+            .frame(width: 20, height: 20)
+            .animation(reduceMotion ? nil : AppTheme.Motion.snappy.delay(Double(index) * 0.008), value: isOn)
     }
 }
 
-/// Winds a dial through the time the collector's price checks add up to.
+/// Winds a dial through the time a year of price lookups adds up to.
 struct PriceTimeInsightView: View {
     let time: PriceCheckTime
     var onContinue: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var seconds = 60
     @State private var hasWound = false
 
-    private let size: CGFloat = 196
+    private let size: CGFloat = 220
 
     var body: some View {
-        OnboardingStagePage {
-            VStack(spacing: AppTheme.Space.lg) {
+        OnboardingShowcasePage(title: time.title, subtitle: PriceCheckTime.detail, titleID: "price-time-title") {
+            VStack(spacing: AppTheme.Space.xl) {
                 dial
                 VStack(spacing: AppTheme.Space.xxs) {
-                    Text(time.amount(secondsPerCheck: seconds))
+                    Text(time.hoursLabel)
                         .font(AppTheme.Typography.mono(size: 60, weight: .bold))
                         .tracking(AppTheme.Tracking.hero)
-                        .contentTransition(.numericText(value: time.minutes(secondsPerCheck: seconds)))
-                        .foregroundStyle(AppTheme.WatchStage.ink)
                         .accessibilityIdentifier("price-time-amount")
-                    Text(time.unit(secondsPerCheck: seconds))
+                    Text("hours a year")
                         .font(AppTheme.Typography.title3)
-                        .foregroundStyle(AppTheme.WatchStage.ink)
-                    Text("\(time.sum), \(PriceCheckTime.pace(seconds)) each")
+                    Text(time.assumption)
                         .font(AppTheme.Typography.callout)
-                        .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.8))
+                        .opacity(0.8)
                         .multilineTextAlignment(.center)
+                        .padding(.top, AppTheme.Space.xs)
                 }
-                HStack(spacing: AppTheme.Space.xs) {
-                    ForEach(PriceCheckTime.secondsPerCheck, id: \.self) { option in
-                        StageChip(
-                            title: PriceCheckTime.pace(option),
-                            isSelected: option == seconds,
-                            accessibilityLabel: "\(PriceCheckTime.pace(option)) for each price",
-                            accessibilityID: "price-time-\(option)"
-                        ) {
-                            withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion)) {
-                                seconds = option
-                            }
-                        }
-                    }
-                }
+                .foregroundStyle(AppTheme.WatchStage.ink)
             }
             .padding(.horizontal, AppTheme.Space.lg)
-        } sheet: {
-            OnboardingSheetHeader(title: time.title, subtitle: PriceCheckTime.detail, titleID: "price-time-title")
         } footer: {
             PrimaryButton(title: "Continue", accessibilityID: "price-time-continue", action: onContinue)
         }
@@ -168,8 +98,7 @@ struct PriceTimeInsightView: View {
     }
 
     private var dial: some View {
-        let hours = time.minutes(secondsPerCheck: seconds) / 60
-        return ZStack {
+        ZStack {
             Circle().fill(AppTheme.WatchStage.edge)
             ForEach(0..<60, id: \.self) { tick in
                 let isMajor = tick % 5 == 0
@@ -179,16 +108,24 @@ struct PriceTimeInsightView: View {
                     .frame(height: size - 18, alignment: .top)
                     .rotationEffect(.degrees(Double(tick) * 6))
             }
-            DialHands(
-                hourDegrees: hasWound ? wound(hours * 30) : 0,
-                minuteDegrees: hasWound ? wound(hours * 360) : 0
-            )
+            Group {
+                hand(length: 52, width: 7, degrees: hasWound ? wound(time.hours * 30) : 0)
+                hand(length: 80, width: 4, degrees: hasWound ? wound(time.hours * 360) : 0)
+                Circle().frame(width: 14, height: 14)
+            }
             .foregroundStyle(AppTheme.StageTag.highlight)
-            .padding(24)
         }
         .frame(width: size, height: size)
         .shadow(color: .black.opacity(0.35), radius: 18, y: 12)
         .accessibilityHidden(true)
+    }
+
+    private func hand(length: CGFloat, width: CGFloat, degrees: Double) -> some View {
+        Capsule()
+            .frame(width: width, height: length)
+            .offset(y: -length / 2)
+            .frame(width: size, height: size)
+            .rotationEffect(.degrees(degrees))
     }
 
     /// Lands where the time does, after at most three full turns.
@@ -204,95 +141,37 @@ struct GoalPlanView: View {
     var onContinue: () -> Void
 
     var body: some View {
-        OnboardingStagePage {
-            VStack(spacing: AppTheme.Space.lg) {
-                if let watch { StageWatch(sample: watch, maxHeight: 210) }
+        OnboardingShowcasePage(title: plan.title, subtitle: plan.detail, titleID: "goal-plan-title") {
+            VStack(spacing: AppTheme.Space.xl) {
+                if let watch { StageWatch(sample: watch, maxHeight: 260) }
                 VStack(spacing: AppTheme.Space.xs) {
                     ForEach(Array(plan.steps.enumerated()), id: \.element.id) { index, step in
-                        HStack(spacing: AppTheme.Space.md) {
-                            Text("\(index + 1)")
-                                .font(AppTheme.Typography.mono(size: 20, weight: .bold))
-                                .foregroundStyle(AppTheme.WatchStage.core)
-                            Text(step.title)
-                                .font(AppTheme.Typography.headline)
-                                .foregroundStyle(AppTheme.StageTag.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.horizontal, AppTheme.Space.md)
-                        .padding(.vertical, AppTheme.Space.sm)
-                        .frame(minHeight: 56)
-                        .background(
-                            AppTheme.StageTag.fill,
-                            in: RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous)
-                        )
-                        .accessibilityElement(children: .combine)
-                        .staggeredEntrance(index + 1)
+                        row(index + 1, step).staggeredEntrance(index + 1)
                     }
                 }
             }
             .padding(.horizontal, AppTheme.Space.lg)
-        } sheet: {
-            OnboardingSheetHeader(title: plan.title, subtitle: plan.detail, titleID: "goal-plan-title")
         } footer: {
             PrimaryButton(title: "Set it up", accessibilityID: "goal-plan-continue", action: onContinue)
         }
         .onAppear { Haptics.success() }
     }
-}
 
-/// A short choice on the green stage.
-private struct StageChip: View {
-    let title: String
-    let isSelected: Bool
-    let accessibilityLabel: String
-    let accessibilityID: String
-    var action: () -> Void
-
-    var body: some View {
-        Button {
-            Haptics.selection()
-            action()
-        } label: {
-            Text(title)
-                .font(AppTheme.Typography.mono(size: 14, weight: .bold))
-                .foregroundStyle(isSelected ? AppTheme.StageTag.ink : AppTheme.WatchStage.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(isSelected ? AppTheme.StageTag.fill : AppTheme.WatchStage.ink.opacity(0.12), in: Capsule())
-                .contentShape(Capsule())
+    private func row(_ number: Int, _ step: SetupChecklist.Item) -> some View {
+        HStack(spacing: AppTheme.Space.md) {
+            Text("\(number)")
+                .font(AppTheme.Typography.mono(size: 20, weight: .bold))
+                .foregroundStyle(AppTheme.WatchStage.core)
+            Text(step.title)
+                .font(AppTheme.Typography.headline)
+                .foregroundStyle(AppTheme.StageTag.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
         }
-        .buttonStyle(TactileButtonStyle())
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier(accessibilityID)
-    }
-}
-
-/// Hour and minute hands, sized to the dial they sit in.
-struct DialHands: View {
-    var hourDegrees: Double
-    var minuteDegrees: Double
-
-    var body: some View {
-        GeometryReader { proxy in
-            let side = min(proxy.size.width, proxy.size.height)
-            ZStack {
-                hand(length: side * 0.26, width: max(side * 0.045, 1.5), side: side, degrees: hourDegrees)
-                hand(length: side * 0.42, width: max(side * 0.028, 1.2), side: side, degrees: minuteDegrees)
-                Circle().frame(width: side * 0.09, height: side * 0.09)
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-        }
-        .accessibilityHidden(true)
-    }
-
-    private func hand(length: CGFloat, width: CGFloat, side: CGFloat, degrees: Double) -> some View {
-        Capsule()
-            .frame(width: width, height: length)
-            .offset(y: -length / 2)
-            .frame(width: side, height: side)
-            .rotationEffect(.degrees(degrees))
+        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.vertical, AppTheme.Space.sm)
+        .frame(minHeight: 56)
+        .background(AppTheme.StageTag.fill, in: RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }

@@ -23,6 +23,7 @@ struct OnboardingFlowView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background { background }
+        .environment(\.primaryButtonKind, .white)
         .onAppear(perform: resume)
     }
 
@@ -52,10 +53,7 @@ struct OnboardingFlowView: View {
         }
         .padding(.leading, AppTheme.Space.xs)
         .padding(.trailing, AppTheme.Space.lg)
-        .environment(\.colorScheme, isOnStage ? .dark : systemScheme)
     }
-
-    @Environment(\.colorScheme) private var systemScheme
 
     @ViewBuilder
     private var stepContent: some View {
@@ -95,7 +93,7 @@ struct OnboardingFlowView: View {
             }
         case .watchCountInsight:
             if let count = CollectionSize.count(from: answers.watchCount) {
-                CollectionSizeInsightView(count: count) { finish(choice: "continue") }
+                CollectionSizeInsightView(rank: OwnershipRank(watches: count)) { finish(choice: "continue") }
             }
         case .favoriteBrand:
             BrandPickerView(selected: answers.resolvedFavoriteBrand) { brand in

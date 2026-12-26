@@ -59,7 +59,7 @@ enum OnboardingFlow {
             return .favoriteBrand
         }
         if saved == .watchCountInsight, CollectionSize.count(from: answers.watchCount) == nil { return .watchCount }
-        if saved == .priceTimeInsight, PriceCheckTime(answers: answers) == nil { return .priceCheckFrequency }
+        if saved == .priceTimeInsight, PriceCheckTime(answers: answers) == nil { return .trackedPrices }
         if saved == .goalPlan, answers.goal == nil { return .collectorGoal }
         if saved == .birthYear, answers.birthday.flatMap({ BirthYearFact.forYear($0.year) }) == nil { return .birthday }
         return saved
@@ -193,7 +193,7 @@ enum OnboardingCopy {
     static let hookAction = "Get started"
     static let appleFailed = "Apple sign-in didn’t work. Try again."
 
-    static let scanTitle = "Scan a watch"
+    static let scanTitle = "Scan a watch to see its price"
     static func scanSubtitle(brand: String, hasChoice: Bool) -> String {
         "Try it on a sample from \(brand)." + (hasChoice ? " Swipe to pick one." : "")
     }
@@ -202,7 +202,7 @@ enum OnboardingCopy {
     static let scanMatched = "Found it"
 
     static let yearsTitle = "How long have you been collecting?"
-    static let sizeTitle = "How big is your collection?"
+    static let sizeTitle = "How many watches do you own?"
     static let sizeSubtitle = "Slide across the box to fill it."
 
     /// Bundled values, not market data. Remove when a licensed price source ships.
@@ -218,24 +218,24 @@ enum OnboardingCopy {
         return "\(brand) is \(tenths < 0 ? "down" : "up") \(percent) in a year"
     }
 
-    static let worthTitle = "There’s money sitting in your watch box"
-    static let worthSubtitle = "Tap to add them up. Know your number before you sell, trade, or insure."
+    static let worthTitle = "You could be sitting on thousands"
+    static let worthSubtitle = "Tap the watches to add them up."
     /// BCG, "Luxury Preowned Watches, Your Time Has Come", March 2023.
     static let marketFigure = "$22 billion"
     static let marketDetail = "of pre-owned watches sold in 2021"
     static let marketSource = "Source: BCG, 2023"
 
-    static let alertsTitle = "Buy low. Sell high."
-    static let alertsSubtitle = "Pick your price and stop checking. Alerts ping you when a watch hits it."
+    static let alertsTitle = "We send you price alerts"
+    static let alertsSubtitle = "So you know when to buy, sell, and get deals."
 
     static let frequencyTitle = "How often do you check watch prices?"
-    static let trackedTitle = "How many prices do you usually track?"
-    static let trackedSubtitle = "Turn the bezel."
+    static let trackedTitle = "How many watch prices do you track?"
+    static let trackedSubtitle = "Turn the bezel to set the number."
 
-    static let communityTitle = "Meet people who get it"
-    static let communitySubtitle = "Wrist shots, watch talk, and real collections. Full Feed unlocks when 3 friends join."
+    static let communityTitle = "Connect with other serious collectors"
+    static let communitySubtitle = "Like and comment on wrist shots. The full Feed unlocks when 3 friends join."
 
-    static let ratingsTitle = "What collectors say"
+    static let ratingsTitle = "What collectors say about TimeBox"
     static let ratingsSubtitle = "Ratings and reviews from the App Store."
     static let ratingsSampleSubtitle = "Sample ratings. App Store reviews will replace them."
 
@@ -253,7 +253,7 @@ enum OnboardingCopy {
     static let birthdaySubtitle = "We’ll pull up a watch from your birth year. Never shown on your profile."
     static let birthdayAction = "Show my year"
 
-    static let goalTitle = "What are you here for?"
+    static let goalTitle = "What do you want help with?"
     static let goalSubtitle = "We’ll set up TimeBox around it."
 
     static let readyStatus = "Your TimeBox is ready"

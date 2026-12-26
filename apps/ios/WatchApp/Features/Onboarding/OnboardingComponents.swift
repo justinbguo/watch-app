@@ -56,10 +56,8 @@ struct OnboardingFooter<Content: View>: View {
     }
 }
 
-/// Watch on the green stage over a rounded sheet. Welcome and the value screen share it.
+/// Green stage over a rounded sheet, for pages with fields or prices to compare.
 struct OnboardingStagePage<Stage: View, Sheet: View, Footer: View>: View {
-    /// Space above and below the sheet content. A larger value lifts the sheet.
-    var sheetPadding: CGFloat = AppTheme.Space.lg
     var stageMinimum: CGFloat = AppTheme.Layout.onboardingStageWatchMinimum
     var footerPadding: CGFloat = AppTheme.Space.lg
     @ViewBuilder var stage: Stage
@@ -78,8 +76,8 @@ struct OnboardingStagePage<Stage: View, Sheet: View, Footer: View>: View {
                         .padding(.vertical, AppTheme.Space.md)
                     sheet
                         .padding(.horizontal, AppTheme.Space.lg)
-                        .padding(.top, sheetPadding)
-                        .padding(.bottom, max(sheetPadding - AppTheme.Space.xs, AppTheme.Space.md))
+                        .padding(.top, AppTheme.Space.lg)
+                        .padding(.bottom, AppTheme.Space.md)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background {
                             UnevenRoundedRectangle(
@@ -135,10 +133,10 @@ struct StageWatch: View {
     }
 }
 
-/// Headline and one line of copy in the sheet under a stage.
-struct OnboardingSheetHeader: View {
+/// Headline and one line of copy at the top of the green stage.
+struct OnboardingStageHeader: View {
     let title: String
-    let subtitle: String
+    var subtitle: String?
     let titleID: String
 
     var body: some View {
@@ -146,14 +144,47 @@ struct OnboardingSheetHeader: View {
             Text(title)
                 .font(AppTheme.Typography.stepTitle)
                 .tracking(AppTheme.Tracking.stepTitle)
-                .foregroundStyle(AppTheme.Color.textPrimary)
+                .foregroundStyle(AppTheme.WatchStage.ink)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier(titleID)
-            Text(subtitle)
-                .font(AppTheme.Typography.callout)
-                .foregroundStyle(AppTheme.Color.textSecondary)
+            if let subtitle {
+                Text(subtitle)
+                    .font(AppTheme.Typography.callout)
+                    .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.8))
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A green page: headline at the top, one visual in the middle, and the button at the bottom.
+struct OnboardingShowcasePage<Stage: View, Footer: View>: View {
+    let title: String
+    var subtitle: String?
+    let titleID: String
+    @ViewBuilder var stage: Stage
+    @ViewBuilder var footer: Footer
+
+    var body: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: AppTheme.Space.lg) {
+                    OnboardingStageHeader(title: title, subtitle: subtitle, titleID: titleID)
+                        .padding(.horizontal, AppTheme.Space.lg)
+                    stage
+                        .frame(minHeight: AppTheme.Layout.onboardingStageWatchMinimum, maxHeight: .infinity)
+                }
+                .padding(.vertical, AppTheme.Space.lg)
+                .frame(minHeight: proxy.size.height)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // The stage gradient has reached this color by the time it gets to the button.
+            OnboardingFooter(background: AppTheme.WatchStage.edge) { footer }
+        }
     }
 }
 

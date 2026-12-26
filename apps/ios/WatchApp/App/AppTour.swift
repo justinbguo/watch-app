@@ -113,12 +113,6 @@ struct AppTourOverlay: View {
                         .contentShape(Rectangle())
                         .onTapGesture(perform: next)
                         .accessibilityHidden(true)
-                    RoundedRectangle(cornerRadius: TourDim.radius(for: hole), style: .continuous)
-                        .stroke(AppTheme.Color.emerald, lineWidth: 2)
-                        .frame(width: hole.width, height: hole.height)
-                        .offset(x: hole.minX, y: hole.minY)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
                     card(stop, hole: hole, screen: proxy.size)
                 }
                 .transition(.opacity)

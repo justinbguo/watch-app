@@ -34,17 +34,18 @@ struct HookView: View {
     private var price: String { CurrencyMath.formatUSD(cents: watch.estimatedMarketValueCents) }
 
     var body: some View {
-        OnboardingStagePage(sheetPadding: AppTheme.Space.xl) {
+        OnboardingStagePage {
             VStack(spacing: AppTheme.Space.md) {
                 wordmark
                 showcase.frame(maxHeight: .infinity)
             }
         } sheet: {
-            OnboardingSheetHeader(
+            OnboardingStageHeader(
                 title: OnboardingCopy.hookTitle,
                 subtitle: OnboardingCopy.hookSubtitle,
                 titleID: "hook-title"
             )
+            .padding(.vertical, AppTheme.Space.xs)
         } footer: {
             if isSignedIn {
                 PrimaryButton(title: OnboardingCopy.hookAction, accessibilityID: "hook-get-started", action: onStart)

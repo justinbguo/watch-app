@@ -66,6 +66,10 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(WatchNoteTag.toggling("Gift", in: ""), "Gift")
         XCTAssertEqual(WatchNoteTag.toggling("Pre-owned", in: "Bought new, from Dad"), "from Dad, Pre-owned")
         XCTAssertEqual(WatchNoteTag.toggling("Gift", in: "Gift, Vintage"), "Vintage")
+        XCTAssertEqual(WatchNoteTag.toggling("eBay", in: "Chrono24, Gift"), "Gift, eBay", "A watch comes from one place")
+        XCTAssertEqual(WatchNoteTag.cleaned("  Dad,  1998 "), "Dad 1998")
+        XCTAssertEqual(WatchNoteTag.existing("grail", custom: []), "Grail")
+        XCTAssertNil(WatchNoteTag.existing("Dad 1998", custom: []))
     }
 
     func testRelaunchResumesOnAStepThatCanBeAnswered() {
@@ -101,29 +105,29 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertNil(AppleSignInButton.displayName(PersonNameComponents()))
     }
 
-    func testOwnershipRanksMatchTheSurvey() {
-        XCTAssertEqual(OwnershipRank.all.map(\.percentTenths), [569, 431, 187, 87, 54, 30, 10])
-        XCTAssertEqual(OwnershipRank.forCount(1).headline, "56.9%")
-        XCTAssertEqual(OwnershipRank.forCount(8).headline, "Top 3.0%")
-        XCTAssertEqual(OwnershipRank.forCount(8).title(isCollector: true), "You own more watches than 97.0% of owners")
-        XCTAssertEqual(OwnershipRank.forCount(20), OwnershipRank.forCount(10))
+    func testOwnershipRanksFollowTheSurveyAndTheCurve() {
+        XCTAssertEqual((2...6).map { OwnershipRank(watches: $0).percent }, ["43.1%", "18.7%", "8.7%", "5.4%", "3.0%"])
+        XCTAssertEqual((7...10).map { OwnershipRank(watches: $0).percent }, ["2.1%", "1.6%", "1.2%", "0.95%"])
+        XCTAssertEqual(OwnershipRank(watches: 20).percent, "0.20%")
+        XCTAssertEqual(
+            OwnershipRank(watches: 5).title,
+            "5 or more watches puts you in the top 5.4% of watch collectors"
+        )
+        XCTAssertEqual(OwnershipRank(watches: 1).percent, "43.1%")
+        let shares = (2...CollectionSize.slots).map { OwnershipRank(watches: $0).share }
+        XCTAssertEqual(shares, shares.sorted(by: >), "More watches always rank higher")
     }
 
-    func testPriceCheckTimeAddsUpTheAnswers() throws {
+    func testPriceLookupsAssumeTwiceAWeekAtFiveMinutes() throws {
         var answers = answers()
         XCTAssertNil(PriceCheckTime(answers: answers))
-        XCTAssertEqual(OnboardingFlow.resumeStep(.priceTimeInsight, answers: answers), .priceCheckFrequency)
+        XCTAssertEqual(OnboardingFlow.resumeStep(.priceTimeInsight, answers: answers), .trackedPrices)
         answers.trackedPriceCount = 12
-        answers.priceCheckFrequency = PriceCheckFrequency.weekly.rawValue
-        let weekly = try XCTUnwrap(PriceCheckTime(answers: answers))
-        XCTAssertEqual(weekly.checks, 624)
-        XCTAssertEqual(weekly.amount(secondsPerCheck: 60), "10.4")
-        XCTAssertEqual(weekly.unit(secondsPerCheck: 60), "hours a year")
+        let time = try XCTUnwrap(PriceCheckTime(answers: answers))
+        XCTAssertEqual(time.title, "That’s 1,248 price lookups a year")
+        XCTAssertEqual(time.hoursLabel, "104.0")
         XCTAssertEqual(OnboardingFlow.next(after: .trackedPrices, answers: answers), .priceTimeInsight)
-        answers.trackedPriceCount = 1
-        XCTAssertNil(PriceCheckTime(answers: answers), "Under an hour a year")
-        answers.priceCheckFrequency = PriceCheckFrequency.rarely.rawValue
-        XCTAssertNil(PriceCheckTime(answers: answers))
+        answers.trackedPriceCount = 0
         XCTAssertEqual(OnboardingFlow.next(after: .trackedPrices, answers: answers), .priceAlerts)
     }
 

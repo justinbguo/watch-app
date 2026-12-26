@@ -263,10 +263,33 @@ private struct PaywallPlanCard: View {
     }
 }
 
+/// Text that keeps the height of its longest version, so the page holds still when the words change.
+struct SteadyText: View {
+    let text: String
+    let sizing: [String]
+
+    init(_ text: String, sizing: [String]) {
+        self.text = text
+        self.sizing = sizing
+    }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            ForEach(Array(sizing.enumerated()), id: \.offset) { _, option in
+                Text(option).hidden().accessibilityHidden(true)
+            }
+            Text(text)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 /// What happens today, before the charge, and on the day of the charge, joined by a line.
 struct PaywallTimeline: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let steps: [PaywallCopy.TimelineStep]
+    /// The steps for every plan, so switching plans never changes the height.
+    var sizing: [[PaywallCopy.TimelineStep]] = []
 
     private var isStacked: Bool { dynamicTypeSize >= .xLarge }
 
@@ -286,14 +309,14 @@ struct PaywallTimeline: View {
                     if isStacked {
                         HStack(alignment: .top, spacing: AppTheme.Space.sm) {
                             mark
-                            words(step, alignment: .leading)
+                            words(step, index, alignment: .leading)
                         }
                     } else {
                         VStack(spacing: AppTheme.Space.xs) {
                             mark
                                 .frame(maxWidth: .infinity)
                                 .background { connector(index) }
-                            words(step, alignment: .center)
+                            words(step, index, alignment: .center)
                                 .padding(.horizontal, AppTheme.Space.xxs)
                         }
                     }
@@ -317,15 +340,14 @@ struct PaywallTimeline: View {
         .frame(height: 3)
     }
 
-    private func words(_ step: PaywallCopy.TimelineStep, alignment: HorizontalAlignment) -> some View {
+    private func words(_ step: PaywallCopy.TimelineStep, _ index: Int, alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 2) {
             Text(step.day)
                 .font(AppTheme.Typography.watchRowTitle)
                 .foregroundStyle(AppTheme.Color.textPrimary)
-            Text(step.detail)
+            SteadyText(step.detail, sizing: sizing.map { $0[index].detail })
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(AppTheme.Color.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(alignment == .center ? .center : .leading)
     }
