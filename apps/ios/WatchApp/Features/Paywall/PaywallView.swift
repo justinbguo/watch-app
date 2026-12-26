@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PaywallView: View {
     @EnvironmentObject private var appState: AppState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let placement: PaywallPlacement
     var onFinished: () -> Void
 
@@ -9,22 +10,31 @@ struct PaywallView: View {
     @State private var legalDocument: PaywallLegalDocument?
     @State private var showingRescue = false
     @State private var rescueOfferedThisSession = false
+    @State private var frontWatch = 0
 
     var body: some View {
-        Group {
+        ZStack {
+            AppTheme.WatchStage.edge.ignoresSafeArea()
             if showingRescue {
                 RescuePaywallView(
-                    placement: placement,
                     legalDocument: $legalDocument,
                     onClaim: claimRescue,
-                    onContinueFree: finishFree,
+                    onClose: finishFree,
                     onRestore: restore
                 )
             } else {
                 primaryPaywall
+                    .background { WatchDetailStage().ignoresSafeArea() }
+                    .zIndex(1)
+                    // The page drops away and leaves the dark stage the gift lands on.
+                    .transition(.asymmetric(
+                        insertion: .identity,
+                        removal: reduceMotion
+                            ? .opacity
+                            : .scale(scale: 0.8, anchor: .bottom).combined(with: .move(edge: .bottom)).combined(with: .opacity)
+                    ))
             }
         }
-        .watchScreenBackground()
         .customPopup(
             item: $legalDocument,
             style: .card,
@@ -35,124 +45,92 @@ struct PaywallView: View {
             PaywallLegalDocumentSheet(document: document)
         }
         .onAppear {
-            if placement != .onboardingEnd {
+            // `presentPaywall` records every other placement.
+            if placement == .onboardingEnd {
                 appState.track("paywall_viewed", properties: ["placement": placement.rawValue])
             }
         }
-        .animation(AppTheme.Motion.editorial, value: showingRescue)
     }
 
     private var primaryPaywall: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Spacer()
-                CloseIconButton(accessibilityID: "paywall-close") {
-                    presentRescueOrFinish()
-                }
+        OnboardingStagePage(footerPadding: AppTheme.Space.xs) {
+            VStack(spacing: AppTheme.Space.md) {
+                OnboardingStageHeader(
+                    title: title,
+                    subtitle: placement == .featureGate ? featureGateCopy : PaywallCopy.valueLine,
+                    titleID: "paywall-title"
+                )
+                .padding(.leading, AppTheme.Space.lg)
+                // Clears the close button.
+                .padding(.trailing, AppTheme.TapTarget.minimum + AppTheme.Space.md)
+                WatchFan(watches: fanWatches, front: $frontWatch, reach: 2)
+                    .frame(minHeight: 120, maxHeight: 260)
+                    .accessibilityLabel("Watches")
             }
-            .padding(.horizontal, AppTheme.Space.md)
-            .padding(.top, AppTheme.Space.md)
-            .padding(.bottom, AppTheme.Space.xs)
-
-            ScrollView {
-                VStack(alignment: .center, spacing: AppTheme.Space.sm) {
-                    PaywallWatchHero()
-
-                    Text(PaywallCopy.title)
-                        .font(AppTheme.Typography.title)
-                        .tracking(AppTheme.Tracking.title)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("paywall-title")
-
-                    Text(PaywallCopy.subtitle)
-                        .font(AppTheme.Typography.callout)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("paywall-subtitle")
-
-                    if placement == .featureGate {
-                        Text(featureGateCopy)
-                            .font(AppTheme.Typography.callout)
-                            .foregroundStyle(AppTheme.Color.textPrimary)
-                            .multilineTextAlignment(.center)
-                            .accessibilityIdentifier("paywall-limit-context")
-                    }
-
-                    VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                        ForEach(PaywallCopy.valueBullets, id: \.self) { bullet in
-                            HStack(alignment: .top, spacing: AppTheme.Space.sm) {
-                                Image(systemName: "checkmark")
-                                    .font(AppTheme.Typography.captionEmphasis)
-                                    .foregroundStyle(AppTheme.Color.accent)
-                                    .padding(.top, 3)
-                                Text(bullet)
-                                    .font(AppTheme.Typography.callout)
-                                    .foregroundStyle(AppTheme.Color.textPrimary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(alignment: .topLeading) {
-                        AccessibilityStageMarker(identifier: "paywall-value-bullets")
-                    }
-
-                    ForEach(PricingCatalog.paidPlans, id: \.plan) { pricing in
-                        PaywallPlanCard(
-                            pricing: pricing,
-                            offer: .listPrice,
-                            isSelected: selectedPlan == pricing.plan,
-                            accessibilityID: pricing.plan == .standardAnnual ? "paywall-annual" : "paywall-monthly"
-                        ) {
-                            selectedPlan = pricing.plan
-                        }
-                    }
-                }
-                .padding(.horizontal, AppTheme.Space.md)
-                .padding(.bottom, AppTheme.Space.md)
+        } sheet: {
+            VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+                PaywallTimeline(
+                    steps: timeline(for: selectedPricing),
+                    sizing: PricingCatalog.paidPlans.map(timeline(for:))
+                )
+                PaywallPlanPicker(selection: $selectedPlan)
             }
-            .scrollIndicators(.hidden)
-
-            VStack(spacing: AppTheme.Space.xs) {
-                PrimaryButton(
-                    title: PaywallCopy.startTrialTitle(trialDays: EntitlementState.trialLengthDays),
-                    accessibilityID: "paywall-start-trial"
-                ) {
-                    appState.startTrial(plan: selectedPlan, offer: .listPrice)
-                    onFinished()
-                }
-
-                Text(billingDisclosure)
-                    .font(AppTheme.Typography.paywallFooter)
-                    .foregroundStyle(AppTheme.Color.textTertiary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("paywall-billing-disclosure")
-
-                PaywallFooterLinks(legalDocument: $legalDocument, onRestore: restore)
+        } footer: {
+            PrimaryButton(
+                title: PaywallCopy.startTrialTitle(trialDays: EntitlementState.trialLengthDays),
+                accessibilityID: "paywall-start-trial"
+            ) {
+                appState.startTrial(plan: selectedPlan, offer: .listPrice)
+                onFinished()
             }
-            .padding(.horizontal, AppTheme.Space.md)
-            .padding(.top, AppTheme.Space.sm)
-            .padding(.bottom, AppTheme.Space.md)
+            SteadyText(disclosure(for: selectedPricing), sizing: PricingCatalog.paidPlans.map(disclosure(for:)))
+                .font(AppTheme.Typography.paywallFooter)
+                .foregroundStyle(AppTheme.Color.textSecondary)
+                .multilineTextAlignment(.center)
+                .padding(.top, AppTheme.Space.xs)
+                .accessibilityIdentifier("paywall-billing-disclosure")
+            PaywallFooterLinks(legalDocument: $legalDocument, onRestore: restore)
         }
-        .scrollIndicators(.hidden)
+        .overlay(alignment: .topTrailing) {
+            CloseIconButton(accessibilityID: "paywall-close", action: presentRescueOrFinish)
+                .environment(\.colorScheme, .dark)
+                .padding(.trailing, AppTheme.Space.md)
+        }
     }
 
     private var selectedPricing: PricingCatalog.PlanPricing {
         PricingCatalog.pricing(for: selectedPlan) ?? PricingCatalog.annual
     }
 
-    private var billingDisclosure: String {
-        let priced = selectedPricing.list
-        return PaywallCopy.billingDisclosure(
+    private func timeline(for pricing: PricingCatalog.PlanPricing) -> [PaywallCopy.TimelineStep] {
+        PaywallCopy.timeline(
             trialDays: EntitlementState.trialLengthDays,
-            isMonthly: selectedPricing.period == .monthly,
-            monthlyDisplay: priced.monthlyDisplay,
-            annualDisplay: priced.annualDisplay
+            billedDisplay: pricing.period == .monthly ? pricing.list.monthlyDisplay : pricing.list.annualDisplay
         )
+    }
+
+    private func disclosure(for pricing: PricingCatalog.PlanPricing) -> String {
+        PaywallCopy.billingDisclosure(
+            trialDays: EntitlementState.trialLengthDays,
+            isMonthly: pricing.period == .monthly,
+            monthlyDisplay: pricing.list.monthlyDisplay,
+            annualDisplay: pricing.list.annualDisplay
+        )
+    }
+
+    private var title: String {
+        let answers = appState.onboarding.answers
+        return PaywallCopy.title(goal: answers.watchIntent == .want ? .nextGrail : answers.goal)
+    }
+
+    /// The favorite brand's watch in front of four other icons.
+    private var fanWatches: [SampleWatchReference] {
+        let icons = [
+            SampleWatchCatalog.rolexSubmariner, SampleWatchCatalog.omegaSpeedmaster, SampleWatchCatalog.cartierSantos,
+            SampleWatchCatalog.patekNautilus, SampleWatchCatalog.tudorBlackBay58
+        ]
+        guard let favorite = appState.onboarding.answers.favoriteSample else { return icons }
+        return [favorite] + icons.filter { $0.id != favorite.id }.prefix(4)
     }
 
     private var featureGateCopy: String {
@@ -168,7 +146,7 @@ struct PaywallView: View {
             return
         }
         rescueOfferedThisSession = true
-        showingRescue = true
+        withAnimation(reduceMotion ? AppTheme.Motion.quick : .easeIn(duration: 0.42)) { showingRescue = true }
         selectedPlan = .standardAnnual
         appState.track(
             "rescue_paywall_viewed",
@@ -191,7 +169,10 @@ struct PaywallView: View {
                 properties: ["placement": placement.rawValue]
             )
         }
-        appState.continueFree()
+        // Closing the paywall never drops a plan the collector already has.
+        if appState.entitlementState.plan == .free {
+            appState.continueFree()
+        }
         onFinished()
     }
 

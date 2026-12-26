@@ -7,6 +7,7 @@ struct WatchProfileView: View {
     let watch: Watch
 
     @State private var showEdit = false
+    @State private var showCost = false
     @State private var showDeleteConfirm = false
 
     var body: some View {
@@ -22,8 +23,15 @@ struct WatchProfileView: View {
                     range: range
                 )
             },
-            change: { _ in
-                WatchDetailChange(
+            change: { points in
+                // Without a cost, the change comes from the chart range.
+                guard current.costCents != nil else {
+                    return WatchDetailChange(
+                        cents: PortfolioChartFormatting.deltaCents(in: points, selected: nil),
+                        tenthsOfPercent: PortfolioChartFormatting.deltaTenthsOfPercent(in: points, selected: nil)
+                    )
+                }
+                return WatchDetailChange(
                     cents: PortfolioAggregator.gainLossCents(for: current, valuations: appState.valuations),
                     tenthsOfPercent: PortfolioAggregator.gainLossTenthsOfPercent(for: current, valuations: appState.valuations)
                 )
@@ -74,6 +82,15 @@ struct WatchProfileView: View {
         ) {
             EditWatchSheet(watch: current)
         }
+        .customPopup(
+            isPresented: $showCost,
+            style: .tray,
+            accessibilityID: "cost-popup",
+            closeAccessibilityID: "cost-popup-close",
+            showsCloseButton: false
+        ) {
+            CostBasisTray(watch: current)
+        }
     }
 
     private var current: Watch {
@@ -82,7 +99,13 @@ struct WatchProfileView: View {
 
     private var details: some View {
         VStack(spacing: 0) {
-            WatchDetailRow(title: "Cost basis", value: current.costCents.map { CurrencyMath.formatUSD(cents: $0) } ?? "—")
+            WatchDetailRow(
+                title: "Cost basis",
+                value: current.costCents.map { CurrencyMath.formatUSD(cents: $0) } ?? "Add",
+                accessibilityID: "watch-detail-cost"
+            ) {
+                showCost = true
+            }
             WatchDetailRow(title: "Purchased", value: purchaseDateLabel)
             WatchDetailRow(title: "Box", value: inclusionLabel(current.hasBox))
             WatchDetailRow(title: "Papers", value: inclusionLabel(current.hasPapers))

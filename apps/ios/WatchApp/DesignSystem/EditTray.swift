@@ -93,6 +93,8 @@ struct TrayField: View {
     /// More than one line turns the field into a growing text area.
     var lines: ClosedRange<Int> = 1...1
     var characterLimit: Int?
+    /// Opens the keyboard as soon as the tray appears.
+    var startsFocused = false
     var accessibilityID: String
 
     @FocusState private var isFocused: Bool
@@ -126,6 +128,7 @@ struct TrayField: View {
         .contentShape(Rectangle())
         .id(accessibilityID)
         .onTapGesture { isFocused = true }
+        .onAppear { if startsFocused { isFocused = true } }
         .onChange(of: isFocused) { _, focused in
             if focused { reveal(accessibilityID) }
         }
@@ -169,6 +172,8 @@ struct TrayDateField: View {
 
 struct TrayChip: View {
     let title: String
+    var logo: String?
+    var systemImage: String?
     let isSelected: Bool
     var accessibilityID: String
     var action: () -> Void
@@ -178,15 +183,25 @@ struct TrayChip: View {
             Haptics.selection()
             action()
         } label: {
-            Text(title)
+            HStack(spacing: 6) {
+                if let logo {
+                    BrandLogoView(assetName: logo, size: 20)
+                        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                }
+                if let systemImage {
+                    Image(systemName: systemImage).accessibilityHidden(true)
+                }
+                Text(title)
+            }
                 .font(AppTheme.Typography.inter(size: 14, weight: .medium, relativeTo: .subheadline))
                 .foregroundStyle(isSelected ? AppTheme.Color.matteChalkActiveInk : AppTheme.Color.matteChalkInactiveInk)
                 .padding(.horizontal, AppTheme.Space.md)
                 .frame(minHeight: AppTheme.Layout.trayChipHeight)
-                .background(
-                    isSelected ? AppTheme.Color.matteChalkActiveFill : AppTheme.Color.matteChalkInactiveFill,
-                    in: Capsule()
-                )
+                .background(isSelected ? AppTheme.Color.matteChalkActiveFill : .clear, in: Capsule())
+                .overlay {
+                    // Without an outline, an unselected chip reads as a label.
+                    Capsule().strokeBorder(AppTheme.Color.textPrimary.opacity(isSelected ? 0 : 0.22), lineWidth: 1)
+                }
                 .frame(minHeight: AppTheme.TapTarget.minimum)
                 .contentShape(Rectangle())
         }

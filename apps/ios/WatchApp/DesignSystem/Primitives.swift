@@ -181,7 +181,7 @@ extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMe
     init(
         watch: Watch,
         valueCents: Int,
-        gainCents: Int,
+        gainCents: Int?,
         tenthsOfPercent: Int?,
         showsDivider: Bool
     ) {
@@ -194,7 +194,7 @@ extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMe
         self.accessibilityLabel = watch.displayName
         self.primary = WatchListMoney(cents: valueCents)
         self.secondary = WatchListMetric(
-            text: PortfolioChartFormatting.deltaLine(cents: gainCents, tenthsOfPercent: tenthsOfPercent),
+            text: gainCents.map { PortfolioChartFormatting.deltaLine(cents: $0, tenthsOfPercent: tenthsOfPercent) } ?? "",
             cents: gainCents
         )
     }

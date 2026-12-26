@@ -29,6 +29,20 @@ enum Haptics {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
     }
 
+    /// Dial clicks and loading ticks. `intensity` runs from 0 to 1.
+    static func tick(_ intensity: CGFloat = 0.6) {
+        guard isEnabled else { return }
+        tickGenerator.impactOccurred(intensity: min(max(intensity, 0), 1))
+        tickGenerator.prepare()
+    }
+
+    private static let tickGenerator = UIImpactFeedbackGenerator(style: .rigid)
+
+    static func heavyImpact() {
+        guard isEnabled else { return }
+        UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+    }
+
     static func success() {
         guard isEnabled else { return }
         UINotificationFeedbackGenerator().notificationOccurred(.success)

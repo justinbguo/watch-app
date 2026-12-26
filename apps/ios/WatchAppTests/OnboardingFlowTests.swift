@@ -1,167 +1,214 @@
+import UIKit
 import XCTest
 @testable import WatchApp
 
 final class OnboardingFlowTests: XCTestCase {
-    func testStepOrderingIncludesGoalBrandScanSocialProofAndPersonalizing() {
-        let persisted = OnboardingFlow.steps.map(\.persistedStep)
-        XCTAssertEqual(
-            persisted,
-            [
-                .hook,
-                .collectorGoal,
-                .favoriteBrand,
-                .collectionYears,
-                .priceCheckFrequency,
-                .buyLocation,
-                .scanTry,
-                .scanIdentifying,
-                .scanResult,
-                .socialProof,
-                .personalizing,
-                .paywall,
-                .done
-            ]
-        )
-
-        let titles = OnboardingFlow.steps.compactMap(\.question?.title)
-        XCTAssertTrue(titles.contains("What brings you to TimeBox?"))
-        XCTAssertTrue(titles.contains("Choose your favorite brand"))
-        XCTAssertTrue(titles.contains("How long have you collected?"))
-        XCTAssertTrue(titles.contains("How often do you check prices?"))
-        XCTAssertTrue(titles.contains("Where do you normally buy your watches?"))
-
-        XCTAssertEqual(OnboardingFlow.next(after: .hook), .collectorGoal)
-        XCTAssertEqual(OnboardingFlow.next(after: .buyLocation), .scanTry)
-        XCTAssertEqual(OnboardingFlow.next(after: .scanResult), .socialProof)
-        XCTAssertEqual(OnboardingFlow.next(after: .socialProof), .personalizing)
-        XCTAssertEqual(OnboardingFlow.next(after: .personalizing), .paywall)
-        XCTAssertGreaterThan(OnboardingFlow.progress(for: .personalizing), OnboardingFlow.progress(for: .collectorGoal))
-        XCTAssertEqual(OnboardingFlow.progress(for: .personalizing), 1)
+    private func answers() -> OnboardingAnswers {
+        var answers = OnboardingAnswers.empty
+        answers.selectFavoriteBrand("Omega")
+        return answers
     }
 
-    func testBackNavigationWalksToThePreviousStep() {
+    func testTheBrandLeadsToItsScanAndTheLoaderLeadsToThePaywall() {
+        let steps = OnboardingFlow.steps
+        XCTAssertEqual(Array(steps.prefix(5)), [.hook, .favoriteBrand, .brandInsight, .scanTry, .scanResult])
+        XCTAssertEqual(Array(steps.suffix(3)), [.personalizing, .paywall, .done])
+        XCTAssertEqual(Set(steps).count, steps.count)
+        XCTAssertEqual(OnboardingFlow.next(after: .priceTimeInsight), .priceAlerts)
+        XCTAssertEqual(OnboardingFlow.next(after: .collectorGoal), .goalPlan)
+        XCTAssertEqual(OnboardingFlow.previous(before: .name), .ratings)
+        XCTAssertEqual(OnboardingFlow.previous(before: .ratings), .community)
         XCTAssertNil(OnboardingFlow.previous(before: .hook))
-        XCTAssertEqual(OnboardingFlow.previous(before: .collectorGoal), .hook)
-        XCTAssertEqual(OnboardingFlow.previous(before: .favoriteBrand), .collectorGoal)
-        XCTAssertEqual(OnboardingFlow.previous(before: .scanTry), .buyLocation)
-        XCTAssertEqual(OnboardingFlow.previous(before: .scanIdentifying), .scanTry)
-        XCTAssertEqual(OnboardingFlow.previous(before: .scanResult), .scanIdentifying)
-        XCTAssertEqual(OnboardingFlow.previous(before: .personalizing), .socialProof)
-        XCTAssertEqual(OnboardingFlow.previous(before: .paywall), .personalizing)
-        XCTAssertEqual(OnboardingFlow.resolvedStep(.watchCount), .hook)
-        XCTAssertEqual(OnboardingFlow.resolvedStep(.makers), .hook)
+        XCTAssertNil(OnboardingFlow.previous(before: .personalizing))
+        XCTAssertNil(OnboardingFlow.previous(before: .paywall))
+        XCTAssertEqual(OnboardingFlow.progress(for: .goalPlan), 1)
+        XCTAssertLessThan(OnboardingFlow.progress(for: .brandInsight), OnboardingFlow.progress(for: .scanTry))
     }
 
-    func testQuestionSelectionAndContinueRules() {
-        guard let goal = OnboardingFlow.step(for: .collectorGoal).question,
-              let brand = OnboardingFlow.step(for: .favoriteBrand).question,
-              let years = OnboardingFlow.step(for: .collectionYears).question,
-              let frequency = OnboardingFlow.step(for: .priceCheckFrequency).question,
-              let location = OnboardingFlow.step(for: .buyLocation).question
-        else {
-            return XCTFail("Expected data-driven questions")
+    func testRatingsShowOnlyWhenThereAreSome() {
+        XCTAssertFalse(OnboardingFlow.steps(showsRatings: false).contains(.ratings))
+        XCTAssertTrue(AppRatings.sample.isSample)
+        if let published = AppRatings.published {
+            XCTAssertFalse(published.isSample, "Samples must never ship as App Store ratings")
         }
-
-        var answers = OnboardingAnswers.empty
-        XCTAssertFalse(OnboardingFlow.canContinue(question: goal, answers: answers))
-        answers = OnboardingFlow.applyingSelection(
-            "Track what my collection is worth",
-            question: goal,
-            to: answers
-        )
-        XCTAssertEqual(answers.collectorGoal, "Track what my collection is worth")
-        XCTAssertTrue(OnboardingFlow.canContinue(question: goal, answers: answers))
-
-        answers = OnboardingFlow.applyingSelection("Omega", question: brand, to: answers)
-        XCTAssertEqual(answers.favoriteBrand, "Omega")
-        XCTAssertEqual(answers.favoriteMakers, ["Omega"])
-        XCTAssertTrue(OnboardingFlow.canContinue(question: brand, answers: answers))
-
-        answers = OnboardingFlow.applyingSelection("3–10 years", question: years, to: answers)
-        XCTAssertEqual(answers.collectionYears, "3–10 years")
-
-        answers = OnboardingFlow.applyingSelection("Daily", question: frequency, to: answers)
-        XCTAssertEqual(answers.priceCheckFrequency, "Daily")
-
-        XCTAssertEqual(location.mode, .multiple)
-        answers = OnboardingFlow.applyingSelection("Chrono24", question: location, to: answers)
-        answers = OnboardingFlow.applyingSelection("Authorized Dealer", question: location, to: answers)
-        XCTAssertEqual(Set(answers.buyLocations), ["Chrono24", "Authorized Dealer"])
-        XCTAssertTrue(OnboardingFlow.canContinue(question: location, answers: answers))
-        answers = OnboardingFlow.applyingSelection("Chrono24", question: location, to: answers)
-        XCTAssertEqual(answers.buyLocations, ["Authorized Dealer"])
     }
 
-    func testNewOnboardingCatalogsBrandsAndMarketplaceLogos() {
-        XCTAssertEqual(WatchmakerBrand.allCases.count, 18)
-        XCTAssertEqual(OnboardingAnswers.makers.count, 18)
+    func testBirthdayKeepsItsDayAndTheYoungestIsThirteen() throws {
+        let birthday = Birthday(year: 1990, month: 1, day: 1)
+        XCTAssertEqual(Birthday(try XCTUnwrap(birthday.date())), birthday)
+        let now = try XCTUnwrap(Birthday(year: 2026, month: 12, day: 25).date())
+        XCTAssertEqual(Birthday(Birthday.allowed(asOf: now).upperBound), Birthday(year: 2013, month: 12, day: 25))
+        XCTAssertEqual(OnboardingFlow.resumeStep(.birthYear, answers: answers()), .birthday)
+    }
+
+    func testEveryBirthYearHasItsOwnFactAndImage() throws {
+        for year in 1966...2013 {
+            let fact = try XCTUnwrap(BirthYearFact.byYear[year], "\(year)")
+            XCTAssertNotNil(UIImage(named: fact.imageName), fact.imageName)
+            XCTAssertFalse(fact.text.isEmpty)
+        }
+        let oldest = try XCTUnwrap(BirthYearFact.forYear(Birthday.oldestYear))
+        XCTAssertNotNil(UIImage(named: oldest.imageName))
+        XCTAssertEqual(BirthYearFact.forYear(1965)?.title, oldest.title)
+    }
+
+    func testABirthYearWithNoFactSkipsThePage() {
+        var answers = answers()
+        answers.birthday = Birthday(year: 2050, month: 1, day: 1)
+        XCTAssertEqual(OnboardingFlow.next(after: .birthday, answers: answers), .collectorGoal)
+        XCTAssertEqual(OnboardingFlow.previous(before: .collectorGoal, answers: answers), .birthday)
+        XCTAssertEqual(OnboardingFlow.resumeStep(.birthYear, answers: answers), .birthday)
+        answers.birthday = Birthday(year: 1976, month: 1, day: 1)
+        XCTAssertEqual(OnboardingFlow.next(after: .birthday, answers: answers), .birthYear)
+    }
+
+    func testNoteTagsToggleAndDropTheirOpposite() {
+        XCTAssertEqual(WatchNoteTag.toggling("Gift", in: ""), "Gift")
+        XCTAssertEqual(WatchNoteTag.toggling("Pre-owned", in: "Bought new, from Dad"), "from Dad, Pre-owned")
+        XCTAssertEqual(WatchNoteTag.toggling("Gift", in: "Gift, Vintage"), "Vintage")
+        XCTAssertEqual(WatchNoteTag.toggling("eBay", in: "Chrono24, Gift"), "Gift, eBay", "A watch comes from one place")
+        XCTAssertEqual(WatchNoteTag.cleaned("  Dad,  1998 "), "Dad 1998")
+        XCTAssertEqual(WatchNoteTag.existing("grail", custom: []), "Grail")
+        XCTAssertNil(WatchNoteTag.existing("Dad 1998", custom: []))
+    }
+
+    func testRelaunchResumesOnAStepThatCanBeAnswered() {
+        XCTAssertEqual(OnboardingFlow.resumeStep(.collectorGoal, answers: answers()), .collectorGoal)
+        XCTAssertEqual(OnboardingFlow.resumeStep(.brandInsight, answers: .empty), .favoriteBrand)
+        XCTAssertEqual(OnboardingFlow.resumeStep(.personalizing, answers: .empty), .favoriteBrand)
+        XCTAssertEqual(OnboardingFlow.resumeStep(.scanTry, answers: .empty), .favoriteBrand)
+        for legacy in [OnboardingState.Step.plan, .pickWatch, .reveal, .purchasePrice, .makers, .done] {
+            XCTAssertEqual(OnboardingFlow.resumeStep(legacy, answers: answers()), .hook, legacy.rawValue)
+        }
+    }
+
+    func testAnswersRoundTripAndPersonalizeTheLoader() throws {
+        var answers = answers()
+        answers.name = "Sam Lee"
+        answers.hasAppleName = true
+        answers.birthday = Birthday(year: 1990, month: 6, day: 15)
+        answers.watchCount = CollectionSize.answer(20)
+        answers.trackedPriceCount = 12
+        let decoded = try JSONDecoder().decode(OnboardingAnswers.self, from: JSONEncoder().encode(answers))
+        XCTAssertEqual(decoded, answers)
+        XCTAssertEqual(CollectionSize.count(from: decoded.watchCount), 20)
+        XCTAssertEqual(OnboardingCopy.readyTitle(name: answers.name), "You’re all set, Sam")
+        XCTAssertEqual(OnboardingCopy.readyTitle(name: nil), "You’re all set")
         XCTAssertEqual(
-            OnboardingAnswers.collectionYearOptions,
-            ["Just getting started", "1–3 years", "3–10 years", "10+ years"]
+            OnboardingCopy.personalizingFacts(answers: answers, handle: "@sam.lee"),
+            ["@sam.lee", "Omega", "20+ watches", "12 prices"]
         )
+        XCTAssertEqual(OnboardingCopy.personalizingFacts(answers: .empty, handle: nil), [])
+        XCTAssertEqual(OnboardingCopy.personalizingStages(answers: .empty), ["Saving your answers", "Lining up your first steps"])
+        XCTAssertEqual(OnboardingFlow.resumeStep(.watchCountInsight, answers: .empty), .favoriteBrand)
+        XCTAssertEqual(OnboardingFlow.resumeStep(.watchCountInsight, answers: self.answers()), .watchCount)
+        XCTAssertNil(AppleSignInButton.displayName(PersonNameComponents()))
+    }
+
+    func testOwnershipRanksFollowTheSurveyAndTheCurve() {
+        XCTAssertEqual((2...6).map { OwnershipRank(watches: $0).percent }, ["43.1%", "18.7%", "8.7%", "5.4%", "3.0%"])
+        XCTAssertEqual((7...10).map { OwnershipRank(watches: $0).percent }, ["2.1%", "1.6%", "1.2%", "0.95%"])
+        XCTAssertEqual(OwnershipRank(watches: 20).percent, "0.20%")
         XCTAssertEqual(
-            OnboardingAnswers.priceCheckFrequencies,
-            ["Daily", "A few times a week", "Monthly", "Only when buying or selling"]
+            OwnershipRank(watches: 5).title,
+            "5 or more watches puts you in the top 5.4% of watch collectors"
         )
-        XCTAssertEqual(
-            OnboardingAnswers.buyLocationsCatalog,
-            [
-                "Chrono24",
-                "eBay",
-                "Bezel",
-                "Grailzee",
-                "The 1916 Company",
-                "Whatnot",
-                "Reddit",
-                "Authorized Dealer"
-            ]
-        )
-        XCTAssertEqual(MarketplaceBrand.allCases.count, 8)
-        for location in OnboardingAnswers.buyLocationsCatalog {
-            XCTAssertNotNil(OnboardingOptionCatalog.marketplace(for: location), location)
-            XCTAssertFalse(OnboardingOptionCatalog.marketplace(for: location)?.logoAssetName.isEmpty ?? true)
-        }
-        XCTAssertEqual(OnboardingOptionCatalog.marketplace(for: "Reddit r/watchexchange"), .redditWatchExchange)
-        for option in OnboardingAnswers.collectorGoals {
-            XCTAssertNotNil(OnboardingOptionCatalog.styleIconName(for: .collectorGoal, option: option), option)
-        }
-        for option in OnboardingAnswers.collectionYearOptions {
-            XCTAssertNotNil(OnboardingOptionCatalog.styleIconName(for: .collectionYears, option: option), option)
-        }
-        for option in OnboardingAnswers.priceCheckFrequencies {
-            XCTAssertNotNil(OnboardingOptionCatalog.styleIconName(for: .priceCheckFrequency, option: option), option)
-        }
-        for brand in WatchmakerBrand.allCases {
-            XCTAssertFalse(brand.logoAssetName.isEmpty, brand.displayName)
+        XCTAssertEqual(OwnershipRank(watches: 1).percent, "43.1%")
+        let shares = (2...CollectionSize.slots).map { OwnershipRank(watches: $0).share }
+        XCTAssertEqual(shares, shares.sorted(by: >), "More watches always rank higher")
+    }
+
+    func testPriceLookupsAssumeTwiceAWeekAtFiveMinutes() throws {
+        var answers = answers()
+        XCTAssertNil(PriceCheckTime(answers: answers))
+        XCTAssertEqual(OnboardingFlow.resumeStep(.priceTimeInsight, answers: answers), .trackedPrices)
+        answers.trackedPriceCount = 12
+        let time = try XCTUnwrap(PriceCheckTime(answers: answers))
+        XCTAssertEqual(time.title, "That’s 1,248 price lookups a year")
+        XCTAssertEqual(time.hoursLabel, "104.0")
+        XCTAssertEqual(OnboardingFlow.next(after: .trackedPrices, answers: answers), .priceTimeInsight)
+        answers.trackedPriceCount = 0
+        XCTAssertEqual(OnboardingFlow.next(after: .trackedPrices, answers: answers), .priceAlerts)
+    }
+
+    func testEveryGoalGetsThreeStepsFromTheChecklist() throws {
+        XCTAssertEqual(OnboardingFlow.resumeStep(.goalPlan, answers: answers()), .collectorGoal)
+        for goal in CollectorGoal.allCases {
+            var answers = answers()
+            answers.collectorGoal = goal.rawValue
+            answers.watchCount = "1"
+            let plan = try XCTUnwrap(GoalPlan(answers: answers))
+            XCTAssertEqual(plan.steps.count, 3, goal.rawValue)
+            XCTAssertFalse(plan.steps.contains { $0.step == .addSecondWatch })
         }
     }
 
-    func testPersonalizingStagesReflectPass3BAnswers() {
-        var answers = OnboardingAnswers.empty
-        answers.collectorGoal = "Find the next grail"
-        answers.selectFavoriteBrand("Tudor")
-        answers.collectionYears = "1–3 years"
-        answers.priceCheckFrequency = "A few times a week"
-        answers.toggleBuyLocation("Reddit")
-
-        let stages = OnboardingValidation.personalizingStages(for: answers)
-        XCTAssertEqual(stages.count, 4)
-        XCTAssertTrue(stages[0].title.contains("Tudor"))
-        XCTAssertTrue(stages[1].title.contains("1–3 years"))
-        XCTAssertTrue(stages[2].title.contains("a few times a week"))
-        XCTAssertTrue(stages[3].title.contains("Reddit"))
+    func testUsernamesAreCleanedAndSuggestedFromTheName() {
+        XCTAssertEqual(Username.suggestion(for: "Zoë  Kim"), "zoe.kim")
+        XCTAssertEqual(Username.cleaned("@Alex Kim!"), "alexkim")
+        XCTAssertEqual(Username.cleaned(String(repeating: "a", count: 40)).count, 20)
+        XCTAssertEqual(OnboardingCopy.usernameNote("maya.wrist", isTaken: true), "@maya.wrist is taken. Try another.")
+        XCTAssertEqual(OnboardingCopy.usernameNote("al", isTaken: false), "Use at least 3 characters.")
     }
 
-    func testPersonalizingDurationStaysObservableInUITestMode() {
-        let uiTest = LaunchConfiguration.personalizingDurationNanoseconds
-        XCTAssertGreaterThanOrEqual(LaunchConfiguration.personalizingStageDelayNanoseconds, 1)
-        if LaunchConfiguration.isUITestMode {
-            XCTAssertGreaterThanOrEqual(uiTest, 1_400_000_000)
-            XCTAssertLessThanOrEqual(uiTest, 1_800_000_000)
-        } else {
-            XCTAssertGreaterThanOrEqual(uiTest, 3_600_000_000)
-            XCTAssertLessThanOrEqual(uiTest, 4_000_000_000)
+    func testEveryMakerHasAHeadlineAnAverageAndArtwork() {
+        XCTAssertEqual(OnboardingCopy.brandHeadline("Rolex", tenths: 64), "Rolex is up 6.4% in a year")
+        XCTAssertEqual(OnboardingCopy.brandHeadline("Panerai", tenths: -12), "Panerai is down 1.2% in a year")
+        for brand in WatchmakerBrand.withCatalogWatches {
+            XCTAssertFalse(brand.renderedWatches.isEmpty, brand.displayName)
+            XCTAssertGreaterThan(brand.averagePriceCents, 0, brand.displayName)
         }
+        XCTAssertGreaterThanOrEqual(WatchmakerBrand.rolex.renderedWatches.count, 4)
+        XCTAssertEqual(answers().favoriteSample?.brand, "Omega")
+    }
+
+    func testBezelTurnsTheShortWayAcrossTheSeam() {
+        XCTAssertEqual(TrackedPrices.turn(from: 170, to: -170), 20)
+        XCTAssertEqual(TrackedPrices.turn(from: -170, to: 170), -20)
+        XCTAssertEqual(TrackedPrices.turn(from: 10, to: 30), 20)
+        XCTAssertEqual(TrackedPrices.label(50), "50+")
+    }
+
+    func testEveryMakerTileLeadsToAWatch() {
+        XCTAssertEqual(WatchmakerBrand.withCatalogWatches.count, 14)
+        XCTAssertFalse(WatchmakerBrand.withCatalogWatches.contains(.hamilton))
+        for brand in WatchmakerBrand.withCatalogWatches {
+            XCTAssertFalse(brand.catalogWatches.isEmpty, brand.displayName)
+        }
+        for goal in CollectorGoal.allCases {
+            XCTAssertNotNil(UIImage(systemName: goal.symbolName), goal.symbolName)
+        }
+    }
+
+    func testChecklistReadsRealProgress() {
+        func make(_ intent: WatchIntent, _ goal: CollectorGoal?, _ progress: SetupChecklist.Progress) -> SetupChecklist {
+            SetupChecklist.make(intent: intent, goal: goal, progress: progress)
+        }
+        let start = make(.own, .trackValue, .init(ownedCount: 1))
+        XCTAssertEqual(start.doneCount, 1)
+        XCTAssertEqual(make(.own, .trackValue, .init()).next?.step, .addOwnedWatch)
+        XCTAssertEqual(make(.want, nil, .init()).next?.step, .saveWishlistWatch)
+        XCTAssertEqual(start.next?.step, .addCost)
+        XCTAssertEqual(make(.own, .trackValue, .init(ownedCount: 1, hasCost: true)).next?.step, .addSecondWatch)
+        XCTAssertEqual(make(.own, .nextGrail, .init(ownedCount: 1)).next?.step, .saveWishlistWatch)
+        XCTAssertEqual(make(.own, .boxAndPapers, .init(ownedCount: 1)).next?.step, .addBoxAndPapers)
+        XCTAssertEqual(make(.want, nil, .init(savedCount: 1)).next?.step, .setTargetPrice)
+        XCTAssertNil(make(.own, .trackValue, .init(ownedCount: 2, hasCost: true, wearCount: 1)).next)
+    }
+
+    func testTrialReminderFiresTwoDaysBeforeTheFirstCharge() throws {
+        let start = Date(timeIntervalSince1970: 1_766_600_000)
+        var state = EntitlementState.free(now: start)
+        XCTAssertNil(TrialReminder.body(for: state))
+        state.startTrial(plan: .standardAnnual, now: start)
+        let endsAt = try XCTUnwrap(state.trialEndsAt)
+        let fireDate = try XCTUnwrap(TrialReminder.fireDate(trialEndsAt: endsAt))
+        XCTAssertEqual(Calendar.current.dateComponents([.day], from: start, to: fireDate).day, 5)
+        XCTAssertTrue(try XCTUnwrap(TrialReminder.body(for: state)).contains("$119.88/year"))
+        state.startTrial(plan: .standardAnnual, offer: .rescue, now: start)
+        XCTAssertTrue(try XCTUnwrap(TrialReminder.body(for: state)).contains("$77.88/year"))
+        state.startTrial(plan: .standardMonthly, now: start)
+        XCTAssertTrue(try XCTUnwrap(TrialReminder.body(for: state)).contains("$19.99/mo"))
     }
 
     func testOnboardingAnswersPersistAcrossServiceReinit() throws {
@@ -177,8 +224,6 @@ final class OnboardingFlowTests: XCTestCase {
         answers.selectFavoriteBrand("Grand Seiko")
         answers.collectionYears = "10+ years"
         answers.priceCheckFrequency = "Monthly"
-        answers.toggleBuyLocation("Chrono24")
-        answers.toggleBuyLocation("Bezel")
         snapshot.onboarding.answers = answers
         first.persistOnboarding(snapshot.onboarding, profile: snapshot.profile)
 
@@ -190,7 +235,6 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(restored.answers.favoriteMakers, ["Grand Seiko"])
         XCTAssertEqual(restored.answers.collectionYears, "10+ years")
         XCTAssertEqual(restored.answers.priceCheckFrequency, "Monthly")
-        XCTAssertEqual(restored.answers.buyLocations, ["Chrono24", "Bezel"])
         XCTAssertEqual(restored.favoriteMakers, ["Grand Seiko"])
     }
 
@@ -209,7 +253,7 @@ final class OnboardingFlowTests: XCTestCase {
 
         let decoded = try JSONDecoder().decode(OnboardingState.self, from: json)
         XCTAssertEqual(decoded.currentStep, .makers)
-        XCTAssertEqual(OnboardingFlow.resolvedStep(decoded.currentStep), .hook)
+        XCTAssertEqual(OnboardingFlow.resumeStep(decoded.currentStep, answers: decoded.answers), .hook)
         XCTAssertEqual(decoded.answers.watchCount, "1")
         XCTAssertEqual(decoded.answers.priceRange, "Under $1,000")
         XCTAssertEqual(decoded.answers.favoriteMakers, ["Omega"])
@@ -219,55 +263,11 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertNil(decoded.answers.collectorGoal)
     }
 
-    func testOnboardingChoiceIconsStayDistinctWithinEachStep() {
-        assertUniqueIcons(OnboardingAnswers.collectorGoals) {
-            OnboardingOptionCatalog.styleIconName(for: .collectorGoal, option: $0)
-        }
-        assertUniqueIcons(OnboardingAnswers.collectionYearOptions) {
-            OnboardingOptionCatalog.styleIconName(for: .collectionYears, option: $0)
-        }
-        assertUniqueIcons(OnboardingAnswers.priceCheckFrequencies) {
-            OnboardingOptionCatalog.styleIconName(for: .priceCheckFrequency, option: $0)
-        }
-        XCTAssertEqual(
-            OnboardingOptionCatalog.styleIconName(for: .collectionYears, option: "1–3 years"),
-            StyleAIconName.clockFrequency
-        )
-        XCTAssertEqual(
-            OnboardingOptionCatalog.styleIconName(for: .collectionYears, option: "3–10 years"),
-            StyleAIconName.calendarYears
-        )
-        XCTAssertNotEqual(
-            OnboardingOptionCatalog.styleIconName(for: .collectionYears, option: "1–3 years"),
-            OnboardingOptionCatalog.styleIconName(for: .collectionYears, option: "3–10 years")
-        )
-    }
-
-    func testWelcomeShowcaseFitsNarrowPhoneWithoutHardcodedScreenWidth() {
-        XCTAssertEqual(SampleWatchCatalog.showcaseSamples.count, 6)
-        XCTAssertEqual(AppTheme.Space.screenHorizontal, AppTheme.Space.md)
-        XCTAssertEqual(AppTheme.Layout.onboardingHero, 132)
-        XCTAssertLessThan(AppTheme.Layout.onboardingHero, AppTheme.Layout.watchDetailHero)
-
-        let thumbs = SampleWatchCatalog.showcaseSamples.dropFirst().count
-        XCTAssertEqual(thumbs, 5)
-        let available = 375 - (AppTheme.Space.screenHorizontal * 2)
-        let minimumThumb: CGFloat = 44
-        let needed = (minimumThumb * CGFloat(thumbs)) + (AppTheme.Space.xs * CGFloat(thumbs - 1))
-        XCTAssertLessThanOrEqual(needed, available)
-    }
-
     func testFavoriteBrandTilesStayCompactAndLegible() {
         XCTAssertEqual(AppTheme.Layout.brandPickerLogo, 56)
         XCTAssertEqual(AppTheme.Layout.brandPickerCardHeight, 104)
         XCTAssertLessThan(AppTheme.Layout.brandPickerCardHeight, 124)
         XCTAssertGreaterThan(AppTheme.Layout.brandPickerLogo, 52)
-    }
-
-    private func assertUniqueIcons(_ options: [String], icon: (String) -> String?) {
-        let names = options.compactMap(icon)
-        XCTAssertEqual(names.count, options.count)
-        XCTAssertEqual(Set(names).count, names.count, "Each option needs a distinct icon: \(names)")
     }
 }
 
@@ -275,26 +275,23 @@ final class WatchScanFlowTests: XCTestCase {
     func testIdentifyStepsAdvanceInOrderAndFinish() {
         XCTAssertEqual(
             WatchScanIdentifyProgress.steps.map(\.title),
-            ["Analyzing image", "Identifying the watch", "Pulling live prices"]
+            ["Analyzing image", "Identifying the watch", "Estimating its value"]
         )
         XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .analyzingImage, completedCount: 0), .active)
         XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .identifyingWatch, completedCount: 0), .pending)
         XCTAssertEqual(WatchScanIdentifyProgress.advancing(completedCount: 0), 1)
         XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .analyzingImage, completedCount: 1), .done)
         XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .identifyingWatch, completedCount: 1), .active)
-        XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .pullingLivePrices, completedCount: 2), .active)
+        XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .estimatingValue, completedCount: 2), .active)
         XCTAssertEqual(WatchScanIdentifyProgress.advancing(completedCount: 2), 3)
         XCTAssertTrue(WatchScanIdentifyProgress.isComplete(3))
-        XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .pullingLivePrices, completedCount: 3), .done)
+        XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .estimatingValue, completedCount: 3), .done)
         XCTAssertEqual(WatchScanIdentifyProgress.advancing(completedCount: 9), 3)
     }
 
-    func testIdentifyDurationLandsNearTwoPointFourSeconds() {
-        if LaunchConfiguration.isUITestMode {
-            XCTAssertLessThan(LaunchConfiguration.scanIdentifyingDurationNanoseconds, 1_000_000_000)
-        } else {
-            XCTAssertEqual(LaunchConfiguration.scanIdentifyingDurationNanoseconds, 2_400_000_000)
-        }
+    func testIdentifyingStagesLandNearTwoSeconds() {
+        let total = LaunchConfiguration.scanIdentifyingStageDelayNanoseconds * 3
+        XCTAssertEqual(total, LaunchConfiguration.isUITestMode ? 480_000_000 : 2_160_000_000)
         XCTAssertEqual(WatchScanOdometer.duration, 0.65, accuracy: 0.001)
     }
 
@@ -308,6 +305,7 @@ final class WatchScanFlowTests: XCTestCase {
         var previous = 0
         for step in 0...20 {
             let value = WatchScanOdometer.displayedCents(progress: Double(step) / 20, targetCents: target)
+            XCTAssertEqual(value % 100, 0, "Cents never show while the number rolls")
             XCTAssertGreaterThanOrEqual(value, previous)
             XCTAssertLessThanOrEqual(value, target)
             previous = value
@@ -323,33 +321,24 @@ final class WatchScanFlowTests: XCTestCase {
         XCTAssertEqual(WatchScanOdometer.formattedUSD(cents: 0), "$0")
     }
 
-    func testScanLayoutTokensKeepChartSlotAndHeroUncropped() {
-        XCTAssertEqual(AppTheme.Layout.scanChartHeight, 168)
-        XCTAssertEqual(AppTheme.Layout.scanTryHero, 228)
-        XCTAssertEqual(AppTheme.Layout.scanResultHero, 196)
-        XCTAssertGreaterThan(AppTheme.Layout.scanResultHero, AppTheme.Layout.confirmWatchArtwork)
-        XCTAssertGreaterThanOrEqual(AppTheme.Layout.scanTryHero, AppTheme.Layout.scanResultHero)
-        XCTAssertEqual(AppTheme.Layout.scanIdentifyThumb, 52)
-        XCTAssertEqual(AppTheme.Layout.scanAttributePillHeight, 64)
-        XCTAssertLessThan(AppTheme.Layout.scanAttributePillHeight, 96)
-        XCTAssertEqual(AppTheme.Layout.scanAttributeValueSize, 15)
-        XCTAssertLessThan(AppTheme.Layout.scanChartHeight, AppTheme.Layout.portfolioChartHeight)
+    func testEveryScanFactBelongsToACatalogWatch() {
+        for id in WatchScanCatalog.knownFacts.keys {
+            XCTAssertNotNil(WatchCatalog.reference(id: id), id)
+        }
     }
 
-    func testAttributePillsCoverRequiredFactsWithMatchedValueSize() {
+    func testScanResultCarriesTheFactsItsLabelsNeed() {
         let result = WatchScanCatalog.result(from: SampleWatchCatalog.jlcReverso)
         XCTAssertEqual(
             result.attributes.map(\.kind),
-            [.reference, .movement, .caseSize, .year, .dialMaterial, .condition]
+            [.reference, .movement, .caseSize, .year, .dialMaterial]
         )
         XCTAssertEqual(result.attributes.first { $0.kind == .reference }?.value, "Q2548440")
         XCTAssertEqual(result.attributes.first { $0.kind == .movement }?.value, "Calibre 822")
         XCTAssertEqual(result.attributes.first { $0.kind == .caseSize }?.value, "24 mm")
-        XCTAssertEqual(result.attributes.first { $0.kind == .movement }?.usesMono, false)
-        XCTAssertEqual(result.attributes.first { $0.kind == .caseSize }?.usesMono, true)
-        XCTAssertEqual(result.priceTiers.map(\.title), ["Full Set", "Watch Only", "Market Range"])
-        XCTAssertGreaterThan(result.priceTiers[0].valueCents, result.priceTiers[1].valueCents)
-        XCTAssertFalse(result.about.isEmpty)
+        XCTAssertEqual(result.lowCents % 100, 0)
+        XCTAssertLessThan(result.lowCents, result.estimatedMarketValueCents)
+        XCTAssertGreaterThan(result.highCents, result.estimatedMarketValueCents)
         XCTAssertEqual(result.displayName, "Jaeger-LeCoultre Reverso Classic")
     }
 
@@ -388,8 +377,7 @@ final class WatchScanFlowTests: XCTestCase {
             "message-thread",
             "messages-inbox",
             "tab-header-profile",
-            "paywall-value-bullets",
-            "onboarding-watch-showcase",
+            "paywall-timeline",
             "floating-icon-tab-bar"
         ]
 

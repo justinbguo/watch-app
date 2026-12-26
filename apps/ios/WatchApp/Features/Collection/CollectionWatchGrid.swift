@@ -35,12 +35,12 @@ struct CollectionViewModeSwitcher: View {
 struct CollectionWatchCard: View {
     let watch: Watch
     var valueCents: Int
-    var gainCents: Int
+    var gainCents: Int?
     var tenthsOfPercent: Int?
     var mode: CollectionViewMode
 
     private var deltaText: String {
-        PortfolioChartFormatting.deltaLine(cents: gainCents, tenthsOfPercent: tenthsOfPercent)
+        gainCents.map { PortfolioChartFormatting.deltaLine(cents: $0, tenthsOfPercent: tenthsOfPercent) } ?? ""
     }
 
     var body: some View {

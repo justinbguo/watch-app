@@ -197,8 +197,25 @@ struct WatchDetailRow: View {
     let value: String
     var showsDivider: Bool = true
     var accessibilityID: String? = nil
+    /// Makes the whole row a button with a pencil after its value.
+    var onEdit: (() -> Void)? = nil
 
     var body: some View {
+        if let onEdit {
+            Button(action: onEdit) {
+                row.contentShape(Rectangle())
+            }
+            .buttonStyle(QuietButtonStyle())
+            .accessibilityLabel(title)
+            .accessibilityValue(value)
+            .accessibilityHint("Edits this value")
+            .accessibilityIdentifier(accessibilityID ?? "")
+        } else {
+            row
+        }
+    }
+
+    private var row: some View {
         GroupedRow(title: title, showsDivider: showsDivider) {
             Text(value)
                 .font(AppTheme.Typography.mono(size: 16, weight: .medium))
@@ -207,12 +224,18 @@ struct WatchDetailRow: View {
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .multilineTextAlignment(.trailing)
                 .accessibilityIdentifier(accessibilityID ?? "")
+            if onEdit != nil {
+                Image(systemName: "pencil")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(AppTheme.Color.accent)
+                    .accessibilityHidden(true)
+            }
         }
     }
 }
 
-/// Deep green studio behind the watch. Same in Light and Dark.
-private struct WatchDetailStage: View {
+/// Deep green studio behind a watch on Watch Detail and onboarding. Same in Light and Dark.
+struct WatchDetailStage: View {
     var body: some View {
         RadialGradient(
             colors: [AppTheme.WatchStage.core, AppTheme.WatchStage.mid, AppTheme.WatchStage.edge],

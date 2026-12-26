@@ -30,5 +30,9 @@ final class CurrencyMathTests: XCTestCase {
         XCTAssertEqual(CurrencyMath.cents(fromDollarString: "$1,085.50"), 108_550)
         XCTAssertEqual(CurrencyMath.cents(fromDollarString: "12.5"), 1_250)
         XCTAssertNil(CurrencyMath.cents(fromDollarString: "abc"))
+        XCTAssertEqual(CurrencyMath.groupedInput("10,85"), "1,085")
+        XCTAssertEqual(CurrencyMath.groupedInput("$1085.505"), "1,085.50")
+        XCTAssertEqual(CurrencyMath.groupedInput("12."), "12.")
+        XCTAssertEqual(CurrencyMath.groupedInput(""), "")
     }
 }

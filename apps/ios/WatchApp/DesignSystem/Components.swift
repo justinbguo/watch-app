@@ -15,6 +15,8 @@ struct TactileButtonStyle: ButtonStyle {
 
 enum FlatButtonKind: Equatable {
     case emerald
+    /// Main button on the dark onboarding pages.
+    case white
     case quiet
     case destructive
 }
@@ -146,6 +148,8 @@ enum ButtonGlyph {
         switch kind {
         case .emerald:
             return AppTheme.Color.buttonLabel
+        case .white:
+            return .black
         case .quiet:
             return AppTheme.Color.textPrimary
         case .destructive:
@@ -182,7 +186,7 @@ struct FlatButtonLabel: View {
                 .opacity(isLoading ? 0 : 1)
             if isLoading {
                 ProgressView()
-                    .tint(foreground ?? ButtonGlyph.labelColor(kind: kind == .emerald ? .emerald : .quiet))
+                    .tint(foreground ?? ButtonGlyph.labelColor(kind: kind == .destructive ? .quiet : kind))
             }
         }
         .foregroundStyle(foreground ?? ButtonGlyph.labelColor(kind: kind))
@@ -231,6 +235,8 @@ struct FlatButtonFill: View {
         switch kind {
         case .emerald:
             return isPressed ? AppTheme.Color.buttonFillPressed : AppTheme.Color.buttonFill
+        case .white:
+            return .white.opacity(isPressed ? 0.85 : 1)
         case .quiet, .destructive:
             return AppTheme.Color.matteChalkInactiveFill.opacity(isPressed ? 0.7 : 1)
         }
@@ -418,7 +424,20 @@ struct HairlineGhostButtonStyle: ButtonStyle {
     }
 }
 
+private struct PrimaryButtonKindKey: EnvironmentKey {
+    static let defaultValue = FlatButtonKind.emerald
+}
+
+extension EnvironmentValues {
+    /// Onboarding sets `.white`. Everywhere else the main button is emerald.
+    var primaryButtonKind: FlatButtonKind {
+        get { self[PrimaryButtonKindKey.self] }
+        set { self[PrimaryButtonKindKey.self] = newValue }
+    }
+}
+
 struct PrimaryButton: View {
+    @Environment(\.primaryButtonKind) private var kind
     let title: String
     var systemImage: String? = nil
     var accessibilityID: String?
@@ -435,13 +454,13 @@ struct PrimaryButton: View {
             FlatButtonLabel(
                 content: content,
                 size: .primary,
-                kind: .emerald,
+                kind: kind,
                 isLoading: isLoading
             )
             .padding(.horizontal, Tokens.Layout.buttonHorizontalPadding)
             .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.button)
         }
-        .buttonStyle(FlatButtonStyle(kind: .emerald, shape: .capsule))
+        .buttonStyle(FlatButtonStyle(kind: kind, shape: .capsule))
         .disabled(!isEnabled || isLoading)
         .opacity(isEnabled && !isLoading ? 1 : AppTheme.FlatButton.disabledOpacity)
         .accessibilityAddTraits(.isButton)
@@ -935,21 +954,6 @@ struct EmptyState: View {
     }
 }
 
-struct ConfidenceBadge: View {
-    let confidence: Double
-
-    var body: some View {
-        Text("\(Int((confidence * 100).rounded()))% match")
-            .font(Tokens.Typography.caption.monospacedDigit())
-            .foregroundStyle(Tokens.Color.textPrimary)
-            .padding(.horizontal, Tokens.Space.xs)
-            .padding(.vertical, Tokens.Space.xxs)
-            .background(Tokens.Color.accentMuted)
-            .clipShape(Capsule())
-            .accessibilityLabel("Confidence \(Int((confidence * 100).rounded())) percent")
-    }
-}
-
 struct MoneyText: View {
     let cents: Int
     var font: Font = Tokens.Typography.money
@@ -1110,52 +1114,6 @@ struct TactileOptionModifier: ViewModifier {
     }
 }
 
-struct PaywallPlanSurfaceModifier: ViewModifier {
-    var isSelected: Bool
-    var isAnchor: Bool
-    @Environment(\.colorScheme) private var colorScheme
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous)
-        content
-            .background(fill)
-            .clipShape(shape)
-            .overlay(alignment: .bottom) {
-                shape
-                    .stroke(lipColor, lineWidth: 1.25)
-                    .mask(
-                        LinearGradient(
-                            colors: [.clear, .black],
-                            startPoint: .center,
-                            endPoint: .bottom
-                        )
-                    )
-                    .allowsHitTesting(false)
-            }
-            .shadow(
-                color: Color.black.opacity(colorScheme == .dark ? 0.42 : 0.08),
-                radius: colorScheme == .dark ? 10 : 8,
-                y: 3
-            )
-    }
-
-    private var fill: Color {
-        if isSelected {
-            return AppTheme.Color.accentMuted
-        }
-        if isAnchor {
-            return AppTheme.Color.surfaceSecondary
-        }
-        return AppTheme.Color.surface
-    }
-
-    private var lipColor: Color {
-        colorScheme == .dark
-            ? Color.black.opacity(0.55)
-            : Color.black.opacity(0.08)
-    }
-}
-
 struct HeaderIcon: Identifiable {
     /// Also the accessibility identifier.
     var id: String
@@ -1300,10 +1258,6 @@ extension View {
 
     /// Paywall plans stay borderless. Annual selection uses a recessed emerald
     /// wash; Monthly stays a quiet secondary anchor.
-    func paywallPlanSurface(isSelected: Bool, isAnchor: Bool) -> some View {
-        modifier(PaywallPlanSurfaceModifier(isSelected: isSelected, isAnchor: isAnchor))
-    }
-
     func watchInputField(cornerRadius: CGFloat = AppTheme.Radius.sm) -> some View {
         modifier(WatchInputFieldModifier(cornerRadius: cornerRadius, isCapsule: false))
     }
@@ -1314,27 +1268,6 @@ extension View {
 }
 
 /// Read-only identity or value row used on Confirm Watch.
-struct WatchDisplayFact: View {
-    let title: String
-    let value: String
-    var monospaced: Bool = false
-    var accessibilityID: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
-            Text(title)
-                .font(AppTheme.Typography.caption)
-                .foregroundStyle(AppTheme.Color.textSecondary)
-            Text(value.isEmpty ? "—" : value)
-                .font(monospaced ? AppTheme.Typography.mono(size: 17, weight: .medium) : AppTheme.Typography.body)
-                .tracking(monospaced ? AppTheme.Tracking.numeric : 0)
-                .foregroundStyle(AppTheme.Color.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier(accessibilityID)
-        }
-    }
-}
-
 struct WatchNotesEditor: View {
     @Binding var text: String
     var accessibilityID: String

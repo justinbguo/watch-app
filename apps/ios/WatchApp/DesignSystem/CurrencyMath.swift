@@ -86,6 +86,16 @@ enum CurrencyMath {
         return NSDecimalNumber(decimal: rounded).intValue
     }
 
+    /// Adds thousands separators to a typed amount, and drops anything that is not a dollar amount.
+    static func groupedInput(_ raw: String) -> String {
+        let allowed = raw.filter { $0.isASCII && ($0.isNumber || $0 == ".") }
+        let parts = allowed.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+        guard let whole = parts.first else { return "" }
+        let dollars = Int(whole.prefix(9)).map(groupedDollars) ?? ""
+        guard parts.count == 2 else { return dollars }
+        return "\(dollars.isEmpty ? "0" : dollars).\(parts[1].filter(\.isNumber).prefix(2))"
+    }
+
     private static func groupedDollars(_ dollars: Int) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal

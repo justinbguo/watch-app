@@ -12,7 +12,12 @@ struct RootView: View {
             }
         }
         .watchScreenBackground()
-        .preferredColorScheme(appState.preferences.appearance.colorScheme)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            // Covers a collector who turned notifications on in Settings.
+            appState.refreshTrialReminder()
+        }
+        // Onboarding is always dark, so its white buttons stand out in both modes.
+        .preferredColorScheme(appState.shouldShowOnboarding ? .dark : appState.preferences.appearance.colorScheme)
         .customPopup(
             isPresented: notificationBinding,
             style: .card,
@@ -24,7 +29,7 @@ struct RootView: View {
         }
         .customPopup(
             item: paywallBinding,
-            style: .fullCard,
+            style: .fullScreen,
             accessibilityID: "paywall-popup",
             closeAccessibilityID: "paywall-popup-close",
             showsCloseButton: false,
@@ -39,7 +44,9 @@ struct RootView: View {
 
     private var notificationBinding: Binding<Bool> {
         Binding(
-            get: { appState.showNotificationPrompt && !appState.shouldShowOnboarding },
+            get: {
+                appState.showNotificationPrompt && !appState.shouldShowOnboarding && appState.paywallPlacement == nil
+            },
             set: { if !$0 { appState.dismissNotificationPrompt() } }
         )
     }

@@ -100,27 +100,28 @@ final class PricingCatalogTests: XCTestCase {
         XCTAssertEqual(EntitlementState.free().membershipCopy, "Free plan · up to 3 watches")
     }
 
-    func testPaywallCopyNeverMentionsWearHistory() {
-        XCTAssertFalse(PaywallCopy.mentionsWearHistory)
-        XCTAssertFalse(PaywallCopy.title.localizedCaseInsensitiveContains("wear"))
-        XCTAssertFalse(PaywallCopy.subtitle.localizedCaseInsensitiveContains("wear"))
-        for bullet in PaywallCopy.valueBullets {
-            XCTAssertFalse(bullet.localizedCaseInsensitiveContains("wear"))
-        }
-        let branded = PaywallCopy.goalCopy(
-            favoriteBrand: "Rolex",
-            collectorGoal: nil,
-            yearlyCollectTarget: nil,
-            primaryFrustration: nil
-        )
-        XCTAssertEqual(branded, "Built around Rolex.")
-        XCTAssertFalse(branded?.localizedCaseInsensitiveContains("wear history") ?? true)
+    func testPaywallTitleFollowsTheGoalAndBulletsOnlySellRoom() {
+        let titles = CollectorGoal.allCases.map { PaywallCopy.title(goal: $0) }
+        XCTAssertEqual(Set(titles).count, CollectorGoal.allCases.count)
+        XCTAssertEqual(PaywallCopy.title(goal: nil), PaywallCopy.defaultTitle)
+        XCTAssertEqual(EntitlementState.Plan.free.watchLimit, 3)
+        XCTAssertTrue(PaywallCopy.valueLine.hasPrefix("Hold 10 watches instead of 3"))
     }
 
-    func testPaywallFooterAndHeroTokensStayCompact() {
-        XCTAssertEqual(PaywallCopy.title, "Keep the full collection in view")
-        XCTAssertEqual(PaywallCopy.subtitle, "Track value, cost, and the market in one private collection.")
-        XCTAssertFalse(PaywallCopy.subtitle.contains("\n"))
+    func testPaywallTimelineShowsTheReminderAndTheChargeDates() throws {
+        let now = Date(timeIntervalSince1970: 1_766_600_000)
+        let steps = PaywallCopy.timeline(trialDays: 7, billedDisplay: "$119.88/year", now: now)
+        let calendar = Calendar.current
+        XCTAssertEqual(steps.map(\.day), [
+            "Today",
+            TrialReminder.shortDate(try XCTUnwrap(calendar.date(byAdding: .day, value: 5, to: now))),
+            TrialReminder.shortDate(try XCTUnwrap(calendar.date(byAdding: .day, value: 7, to: now)))
+        ])
+        XCTAssertTrue(steps[1].detail.contains("if you allow it"))
+        XCTAssertTrue(steps[2].detail.hasPrefix("$119.88/year"))
+    }
+
+    func testPaywallPricesAndDisclosure() {
         XCTAssertEqual(PricingCatalog.paidPlans.map(\.plan), [.standardAnnual, .standardMonthly])
         XCTAssertEqual(PricingCatalog.monthly.list.monthlyDisplay, "$19.99/mo")
         XCTAssertEqual(PaywallCopy.startTrialTitle(trialDays: 7), "Start 7-day free trial")
@@ -135,15 +136,5 @@ final class PricingCatalogTests: XCTestCase {
         )
         XCTAssertEqual(AppTheme.Layout.paywallFooterSize, 11)
         XCTAssertEqual(PricingCatalog.annual.list.billedDisplay, "Billed $119.88/year")
-        XCTAssertFalse(PricingCatalog.annual.list.billedDisplay.contains("\n"))
-    }
-
-    func testNotificationPromptCopyStaysQuietAndCollectorSpecific() {
-        XCTAssertEqual(NotificationPromptCopy.title, "A quiet note when values move")
-        XCTAssertEqual(NotificationPromptCopy.enable, "Enable reminders")
-        XCTAssertEqual(NotificationPromptCopy.notNow, "Not now")
-        XCTAssertEqual(NotificationPromptCopy.previewTitle, "Submariner 124060")
-        XCTAssertEqual(NotificationPromptCopy.previewDelta, "+$320 this month")
-        XCTAssertFalse(NotificationPromptCopy.subtitle.localizedCaseInsensitiveContains("wear"))
     }
 }

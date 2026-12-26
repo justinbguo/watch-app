@@ -22,6 +22,8 @@ struct AddWatchSheet: View {
     @State private var purchasePrice = ""
     @State private var estimatedValue = ""
     @State private var notes = ""
+    @State private var hasBox: Bool?
+    @State private var hasPapers: Bool?
     @State private var identifyingFinished = false
     @State private var errorMessage: String?
 
@@ -54,14 +56,15 @@ struct AddWatchSheet: View {
                 BuildingCollectionView(
                     sample: sampleID.flatMap { WatchCatalog.reference(id: $0) },
                     photoData: photoData,
+                    match: (identification?.catalogID ?? sampleID).flatMap { WatchCatalog.reference(id: $0) },
                     onFinished: {
                         identifyingFinished = true
                         finishIdentifyingIfReady()
                     }
                 )
-                .watchScreenBackground()
                 .overlay(alignment: .topTrailing) {
                     CloseIconButton(accessibilityID: "add-watch-close", action: close)
+                        .environment(\.colorScheme, .dark)
                         .padding(AppTheme.Space.md)
                 }
             case .result:
@@ -71,18 +74,18 @@ struct AddWatchSheet: View {
                         sample: sampleID.flatMap { WatchCatalog.reference(id: $0) }
                     ),
                     photoData: photoData,
-                    continueAccessibilityID: "scan-result-continue",
                     onContinue: { move(to: AddWatchFlow.stageAfterResult()) }
                 )
-                .padding(.top, AppTheme.Space.lg)
-                .watchScreenBackground()
+                .background { WatchDetailStage().ignoresSafeArea() }
                 .overlay(alignment: .topTrailing) {
                     CloseIconButton(accessibilityID: "add-watch-close", action: close)
+                        .environment(\.colorScheme, .dark)
                         .padding(AppTheme.Space.md)
                 }
             case .confirm:
                 AhaMomentView(
                     identification: identification,
+                    photoData: photoData,
                     artwork: identification?.artworkStyle ?? .generic,
                     brand: $brand,
                     model: $model,
@@ -90,6 +93,8 @@ struct AddWatchSheet: View {
                     purchasePrice: $purchasePrice,
                     estimatedValue: $estimatedValue,
                     notes: $notes,
+                    hasBox: $hasBox,
+                    hasPapers: $hasPapers,
                     collectionTotalCents: appState.collectionValueCents + ConfirmWatchPresentation.watchValueCents(
                         estimatedValue: estimatedValue,
                         identification: identification
@@ -97,11 +102,15 @@ struct AddWatchSheet: View {
                     errorMessage: errorMessage,
                     onConfirm: save
                 )
-                .watchScreenBackground()
+                // Scrolled content stops under the close button instead of covering it and the status bar.
+                .mask { Rectangle().ignoresSafeArea(edges: .bottom) }
+                .padding(.top, AppTheme.TapTarget.minimum)
                 .overlay(alignment: .topTrailing) {
                     CloseIconButton(accessibilityID: "add-watch-close", action: close)
-                        .padding(AppTheme.Space.md)
+                        .environment(\.colorScheme, .dark)
+                        .padding(.horizontal, AppTheme.Space.md)
                 }
+                .background { WatchDetailStage().ignoresSafeArea() }
             }
         }
         .animation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion), value: stage)
@@ -131,6 +140,8 @@ struct AddWatchSheet: View {
         purchasePrice = ""
         estimatedValue = ""
         notes = ""
+        hasBox = nil
+        hasPapers = nil
         move(to: .confirm)
     }
 
@@ -147,6 +158,8 @@ struct AddWatchSheet: View {
                 reference = result.referenceNumber
                 estimatedValue = String(result.estimatedMarketValueCents / 100)
                 notes = ""
+                hasBox = nil
+                hasPapers = nil
                 finishIdentifyingIfReady()
             }
         }
@@ -180,6 +193,8 @@ struct AddWatchSheet: View {
             photoPath: photoPath,
             estimatedMarketValueCents: valueCents,
             historicalSeries: identification?.historicalSeries ?? [],
+            hasBox: hasBox,
+            hasPapers: hasPapers,
             personalNotes: notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? nil
                 : notes.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -328,6 +343,7 @@ struct AddWatchCaptureView: View {
     var onSearch: () -> Void
     var onDismiss: () -> Void
 
+    @AppStorage("hasUsedCameraSearch") private var hasUsedSearch = false
     @State private var pickerItem: PhotosPickerItem?
     @State private var showPhotoPicker = false
     @State private var cameraAuthorized = false
@@ -504,10 +520,35 @@ struct AddWatchCaptureView: View {
                 systemImage: "magnifyingglass",
                 accessibilityID: "add-watch-open-search",
                 accessibilityLabel: "Search",
-                glyphSize: AppTheme.Layout.cameraSearchGlyph,
-                action: onSearch
-            )
+                glyphSize: AppTheme.Layout.cameraSearchGlyph
+            ) {
+                hasUsedSearch = true
+                onSearch()
+            }
+            .overlay(alignment: .topTrailing) {
+                if !hasUsedSearch { searchTip }
+            }
         }
+    }
+
+    /// Shows until the collector opens search once.
+    private var searchTip: some View {
+        Text("Or search by name")
+            .font(AppTheme.Typography.inter(size: 14, weight: .semibold, relativeTo: .subheadline))
+            .foregroundStyle(.black)
+            .padding(.horizontal, AppTheme.Space.sm)
+            .padding(.vertical, AppTheme.Space.xs)
+            .background(.white, in: Capsule())
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: "arrowtriangle.down.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white)
+                    .offset(x: -16, y: 9)
+            }
+            .fixedSize()
+            .offset(y: -48)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private var libraryThumb: some View {

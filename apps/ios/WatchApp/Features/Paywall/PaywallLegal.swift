@@ -1,30 +1,56 @@
 import SwiftUI
 
-/// Collector-facing paywall copy. Wear logging is gone; keep value, cost, and
-/// market tracking as the only collection nouns.
+/// Collector-facing paywall copy. The paid plans add 7 watch slots and nothing else,
+/// so every line here sells the room for more watches.
 enum PaywallCopy {
-    static let title = "Keep the full collection in view"
-    static let subtitle = "Track value, cost, and the market in one private collection."
+    static let defaultTitle = "Room for the whole collection"
     static let startTrialPrefix = "Start"
     static let restorePurchases = "Restore Purchases"
     static let terms = "Terms"
     static let privacy = "Privacy"
     static let footerSeparator = "·"
 
-    static let valueBullets = [
-        "Private portfolio value over time.",
-        "Monthly and Annual both hold 10 watches.",
-        "Collection value stays private by default."
-    ]
+    static let valueLine = "Hold 10 watches instead of 3, and know what all of them are worth."
 
-    static var allVisibleStrings: [String] {
-        [
-            title,
-            subtitle,
-            restorePurchases,
-            terms,
-            privacy
-        ] + valueBullets
+    static func title(goal: CollectorGoal?) -> String {
+        switch goal {
+        case .trackValue: return "Know what every watch is worth"
+        case .fairPrice: return "Know the value of every watch you buy"
+        case .nextGrail: return "Make room for the next grail"
+        case .sellRight: return "Know your price before you sell"
+        case .community: return "Show collectors the whole box"
+        case .insurance: return "A record of every watch you own"
+        case .boxAndPapers: return "Keep papers for every watch you own"
+        case nil: return defaultTitle
+        }
+    }
+
+    struct TimelineStep: Identifiable, Equatable {
+        var day: String
+        var detail: String
+        var symbolName: String
+
+        var id: String { day }
+    }
+
+    /// Real dates, so the collector sees when the reminder and the first charge land.
+    static func timeline(trialDays: Int, billedDisplay: String, now: Date = Date()) -> [TimelineStep] {
+        let calendar = Calendar.current
+        let billed = calendar.date(byAdding: .day, value: trialDays, to: now) ?? now
+        let reminder = TrialReminder.fireDate(trialEndsAt: billed) ?? billed
+        return [
+            TimelineStep(day: "Today", detail: "10 slots open. You pay nothing.", symbolName: "lock.open"),
+            TimelineStep(
+                day: TrialReminder.shortDate(reminder),
+                detail: "A reminder, if you allow it.",
+                symbolName: "bell"
+            ),
+            TimelineStep(
+                day: TrialReminder.shortDate(billed),
+                detail: "\(billedDisplay) unless you cancel.",
+                symbolName: "creditcard"
+            )
+        ]
     }
 
     static func featureGateCopy(planName: String, watchLimit: Int?) -> String {
@@ -32,27 +58,6 @@ enum PaywallCopy {
             return "\(planName) holds \(watchLimit) watches. Upgrade to add another watch to your collection."
         }
         return "Upgrade to keep adding watches to your collection."
-    }
-
-    static func goalCopy(
-        favoriteBrand: String?,
-        collectorGoal: String?,
-        yearlyCollectTarget: String?,
-        primaryFrustration: String?
-    ) -> String? {
-        if let brand = favoriteBrand, !brand.isEmpty {
-            return "Built around \(brand)."
-        }
-        if let goal = collectorGoal, !goal.isEmpty {
-            return "Built around what you told us: \(goal.lowercased())."
-        }
-        if let target = yearlyCollectTarget, !target.isEmpty {
-            return "You set a goal of \(target) this year."
-        }
-        if let frustration = primaryFrustration, !frustration.isEmpty {
-            return "Built around what you told us: \(frustration.lowercased())."
-        }
-        return nil
     }
 
     static func billingDisclosure(
@@ -67,16 +72,12 @@ enum PaywallCopy {
         return "\(trialDays)-day free trial, then \(annualDisplay) (\(monthlyDisplay)). Auto-renews until cancelled."
     }
 
-    static func startTrialTitle(trialDays: Int) -> String {
-        "\(startTrialPrefix) \(trialDays)-day free trial"
+    static func rescueDisclosure(pricing: PricingCatalog.PlanPricing, trialDays: Int) -> String {
+        "\(trialDays)-day free trial, then \(pricing.rescue.annualDisplay) for the first year and \(pricing.list.annualDisplay) after. Auto-renews until cancelled."
     }
 
-    static var mentionsWearHistory: Bool {
-        let goalStrings = [
-            goalCopy(favoriteBrand: "Rolex", collectorGoal: nil, yearlyCollectTarget: nil, primaryFrustration: nil),
-            goalCopy(favoriteBrand: nil, collectorGoal: nil, yearlyCollectTarget: "2 watches", primaryFrustration: nil)
-        ].compactMap { $0 }
-        return (allVisibleStrings + goalStrings).contains { $0.localizedCaseInsensitiveContains("wear history") }
+    static func startTrialTitle(trialDays: Int) -> String {
+        "\(startTrialPrefix) \(trialDays)-day free trial"
     }
 }
 
@@ -129,22 +130,6 @@ struct PaywallLegalDocumentSheet: View {
     }
 }
 
-struct PaywallLegalLinks: View {
-    @Binding var legalDocument: PaywallLegalDocument?
-
-    var body: some View {
-        HStack(spacing: AppTheme.Space.md) {
-            Button(PaywallCopy.terms) { legalDocument = .terms }
-                .accessibilityIdentifier("paywall-terms")
-            Button(PaywallCopy.privacy) { legalDocument = .privacy }
-                .accessibilityIdentifier("paywall-privacy")
-        }
-        .font(AppTheme.Typography.caption)
-        .foregroundStyle(AppTheme.Color.textSecondary)
-        .frame(minHeight: AppTheme.TapTarget.minimum)
-    }
-}
-
 struct PaywallFooterLinks: View {
     @Binding var legalDocument: PaywallLegalDocument?
     var onRestore: () -> Void
@@ -185,146 +170,185 @@ struct PaywallFooterLinks: View {
     }
 }
 
-struct PaywallPlanCard: View {
+/// The two plans side by side. Prices never shrink or clip, so large text stacks them.
+struct PaywallPlanPicker: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Binding var selection: EntitlementState.Plan
+
+    var body: some View {
+        let layout = dynamicTypeSize >= .xLarge
+            ? AnyLayout(VStackLayout(spacing: AppTheme.Space.md))
+            : AnyLayout(HStackLayout(spacing: AppTheme.Space.sm))
+        layout {
+            ForEach(PricingCatalog.paidPlans, id: \.plan) { pricing in
+                PaywallPlanCard(
+                    pricing: pricing,
+                    isSelected: selection == pricing.plan,
+                    accessibilityID: pricing.plan == .standardAnnual ? "paywall-annual" : "paywall-monthly"
+                ) {
+                    selection = pricing.plan
+                }
+            }
+        }
+        // Room for the badge that sits on the top edge.
+        .padding(.top, AppTheme.Space.sm)
+    }
+}
+
+private struct PaywallPlanCard: View {
     let pricing: PricingCatalog.PlanPricing
-    let offer: EntitlementState.Offer
     let isSelected: Bool
     var accessibilityID: String
     var action: () -> Void
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous)
         Button {
             Haptics.selection()
             action()
         } label: {
-            HStack(alignment: .center, spacing: AppTheme.Space.sm) {
-                VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
-                    HStack(spacing: AppTheme.Space.xs) {
-                        Text(pricing.displayName)
-                            .font(AppTheme.Typography.headline)
-                            .tracking(AppTheme.Tracking.headline)
-                            .foregroundStyle(AppTheme.Color.textPrimary)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .layoutPriority(2)
-                        if offer == .listPrice, let badge = pricing.saveBadgeCopy {
-                            savePill(badge)
-                                .layoutPriority(1)
-                                .accessibilityIdentifier("\(accessibilityID)-save")
-                        }
-                        if offer == .rescue {
-                            savePill("Save \(PricingCatalog.rescueDiscountPercent)%")
-                        }
-                    }
-                    Text(priced.billedDisplay)
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .accessibilityIdentifier("\(accessibilityID)-billed")
-                }
-                Spacer(minLength: AppTheme.Space.sm)
-                VStack(alignment: .trailing, spacing: AppTheme.Space.xxs) {
-                    if offer == .rescue {
-                        Text(pricing.list.monthlyDisplay)
-                            .font(AppTheme.Typography.caption)
-                            .foregroundStyle(AppTheme.Color.textTertiary)
-                            .strikethrough()
-                    }
-                    Text(priced.monthlyDisplay)
-                        .font(AppTheme.Typography.moneyPaywall)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .monospacedDigit()
-                        .tracking(AppTheme.Tracking.numeric)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .accessibilityIdentifier("\(accessibilityID)-monthly")
-                }
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(AppTheme.Color.accent)
+            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                HStack {
+                    Text(pricing.displayName)
+                        .font(AppTheme.Typography.headline)
+                        .tracking(AppTheme.Tracking.headline)
+                    Spacer(minLength: 0)
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(isSelected ? AppTheme.Color.accent : AppTheme.Color.textTertiary)
+                        .contentTransition(.symbolEffect(.replace))
                         .accessibilityHidden(true)
                 }
+                Text(pricing.list.monthlyDisplay)
+                    .font(AppTheme.Typography.moneyPaywall)
+                    .tracking(AppTheme.Tracking.numeric)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .accessibilityIdentifier("\(accessibilityID)-monthly")
+                // The amount charged. App Review wants it as easy to read as the monthly figure.
+                Text(pricing.list.billedDisplay)
+                    .font(AppTheme.Typography.mono(size: 13, weight: .semibold))
+                    .tracking(AppTheme.Tracking.numeric)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .accessibilityIdentifier("\(accessibilityID)-billed")
             }
-            .padding(.horizontal, AppTheme.Space.md)
-            .padding(.vertical, AppTheme.Space.sm)
-            .frame(minHeight: 72)
+            .foregroundStyle(AppTheme.Color.textPrimary)
+            .padding(.horizontal, AppTheme.Space.sm)
+            .padding(.top, AppTheme.Space.lg)
+            .padding(.bottom, AppTheme.Space.md)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .paywallPlanSurface(isSelected: isSelected, isAnchor: pricing.plan == .standardMonthly && offer == .listPrice)
+            .background(isSelected ? AppTheme.Color.accentMuted : AppTheme.Color.canvas, in: shape)
+            .overlay {
+                if isSelected { shape.strokeBorder(AppTheme.Color.accent, lineWidth: 2) }
+            }
+            .overlay(alignment: .top) {
+                if let badge = pricing.saveBadgeCopy {
+                    Text(badge)
+                        .font(AppTheme.Typography.captionEmphasis)
+                        .foregroundStyle(AppTheme.Color.buttonLabel)
+                        .fixedSize()
+                        .padding(.horizontal, AppTheme.Space.sm)
+                        .padding(.vertical, 4)
+                        .background { FlatButtonFill(kind: .emerald, shape: .capsule, isPressed: false) }
+                        .offset(y: -13)
+                        .accessibilityIdentifier("\(accessibilityID)-save")
+                }
+            }
         }
         .buttonStyle(TactileButtonStyle())
         .accessibilityIdentifier(accessibilityID)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityValue(isSelected ? "Selected" : "Not selected")
     }
+}
 
-    private var priced: PricingCatalog.OfferPricing {
-        pricing.offerPricing(offer)
+/// Text that keeps the height of its longest version, so the page holds still when the words change.
+struct SteadyText: View {
+    let text: String
+    let sizing: [String]
+
+    init(_ text: String, sizing: [String]) {
+        self.text = text
+        self.sizing = sizing
     }
 
-    private func savePill(_ title: String) -> some View {
-        Text(title)
-            .font(AppTheme.Typography.captionEmphasis)
-            .foregroundStyle(AppTheme.Color.buttonLabel)
-            .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, AppTheme.Space.sm)
-            .padding(.vertical, 4)
-            .background {
-                FlatButtonFill(kind: .emerald, shape: .capsule, isPressed: false)
+    var body: some View {
+        ZStack(alignment: .top) {
+            ForEach(Array(sizing.enumerated()), id: \.offset) { _, option in
+                Text(option).hidden().accessibilityHidden(true)
             }
+            Text(text)
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-struct PaywallWatchHero: View {
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            AppTheme.Color.accent.opacity(0.28),
-                            AppTheme.Color.emerald.opacity(0.12),
-                            Color.clear
-                        ],
-                        center: .center,
-                        startRadius: 16,
-                        endRadius: 150
-                    )
-                )
-                .frame(width: 280, height: 220)
-                .accessibilityHidden(true)
+/// What happens today, before the charge, and on the day of the charge, joined by a line.
+struct PaywallTimeline: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let steps: [PaywallCopy.TimelineStep]
+    /// The steps for every plan, so switching plans never changes the height.
+    var sizing: [[PaywallCopy.TimelineStep]] = []
 
-            HStack(spacing: -AppTheme.Layout.paywallHeroOverlap) {
-                WatchArtworkView(
-                    sample: SampleWatchCatalog.omegaSpeedmaster,
-                    size: AppTheme.Layout.paywallHeroFlank,
-                    presentation: .plain
-                )
-                .rotationEffect(.degrees(-14))
-                .offset(y: 10)
-                WatchArtworkView(
-                    sample: SampleWatchCatalog.rolexSubmariner,
-                    size: AppTheme.Layout.paywallHeroCenter,
-                    presentation: .plain
-                )
-                .offset(y: -8)
-                .zIndex(1)
-                WatchArtworkView(
-                    sample: SampleWatchCatalog.cartierSantos,
-                    size: AppTheme.Layout.paywallHeroFlank,
-                    presentation: .plain
-                )
-                .rotationEffect(.degrees(14))
-                .offset(y: 10)
+    private var isStacked: Bool { dynamicTypeSize >= .xLarge }
+
+    var body: some View {
+        let layout = isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppTheme.Space.sm))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
+        layout {
+            ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+                let mark = Image(systemName: step.symbolName)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(index == 0 ? AppTheme.Color.buttonLabel : AppTheme.Color.accent)
+                    .frame(width: 32, height: 32)
+                    .background(index == 0 ? AppTheme.Color.buttonFill : AppTheme.Color.accentMuted, in: Circle())
+                    .accessibilityHidden(true)
+                Group {
+                    if isStacked {
+                        HStack(alignment: .top, spacing: AppTheme.Space.sm) {
+                            mark
+                            words(step, index, alignment: .leading)
+                        }
+                    } else {
+                        VStack(spacing: AppTheme.Space.xs) {
+                            mark
+                                .frame(maxWidth: .infinity)
+                                .background { connector(index) }
+                            words(step, index, alignment: .center)
+                                .padding(.horizontal, AppTheme.Space.xxs)
+                        }
+                    }
+                }
+                .accessibilityElement(children: .combine)
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, AppTheme.Space.xs)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .topLeading) {
-            AccessibilityStageMarker(identifier: "paywall-hero-watches")
+            AccessibilityStageMarker(identifier: "paywall-timeline")
         }
-        .accessibilityHidden(true)
+    }
+
+    /// Runs behind the marks from the first to the last.
+    private func connector(_ index: Int) -> some View {
+        HStack(spacing: 0) {
+            Rectangle().opacity(index == 0 ? 0 : 1)
+            Rectangle().opacity(index == steps.count - 1 ? 0 : 1)
+        }
+        .foregroundStyle(AppTheme.Color.accentMuted)
+        .frame(height: 3)
+    }
+
+    private func words(_ step: PaywallCopy.TimelineStep, _ index: Int, alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 2) {
+            Text(step.day)
+                .font(AppTheme.Typography.watchRowTitle)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+            SteadyText(step.detail, sizing: sizing.map { $0[index].detail })
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(AppTheme.Color.textSecondary)
+        }
+        .multilineTextAlignment(alignment == .center ? .center : .leading)
     }
 }

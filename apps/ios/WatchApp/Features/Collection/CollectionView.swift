@@ -5,10 +5,13 @@ struct CollectionView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.tabSelection) private var tabSelection
     @AppStorage(CollectionViewMode.storageKey) private var viewModeRaw = CollectionViewMode.default.rawValue
     @State private var showAddWatch = false
     @State private var addWatchStage: AddWatchStage = AddWatchFlow.initialStage
     @State private var showLogWear = false
+    @State private var costWatch: Watch?
+    @State private var path: [Watch] = []
     @State private var showSharePopup = false
     @State private var shareConfig = SharePosterConfig.make(watches: [CollectionShareWatch]())
     @State private var shareImage: UIImage?
@@ -17,54 +20,49 @@ struct CollectionView: View {
     @State private var scrubbedPoint: PortfolioPoint?
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if appState.watches.isEmpty {
-                    EmptyState(
-                        title: "See what your collection is worth",
-                        message: "Add a watch by photo to identify the model and start your portfolio.",
-                        actionTitle: "Add a watch",
-                        actionSystemImage: "plus",
-                        actionAccessibilityID: "collection-empty-add",
-                        action: addWatch
-                    )
-                    .watchTabBarClearance()
-                } else {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 0) {
-                            portfolioHeader
-                            PortfolioChartView(
-                                points: chartPoints,
-                                isNegative: PortfolioChartFormatting.isNegative(in: chartPoints, selected: scrubbedPoint),
-                                selectedPoint: $scrubbedPoint
-                            )
-                            .padding(.top, AppTheme.Space.sm)
-
-                            EditorialRailRow(
-                                options: Array(PortfolioRange.allCases),
-                                selection: $range,
-                                title: { $0.rawValue },
-                                accessibilityID: { $0.accessibilityIdentifier },
-                                fillsWidth: true
-                            )
-                            .padding(.horizontal, AppTheme.Space.md)
-                            .padding(.top, AppTheme.Space.sm)
-                            .padding(.vertical, AppTheme.Space.xxs)
-
-                            logWearSection
-
-                            controls
-                                .padding(.horizontal, AppTheme.Space.md)
-                                .padding(.top, AppTheme.Space.md)
-
-                            watchCollection
-                        }
-                        .padding(.bottom, AppTheme.Layout.tabBarClearance)
+        NavigationStack(path: $path) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    portfolioHeader
+                    if isEmpty {
+                        EmptyPortfolioChart().padding(.top, AppTheme.Space.sm)
+                    } else {
+                        PortfolioChartView(
+                            points: chartPoints,
+                            isNegative: PortfolioChartFormatting.isNegative(in: chartPoints, selected: scrubbedPoint),
+                            selectedPoint: $scrubbedPoint
+                        )
+                        .padding(.top, AppTheme.Space.sm)
                     }
-                    .scrollIndicators(.hidden)
-                    .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
+
+                    EditorialRailRow(
+                        options: Array(PortfolioRange.allCases),
+                        selection: $range,
+                        title: { $0.rawValue },
+                        accessibilityID: { $0.accessibilityIdentifier },
+                        fillsWidth: true
+                    )
+                    .padding(.horizontal, AppTheme.Space.md)
+                    .padding(.top, AppTheme.Space.sm)
+                    .padding(.vertical, AppTheme.Space.xxs)
+
+                    logWearSection
+                    setupSection
+
+                    controls
+                        .padding(.horizontal, AppTheme.Space.md)
+                        .padding(.top, AppTheme.Space.md)
+
+                    if isEmpty {
+                        EmptyCollectionGuide(onAdd: addWatch)
+                    } else {
+                        watchCollection
+                    }
                 }
+                .padding(.bottom, AppTheme.Layout.tabBarClearance)
             }
+            .scrollIndicators(.hidden)
+            .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
             .watchScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Watch.self) { watch in
@@ -100,6 +98,15 @@ struct CollectionView: View {
             allowsDragDismiss: !AddWatchFlow.usesFullScreenChrome(for: addWatchStage)
         ) {
             AddWatchSheet(onStageChange: { addWatchStage = $0 })
+        }
+        .customPopup(
+            item: $costWatch,
+            style: .tray,
+            accessibilityID: "cost-popup",
+            closeAccessibilityID: "cost-popup-close",
+            showsCloseButton: false
+        ) { watch in
+            CostBasisTray(watch: watch)
         }
         .customPopup(
             isPresented: $showLogWear,
@@ -140,8 +147,10 @@ struct CollectionView: View {
         }
     }
 
+    private var isEmpty: Bool { appState.watches.isEmpty }
+
     private var showsPopup: Bool {
-        showSharePopup || showAddWatch || showLogWear
+        showSharePopup || showAddWatch || showLogWear || costWatch != nil
     }
 
     @ViewBuilder
@@ -162,6 +171,42 @@ struct CollectionView: View {
             LogWearCard(watch: watch, caption: logWearCaption, action: openLogWear)
                 .padding(.horizontal, AppTheme.Space.md)
                 .padding(.top, AppTheme.Space.md)
+        }
+    }
+
+    @ViewBuilder
+    private var setupSection: some View {
+        // The empty list already asks for the first watch.
+        if let checklist = appState.setupChecklist, let next = checklist.next,
+           !(isEmpty && next.step == .addOwnedWatch) {
+            SetupNextStepCard(
+                checklist: checklist,
+                next: next,
+                onOpen: { openSetup(next.step) },
+                onDismiss: {
+                    withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.morph, reduceMotion: reduceMotion)) {
+                        appState.dismissSetup()
+                    }
+                }
+            )
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.top, AppTheme.Space.sm)
+        }
+    }
+
+    private func openSetup(_ step: SetupChecklist.Step) {
+        appState.track("setup_step_opened", properties: ["step": step.rawValue])
+        switch step {
+        case .addOwnedWatch, .addSecondWatch:
+            addWatch()
+        case .saveWishlistWatch, .setTargetPrice:
+            tabSelection?.select(.wishlist)
+        case .addCost:
+            costWatch = appState.watches.last { $0.costCents == nil } ?? appState.watches.last
+        case .addBoxAndPapers:
+            path = appState.watches.last.map { [$0] } ?? []
+        case .logWear:
+            openLogWear()
         }
     }
 
@@ -288,6 +333,7 @@ struct CollectionView: View {
                     accessibilityLabel: "Add a watch",
                     action: addWatch
                 )
+                .tourTarget(.addWatch)
                 CollectionViewModeSwitcher(mode: viewModeBinding)
                 BareHeaderIconButton(
                     systemImage: "square.and.arrow.up",
@@ -295,6 +341,8 @@ struct CollectionView: View {
                     accessibilityLabel: "Share your collection",
                     action: openSharePopup
                 )
+                .disabled(isEmpty)
+                .opacity(isEmpty ? 0.35 : 1)
             }
             // Lines the last glyph up with the prices below, not its 44 pt target.
             .padding(.trailing, -AppTheme.Space.sm)
@@ -324,8 +372,8 @@ struct CollectionView: View {
                     WatchListRow(
                         watch: watch,
                         valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents ?? 0,
-                        gainCents: appState.gainLoss(for: watch).cents,
-                        tenthsOfPercent: appState.gainLoss(for: watch).tenthsOfPercent,
+                        gainCents: appState.gainLoss(for: watch)?.cents,
+                        tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
                         showsDivider: index < visible.count - 1
                     )
                 }
@@ -344,8 +392,8 @@ struct CollectionView: View {
                     CollectionWatchCard(
                         watch: watch,
                         valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents ?? 0,
-                        gainCents: appState.gainLoss(for: watch).cents,
-                        tenthsOfPercent: appState.gainLoss(for: watch).tenthsOfPercent,
+                        gainCents: appState.gainLoss(for: watch)?.cents,
+                        tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
                         mode: viewMode
                     )
                 }

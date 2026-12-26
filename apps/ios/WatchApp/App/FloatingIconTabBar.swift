@@ -71,6 +71,7 @@ struct FloatingIconTabBar: View {
                 .frame(width: AppTheme.Layout.tabSelectedWidth, height: AppTheme.Layout.tabSelectedHeight)
         }
         .buttonStyle(FlatButtonTabButtonStyle(isSelected: isSelected))
+        .tourTarget(AppTour.Stop.allCases.first { $0.tab == tab && $0.spotlightsTab })
         .accessibilityLabel(tab.title)
         .accessibilityIdentifier(tab.accessibilityIdentifier)
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)

@@ -47,8 +47,8 @@ final class AppStateTrackTests: XCTestCase {
     }
 
     func testOnboardingActionsPublishTheirChanges() {
-        assertPublishes("record step", event: "onboarding_step") { state.recordOnboardingStep(.scanTry) }
-        XCTAssertEqual(state.onboarding.currentStep, .scanTry)
+        assertPublishes("record step", event: "onboarding_step") { state.recordOnboardingStep(.reveal) }
+        XCTAssertEqual(state.onboarding.currentStep, .reveal)
 
         var answers = OnboardingAnswers.empty
         answers.favoriteMakers = ["Omega"]
@@ -60,9 +60,6 @@ final class AppStateTrackTests: XCTestCase {
     }
 
     func testDemoAndResetPublishTheirChanges() {
-        assertPublishes("demo", event: "onboarding_completed") { state.exploreDemoCollection() }
-        XCTAssertTrue(state.isDemoCollection)
-
         assertPublishes("reset", event: "tester_reset_onboarding") { state.resetToOnboarding() }
         XCTAssertTrue(state.shouldShowOnboarding)
         XCTAssertTrue(state.watches.isEmpty)
@@ -72,8 +69,9 @@ final class AppStateTrackTests: XCTestCase {
     }
 
     func testNotificationPromptPublishesItsChanges() throws {
-        try addWatch()
         state.completeOnboarding(path: "first_watch")
+        XCTAssertFalse(state.showNotificationPrompt, "Free collectors have nothing to be reminded about")
+        state.startTrial(plan: .standardAnnual)
         XCTAssertTrue(state.showNotificationPrompt)
         assertPublishes("enable", event: "notification_prompt") { state.requestNotifications() }
         XCTAssertFalse(state.showNotificationPrompt)
@@ -82,6 +80,34 @@ final class AppStateTrackTests: XCTestCase {
         state.showNotificationPrompt = true
         assertPublishes("dismiss") { state.dismissNotificationPrompt() }
         XCTAssertFalse(state.showNotificationPrompt)
+    }
+
+    func testChecklistWaitsForOnboardingAndOpensOnTheFirstWatch() {
+        XCTAssertNil(state.setupChecklist, "Skipped onboarding has no checklist")
+        var answers = OnboardingAnswers.empty
+        answers.watchCount = CollectionSize.answer(3)
+        state.applyAnswers(answers)
+        XCTAssertNil(state.setupChecklist, "The checklist waits for onboarding to end")
+        state.completeOnboarding(path: "owner")
+        XCTAssertEqual(state.setupChecklist?.next?.step, .addOwnedWatch)
+        state.dismissSetup()
+        XCTAssertNil(state.setupChecklist)
+    }
+
+    func testTourWaitsUntilItIsFinishedAndSurvivesARelaunch() throws {
+        XCTAssertFalse(state.onboarding.tourPending)
+        state.onboarding.tourPending = true
+        let decoded = try JSONDecoder().decode(OnboardingState.self, from: JSONEncoder().encode(state.onboarding))
+        XCTAssertTrue(decoded.tourPending)
+        assertPublishes("tour", event: "tour_finished") { state.finishTour(completed: true, lastStop: "profile") }
+        XCTAssertFalse(state.onboarding.tourPending)
+    }
+
+    func testAppleSignInKeepsTheNameWhenAppleSharesNone() {
+        state.signInWithApple(name: "Sam Lee")
+        state.signInWithApple(name: nil)
+        XCTAssertTrue(state.preferences.signedInWithApple)
+        XCTAssertEqual(state.profile.displayName, "Sam Lee")
     }
 
     func testPaywallActionsPublishTheirChanges() {

@@ -1,7 +1,6 @@
 import Foundation
 
-/// Eighteen favorite-brand choices for onboarding, plus the bundled demo watch
-/// used by the mock scanner.
+/// Watchmakers with a bundled logo.
 enum WatchmakerBrand: String, CaseIterable, Hashable, Identifiable {
     case rolex
     case omega
@@ -70,43 +69,12 @@ enum WatchmakerBrand: String, CaseIterable, Hashable, Identifiable {
         }
     }
 
-    /// Bundled iconic watch for the mock scan. Brands without a dedicated
-    /// render fall back to the Rolex Submariner 124060.
-    var demoWatchID: String {
-        switch self {
-        case .rolex, .aLangeSoehne, .vacheronConstantin, .tissot, .hamilton:
-            return SampleWatchCatalog.rolexSubmariner.id
-        case .omega:
-            return SampleWatchCatalog.omegaSpeedmaster.id
-        case .patekPhilippe:
-            return SampleWatchCatalog.patekNautilus.id
-        case .audemarsPiguet:
-            return SampleWatchCatalog.apRoyalOak.id
-        case .cartier:
-            return SampleWatchCatalog.cartierSantos.id
-        case .tudor:
-            return SampleWatchCatalog.tudorBlackBay58.id
-        case .seiko:
-            return SampleWatchCatalog.seikoSKX.id
-        case .grandSeiko:
-            return SampleWatchCatalog.grandSeikoSnowflake.id
-        case .jaegerLeCoultre:
-            return SampleWatchCatalog.jlcReverso.id
-        case .iwc:
-            return SampleWatchCatalog.iwcPortugieser.id
-        case .breitling:
-            return SampleWatchCatalog.breitlingNavitimer.id
-        case .tagHeuer:
-            return SampleWatchCatalog.tagHeuerMonaco.id
-        case .panerai:
-            return SampleWatchCatalog.paneraiLuminor.id
-        case .casioGShock:
-            return SampleWatchCatalog.casioGShock.id
-        }
-    }
+    /// Makers with at least one catalog watch, so every onboarding tile leads to a value.
+    static let withCatalogWatches = allCases.filter { !$0.catalogWatches.isEmpty }
 
-    var demoWatch: SampleWatchReference {
-        SampleWatchCatalog.reference(id: demoWatchID) ?? SampleWatchCatalog.rolexSubmariner
+    var catalogWatches: [SampleWatchReference] {
+        let name = WatchCatalog.catalogBrandName(for: self)
+        return WatchCatalog.references.filter { $0.brand == name }
     }
 
     static func named(_ value: String?) -> WatchmakerBrand? {
@@ -122,9 +90,5 @@ enum WatchmakerBrand: String, CaseIterable, Hashable, Identifiable {
         if let brand = named(value) { return brand.logoAssetName }
         let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return trimmed == "casio" || trimmed == "g-shock" ? casioGShock.logoAssetName : nil
-    }
-
-    static func demoWatch(forFavoriteBrand name: String?) -> SampleWatchReference {
-        named(name)?.demoWatch ?? SampleWatchCatalog.rolexSubmariner
     }
 }

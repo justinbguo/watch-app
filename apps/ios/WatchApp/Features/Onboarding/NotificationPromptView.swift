@@ -1,36 +1,54 @@
 import SwiftUI
-import UserNotifications
 
 enum NotificationPromptCopy {
-    static let title = "A quiet note when values move"
-    static let subtitle = "TimeBox can ping you when a watch in your collection moves."
-    static let enable = "Enable reminders"
+    static let title = "Get a reminder before you’re billed"
+    static let enable = "Remind me"
     static let notNow = "Not now"
-    static let previewTitle = "Submariner 124060"
-    static let previewDelta = "+$320 this month"
+    static let deniedTitle = "Notifications are off"
+    static let openSettings = "Open Settings"
+
+    static func subtitle(remindOn: String, billedOn: String) -> String {
+        "One notification on \(remindOn). Your trial ends \(billedOn)."
+    }
+
+    static func deniedSubtitle(billedOn: String) -> String {
+        "Turn them on in Settings to get the reminder. Your trial ends \(billedOn) either way."
+    }
 }
 
+/// Asked only after a trial starts, when a reminder is worth something.
 struct NotificationPromptView: View {
     @EnvironmentObject private var appState: AppState
+    @Environment(\.openURL) private var openURL
+    @State private var isDenied = false
+    @State private var isAsking = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-            notificationPreview
-
-            Text(NotificationPromptCopy.title)
+            Text(isDenied ? NotificationPromptCopy.deniedTitle : NotificationPromptCopy.title)
                 .font(AppTheme.Typography.title)
                 .tracking(AppTheme.Tracking.title)
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("notification-title")
 
-            Text(NotificationPromptCopy.subtitle)
+            Text(subtitle)
                 .font(AppTheme.Typography.callout)
                 .foregroundStyle(AppTheme.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            PrimaryButton(title: NotificationPromptCopy.enable, accessibilityID: "notification-enable") {
-                requestPermission()
+            if isDenied {
+                PrimaryButton(title: NotificationPromptCopy.openSettings, accessibilityID: "notification-settings") {
+                    appState.dismissNotificationPrompt()
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+            } else {
+                PrimaryButton(
+                    title: NotificationPromptCopy.enable,
+                    accessibilityID: "notification-enable",
+                    isLoading: isAsking,
+                    action: ask
+                )
             }
 
             SecondaryButton(title: NotificationPromptCopy.notNow, accessibilityID: "notification-not-now") {
@@ -40,45 +58,24 @@ struct NotificationPromptView: View {
         .padding(.top, AppTheme.Space.xs)
     }
 
-    private var notificationPreview: some View {
-        HStack(spacing: AppTheme.Space.sm) {
-            WatchArtworkView(
-                sample: SampleWatchCatalog.rolexSubmariner,
-                size: 52,
-                presentation: .plain
-            )
-            VStack(alignment: .leading, spacing: 2) {
-                Text("TimeBox")
-                    .font(AppTheme.Typography.captionEmphasis)
-                    .tracking(AppTheme.Tracking.tight)
-                    .foregroundStyle(AppTheme.Color.accent)
-                Text(NotificationPromptCopy.previewTitle)
-                    .font(AppTheme.Typography.headline)
-                    .tracking(AppTheme.Tracking.headline)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .lineLimit(1)
-                Text(NotificationPromptCopy.previewDelta)
-                    .font(AppTheme.Typography.mono(size: 13, weight: .medium))
-                    .tracking(AppTheme.Tracking.numeric)
-                    .foregroundStyle(AppTheme.Color.positive)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(AppTheme.Space.sm)
-        .background(AppTheme.Color.surfaceSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
-        .accessibilityHidden(true)
+    private var subtitle: String {
+        let endsAt = appState.entitlementState.trialEndsAt ?? Date()
+        let billedOn = TrialReminder.shortDate(endsAt)
+        if isDenied { return NotificationPromptCopy.deniedSubtitle(billedOn: billedOn) }
+        let remindOn = TrialReminder.shortDate(TrialReminder.fireDate(trialEndsAt: endsAt) ?? endsAt)
+        return NotificationPromptCopy.subtitle(remindOn: remindOn, billedOn: billedOn)
     }
 
-    private func requestPermission() {
-        if LaunchConfiguration.isUITestMode {
-            appState.requestNotifications()
-            return
-        }
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { _, _ in
-            DispatchQueue.main.async {
+    private func ask() {
+        isAsking = true
+        Task {
+            let isAllowed = await TrialReminder.requestPermission()
+            isAsking = false
+            if isAllowed {
                 appState.requestNotifications()
+            } else {
+                appState.track("notification_prompt", properties: ["action": "denied"])
+                isDenied = true
             }
         }
     }

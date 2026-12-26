@@ -190,6 +190,28 @@ enum AppTheme {
         static let sheetOverrun: CGFloat = 600
     }
 
+    /// Tags that float over the green stage. Fixed colors, so they stand out in Light and Dark.
+    enum StageTag {
+        static let fill = SwiftUI.Color.white
+        static let highlight = SwiftUI.Color(uiColor: UIColor(hex: 0x9FF0C6))
+        static let ink = SwiftUI.Color(uiColor: UIColor(hex: 0x0B1F17))
+    }
+
+    /// Walnut watch box with dark slots and cream stitching.
+    enum WatchBox {
+        static let light = SwiftUI.Color(uiColor: UIColor(hex: 0x7A4E2D))
+        static let mid = SwiftUI.Color(uiColor: UIColor(hex: 0x5A3720))
+        static let dark = SwiftUI.Color(uiColor: UIColor(hex: 0x3A2213))
+        static let slot = SwiftUI.Color(uiColor: UIColor(hex: 0x25150B))
+        static let cushion = SwiftUI.Color(uiColor: UIColor(hex: 0xE4CFAF))
+    }
+
+    /// The rescue offer. Gold matches the ribbon on the gift art.
+    enum Gift {
+        static let gold = SwiftUI.Color(uiColor: UIColor(hex: 0xF1D48F))
+        static let paper = SwiftUI.Color(uiColor: UIColor(hex: 0xFBF5E8))
+    }
+
     /// Collector Pass Tray tokens. Neutral matte surfaces, never a muddy green wash.
     enum InviteTray {
         static let darkSurfaceHex: UInt32 = 0x111212
@@ -232,6 +254,8 @@ enum AppTheme {
         static let display = inter(size: 34, weight: .bold, relativeTo: .largeTitle)
         static let largeTitle = inter(size: 34, weight: .bold, relativeTo: .largeTitle)
         static let title = inter(size: 22, weight: .bold, relativeTo: .title2)
+        /// One headline per onboarding step, and the paywall headline.
+        static let stepTitle = inter(size: 28, weight: .bold, relativeTo: .title)
         static let title3 = inter(size: 20, weight: .semibold, relativeTo: .title3)
         static let headline = inter(size: 17, weight: .semibold, relativeTo: .headline)
         static let body = inter(size: 17, weight: .regular, relativeTo: .body)
@@ -260,9 +284,6 @@ enum AppTheme {
         static let moneyLarge = mono(size: 44, weight: .bold)
         static let moneyPaywall = mono(size: 23, weight: .bold)
         static let moneyCaption = mono(size: 16, weight: .medium)
-        /// Attribute pill values. Inter and JetBrains Mono share size and weight.
-        static let scanAttributeValue = inter(size: 15, weight: .semibold, relativeTo: .subheadline)
-        static let scanAttributeValueMono = mono(size: 15, weight: .semibold)
         /// Compact paywall footer under the trial CTA. Visual size stays 11 pt;
         /// hit targets still expand to 44 pt.
         static let paywallFooter = inter(size: 11, weight: .regular, relativeTo: .caption2)
@@ -354,6 +375,8 @@ enum AppTheme {
     enum Tracking {
         /// Large hero balances, about -1.1 pt.
         static let hero: CGFloat = -1.1
+        /// 28 pt step headlines in onboarding and on the paywall.
+        static let stepTitle: CGFloat = -1.1
         /// Screen titles and section headers. Tighter than body headlines.
         static let title: CGFloat = -0.6
         /// Prices, deltas, and watch references.
@@ -438,7 +461,7 @@ enum AppTheme {
         static let tabSelectedHeight: CGFloat = 44
         static let watchRowArtwork: CGFloat = 84
         static let watchRowVerticalPadding: CGFloat = 10
-        static let confirmWatchArtwork: CGFloat = 108
+        static let confirmWatchArtwork: CGFloat = 156
         static let watchDetailHero: CGFloat = 280
         static let watchDetailChartHeight: CGFloat = 120
         static let watchDetailBrandLogo: CGFloat = 60
@@ -497,9 +520,7 @@ enum AppTheme {
         static let customPopupMaxWidth: CGFloat = 360
         /// Compact pop-up cards hug content and never stretch past this inset
         /// from the overlay edges.
-        static let paywallHeroFlank: CGFloat = 124
-        static let paywallHeroCenter: CGFloat = 160
-        static let paywallHeroOverlap: CGFloat = 40
+        /// The collector's own watch beside the paywall headline.
         static let paywallFooterSize: CGFloat = 11
         static let cameraViewfinder: CGFloat = 348
         static let cameraShutter: CGFloat = 72
@@ -545,24 +566,15 @@ enum AppTheme {
         static let logWearCardArtwork: CGFloat = 56
         static let logWearPillHeight: CGFloat = 36
         static let profileBioCharacterLimit: Int = 160
-        /// Welcome-screen hero watch. Kept below the Dynamic Island with safe-area padding.
-        static let onboardingHero: CGFloat = 132
-        static let onboardingBenefitIcon: CGFloat = 28
-        /// Welcome-screen showcase thumbs. The strip shares leftover width across five watches.
-        static let onboardingShowcaseThumb: CGFloat = 72
+        /// Watch on the green stage of the welcome and value screens.
+        static let onboardingStageWatch: CGFloat = 300
+        static let onboardingStageWatchMinimum: CGFloat = 170
         static let brandPickerLogo: CGFloat = 56
         static let brandPickerCardHeight: CGFloat = 104
-        /// Onboarding Try Identify hero. Tall enough for rectangular watches such as Reverso.
-        static let scanTryHero: CGFloat = 228
-        /// Result reveal hero. Full watch, scaled to fit, never cropped.
-        static let scanResultHero: CGFloat = 196
-        /// Identifying header thumbnail.
-        static let scanIdentifyThumb: CGFloat = 52
-        /// Shared identifying shimmer and result price-history chart slot.
-        static let scanChartHeight: CGFloat = 168
-        /// Compact attribute pills. Two lines of type, no airy empty card.
-        static let scanAttributePillHeight: CGFloat = 64
-        static let scanAttributeValueSize: CGFloat = 15
+        /// Least height the watch keeps above the result sheet.
+        static let scanResultStageMinimum: CGFloat = 180
+        /// Square photo frame on the identifying stage.
+        static let scanIdentifyFrame: CGFloat = 288
         static let inviteTrayApexLift: CGFloat = InviteTray.apexLift
         static let inviteTrayShareHeight: CGFloat = InviteTray.shareHeight
     }

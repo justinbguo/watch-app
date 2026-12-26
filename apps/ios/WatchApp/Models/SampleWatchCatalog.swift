@@ -242,24 +242,6 @@ enum SampleWatchCatalog {
         tagHeuerMonaco
     ]
 
-    /// Compact welcome showcase. The full catalog stays available to Wishlist.
-    static let showcaseSamples: [SampleWatchReference] = [
-        rolexSubmariner,
-        omegaSpeedmaster,
-        tudorBlackBay58,
-        cartierSantos,
-        patekNautilus,
-        apRoyalOak
-    ]
-
-    /// Four tappable cards shown during add-watch.
-    static let onboardingSamples: [SampleWatchReference] = [
-        rolexSubmariner,
-        omegaSpeedmaster,
-        tudorBlackBay58,
-        cartierSantos
-    ]
-
     static func reference(id: String) -> SampleWatchReference? {
         all.first { $0.id == id }
     }

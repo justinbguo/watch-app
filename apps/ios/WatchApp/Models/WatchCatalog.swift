@@ -2,7 +2,7 @@ import Foundation
 
 /// Brand and reference catalog for Add Watch search and Wishlist discovery.
 /// The fourteen bundled collectible watches stay in `SampleWatchCatalog.all`.
-/// Extra references reuse those PNGs when the line already has artwork.
+/// Extra references have their own PNG or reuse one from the same line.
 enum WatchCatalog {
     static let extraReferences: [SampleWatchReference] = [
         extra("rolex-submariner-126610ln", "Rolex", "Submariner", "126610LN", 1_280_000, .submariner, "Calibre 3235", "41 mm"),
@@ -70,14 +70,26 @@ enum WatchCatalog {
     /// Bundled `watch-<slug>` for a catalog reference, including extra refs that
     /// share a line with one of the fourteen iconic watches.
     static func bundledArtworkID(for sample: SampleWatchReference) -> String? {
-        if SampleWatchCatalog.reference(id: sample.id) != nil {
+        if renderedReferences.contains(where: { $0.id == sample.id }) {
             return sample.id
         }
         let line = lineName(for: sample)
-        return SampleWatchCatalog.all.first {
+        return renderedReferences.first {
             $0.brand == sample.brand && lineName(for: $0) == line
         }?.id
     }
+
+    /// Every reference with its own `watch-<id>` image, the fourteen iconic watches first.
+    static let renderedReferences: [SampleWatchReference] = SampleWatchCatalog.all + extraReferences.filter {
+        renderedExtraIDs.contains($0.id)
+    }
+
+    private static let renderedExtraIDs: Set<String> = [
+        "rolex-daytona-126500ln", "rolex-datejust-126334", "rolex-gmt-master-ii-126710blnr",
+        "omega-seamaster-300m", "omega-constellation-39", "tudor-pelagos-25600tn",
+        "patek-aquanaut-5167a", "patek-calatrava-5227g", "ap-royal-oak-offshore", "cartier-tank-must",
+        "seiko-5-sports-srpd55", "grand-seiko-heritage-sbgh273", "breitling-superocean", "tag-heuer-carrera"
+    ]
 
     static let allBrandsTitle = "All"
 
@@ -178,31 +190,23 @@ enum AddWatchFlow {
 
     static func stageAfterResult() -> AddWatchStage { .confirm }
 
-    /// Camera capture fills the screen. Later Add Watch stages keep the full card.
+    /// Search is a list, so it keeps the card. Every other stage fills the screen.
     static func usesFullScreenChrome(for stage: AddWatchStage) -> Bool {
-        stage == .camera
+        stage != .search
     }
 }
 
-/// Shared scan / identify progression used by onboarding and Add Watch.
+/// Identify progression used by Add Watch.
 enum WatchScanIdentifyStep: Int, CaseIterable, Equatable {
     case analyzingImage = 0
     case identifyingWatch = 1
-    case pullingLivePrices = 2
+    case estimatingValue = 2
 
     var title: String {
         switch self {
         case .analyzingImage: return "Analyzing image"
         case .identifyingWatch: return "Identifying the watch"
-        case .pullingLivePrices: return "Pulling live prices"
-        }
-    }
-
-    var accessibilityIdentifier: String {
-        switch self {
-        case .analyzingImage: return "scan-step-analyzing"
-        case .identifyingWatch: return "scan-step-identifying"
-        case .pullingLivePrices: return "scan-step-prices"
+        case .estimatingValue: return "Estimating its value"
         }
     }
 }
@@ -252,7 +256,8 @@ enum WatchScanOdometer {
         if t >= 1 { return target }
         let eased = 1 - pow(1 - t, 3)
         let value = Double(start) + (Double(target - start) * eased)
-        return min(target, max(start, Int(value.rounded())))
+        // Whole dollars only, so cents never flicker while the number rolls.
+        return min(target, max(start, Int(value / 100) * 100))
     }
 
     static func formattedUSD(cents: Int) -> String {
@@ -266,31 +271,19 @@ enum WatchScanAttributeKind: String, Equatable {
     case caseSize
     case year
     case dialMaterial
-    case condition
 }
 
 struct WatchScanAttribute: Identifiable, Equatable {
     var kind: WatchScanAttributeKind
     var label: String
     var value: String
-    var usesMono: Bool
-    var symbolName: String
 
     var id: String { kind.rawValue }
-}
-
-struct WatchScanPriceTier: Identifiable, Equatable {
-    var id: String
-    var title: String
-    var valueCents: Int
-    var detail: String
 }
 
 struct WatchScanFacts: Equatable {
     var year: String
     var dialMaterial: String
-    var condition: String
-    var about: String
 }
 
 struct WatchScanResultModel: Equatable {
@@ -300,14 +293,20 @@ struct WatchScanResultModel: Equatable {
     var estimatedMarketValueCents: Int
     var historicalValues: [Int]
     var attributes: [WatchScanAttribute]
-    var priceTiers: [WatchScanPriceTier]
-    var about: String
     var artworkStyle: WatchArtworkStyle
     var catalogID: String?
     var sample: SampleWatchReference?
 
     var displayName: String {
         WatchNameFormatting.displayTitle(brand: brand, model: model)
+    }
+
+    /// Placeholder spread of 8% either side until a price source lands.
+    var lowCents: Int { wholeDollars(percent: 92) }
+    var highCents: Int { wholeDollars(percent: 108) }
+
+    private func wholeDollars(percent: Int) -> Int {
+        (max(0, estimatedMarketValueCents) * percent / 10_000) * 100
     }
 }
 
@@ -343,8 +342,6 @@ enum WatchScanCatalog {
                 caseSize: resolvedSample?.caseSize ?? "—",
                 facts: facts
             ),
-            priceTiers: priceTiers(marketCents: identification.estimatedMarketValueCents),
-            about: facts.about,
             artworkStyle: identification.artworkStyle,
             catalogID: identification.catalogID ?? resolvedSample?.id,
             sample: resolvedSample
@@ -358,30 +355,11 @@ enum WatchScanCatalog {
         facts: WatchScanFacts
     ) -> [WatchScanAttribute] {
         [
-            WatchScanAttribute(kind: .reference, label: "Reference", value: reference, usesMono: true, symbolName: "number"),
-            WatchScanAttribute(kind: .movement, label: "Movement", value: movement, usesMono: false, symbolName: "gearshape"),
-            WatchScanAttribute(kind: .caseSize, label: "Case Size", value: caseSize, usesMono: true, symbolName: "ruler"),
-            WatchScanAttribute(kind: .year, label: "Year", value: facts.year, usesMono: true, symbolName: "calendar"),
-            WatchScanAttribute(kind: .dialMaterial, label: "Dial / Material", value: facts.dialMaterial, usesMono: false, symbolName: "paintpalette"),
-            WatchScanAttribute(kind: .condition, label: "Condition / Full Set", value: facts.condition, usesMono: false, symbolName: "checkmark.seal")
-        ]
-    }
-
-    static func priceTiers(marketCents: Int) -> [WatchScanPriceTier] {
-        let market = max(0, marketCents)
-        let fullSet = market
-        let watchOnly = (market * 88) / 100
-        let low = (market * 92) / 100
-        let high = (market * 108) / 100
-        return [
-            WatchScanPriceTier(id: "full-set", title: "Full Set", valueCents: fullSet, detail: "Watch, box, and papers"),
-            WatchScanPriceTier(id: "watch-only", title: "Watch Only", valueCents: watchOnly, detail: "Head only, no extras"),
-            WatchScanPriceTier(
-                id: "market-range",
-                title: "Market Range",
-                valueCents: market,
-                detail: "\(CurrencyMath.formatUSD(cents: low)) – \(CurrencyMath.formatUSD(cents: high))"
-            )
+            WatchScanAttribute(kind: .reference, label: "Reference", value: reference),
+            WatchScanAttribute(kind: .movement, label: "Movement", value: movement),
+            WatchScanAttribute(kind: .caseSize, label: "Case", value: caseSize),
+            WatchScanAttribute(kind: .year, label: "Year", value: facts.year),
+            WatchScanAttribute(kind: .dialMaterial, label: "Dial / Material", value: facts.dialMaterial)
         ]
     }
 
@@ -392,100 +370,69 @@ enum WatchScanCatalog {
         if let sample, let known = knownFacts[sample.id] {
             return known
         }
-        let name = identification.displayName
         return WatchScanFacts(
             year: "Current",
-            dialMaterial: "—",
-            condition: "Full set",
-            about: "\(name) matched from your photo. Check the reference before you add it."
+            dialMaterial: "—"
         )
     }
 
-    /// Collector notes for the fourteen bundled iconic watches.
+    /// Year and dial for the fourteen bundled iconic watches.
     static let knownFacts: [String: WatchScanFacts] = [
         "rolex-submariner-124060": WatchScanFacts(
             year: "2020",
-            dialMaterial: "Black / Oystersteel",
-            condition: "Full set",
-            about: "The no-date Submariner is the daily Rolex diver. Collectors watch 124060 for steel sports demand and a clean, unsigned dial."
+            dialMaterial: "Black / Oystersteel"
         ),
         "omega-speedmaster-professional": WatchScanFacts(
             year: "2021",
-            dialMaterial: "Black / Steel",
-            condition: "Full set",
-            about: "The Moonwatch stays liquid because the hesalite Professional is the reference most collectors mean when they say Speedmaster."
+            dialMaterial: "Black / Steel"
         ),
         "tudor-black-bay-58": WatchScanFacts(
             year: "2018",
-            dialMaterial: "Black / Steel",
-            condition: "Full set",
-            about: "Black Bay 58 sits in the sweet spot of vintage 39 mm proportions and modern Tudor reliability."
+            dialMaterial: "Black / Steel"
         ),
         "cartier-santos-medium": WatchScanFacts(
             year: "2018",
-            dialMaterial: "Silver / Steel",
-            condition: "Full set",
-            about: "Santos Medium is the wearable Cartier sports watch. Bracelet screws and a square case keep it distinct from round dress pieces."
+            dialMaterial: "Silver / Steel"
         ),
         "seiko-skx007": WatchScanFacts(
             year: "1996",
-            dialMaterial: "Black / Steel",
-            condition: "Watch only",
-            about: "SKX007 is the gateway diver. Unmodified examples with a tight bezel still trade as honest tool watches."
+            dialMaterial: "Black / Steel"
         ),
         "grand-seiko-snowflake": WatchScanFacts(
             year: "2010",
-            dialMaterial: "White / Titanium",
-            condition: "Full set",
-            about: "Snowflake is the Grand Seiko many collectors start with: Spring Drive, Zaratsu polish, and a dial that reads like packed snow."
+            dialMaterial: "White / Titanium"
         ),
         "ap-royal-oak-15500": WatchScanFacts(
             year: "2019",
-            dialMaterial: "Blue / Steel",
-            condition: "Full set",
-            about: "15500ST replaced the 15400 with a cleaner dial and in-house 4302. Steel Royal Oaks still set the sports-luxury ceiling."
+            dialMaterial: "Blue / Steel"
         ),
         "breitling-navitimer": WatchScanFacts(
             year: "2022",
-            dialMaterial: "Black / Steel",
-            condition: "Full set",
-            about: "Navitimer B01 keeps the slide-rule bezel that pilots actually used. Collectors buy it for the chronograph, not a quiet dress watch."
+            dialMaterial: "Black / Steel"
         ),
         "casio-gshock-oak": WatchScanFacts(
             year: "2019",
-            dialMaterial: "Black / Resin",
-            condition: "Full set",
-            about: "GA-2100 is the CasiOak: octagonal, thin for a G-Shock, and still a beater that collectors actually wear."
+            dialMaterial: "Black / Resin"
         ),
         "iwc-portugieser": WatchScanFacts(
             year: "2020",
-            dialMaterial: "Blue / Steel",
-            condition: "Full set",
-            about: "Portugieser Chronograph is IWC's dress-sport staple. Leaf hands and a railroad minute track do most of the talking."
+            dialMaterial: "Blue / Steel"
         ),
-        "jlc-reverso-classic": WatchScanFacts(
+        "jlc-reverso": WatchScanFacts(
             year: "2016",
-            dialMaterial: "Silver / Steel",
-            condition: "Full set",
-            about: "Reverso Classic keeps the reversible Art Deco case Jaeger-LeCoultre built for polo. The silver dial and black strap are the classic pairing."
+            dialMaterial: "Silver / Steel"
         ),
-        "panerai-luminor-marina": WatchScanFacts(
+        "panerai-luminor": WatchScanFacts(
             year: "2020",
-            dialMaterial: "Black / Steel",
-            condition: "Full set",
-            about: "Luminor Marina is the sandwich-dial Panerai most people picture: crown guard, cushion case, and a huge lume plot."
+            dialMaterial: "Black / Steel"
         ),
         "patek-nautilus-5711": WatchScanFacts(
             year: "2006",
-            dialMaterial: "Blue / Steel",
-            condition: "Full set",
-            about: "5711/1A is the steel Nautilus collectors still treat as a grail."
+            dialMaterial: "Blue / Steel"
         ),
         "tag-heuer-monaco": WatchScanFacts(
             year: "2015",
-            dialMaterial: "Blue / Steel",
-            condition: "Full set",
-            about: "Monaco Calibre 11 is the square Heuer. Left-hand crown and racing provenance keep it separate from round Carreras."
+            dialMaterial: "Blue / Steel"
         )
     ]
 }

@@ -1,157 +1,402 @@
 import SwiftUI
 
+/// A gift drops onto the dark stage. Opening it throws confetti and shows the first-year discount.
 struct RescuePaywallView: View {
-    let placement: PaywallPlacement
     @Binding var legalDocument: PaywallLegalDocument?
     var onClaim: () -> Void
-    var onContinueFree: () -> Void
+    var onClose: () -> Void
     var onRestore: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hasLanded = false
+    @State private var isOpen = false
+    @State private var showsOffer = false
+    @State private var shake: CGFloat = 0
+    @State private var openedAt: Date?
+    /// The lid drops back on, so the offer shows a whole gift.
+    @State private var isRewrapped = false
+
+    private let pricing = PricingCatalog.annual
+
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Spacer()
-                CloseIconButton(accessibilityID: "rescue-close") {
-                    onContinueFree()
+        Group {
+            if showsOffer {
+                offer
+            } else {
+                wrapped
+            }
+        }
+        .background {
+            ZStack {
+                WatchDetailStage()
+                RadialGradient(
+                    colors: [AppTheme.Gift.gold.opacity(isOpen ? 0.3 : 0.14), .clear],
+                    center: UnitPoint(x: 0.5, y: showsOffer ? 0.26 : 0.42),
+                    startRadius: 0,
+                    endRadius: isOpen ? 360 : 240
+                )
+            }
+            .ignoresSafeArea()
+        }
+        .overlay {
+            if let openedAt, !reduceMotion {
+                ConfettiBurst(start: openedAt)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            CloseIconButton(accessibilityID: "rescue-close", action: onClose)
+                .environment(\.colorScheme, .dark)
+                .padding(.trailing, AppTheme.Space.md)
+        }
+        .task { await land() }
+    }
+
+    // MARK: Wrapped
+
+    private var wrapped: some View {
+        VStack(spacing: AppTheme.Space.xl) {
+            Spacer(minLength: 0)
+            Button(action: open) {
+                GiftBox(isOpen: isOpen)
+                    .frame(width: 270, height: 270)
+                    .modifier(Shake(progress: shake))
+                    .scaleEffect(isOpen ? 1.12 : 1, anchor: .bottom)
+            }
+            .buttonStyle(TactileButtonStyle())
+            .offset(y: hasLanded || reduceMotion ? 0 : -700)
+            .accessibilityLabel("Gift")
+            .accessibilityIdentifier("rescue-gift")
+            VStack(spacing: AppTheme.Space.xs) {
+                Text("Before you go")
+                    .font(AppTheme.Typography.stepTitle)
+                    .tracking(AppTheme.Tracking.stepTitle)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("rescue-wrapped-title")
+                Text("We have something for you.")
+                    .font(AppTheme.Typography.body)
+                    .opacity(0.75)
+            }
+            .foregroundStyle(AppTheme.WatchStage.ink)
+            .multilineTextAlignment(.center)
+            .opacity(hasLanded && !isOpen ? 1 : 0)
+            Spacer(minLength: 0)
+            Button(action: open) {
+                Text("Open it")
+                    .font(AppTheme.Typography.headline)
+                    .foregroundStyle(AppTheme.WatchStage.edge)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(AppTheme.WatchStage.ink, in: Capsule())
+            }
+            .buttonStyle(TactileButtonStyle())
+            .opacity(hasLanded && !isOpen ? 1 : 0)
+            .accessibilityIdentifier("rescue-open")
+        }
+        .padding(.horizontal, AppTheme.Space.lg)
+        .padding(.bottom, AppTheme.Space.md)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .transition(.opacity)
+    }
+
+    // MARK: Offer
+
+    private var offer: some View {
+        ScrollView {
+            VStack(spacing: AppTheme.Space.lg) {
+                VStack(spacing: 0) {
+                    GiftBox(isOpen: !isRewrapped)
+                        .frame(width: 196, height: 196)
+                        .accessibilityHidden(true)
+                    Text("\(PricingCatalog.rescueDiscountPercent)% off")
+                        .font(AppTheme.Typography.inter(size: 76, weight: .bold, relativeTo: .largeTitle))
+                        .tracking(-4)
+                        .foregroundStyle(AppTheme.Gift.gold)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .accessibilityIdentifier("rescue-save-badge")
+                    Text("your first year of TimeBox")
+                        .font(AppTheme.Typography.title3)
+                        .foregroundStyle(AppTheme.WatchStage.ink)
                 }
+                voucher.staggeredEntrance(4)
             }
             .padding(.horizontal, AppTheme.Space.lg)
-            .padding(.top, AppTheme.Space.sm)
-            .padding(.bottom, AppTheme.Space.xs)
-            .background(AppTheme.Color.canvas)
+            .padding(.top, AppTheme.Space.xl)
+            .padding(.bottom, AppTheme.Space.md)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom, spacing: 0) { offerFooter }
+        .transition(reduceMotion ? .opacity : .scale(scale: 0.9, anchor: UnitPoint(x: 0.5, y: 0.35)).combined(with: .opacity))
+        .task { await rewrap() }
+    }
 
-            ScrollView {
-                VStack(alignment: .center, spacing: AppTheme.Space.md) {
-                    ZStack {
-                        Circle()
-                            .fill(
-                                RadialGradient(
-                                    colors: [
-                                        Color(red: 0.86, green: 0.74, blue: 0.42).opacity(0.42),
-                                        AppTheme.Color.accent.opacity(0.22),
-                                        Color.clear
-                                    ],
-                                    center: .center,
-                                    startRadius: 12,
-                                    endRadius: 150
-                                )
-                            )
-                            .frame(width: 260, height: 260)
-                        Image("rescue-gift-3d")
-                            .renderingMode(.original)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 188, height: 188)
-                            .accessibilityIdentifier("rescue-gift")
-                            .accessibilityHidden(true)
-                    }
-                    .padding(.top, AppTheme.Space.xs)
-
-                    Text("\(PricingCatalog.rescueDiscountPercent)% off")
-                        .font(AppTheme.Typography.captionEmphasis)
-                        .tracking(AppTheme.Tracking.tight)
-                        .foregroundStyle(AppTheme.Color.buttonLabel)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .padding(.horizontal, AppTheme.Space.md)
-                        .padding(.vertical, AppTheme.Space.xs)
-                        .background {
-                            FlatButtonFill(kind: .emerald, shape: .capsule, isPressed: false)
-                        }
-                        .accessibilityIdentifier("rescue-save-badge")
-
-                    Text("A welcome gift for your collection")
-                        .font(AppTheme.Typography.display)
-                        .tracking(AppTheme.Tracking.title)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("rescue-title")
-
-                    VStack(spacing: AppTheme.Space.xxs) {
-                        Text(PricingCatalog.annual.rescue.monthlyDisplay)
-                            .font(AppTheme.Typography.moneyLarge)
-                            .tracking(AppTheme.Tracking.hero)
-                            .foregroundStyle(AppTheme.Color.textPrimary)
-                            .accessibilityIdentifier("rescue-annual-monthly")
-                        Text("Billed annually at \(PricingCatalog.annual.rescue.annualDisplay)")
-                            .font(AppTheme.Typography.mono(size: 14, weight: .medium))
-                            .tracking(AppTheme.Tracking.numeric)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                            .accessibilityIdentifier("rescue-annual")
-                        Text(PricingCatalog.annual.list.annualDisplay)
-                            .font(AppTheme.Typography.mono(size: 14, weight: .medium))
-                            .tracking(AppTheme.Tracking.numeric)
-                            .foregroundStyle(AppTheme.Color.textTertiary)
-                            .strikethrough()
-                    }
-
-                    if placement == .featureGate {
-                        Text("You can also continue on Free, which holds 3 watches.")
-                            .font(AppTheme.Typography.callout)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                            .multilineTextAlignment(.center)
-                    }
-
-                    VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-                        rescueValueRow(icon: StyleAIconName.collectionWatch, title: "Hold 10 watches on Annual")
-                        rescueValueRow(icon: StyleAIconName.priceChart, title: "Keep private value history")
-                        rescueValueRow(icon: StyleAIconName.scannerCamera, title: "Scan and confirm references")
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, AppTheme.Space.xs)
-
-                    PrimaryButton(title: "Claim 35% off", accessibilityID: "rescue-claim") {
-                        onClaim()
-                    }
-
-                    Text(billingDisclosure)
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("rescue-billing-disclosure")
-
-                    SecondaryButton(title: "Continue free", accessibilityID: "rescue-continue-free") {
-                        onContinueFree()
-                    }
-
-                    TextLinkButton(title: "Restore Purchases", accessibilityID: "rescue-restore") {
-                        onRestore()
-                    }
-
-                    Text("Payment is charged to your Apple ID. The first year uses the rescue rate, then Annual renews at the regular yearly price until cancelled.")
-                        .font(AppTheme.Typography.caption)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    PaywallLegalLinks(legalDocument: $legalDocument)
-                }
-                .padding(.horizontal, AppTheme.Space.lg)
-                .padding(.top, AppTheme.Space.sm)
-                .padding(.bottom, AppTheme.Space.lg)
+    private var offerFooter: some View {
+        VStack(spacing: AppTheme.Space.xs) {
+            Button {
+                Haptics.heavyImpact()
+                onClaim()
+            } label: {
+                Text("Claim \(PricingCatalog.rescueDiscountPercent)% off")
+                    .font(AppTheme.Typography.headline)
+                    .foregroundStyle(AppTheme.StageTag.ink)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(AppTheme.Gift.gold, in: Capsule())
             }
-            .scrollIndicators(.hidden)
+            .buttonStyle(TactileButtonStyle())
+            .accessibilityIdentifier("rescue-claim")
+            Text(PaywallCopy.rescueDisclosure(pricing: pricing, trialDays: EntitlementState.trialLengthDays))
+                .font(AppTheme.Typography.paywallFooter)
+                .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.75))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("rescue-billing-disclosure")
+            PaywallFooterLinks(legalDocument: $legalDocument, onRestore: onRestore)
         }
-        .watchScreenBackground()
+        .padding(.horizontal, AppTheme.Space.lg)
+        .padding(.top, AppTheme.Space.sm)
+        .background(AppTheme.WatchStage.edge.ignoresSafeArea(edges: .bottom))
+        .environment(\.colorScheme, .dark)
     }
 
-    private var billingDisclosure: String {
-        let pricing = PricingCatalog.annual
-        return "First year \(pricing.rescue.annualDisplay) (\(pricing.rescue.monthlyDisplay)), then \(pricing.list.annualDisplay). Auto-renews until cancelled."
+    /// Two-part ticket: the price on top, what it works out to below the perforation.
+    private var voucher: some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                Text("A welcome gift for your collection")
+                    .font(AppTheme.Typography.watchRowTitle)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("rescue-title")
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.sm) { amounts }
+                    VStack(alignment: .leading, spacing: AppTheme.Space.xxs) { amounts }
+                }
+                Text(PaywallCopy.valueLine)
+                    .font(AppTheme.Typography.feedMeta)
+                    .opacity(0.7)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(AppTheme.Space.md)
+            HStack(spacing: AppTheme.Space.md) {
+                stub("Works out to", pricing.rescue.monthlyDisplay)
+                    .accessibilityIdentifier("rescue-annual-monthly")
+                stub("You save", CurrencyMath.formatUSD(cents: pricing.rescueSavingsCents))
+            }
+            .padding(AppTheme.Space.md)
+            .overlay(alignment: .top) {
+                Line()
+                    .stroke(AppTheme.StageTag.ink.opacity(0.3), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
+                    .frame(height: 1.5)
+                    .padding(.horizontal, AppTheme.Space.lg)
+            }
+            .background {
+                HStack {
+                    Circle().frame(width: 22, height: 22).offset(x: -11)
+                    Spacer()
+                    Circle().frame(width: 22, height: 22).offset(x: 11)
+                }
+                .foregroundStyle(AppTheme.WatchStage.mid)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .offset(y: -11)
+            }
+        }
+        .foregroundStyle(AppTheme.StageTag.ink)
+        .background(AppTheme.Gift.paper)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
+        .shadow(color: .black.opacity(0.35), radius: 20, y: 12)
     }
 
-    private func rescueValueRow(icon: String, title: String) -> some View {
-        HStack(spacing: AppTheme.Space.sm) {
-            StyleAIcon(name: icon, size: 36)
-            Text(title)
-                .font(AppTheme.Typography.callout)
-                .foregroundStyle(AppTheme.Color.textPrimary)
-            Spacer(minLength: 0)
+    private func stub(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(AppTheme.Typography.caption).opacity(0.7)
+            Text(value)
+                .font(AppTheme.Typography.mono(size: 18, weight: .bold))
+                .tracking(AppTheme.Tracking.numeric)
         }
-        .padding(.horizontal, AppTheme.Space.md)
-        .padding(.vertical, AppTheme.Space.sm)
-        .tactileCard()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var amounts: some View {
+        Text(pricing.rescue.annualDisplay)
+            .font(AppTheme.Typography.mono(size: 32, weight: .bold))
+            .tracking(AppTheme.Tracking.hero)
+            .fixedSize()
+            .accessibilityIdentifier("rescue-annual")
+        Text(pricing.list.annualDisplay)
+            .font(AppTheme.Typography.mono(size: 14, weight: .medium))
+            .tracking(AppTheme.Tracking.numeric)
+            .strikethrough()
+            .opacity(0.6)
+            .fixedSize()
+            .accessibilityLabel("Was \(pricing.list.annualDisplay)")
+    }
+
+    // MARK: Motion
+
+    /// Waits for the paywall to clear, drops the gift, then rattles it until it opens.
+    private func land() async {
+        guard !hasLanded else { return }
+        try? await Task.sleep(for: .milliseconds(reduceMotion ? 200 : 520))
+        if Task.isCancelled { return }
+        withAnimation(reduceMotion ? AppTheme.Motion.quick : .spring(response: 0.5, dampingFraction: 0.62)) { hasLanded = true }
+        try? await Task.sleep(for: .milliseconds(260))
+        if Task.isCancelled { return }
+        Haptics.heavyImpact()
+        while !reduceMotion, !isOpen {
+            try? await Task.sleep(for: .milliseconds(1_100))
+            if Task.isCancelled || isOpen { return }
+            Haptics.tick(0.7)
+            withAnimation(.linear(duration: 0.5)) { shake += 1 }
+        }
+    }
+
+    private func rewrap() async {
+        try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 450))
+        if Task.isCancelled { return }
+        withAnimation(reduceMotion ? AppTheme.Motion.quick : .spring(response: 0.5, dampingFraction: 0.68)) { isRewrapped = true }
+        try? await Task.sleep(for: .milliseconds(220))
+        if !Task.isCancelled { Haptics.mediumImpact() }
+    }
+
+    private func open() {
+        guard hasLanded, !isOpen else { return }
+        Haptics.heavyImpact()
+        openedAt = Date()
+        withAnimation(reduceMotion ? AppTheme.Motion.quick : .spring(response: 0.6, dampingFraction: 0.7)) { isOpen = true }
+        Task {
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 150 : 620))
+            Haptics.success()
+            withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion)) { showsOffer = true }
+        }
+    }
+}
+
+private struct Line: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        }
+    }
+}
+
+/// The box with a lid that flies off.
+private struct GiftBox: View {
+    let isOpen: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                Image("rescue-gift-base")
+                    .resizable()
+                    .scaledToFit()
+                    .shadow(color: .black.opacity(0.5), radius: 24, y: 18)
+                Image("rescue-gift-lid")
+                    .resizable()
+                    .scaledToFit()
+                    .rotationEffect(.degrees(isOpen && !reduceMotion ? 38 : 0))
+                    .offset(
+                        x: isOpen && !reduceMotion ? proxy.size.width * 0.7 : 0,
+                        y: isOpen && !reduceMotion ? -proxy.size.height * 1.5 : 0
+                    )
+                    .opacity(isOpen ? 0 : 1)
+            }
+        }
+    }
+}
+
+/// Three quick side-to-side tilts per unit of progress.
+private struct Shake: GeometryEffect {
+    var progress: CGFloat
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        let phase = progress - progress.rounded(.down)
+        let angle = sin(phase * .pi * 6) * (1 - phase) * 0.09
+        let pivot = CGPoint(x: size.width / 2, y: size.height)
+        return ProjectionTransform(
+            CGAffineTransform(translationX: pivot.x, y: pivot.y)
+                .rotated(by: angle)
+                .translatedBy(x: -pivot.x, y: -pivot.y)
+        )
+    }
+}
+
+/// One burst from the middle of the screen. Every piece follows a fixed path, so nothing is stored per frame.
+private struct ConfettiBurst: View {
+    let start: Date
+
+    private struct Piece {
+        var velocity: CGVector
+        var spin: Double
+        var size: CGSize
+        var color: Color
+        var isRound: Bool
+    }
+
+    private static let duration: TimeInterval = 4
+    private static let pieces: [Piece] = {
+        var generator = SystemRandomNumberGenerator()
+        let colors = [
+            AppTheme.Gift.gold, AppTheme.Gift.gold, AppTheme.WatchStage.ink,
+            SwiftUI.Color(red: 0.24, green: 0.80, blue: 0.54), SwiftUI.Color(red: 0.62, green: 0.90, blue: 0.76)
+        ]
+        return (0..<130).map { index in
+            let angle = Double.random(in: -2.75 ... -0.39, using: &generator)
+            let speed = Double.random(in: 480...1_250, using: &generator)
+            return Piece(
+                velocity: CGVector(dx: cos(angle) * speed * 0.62, dy: sin(angle) * speed),
+                spin: Double.random(in: -9...9, using: &generator),
+                size: CGSize(width: .random(in: 6...10, using: &generator), height: .random(in: 9...16, using: &generator)),
+                color: colors[index % colors.count],
+                isRound: index % 6 == 0
+            )
+        }
+    }()
+
+    @State private var isDone = false
+
+    var body: some View {
+        TimelineView(.animation(paused: isDone)) { timeline in
+            Canvas { context, size in
+                let time = timeline.date.timeIntervalSince(start)
+                guard time >= 0, time < Self.duration else { return }
+                // Air slows the pieces, then they fall at a steady speed.
+                let drag = (1 - exp(-1.9 * time)) / 1.9
+                context.opacity = min(1, (Self.duration - time) / 0.9)
+                for piece in Self.pieces {
+                    var layer = context
+                    layer.translateBy(
+                        x: size.width / 2 + piece.velocity.dx * drag,
+                        y: size.height * 0.42 + piece.velocity.dy * drag + 300 * (time - drag)
+                    )
+                    layer.rotate(by: .radians(piece.spin * time))
+                    // Squashing one side reads as paper turning over.
+                    layer.scaleBy(x: 1, y: max(0.15, abs(cos(piece.spin * time * 0.9))))
+                    let rect = CGRect(x: -piece.size.width / 2, y: -piece.size.height / 2, width: piece.size.width, height: piece.size.height)
+                    layer.fill(
+                        piece.isRound
+                            ? Path(ellipseIn: CGRect(x: -4, y: -4, width: 8, height: 8))
+                            : Path(roundedRect: rect, cornerRadius: 1.5),
+                        with: .color(piece.color)
+                    )
+                }
+            }
+        }
+        .task {
+            try? await Task.sleep(for: .seconds(Self.duration))
+            isDone = true
+        }
     }
 }

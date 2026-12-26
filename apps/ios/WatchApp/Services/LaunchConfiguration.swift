@@ -28,6 +28,16 @@ enum LaunchConfiguration {
         return count
     }
 
+    /// `-UITestDemoCollection` opens the sample collection. Honored only with `-UITestMode`.
+    static var seedsDemoCollection: Bool {
+        isUITestMode && arguments.contains("-UITestDemoCollection")
+    }
+
+    /// UI tests skip the first-run tour unless they pass `-UITestTour`.
+    static var showsTour: Bool {
+        !isUITestMode || arguments.contains("-UITestTour")
+    }
+
     /// `-UITestFreePlan` keeps seeded watches on the Free plan, so 3 of them reach the cap.
     static var seedsFreePlan: Bool {
         arguments.contains("-UITestFreePlan")
@@ -42,31 +52,18 @@ enum LaunchConfiguration {
         isUITestMode ? 250_000_000 : 1_600_000_000
     }
 
-    /// Four personalizing stages plus a short hold. Normal runs land near 3.8s.
-    /// `-UITestMode` stays visible for about 1.6 s so XCTest can observe the title.
-    static var personalizingStageDelayNanoseconds: UInt64 {
-        isUITestMode ? 320_000_000 : 850_000_000
-    }
-
-    static var personalizingHoldNanoseconds: UInt64 {
-        isUITestMode ? 320_000_000 : 400_000_000
-    }
-
-    static var personalizingDurationNanoseconds: UInt64 {
-        (personalizingStageDelayNanoseconds * 4) + personalizingHoldNanoseconds
-    }
-
-    /// Three identifying checklist rows. Normal runs land near 2.4s.
-    /// `-UITestMode` stays short and still leaves a Continue fallback on screen.
+    /// One of three identifying steps. Normal runs land near 2.2 s in total.
     static var scanIdentifyingStageDelayNanoseconds: UInt64 {
         isUITestMode ? 160_000_000 : 720_000_000
     }
 
-    static var scanIdentifyingHoldNanoseconds: UInt64 {
-        isUITestMode ? 120_000_000 : 240_000_000
+    /// How long the onboarding scan rests on its match.
+    static var scanMatchHoldNanoseconds: UInt64 {
+        isUITestMode ? 120_000_000 : 800_000_000
     }
 
-    static var scanIdentifyingDurationNanoseconds: UInt64 {
-        (scanIdentifyingStageDelayNanoseconds * 3) + scanIdentifyingHoldNanoseconds
+    /// Gap between labels on the result reveal. The whole reveal takes 8 beats, near 3.6 s.
+    static var scanRevealBeatNanoseconds: UInt64 {
+        isUITestMode ? 60_000_000 : 450_000_000
     }
 }

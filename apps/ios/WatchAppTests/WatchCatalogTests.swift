@@ -23,7 +23,11 @@ final class WatchCatalogTests: XCTestCase {
         let extra = WatchCatalog.reference(id: "rolex-submariner-126610ln")
         XCTAssertEqual(extra?.referenceNumber, "126610LN")
         XCTAssertEqual(WatchCatalog.bundledArtworkID(for: extra!), SampleWatchCatalog.rolexSubmariner.id)
-        XCTAssertNil(WatchCatalog.bundledArtworkID(for: WatchCatalog.reference(id: "rolex-datejust-126300")!))
+        XCTAssertEqual(
+            WatchCatalog.bundledArtworkID(for: WatchCatalog.reference(id: "rolex-datejust-126300")!),
+            "rolex-datejust-126334"
+        )
+        XCTAssertNil(WatchCatalog.bundledArtworkID(for: WatchCatalog.reference(id: "seiko-presage-srpb41")!))
     }
 
     func testIconicCatalogStaysAtFourteenBundledWatches() {
@@ -78,9 +82,9 @@ final class AddWatchFlowTests: XCTestCase {
     func testAddWatchCameraUsesFullScreenHalideChrome() {
         XCTAssertTrue(AddWatchFlow.usesFullScreenChrome(for: .camera))
         XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .search))
-        XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .building))
-        XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .result))
-        XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .confirm))
+        XCTAssertTrue(AddWatchFlow.usesFullScreenChrome(for: .building))
+        XCTAssertTrue(AddWatchFlow.usesFullScreenChrome(for: .result))
+        XCTAssertTrue(AddWatchFlow.usesFullScreenChrome(for: .confirm))
         XCTAssertEqual(AddWatchFlow.cameraAlignCaption, "Align watch dial")
     }
 
@@ -102,7 +106,7 @@ final class AddWatchFlowTests: XCTestCase {
         XCTAssertTrue(source.contains("Align watch dial") || source.contains("cameraAlignCaption"))
         XCTAssertTrue(source.contains("add-watch-camera-stage"))
         XCTAssertTrue(source.contains("add-watch-shutter"))
-        XCTAssertEqual(source.components(separatedBy: "action: onSearch").count - 1, 1)
+        XCTAssertEqual(source.components(separatedBy: "onSearch()").count - 1, 1)
         XCTAssertTrue(source.contains("add-watch-open-search"))
         XCTAssertFalse(source.contains("add-watch-open-catalog"))
         XCTAssertFalse(source.contains("modeRail"))

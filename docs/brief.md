@@ -18,27 +18,24 @@ Playbook fit check. The playbook scores a niche on 7 criteria and says build onl
 
 Questions:
 
-- What brings you to TimeBox?
-- Choose your favorite brand
-- How long have you collected?
-- How often do you check prices?
-- Where do you normally buy your watches?
+- How long have you been collecting?
+- How big is your collection?
+- What’s your favorite brand?
+- How often do you check watch prices?
+- How many prices do you usually track?
+- What name and username do you want?
+- When’s your birthday?
+- What matters most right now?
 
 How to sequence it (Playbook onboarding pattern):
 
-- Hook: one promise ("See what your collection is worth"), a showcase of the bundled collectible watch PNGs, Style A value icons, and one button. The hero watch stays below the status bar, and the five-watch strip shares leftover width so the welcome screen never overflows the viewport.
-- Personal questions with a progress bar and inline back button, driven by the declarative `OnboardingFlow` / `OnboardingStep` sequence. Titles stay pinned above the scrolling options so a long list cannot crush the header. Collecting-years and price-check rows each use a distinct Style A icon.
-- Favorite brand is an 18-maker grid with square watchmaker marks, 16 pt names, and compact equal-height cards. Buy-location rows are multi-select and show square marketplace marks for Chrono24, eBay, Bezel, Grailzee, The 1916 Company, Whatnot, Reddit, and Authorized Dealer. The eBay mark is the official multicolor wordmark.
-- A three-screen mock scanner uses the favorite brand's bundled iconic watch: Try Identify with a pulsing callout, Identifying with a chart shimmer and three step rows, then a Result Reveal with an odometer value, price-history chart, compact attribute pills, pricing tiers, and an About note.
-- Social proof shows a 4.7 rating, collector avatars, and three review cards.
-- Before the paywall, play a "Personalizing your experience" slide with Style A `icon-spark-ai` and staged checkmarks tailored to the answers. Normal launches hold it for about 3.8 seconds. `-UITestMode` keeps that animation deterministic and visible for about 1.6 seconds. The welcome hook keeps its three feature cards scrollable above a pinned Get Started button.
-- The mock scan saves the matched watch as the first collection piece before asking for an account. Playbook rule: value before signup; anonymous use first, account at the paywall or for sync.
-- Paywall with free trial, prominent `$/mo` yearly plans, and annual billing disclosure, after personalizing. Dismissing that paywall shows a once-per-session 35%-off rescue offer with the 3D gift hero before Free.
-- First win within 60 seconds: first watch logged and valued.
-- Ask for notification permission after the first win, never on launch.
+- Hook: "Every watch you own, in one place", the TimeBox logo, then a watch that changes every 3 seconds with its value, a mini one-year gain chart, and a reaction from a different collector, then the Apple button.
+- Onboarding follows `OnboardingFlow.steps`: welcome, favorite brand, brand figures, a scan of a watch from that brand and its result, collecting years, collection size, how that size ranks (`OwnershipRank`, survey values plus a curve estimate for 7 to 9 and 11 up), collection worth, price-check frequency, tracked prices, the time those checks take (`PriceCheckTime`, twice a week at 5 minutes each), price alerts, community, ratings (samples, debug builds only until `AppRatings.published` is set), name and username, birthday, a watch from that birth year (`BirthYearFact`), goal, a three-step plan for that goal (`GoalPlan`), personalizing, paywall. Headlines sit at the top of the stage (`OnboardingShowcasePage`), except on Welcome, which keeps its headline and Apple button in a bottom sheet. Onboarding is always dark with white main buttons (`primaryButtonKind`). Custom note tags persist in `CollectorPreferences.customNoteTags`. Answer slides take no input beyond Continue. Every question needs an answer, and the Apple button is the only way in. It is a local stand-in with no entitlement, because personal teams cannot sign one; replace it before release. Copy leads with money: what a watch is worth, when to sell, and when to buy. Never promise a profit. `BrandInsight` holds placeholder brand figures. Onboarding saves no watch, so Collection starts empty and `AppTour` shows how to add one: Add, camera search, Feed, Profile. `tourPending` on `OnboardingState` starts it once. `OnboardingCopy` owns the copy. Answers persist in `OnboardingAnswers` on `OnboardingState`. Price alerts are shown but not built, so the alerts screen must not ship before they are. `SetupChecklist` drives the next-step card on Collection. `TrialReminder` sends one notification two days before a trial converts, and permission is asked only after a trial starts. See `docs/onboarding.md` and `docs/decisions/0056-brand-figures-gift-and-tour.md`.
+- Dismissing the paywall shows a once-per-session 35%-off rescue offer before Free.
+- Ask for notification permission only after a trial starts.
 - Persist structured answers in `OnboardingAnswers` on the local `OnboardingState`.
 - Track every step with an `onboarding_step` event so drop-off is visible.
-- Seed watches resolve bundled `watch-<slug>` images from `Assets.xcassets` through `WatchArtworkView`. The catalog holds 14 iconic watches.
+- Seed watches resolve bundled `watch-<slug>` images from `Assets.xcassets` through `WatchArtworkView`. 28 catalog references have their own image; 14 of them are the iconic set.
 
 ## 3. Features
 
@@ -68,7 +65,7 @@ How to sequence it (Playbook onboarding pattern):
 - Tier caps: Free holds 3 owned watches; Monthly and Annual hold 10. Demo sample watches do not consume the Free cap. Adding past the cap opens the paywall with that limit in context. Premium remains a tester-only unlimited plan.
 - Watch profile: single-line Brand + Model, mono reference, estimated value and delta, then artwork or photo beside a scrubbable value chart that shows price and date under the finger, then Details rows for cost basis, purchase date, Box, Papers, Reference match, condition, wears, and notes. Bare pencil (edit) and trash (remove) icons sit top-right. Wears persist in `store.json` as `wearLogs`.
 - Price over time needs a data source. Earlier research found licensed data (WatchCharts, auction data) has terms and costs; values are placeholders with no label until then, so choose one before release. Watch profiles note that data needs to be sourced.
-- States: empty collection with an add prompt; identification failure falls back to search; loading skeletons; error keeps entered data.
+- States: empty collection keeps the full page and points at one add row; identification failure falls back to search; loading skeletons; error keeps entered data.
 - Activation target: logged 2+ watches. After the first watch, prompt "Add another watch".
 
 ### Feature 2: Wishlist
@@ -136,7 +133,7 @@ How to sequence it (Playbook onboarding pattern):
 - Profile tab (current): identity, total collection value, neutral tiles for U.S. rank, posts, followers, following, and the watch worn today (or `Log a wrist check`), and Edit Profile, then Collection, Wishlist, and Posts. A gear at the top right opens Settings. You can follow collectors, and edit or delete your own posts. The Feed splits into `For you` and `Following`. A Leaderboard tab between Feed and Profile ranks collectors by collection value. Other collectors see your watches and wishlist without prices, and your collection total unless you hide it in Edit Profile. This replaces the settings-first layout in the notes below.
 - Local-first Phase 3 Profile: editable display name and handle, collection stats (watches, portfolio value, friends invited `X/3`), Restore Purchases, Blocked Users with Unblock, and a two-step Delete Account that wipes `LocalStore` and returns to the onboarding hook. Wear counts and the daily wear reminder are gone from Profile. Tester controls switch feed lock (`0/3`, `2/3`, `3/3`), Monthly / Annual / rescue tiers, demo collection, and onboarding reset.
 - Pass 2B Profile: circular avatar, plan label (`Free plan`, `Annual plan`, `Monthly plan`), Upgrade pill, mock Continue with Apple / Google rows, icon-led Collection / Preferences / Account cards, and a single Portfolio value row. Pass 5A drops the `Your Profile` title so the avatar and name lead.
-- Phase 4 QA: empty Collection stays centered with an add action, and Wishlist stays on the always-alive discovery grid; Free 3-watch cap opens the paywall from Add Watch and from Wishlist Move to Collection without dropping the wishlist item; a corrupt `store.json` recovers to a clean default; Paywall Terms and Privacy open in-app legal sheets.
+- Phase 4 QA: empty Collection keeps its full page with one add row, and Wishlist stays on the always-alive discovery grid; Free 3-watch cap opens the paywall from Add Watch and from Wishlist Move to Collection without dropping the wishlist item; a corrupt `store.json` recovers to a clean default; Paywall Terms and Privacy open in-app legal sheets.
 - Pass 2B Profile plan labels read from entitlement state: `Free plan`, `Monthly plan`, `Annual plan`, and `Annual plan rescue` when `EntitlementState.offer` is `.rescue`.
 - Profile uses grouped rounded cards with hairline dividers. Tester button identifiers stay on each control. The plan label owns `profile-membership-copy`, Upgrade owns `profile-upgrade`, and Edit Profile presents from one sheet route. Collection and Profile keep the last rows scrollable above the floating tab bar.
 
@@ -144,9 +141,9 @@ How to sequence it (Playbook onboarding pattern):
 
 - Tiers: freemium with Annual at `$119.88/year` shown as `$9.99/mo`, and Monthly at `$19.99/mo`.
 - `PricingCatalog` is the integer-cent source of truth for list prices, `$/mo` equivalents, Save 50% annual anchoring, and the 35%-off first-year rescue math: Annual `$9.99/mo` billed `$119.88/year`, Monthly `$19.99/mo` billed monthly, Annual rescue `$6.49/mo` billed `$77.88/year`.
-- Placement (Playbook): hard paywall after the aha moment, onboarding, personalized result, then paywall. Placements: `onboarding_end`, `feature_gate`, `settings_upgrade`.
-- Primary paywall: fanned Speedmaster / Submariner / Santos hero, Annual pre-selected with a Save 50% pill, Monthly as the second card, compact 23 pt JetBrains Mono prices, a pinned `Start 7-day free trial` CTA, and compact 11 pt footer copy for renewal plus `Restore Purchases · Terms · Privacy`. Paywall copy tracks value, cost, and the market.
-- Tapping the primary paywall `X` shows the 35%-off Annual rescue paywall once per paywall session. Rescue shows the 3D gift hero, a `35% off` badge, `$6.49/mo`, `Billed annually at $77.88/year`, struck-through `$119.88/year`, `Claim 35% off`, and Continue free to the 3-watch Free tier. Rescue `X` also continues free. The Annual `Save 50%` pill stays fully visible.
+- Placement (Playbook): paywall right after the personalizing screen. Placements: `onboarding_end`, `feature_gate`, `settings_upgrade`.
+- Primary paywall: five fanned watches over a goal-based title, one benefit line, a connected and dated trial timeline, Annual pre-selected with a Save 50% pill beside Monthly, a pinned `Start 7-day free trial` CTA, and 11 pt footer copy for renewal plus `Restore Purchases · Terms · Privacy`.
+- Tapping the primary paywall `X` shows the 35%-off Annual rescue paywall once per paywall session. The paywall drops away, a gift lands, and opening it throws confetti, the lid drops back on, and a ticket shows `35% off`, `$77.88/year` beside struck-through `$119.88/year`, `$6.49/mo`, and `Claim 35% off`. Its `X` continues on the 3-watch Free tier. The Annual `Save 50%` pill stays fully visible.
 - Show yearly price per week or month equivalent; at most one shorter option; free trial (3 or 7 days) with a reminder before it ends; one discounted yearly offer shown once on abandon.
 - Free tier capped (Playbook: any free tier is capped daily). Define what freemium includes.
 - Paywall must show price, period, trial length, auto-renews until cancelled, Terms and Privacy links, Restore Purchases, and a visible close button.
@@ -185,7 +182,7 @@ Playbook habit loop: trigger, one small action, reward, investment. Yearly subsc
 
 Add (Playbook):
 
-- Event names (Playbook, `snake_case`): `app_opened`, `onboarding_step`, `onboarding_completed`, `paywall_viewed`, `trial_started`, `subscription_started`, `core_action`, `ai_call`, `share_tapped`, `referral_sent`, `review_prompted`, `error`. Add `watch_added`, `wishlist_added`, `take_posted`, `feed_unlocked`.
+- Event names (Playbook, `snake_case`): `app_opened`, `onboarding_step`, `onboarding_step_completed`, `first_value_seen`, `trial_reminder_scheduled`, `setup_step_opened`, `setup_dismissed`, `tour_started`, `tour_finished`, `onboarding_completed`, `paywall_viewed`, `trial_started`, `subscription_started`, `core_action`, `ai_call`, `share_tapped`, `referral_sent`, `review_prompted`, `error`. Add `watch_added`, `wishlist_added`, `take_posted`, `feed_unlocked`.
 - Every user-visible feature ships with its event.
 
 ## 8. Design

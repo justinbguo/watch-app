@@ -4,7 +4,7 @@ Feature map for onboarding and the five tabs in `apps/ios/WatchApp/App/RootTabVi
 
 | Feature | Tab | File | Covered by a test today |
 |---|---|---|---|
-| Onboarding (hook to first win) | — | `collection.md` | Yes: hook showcase, goal / brand / years / price-check / buy-location questions, mock scan, social proof, personalizing, Monthly vs Annual paywall, 35%-off rescue, Collection |
+| Onboarding (hook to first win) | — | `collection.md` | Yes: every step, first-timer path, trial reminder, Monthly vs Annual paywall, 35%-off gift, tour, Collection |
 | Collection (portfolio chart, sort, view modes, Log Wear, share, detail, Confirm Watch) | Collection | `collection.md` | Yes: empty state, range switching, three-column grid, Log Wear, share pop-up, watch detail, edit, Confirm Watch read-only / manual, Free cap paywall |
 | Wishlist (For you discovery, brand tabs, heart to save, detail page, Move to Collection) | Wishlist | `wishlist.md` | Yes: For you grid, heart save, toast, target edit, Undo, detail page, move into Collection, Free cap keeps the item |
 | Feed (invite gate, compose, report, block, messages) | Feed | `feed.md` | Yes: three-post preview then locked gate, tester unlock, compose, report, block, quiet empty state when every author is blocked, inbox, send from a post |

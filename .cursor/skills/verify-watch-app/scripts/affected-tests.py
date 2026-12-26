@@ -17,10 +17,15 @@ UI_FILE = "apps/ios/WatchAppUITests/WatchAppUITests.swift"
 UI_TARGET = "WatchAppUITests/WatchAppUITests/"
 UNIT_TARGET = "WatchAppTests"
 
-ONBOARDING = ["testOnboardingHookQuestionsAhaPaywallAndCollection"]
+ONBOARDING = [
+    "testOnboardingHookQuestionsAhaPaywallAndCollection",
+    "testOnboardingFirstTimerTrialAndReminder",
+]
+TOUR = ["testTourLightsUpEachStopAndEndsOnCollection"]
 ADD_WATCH = [
     "testCameraFirstAddWatchOpensSearchWithManualAdd",
     "testConfirmWatchKeepsMatchedIdentityReadOnly",
+    "testCameraShotShowsTheCatalogImage",
     "testManualConfirmWatchKeepsIdentityEditable",
     "testFreeCapOpensPaywallOnAddWatch",
 ]
@@ -47,7 +52,7 @@ PROFILE = ["testProfileStatsEditAndDeleteAccount"]
 OWN_POST = ["testEditAndDeleteOwnPost"]
 FOLLOW = ["testFollowCollectorAndSeeFollowLists"]
 PAYWALL = [
-    "testPrimaryPaywallDismissShowsRescueThenContinueFree",
+    "testPrimaryPaywallDismissOpensTheGiftAndXKeepsFree",
     "testRescuePaywallClaimRecordsDiscountedStandard",
 ]
 CORE_SCREENS = ["testCaptureTenCoreScreens"]
@@ -55,18 +60,20 @@ CORE_SCREENS = ["testCaptureTenCoreScreens"]
 # Every file under Features/ belongs here. A trailing "/" covers a folder; exact files win.
 SCREENS = {
     "Features/Collection/AddWatchSheet.swift": ADD_WATCH,
+    "Features/Collection/EmptyCollectionGuide.swift": ["testEmptyCollectionAndWishlistShowPrompts"] + ONBOARDING + TOUR,
     "Features/Collection/CollectionShareCardView.swift": SHARE,
     "Features/Collection/CollectionShareRenderer.swift": SHARE,
     "Features/Collection/CollectionWatchGrid.swift": GRID,
     "Features/Collection/WatchProfileView.swift": DETAIL,
     "Features/Collection/EditWatchSheet.swift": DETAIL[:1],
+    "Features/Collection/CostBasisTray.swift": DETAIL[:1],
     "Features/Collection/LogWearSheet.swift": LOG_WEAR,
     "Features/Collection/CollectionView.swift": GRID + [
-        "testExploreDemoCollectionLandsOnCollection",
+        "testDemoCollectionLandsOnCollection",
         "testCollectionChartRangeSwitching",
         "testEmptyCollectionAndWishlistShowPrompts",
         "testCameraFirstAddWatchOpensSearchWithManualAdd",
-    ] + SHARE + LOG_WEAR,
+    ] + SHARE + LOG_WEAR + ONBOARDING + TOUR,
     "Features/Wishlist/MoveToCollectionSheet.swift": [WISHLIST[0], "testFreeCapOnWishlistMoveKeepsItem"],
     "Features/Wishlist/": WISHLIST,
     "Features/Feed/FeedUnlockGateView.swift": GATE,
@@ -96,7 +103,8 @@ SCREENS = {
     "Features/Paywall/": PAYWALL + ONBOARDING,
     "Features/Onboarding/AhaMomentView.swift": CONFIRM,
     "Features/Onboarding/BuildingCollectionView.swift": CONFIRM[:1],
-    "Features/Onboarding/ScanDemoViews.swift": ONBOARDING + CONFIRM[:1],
+    "Features/Onboarding/ScanDemoViews.swift": CONFIRM[:1],
+    "Features/Onboarding/OnboardingComponents.swift": ONBOARDING + CONFIRM[:1],
     "Features/Onboarding/": ONBOARDING,
 }
 
