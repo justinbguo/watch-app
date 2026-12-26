@@ -30,10 +30,8 @@ supabase db reset
 
 ## Staging deployment checklist
 
-1. Link project: `supabase link --project-ref <SUPABASE_PROJECT_REF>`.
-2. Set secrets: `supabase secrets set OPENROUTER_API_KEY=... OPENAI_API_KEY=... SUPERWALL_WEBHOOK_SECRET=...`.
-3. Push migrations: `supabase db push`.
-4. Deploy functions: `supabase functions deploy`.
-5. Configure Superwall webhook URL to `https://<project-ref>.supabase.co/functions/v1/superwall-webhook`.
-6. Enable Sign in with Apple (and Google if offered) in Supabase Auth dashboard.
-7. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in the iOS build configuration.
+1. Create `.env.staging` (gitignored) with `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD` (optional if saved in CLI), `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, and `SUPERWALL_WEBHOOK_SECRET`.
+2. Run `./supabase/scripts/deploy-staging.sh` (links project, pushes migrations, seeds catalog idempotently, sets secrets, deploys all 6 functions, and verifies `/functions/v1/health`).
+3. Configure Superwall webhook URL to `https://<project-ref>.supabase.co/functions/v1/superwall-webhook`.
+4. Enable Sign in with Apple (and Google if offered) in Supabase Auth dashboard.
+5. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in the iOS build configuration.
