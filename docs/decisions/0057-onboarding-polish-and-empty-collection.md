@@ -14,8 +14,9 @@ Feedback on 0056: the welcome page had dead space, its tags blended into the gre
 - Ask for the favorite brand first, show its figures, then scan a watch from that brand. This replaces the mixed set of sample watches.
 - Remove `I don’t own a watch yet`. The size question needs at least one watch.
 - Show ratings after the community page. TimeBox has none yet, so debug builds show labeled samples and release builds skip the page until `AppRatings.published` is set.
+- Ask for a birthday instead of an age range, then show a watch from that year, 1966 to 2013. Every fact has a source in `docs/birth-year-facts.md`. The picker starts at age 13, because child privacy rules apply below it.
 - Drop the lid back on the gift, and keep the whole offer on the dark stage with a gold button.
-- Always show the full Collection page. One row and a `Start here` bubble carry the hint.
+- Always show the full Collection page. A `Start here` bubble points at the `plus`, so the first add teaches the button used for every later one.
 - Show a catalog reel that stops on the match while a photo is identified. The reel is decoration: it lands on the result the identifier returned.
 - Reveal the scan result in two beats: a price over a labeled watch, then a sheet with the value, trend, and usual range. This was picked from three mockups. It replaces the chart, pricing tiers, About note, and condition.
 - Ask for the purchase price as one large amount that works out the gain. The cost basis tray uses the same control.
@@ -23,6 +24,9 @@ Feedback on 0056: the welcome page had dead space, its tags blended into the gre
 ## Consequences
 
 - A collector who owns no watch has to answer with at least one. Watch for drop-off on the size question.
+- A birthday is more personal than an age range. It stays on the device, and analytics get only the year.
+- Each January opens a new birth year. Without a fact, that year skips the page.
+- Year images are AI-generated from reference photos and show real brands. Check image rights before release.
 - Gold now appears on one button. Keep it to the rescue offer.
 - The welcome reactions and gains are samples, not real activity or market data.
 - The usual range is a placeholder, 8% either side of the estimate. It needs a price source before release.

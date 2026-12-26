@@ -20,16 +20,18 @@ Goal: the collector sees what the app does, learns what a watch of theirs is wor
 | 12 | Community | "Meet people who get it" | Swipe a carousel and like sample posts |
 | 13 | Ratings | "What collectors say" | Stars fill one at a time, then three reviews land |
 | 14 | Username | "Claim your username" | Suggested from the name |
-| 15 | Age | "How old are you?" | One tap |
-| 16 | Goal | "What matters most right now?" | One tap of seven; sets the paywall title and next step |
-| 17 | Personalizing | "Personalizing your TimeBox" | A bezel lights up as the answers land |
-| 18 | Paywall | Title follows the goal | Trial, or `X` to the gift |
-| 19 | Tour | Add a watch, search in the camera, Feed, Profile | `Next`, or `X` to leave |
+| 15 | Birthday | "When’s your birthday?" | Spin the date wheels; ages 13 and up |
+| 16 | Birth year | A watch from that year and one fact, such as "Patek Philippe Nautilus" for 1976 | The year rolls back, then the watch lands |
+| 17 | Goal | "What matters most right now?" | One tap of seven; sets the paywall title and next step |
+| 18 | Personalizing | "Personalizing your TimeBox" | A bezel lights up as the answers land |
+| 19 | Paywall | Title follows the goal | Trial, or `X` to the gift |
+| 20 | Tour | Add a watch, search in the camera, Feed, Profile | `Next`, or `X` to leave |
 
 - Every question needs an answer. The size question starts at one watch.
 - Onboarding saves no watch. The brand's best-known watch is artwork only.
 - When Apple shares a name, screen 14 asks only for the username.
 - A relaunch resumes on the last step that can still be answered. Steps from older versions restart at Welcome.
+- `docs/birth-year-facts.md` holds the source for every birth year. Years before 1966 share one fact. A year with no fact skips screen 16. Analytics get the birth year, never the full birthday.
 - Reduce Motion stops the tilt, slides, and drawn lines.
 
 ## Money framing
@@ -66,6 +68,6 @@ Notification permission is asked only after a trial starts. `TrialReminder` send
 
 1. Build price alerts, or remove screen 9.
 2. Replace sample prices and `BrandInsight` with a licensed source.
-3. Replace the local Apple button with real Sign in with Apple. App Review guideline 5.1.1 can reject a sign-in or an age question that the app does not need, so decide whether both stay required.
+3. Replace the local Apple button with real Sign in with Apple. App Review guideline 5.1.1 can reject a sign-in or a birthday question that the app does not need, so decide whether both stay required.
 4. Check usernames on a server.
 5. Set `AppRatings.published` from real App Store ratings and reviews. Release builds skip screen 13 until then.
