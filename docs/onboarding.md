@@ -7,27 +7,28 @@ Goal: the collector sees what the app does, learns what a watch of theirs is wor
 | # | Screen | Message | Interaction |
 |---|---|---|---|
 | 1 | Welcome | "Every watch you own, in one place" | Drag to tilt the watch, tap for the next, then Sign in with Apple |
-| 2 | Scan | "Scan a watch" | Swipe to a sample, then scan with rising ticks |
-| 3 | Scan result | Labeled watch and price, then value, trend, usual range, and facts | Plays on its own; tap to skip ahead |
-| 4 | Years | "How long have you been collecting?" | One tap |
-| 5 | Size | "How big is your collection?" | Slide across a 20-slot walnut box |
-| 6 | Brand | "What’s your favorite brand?" | One tap |
-| 7 | Brand figures | "Rolex is up 6.4% in a year", 1 year, 5 years, average price | Swipe through the brand's watches |
+| 2 | Brand | "What’s your favorite brand?" | One tap |
+| 3 | Brand figures | "Rolex is up 6.4% in a year", 1 year, 5 years, average price | Swipe through the brand's watches |
+| 4 | Scan | "Scan a watch", with up to five from that brand | Swipe to pick one, then scan with rising ticks |
+| 5 | Scan result | Labeled watch and price, then value, trend, usual range, and facts | Plays on its own; tap to skip ahead |
+| 6 | Years | "How long have you been collecting?" | One tap |
+| 7 | Size | "How big is your collection?" | Slide across a 20-slot walnut box |
 | 8 | Worth | "There’s money sitting in your watch box" | Tap watches to add them up |
 | 9 | Alerts | "Buy low. Sell high. Catch the deals." | Switch between buy, sell, and deal examples |
 | 10 | Frequency | "How often do you check watch prices?" | One tap |
 | 11 | Tracked prices | "How many prices do you usually track?" | Turn a bezel, one tick per price |
 | 12 | Community | "Meet people who get it" | Swipe a carousel and like sample posts |
-| 13 | Username | "Claim your username" | Suggested from the name |
-| 14 | Age | "How old are you?" | One tap |
-| 15 | Goal | "What matters most right now?" | One tap of seven; sets the paywall title and next step |
-| 16 | Personalizing | "Personalizing your TimeBox" | A bezel lights up as the answers land |
-| 17 | Paywall | Title follows the goal | Trial, or `X` to the gift |
-| 18 | Tour | Add a watch, search in the camera, Feed, Profile | `Next`, or `X` to leave |
+| 13 | Ratings | "What collectors say" | Stars fill one at a time, then three reviews land |
+| 14 | Username | "Claim your username" | Suggested from the name |
+| 15 | Age | "How old are you?" | One tap |
+| 16 | Goal | "What matters most right now?" | One tap of seven; sets the paywall title and next step |
+| 17 | Personalizing | "Personalizing your TimeBox" | A bezel lights up as the answers land |
+| 18 | Paywall | Title follows the goal | Trial, or `X` to the gift |
+| 19 | Tour | Add a watch, search in the camera, Feed, Profile | `Next`, or `X` to leave |
 
-- Every question needs an answer. `I don’t own a watch yet` counts as one and makes the first next step a Wishlist save.
+- Every question needs an answer. The size question starts at one watch.
 - Onboarding saves no watch. The brand's best-known watch is artwork only.
-- When Apple shares a name, screen 13 asks only for the username.
+- When Apple shares a name, screen 14 asks only for the username.
 - A relaunch resumes on the last step that can still be answered. Steps from older versions restart at Welcome.
 - Reduce Motion stops the tilt, slides, and drawn lines.
 
@@ -67,3 +68,4 @@ Notification permission is asked only after a trial starts. `TrialReminder` send
 2. Replace sample prices and `BrandInsight` with a licensed source.
 3. Replace the local Apple button with real Sign in with Apple. App Review guideline 5.1.1 can reject a sign-in or an age question that the app does not need, so decide whether both stay required.
 4. Check usernames on a server.
+5. Set `AppRatings.published` from real App Store ratings and reviews. Release builds skip screen 13 until then.

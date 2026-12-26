@@ -8,9 +8,12 @@ Feedback on 0056: the welcome page had dead space, its tags blended into the gre
 
 ## Decision
 
-- Lead the welcome page with the logo. Rotate the watch, tag places, collectors, and reactions.
+- Lead the welcome page with the logo. Rotate the watch, its price, a sample one-year gain, and one collector reaction. Tags keep fixed spots.
 - Set stage tags in solid white or mint with dark ink, and keep them outside the scan frame.
 - Replace the card stack with a carousel that shows the edge of the next card.
+- Ask for the favorite brand first, show its figures, then scan a watch from that brand. This replaces the mixed set of sample watches.
+- Remove `I don’t own a watch yet`. The size question needs at least one watch.
+- Show ratings after the community page. TimeBox has none yet, so debug builds show labeled samples and release builds skip the page until `AppRatings.published` is set.
 - Drop the lid back on the gift, and keep the whole offer on the dark stage with a gold button.
 - Always show the full Collection page. One row and a `Start here` bubble carry the hint.
 - Show a catalog reel that stops on the match while a photo is identified. The reel is decoration: it lands on the result the identifier returned.
@@ -19,7 +22,8 @@ Feedback on 0056: the welcome page had dead space, its tags blended into the gre
 
 ## Consequences
 
+- A collector who owns no watch has to answer with at least one. Watch for drop-off on the size question.
 - Gold now appears on one button. Keep it to the rescue offer.
-- The welcome reactions come from sample collectors, not real activity.
+- The welcome reactions and gains are samples, not real activity or market data.
 - The usual range is a placeholder, 8% either side of the estimate. It needs a price source before release.
 - A watch with no cutout skips the labels and opens on the sheet.
