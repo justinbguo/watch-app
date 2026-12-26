@@ -96,6 +96,7 @@ final class WatchAppUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["hook-apple"].waitForExistence(timeout: 5))
         app.buttons["hook-apple"].tap()
+        tapOption("goal-nextGrail")
         tapOption("brand-Casio / G-Shock")
         XCTAssertTrue(app.staticTexts["brand-insight-title"].waitForExistence(timeout: 5))
         attachScreenshot(named: "onboarding-brand-single-render")
@@ -129,7 +130,6 @@ final class WatchAppUITests: XCTestCase {
         username.clearAndType("sam.wrist")
         app.buttons["name-save"].tap()
         enterBirthday(year: "1999")
-        tapOption("goal-nextGrail")
         tapOption("goal-plan-continue")
         XCTAssertTrue(app.staticTexts["Make room for the next grail"].waitForExistence(timeout: 10))
         let trialButton = app.buttons["paywall-start-trial"].frame
@@ -1621,6 +1621,10 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertFalse(app.buttons["hook-get-started"].exists, "Apple is the only way in")
         app.buttons["hook-apple"].tap()
 
+        XCTAssertTrue(app.staticTexts["What do you want help with?"].waitForExistence(timeout: 5))
+        shot("onboarding-goal")
+        tapOption("goal-trackValue")
+
         XCTAssertTrue(app.staticTexts["What’s your favorite brand?"].waitForExistence(timeout: 5))
         shot("onboarding-brand")
         tapOption("brand-Rolex")
@@ -1671,8 +1675,9 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["price-time-continue"].tap()
 
         XCTAssertTrue(app.buttons["alerts-sell"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["alerts-sell"].isSelected, "The goal picks the first example")
         shot("onboarding-alerts")
-        app.buttons["alerts-sell"].tap()
+        app.buttons["alerts-buy"].tap()
         app.buttons["alerts-continue"].tap()
 
         XCTAssertTrue(app.buttons["community-like"].firstMatch.waitForExistence(timeout: 5))
@@ -1688,10 +1693,6 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["name-save"].tap()
 
         enterBirthday(year: "1976", shot: shot)
-
-        XCTAssertTrue(app.staticTexts["What do you want help with?"].waitForExistence(timeout: 5))
-        shot("onboarding-goal")
-        tapOption("goal-trackValue")
 
         XCTAssertTrue(app.staticTexts["goal-plan-title"].waitForExistence(timeout: 5))
         shot("onboarding-goal-plan")

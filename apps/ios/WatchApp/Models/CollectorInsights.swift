@@ -62,14 +62,16 @@ struct PriceCheckTime {
 
     var lookups: Int { prices * Self.timesPerWeek * 52 }
     var hours: Double { Double(lookups * Self.minutesPerLookup) / 60 }
-    var hoursLabel: String { hours.formatted(.number.precision(.fractionLength(1))) + plus }
-    var title: String { "That’s \(lookups.formatted())\(plus) price lookups a year" }
+    var lookupsLabel: String { lookups.formatted() + plus }
+    var title: String {
+        "You spend \(hours.formatted(.number.precision(.fractionLength(0...1))))\(plus) hours a year checking prices"
+    }
 
     var assumption: String {
         "\(TrackedPrices.label(prices)) \(prices == 1 ? "price" : "prices"), twice a week, \(Self.minutesPerLookup) minutes each"
     }
 
-    static let detail = "TimeBox keeps every watch you own or want in one app."
+    static let detail = "TimeBox puts them all on one screen."
 }
 
 /// The first steps Collection will really show for a goal.

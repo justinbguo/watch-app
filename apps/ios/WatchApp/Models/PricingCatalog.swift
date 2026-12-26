@@ -77,7 +77,7 @@ enum PricingCatalog {
     static let monthly = PlanPricing(
         plan: .standardMonthly,
         displayName: "Monthly",
-        watchLimitCopy: "Up to 10 watches",
+        watchLimitCopy: "Unlimited watches",
         period: .monthly,
         list: OfferPricing(billedCents: 1_999, monthlyCents: 1_999, period: .monthly),
         rescue: OfferPricing(billedCents: 1_999, monthlyCents: 1_999, period: .monthly),
@@ -90,7 +90,7 @@ enum PricingCatalog {
     static let annual = PlanPricing(
         plan: .standardAnnual,
         displayName: "Annual",
-        watchLimitCopy: "Up to 10 watches",
+        watchLimitCopy: "Unlimited watches",
         period: .annual,
         list: OfferPricing(billedCents: 11_988, monthlyCents: 999, period: .annual),
         rescue: OfferPricing(

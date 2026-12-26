@@ -5,17 +5,18 @@ import XCTest
 final class OnboardingFlowTests: XCTestCase {
     private func answers() -> OnboardingAnswers {
         var answers = OnboardingAnswers.empty
+        answers.collectorGoal = CollectorGoal.trackValue.rawValue
         answers.selectFavoriteBrand("Omega")
         return answers
     }
 
     func testTheBrandLeadsToItsScanAndTheLoaderLeadsToThePaywall() {
         let steps = OnboardingFlow.steps
-        XCTAssertEqual(Array(steps.prefix(5)), [.hook, .favoriteBrand, .brandInsight, .scanTry, .scanResult])
+        XCTAssertEqual(Array(steps.prefix(6)), [.hook, .collectorGoal, .favoriteBrand, .brandInsight, .scanTry, .scanResult])
         XCTAssertEqual(Array(steps.suffix(3)), [.personalizing, .paywall, .done])
         XCTAssertEqual(Set(steps).count, steps.count)
         XCTAssertEqual(OnboardingFlow.next(after: .priceTimeInsight), .priceAlerts)
-        XCTAssertEqual(OnboardingFlow.next(after: .collectorGoal), .goalPlan)
+        XCTAssertEqual(OnboardingFlow.next(after: .birthYear), .goalPlan)
         XCTAssertEqual(OnboardingFlow.previous(before: .name), .ratings)
         XCTAssertEqual(OnboardingFlow.previous(before: .ratings), .community)
         XCTAssertNil(OnboardingFlow.previous(before: .hook))
@@ -55,8 +56,8 @@ final class OnboardingFlowTests: XCTestCase {
     func testABirthYearWithNoFactSkipsThePage() {
         var answers = answers()
         answers.birthday = Birthday(year: 2050, month: 1, day: 1)
-        XCTAssertEqual(OnboardingFlow.next(after: .birthday, answers: answers), .collectorGoal)
-        XCTAssertEqual(OnboardingFlow.previous(before: .collectorGoal, answers: answers), .birthday)
+        XCTAssertEqual(OnboardingFlow.next(after: .birthday, answers: answers), .goalPlan)
+        XCTAssertEqual(OnboardingFlow.previous(before: .goalPlan, answers: answers), .birthday)
         XCTAssertEqual(OnboardingFlow.resumeStep(.birthYear, answers: answers), .birthday)
         answers.birthday = Birthday(year: 1976, month: 1, day: 1)
         XCTAssertEqual(OnboardingFlow.next(after: .birthday, answers: answers), .birthYear)
@@ -74,9 +75,13 @@ final class OnboardingFlowTests: XCTestCase {
 
     func testRelaunchResumesOnAStepThatCanBeAnswered() {
         XCTAssertEqual(OnboardingFlow.resumeStep(.collectorGoal, answers: answers()), .collectorGoal)
-        XCTAssertEqual(OnboardingFlow.resumeStep(.brandInsight, answers: .empty), .favoriteBrand)
-        XCTAssertEqual(OnboardingFlow.resumeStep(.personalizing, answers: .empty), .favoriteBrand)
-        XCTAssertEqual(OnboardingFlow.resumeStep(.scanTry, answers: .empty), .favoriteBrand)
+        XCTAssertEqual(OnboardingFlow.resumeStep(.favoriteBrand, answers: .empty), .collectorGoal)
+        XCTAssertEqual(OnboardingFlow.resumeStep(.collectorGoal, answers: .empty), .collectorGoal)
+        var goalOnly = OnboardingAnswers.empty
+        goalOnly.collectorGoal = CollectorGoal.nextGrail.rawValue
+        for step in [OnboardingState.Step.brandInsight, .scanTry, .personalizing] {
+            XCTAssertEqual(OnboardingFlow.resumeStep(step, answers: goalOnly), .favoriteBrand, step.rawValue)
+        }
         for legacy in [OnboardingState.Step.plan, .pickWatch, .reveal, .purchasePrice, .makers, .done] {
             XCTAssertEqual(OnboardingFlow.resumeStep(legacy, answers: answers()), .hook, legacy.rawValue)
         }
@@ -96,11 +101,11 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(OnboardingCopy.readyTitle(name: nil), "You’re all set")
         XCTAssertEqual(
             OnboardingCopy.personalizingFacts(answers: answers, handle: "@sam.lee"),
-            ["@sam.lee", "Omega", "20+ watches", "12 prices"]
+            ["@sam.lee", "Omega", "20+ watches", "12 prices", CollectorGoal.trackValue.rawValue]
         )
         XCTAssertEqual(OnboardingCopy.personalizingFacts(answers: .empty, handle: nil), [])
         XCTAssertEqual(OnboardingCopy.personalizingStages(answers: .empty), ["Saving your answers", "Lining up your first steps"])
-        XCTAssertEqual(OnboardingFlow.resumeStep(.watchCountInsight, answers: .empty), .favoriteBrand)
+        XCTAssertEqual(OnboardingFlow.resumeStep(.watchCountInsight, answers: .empty), .collectorGoal)
         XCTAssertEqual(OnboardingFlow.resumeStep(.watchCountInsight, answers: self.answers()), .watchCount)
         XCTAssertNil(AppleSignInButton.displayName(PersonNameComponents()))
     }
@@ -124,15 +129,15 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(OnboardingFlow.resumeStep(.priceTimeInsight, answers: answers), .trackedPrices)
         answers.trackedPriceCount = 12
         let time = try XCTUnwrap(PriceCheckTime(answers: answers))
-        XCTAssertEqual(time.title, "That’s 1,248 price lookups a year")
-        XCTAssertEqual(time.hoursLabel, "104.0")
+        XCTAssertEqual(time.title, "You spend 104 hours a year checking prices")
+        XCTAssertEqual(time.lookupsLabel, "1,248")
         XCTAssertEqual(OnboardingFlow.next(after: .trackedPrices, answers: answers), .priceTimeInsight)
         answers.trackedPriceCount = 0
         XCTAssertEqual(OnboardingFlow.next(after: .trackedPrices, answers: answers), .priceAlerts)
     }
 
     func testEveryGoalGetsThreeStepsFromTheChecklist() throws {
-        XCTAssertEqual(OnboardingFlow.resumeStep(.goalPlan, answers: answers()), .collectorGoal)
+        XCTAssertEqual(OnboardingFlow.resumeStep(.goalPlan, answers: .empty), .collectorGoal)
         for goal in CollectorGoal.allCases {
             var answers = answers()
             answers.collectorGoal = goal.rawValue
