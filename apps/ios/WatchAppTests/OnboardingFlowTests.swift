@@ -231,30 +231,24 @@ final class WatchScanFlowTests: XCTestCase {
         XCTAssertEqual(WatchScanOdometer.formattedUSD(cents: 0), "$0")
     }
 
-    func testScanLayoutTokensKeepChartSlotAndHeroUncropped() {
-        XCTAssertEqual(AppTheme.Layout.scanChartHeight, 168)
-        XCTAssertEqual(AppTheme.Layout.scanResultHero, 196)
-        XCTAssertGreaterThan(AppTheme.Layout.scanResultHero, AppTheme.Layout.confirmWatchArtwork)
-        XCTAssertEqual(AppTheme.Layout.scanAttributePillHeight, 64)
-        XCTAssertLessThan(AppTheme.Layout.scanAttributePillHeight, 96)
-        XCTAssertEqual(AppTheme.Layout.scanAttributeValueSize, 15)
-        XCTAssertLessThan(AppTheme.Layout.scanChartHeight, AppTheme.Layout.portfolioChartHeight)
+    func testEveryScanFactBelongsToACatalogWatch() {
+        for id in WatchScanCatalog.knownFacts.keys {
+            XCTAssertNotNil(WatchCatalog.reference(id: id), id)
+        }
     }
 
-    func testAttributePillsCoverRequiredFactsWithMatchedValueSize() {
+    func testScanResultCarriesTheFactsItsLabelsNeed() {
         let result = WatchScanCatalog.result(from: SampleWatchCatalog.jlcReverso)
         XCTAssertEqual(
             result.attributes.map(\.kind),
-            [.reference, .movement, .caseSize, .year, .dialMaterial, .condition]
+            [.reference, .movement, .caseSize, .year, .dialMaterial]
         )
         XCTAssertEqual(result.attributes.first { $0.kind == .reference }?.value, "Q2548440")
         XCTAssertEqual(result.attributes.first { $0.kind == .movement }?.value, "Calibre 822")
         XCTAssertEqual(result.attributes.first { $0.kind == .caseSize }?.value, "24 mm")
-        XCTAssertEqual(result.attributes.first { $0.kind == .movement }?.usesMono, false)
-        XCTAssertEqual(result.attributes.first { $0.kind == .caseSize }?.usesMono, true)
-        XCTAssertEqual(result.priceTiers.map(\.title), ["Full Set", "Watch Only", "Market Range"])
-        XCTAssertGreaterThan(result.priceTiers[0].valueCents, result.priceTiers[1].valueCents)
-        XCTAssertFalse(result.about.isEmpty)
+        XCTAssertEqual(result.lowCents % 100, 0)
+        XCTAssertLessThan(result.lowCents, result.estimatedMarketValueCents)
+        XCTAssertGreaterThan(result.highCents, result.estimatedMarketValueCents)
         XCTAssertEqual(result.displayName, "Jaeger-LeCoultre Reverso Classic")
     }
 

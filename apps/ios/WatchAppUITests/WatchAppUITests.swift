@@ -1345,6 +1345,10 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.textFields["field-cost"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.textViews["field-notes"].waitForExistence(timeout: 3) || app.textFields["field-notes"].exists)
         attachScreenshot(named: "confirm-watch-readonly")
+        app.textFields["field-cost"].tap()
+        app.textFields["field-cost"].typeText("9000")
+        XCTAssertTrue(app.staticTexts["aha-watch-value"].label.contains("+$1,850"))
+        attachScreenshot(named: "confirm-watch-typing")
         app.buttons["add-watch-close"].tap()
     }
 

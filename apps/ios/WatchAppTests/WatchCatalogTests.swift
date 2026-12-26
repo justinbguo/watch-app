@@ -83,8 +83,8 @@ final class AddWatchFlowTests: XCTestCase {
         XCTAssertTrue(AddWatchFlow.usesFullScreenChrome(for: .camera))
         XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .search))
         XCTAssertTrue(AddWatchFlow.usesFullScreenChrome(for: .building))
-        XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .result))
-        XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .confirm))
+        XCTAssertTrue(AddWatchFlow.usesFullScreenChrome(for: .result))
+        XCTAssertTrue(AddWatchFlow.usesFullScreenChrome(for: .confirm))
         XCTAssertEqual(AddWatchFlow.cameraAlignCaption, "Align watch dial")
     }
 

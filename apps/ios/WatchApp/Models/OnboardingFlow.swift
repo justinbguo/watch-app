@@ -163,7 +163,6 @@ enum OnboardingCopy {
     static let scanAction = "Scan this watch"
     static let scanStages = ["Reading the dial", "Matching the reference", "Building its price history"]
     static let scanMatched = "Found it"
-    static let scanResultAction = "Continue"
 
     static let yearsTitle = "How long have you been collecting?"
     static let sizeTitle = "How big is your collection?"

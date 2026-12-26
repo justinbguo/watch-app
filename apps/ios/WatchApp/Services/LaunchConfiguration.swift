@@ -61,4 +61,9 @@ enum LaunchConfiguration {
     static var scanMatchHoldNanoseconds: UInt64 {
         isUITestMode ? 120_000_000 : 800_000_000
     }
+
+    /// Gap between labels on the result reveal. The whole reveal takes 8 beats, near 3.6 s.
+    static var scanRevealBeatNanoseconds: UInt64 {
+        isUITestMode ? 60_000_000 : 450_000_000
+    }
 }

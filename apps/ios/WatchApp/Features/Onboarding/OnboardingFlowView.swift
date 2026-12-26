@@ -27,7 +27,7 @@ struct OnboardingFlowView: View {
     }
 
     private var isOnStage: Bool {
-        [.hook, .scanTry, .brandInsight, .collectionWorth, .priceAlerts, .community, .personalizing].contains(step)
+        [.hook, .scanTry, .scanResult, .brandInsight, .collectionWorth, .priceAlerts, .community, .personalizing].contains(step)
     }
 
     private var background: some View {
@@ -69,7 +69,6 @@ struct OnboardingFlowView: View {
         case .scanResult:
             WatchScanResultView(
                 result: WatchScanCatalog.result(from: scannedSample),
-                continueTitle: OnboardingCopy.scanResultAction,
                 isSample: true
             ) {
                 finish(choice: "continue")

@@ -72,13 +72,12 @@ struct AddWatchSheet: View {
                         sample: sampleID.flatMap { WatchCatalog.reference(id: $0) }
                     ),
                     photoData: photoData,
-                    continueAccessibilityID: "scan-result-continue",
                     onContinue: { move(to: AddWatchFlow.stageAfterResult()) }
                 )
-                .padding(.top, AppTheme.Space.lg)
-                .watchScreenBackground()
+                .background { WatchDetailStage().ignoresSafeArea() }
                 .overlay(alignment: .topTrailing) {
                     CloseIconButton(accessibilityID: "add-watch-close", action: close)
+                        .environment(\.colorScheme, .dark)
                         .padding(AppTheme.Space.md)
                 }
             case .confirm:

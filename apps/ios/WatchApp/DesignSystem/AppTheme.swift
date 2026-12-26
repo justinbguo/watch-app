@@ -284,9 +284,6 @@ enum AppTheme {
         static let moneyLarge = mono(size: 44, weight: .bold)
         static let moneyPaywall = mono(size: 23, weight: .bold)
         static let moneyCaption = mono(size: 16, weight: .medium)
-        /// Attribute pill values. Inter and JetBrains Mono share size and weight.
-        static let scanAttributeValue = inter(size: 15, weight: .semibold, relativeTo: .subheadline)
-        static let scanAttributeValueMono = mono(size: 15, weight: .semibold)
         /// Compact paywall footer under the trial CTA. Visual size stays 11 pt;
         /// hit targets still expand to 44 pt.
         static let paywallFooter = inter(size: 11, weight: .regular, relativeTo: .caption2)
@@ -574,15 +571,10 @@ enum AppTheme {
         static let onboardingStageWatchMinimum: CGFloat = 170
         static let brandPickerLogo: CGFloat = 56
         static let brandPickerCardHeight: CGFloat = 104
-        /// Result reveal hero. Full watch, scaled to fit, never cropped.
-        static let scanResultHero: CGFloat = 196
+        /// Least height the watch keeps above the result sheet.
+        static let scanResultStageMinimum: CGFloat = 180
         /// Square photo frame on the identifying stage.
         static let scanIdentifyFrame: CGFloat = 288
-        /// Result price-history chart slot.
-        static let scanChartHeight: CGFloat = 168
-        /// Compact attribute pills. Two lines of type, no airy empty card.
-        static let scanAttributePillHeight: CGFloat = 64
-        static let scanAttributeValueSize: CGFloat = 15
         static let inviteTrayApexLift: CGFloat = InviteTray.apexLift
         static let inviteTrayShareHeight: CGFloat = InviteTray.shareHeight
     }
