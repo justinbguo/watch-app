@@ -60,6 +60,7 @@ struct OnboardingFooter<Content: View>: View {
 struct OnboardingStagePage<Stage: View, Sheet: View, Footer: View>: View {
     /// Space above and below the sheet content. A larger value lifts the sheet.
     var sheetPadding: CGFloat = AppTheme.Space.lg
+    var stageMinimum: CGFloat = AppTheme.Layout.onboardingStageWatchMinimum
     var footerPadding: CGFloat = AppTheme.Space.lg
     @ViewBuilder var stage: Stage
     @ViewBuilder var sheet: Sheet
@@ -71,7 +72,7 @@ struct OnboardingStagePage<Stage: View, Sheet: View, Footer: View>: View {
                 VStack(spacing: 0) {
                     stage
                         .frame(
-                            minHeight: AppTheme.Layout.onboardingStageWatchMinimum,
+                            minHeight: stageMinimum,
                             maxHeight: .infinity
                         )
                         .padding(.vertical, AppTheme.Space.md)

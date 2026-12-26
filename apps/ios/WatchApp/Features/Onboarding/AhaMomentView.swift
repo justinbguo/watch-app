@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum ConfirmWatchPresentation {
     /// Matched catalog or photo identifications stay read-only. Manual entry
@@ -46,8 +47,11 @@ struct AhaMomentView: View {
         )
     }
 
+    /// The keyboard leaves half the screen, so the watch and the total make room for the field.
+    @State private var isKeyboardUp = false
+
     var body: some View {
-        OnboardingStagePage(footerPadding: AppTheme.Space.md) {
+        OnboardingStagePage(stageMinimum: isKeyboardUp ? 0 : AppTheme.Layout.onboardingStageWatchMinimum, footerPadding: AppTheme.Space.md) {
             identity
         } sheet: {
             VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
@@ -74,19 +78,27 @@ struct AhaMomentView: View {
                 }
             }
         } footer: {
-            HStack {
-                Text("Your collection")
-                    .font(AppTheme.Typography.feedMeta)
-                    .foregroundStyle(AppTheme.Color.textSecondary)
-                Spacer()
-                MoneyText(cents: collectionTotalCents, font: AppTheme.Typography.moneyCaption)
-                    .contentTransition(.numericText())
-                    .accessibilityIdentifier("aha-collection-total")
+            if !isKeyboardUp {
+                HStack {
+                    Text("Your collection")
+                        .font(AppTheme.Typography.feedMeta)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
+                    Spacer()
+                    MoneyText(cents: collectionTotalCents, font: AppTheme.Typography.moneyCaption)
+                        .contentTransition(.numericText())
+                        .accessibilityIdentifier("aha-collection-total")
+                }
+                .padding(.bottom, AppTheme.Space.xs)
             }
-            .padding(.bottom, AppTheme.Space.xs)
             PrimaryButton(title: "Save to collection", accessibilityID: "aha-save", action: onConfirm)
         }
         .scrollDismissesKeyboard(.interactively)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            withAnimation(AppTheme.Motion.quick) { isKeyboardUp = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            withAnimation(AppTheme.Motion.quick) { isKeyboardUp = false }
+        }
         .background(alignment: .topLeading) {
             AccessibilityStageMarker(identifier: "aha-result")
         }
@@ -96,17 +108,19 @@ struct AhaMomentView: View {
 
     private var identity: some View {
         VStack(spacing: AppTheme.Space.md) {
-            WatchScanHeroArtwork(
-                sample: photoData == nil ? identification?.catalogID.flatMap { WatchCatalog.reference(id: $0) } : nil,
-                photoData: photoData,
-                size: AppTheme.Layout.confirmWatchArtwork,
-                style: artwork,
-                brand: brand,
-                model: model,
-                reference: reference
-            )
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
-            .environment(\.colorScheme, .dark)
+            if !isKeyboardUp {
+                WatchScanHeroArtwork(
+                    sample: photoData == nil ? identification?.catalogID.flatMap { WatchCatalog.reference(id: $0) } : nil,
+                    photoData: photoData,
+                    size: AppTheme.Layout.confirmWatchArtwork,
+                    style: artwork,
+                    brand: brand,
+                    model: model,
+                    reference: reference
+                )
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+                .environment(\.colorScheme, .dark)
+            }
             VStack(spacing: AppTheme.Space.xxs) {
                 if allowsIdentityEditing {
                     Text(displayName)
