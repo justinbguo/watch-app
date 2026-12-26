@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 @testable import WatchApp
 
@@ -31,6 +32,35 @@ final class OnboardingFlowTests: XCTestCase {
         }
     }
 
+    func testBirthdayKeepsItsDayAndTheYoungestIsThirteen() throws {
+        let birthday = Birthday(year: 1990, month: 1, day: 1)
+        XCTAssertEqual(Birthday(try XCTUnwrap(birthday.date())), birthday)
+        let now = try XCTUnwrap(Birthday(year: 2026, month: 12, day: 25).date())
+        XCTAssertEqual(Birthday(Birthday.allowed(asOf: now).upperBound), Birthday(year: 2013, month: 12, day: 25))
+        XCTAssertEqual(OnboardingFlow.resumeStep(.birthYear, answers: answers()), .birthday)
+    }
+
+    func testEveryBirthYearHasItsOwnFactAndImage() throws {
+        for year in 1966...2013 {
+            let fact = try XCTUnwrap(BirthYearFact.byYear[year], "\(year)")
+            XCTAssertNotNil(UIImage(named: fact.imageName), fact.imageName)
+            XCTAssertFalse(fact.text.isEmpty)
+        }
+        let oldest = try XCTUnwrap(BirthYearFact.forYear(Birthday.oldestYear))
+        XCTAssertNotNil(UIImage(named: oldest.imageName))
+        XCTAssertEqual(BirthYearFact.forYear(1965)?.title, oldest.title)
+    }
+
+    func testABirthYearWithNoFactSkipsThePage() {
+        var answers = answers()
+        answers.birthday = Birthday(year: 2050, month: 1, day: 1)
+        XCTAssertEqual(OnboardingFlow.next(after: .birthday, answers: answers), .collectorGoal)
+        XCTAssertEqual(OnboardingFlow.previous(before: .collectorGoal, answers: answers), .birthday)
+        XCTAssertEqual(OnboardingFlow.resumeStep(.birthYear, answers: answers), .birthday)
+        answers.birthday = Birthday(year: 1976, month: 1, day: 1)
+        XCTAssertEqual(OnboardingFlow.next(after: .birthday, answers: answers), .birthYear)
+    }
+
     func testNoteTagsToggleAndDropTheirOpposite() {
         XCTAssertEqual(WatchNoteTag.toggling("Gift", in: ""), "Gift")
         XCTAssertEqual(WatchNoteTag.toggling("Pre-owned", in: "Bought new, from Dad"), "from Dad, Pre-owned")
@@ -51,7 +81,7 @@ final class OnboardingFlowTests: XCTestCase {
         var answers = answers()
         answers.name = "Sam Lee"
         answers.hasAppleName = true
-        answers.ageRange = .from25
+        answers.birthday = Birthday(year: 1990, month: 6, day: 15)
         answers.watchCount = CollectionSize.answer(20)
         answers.trackedPriceCount = 12
         let decoded = try JSONDecoder().decode(OnboardingAnswers.self, from: JSONEncoder().encode(answers))

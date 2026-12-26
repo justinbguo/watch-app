@@ -40,12 +40,14 @@ struct OnboardingState: Codable, Hashable {
         case community
         case ratings
         case name
-        case age
+        case birthday
+        case birthYear
         case collectorGoal
         case personalizing
         case paywall
         case done
         // Legacy steps kept so older local stores still decode.
+        case age
         case pickWatch
         case reveal
         case purchasePrice
@@ -159,7 +161,7 @@ struct OnboardingAnswers: Codable, Hashable {
     var name: String?
     /// Apple rejects apps that ask for a name it already shared, so only the username is asked.
     var hasAppleName: Bool
-    var ageRange: AgeRange?
+    var birthday: Birthday?
     /// Demand for price alerts. Nothing reads it yet: alerts wait for live prices.
     var trackedPriceCount: Int?
 
@@ -182,7 +184,7 @@ struct OnboardingAnswers: Codable, Hashable {
         firstWatchSaved: Bool = false,
         name: String? = nil,
         hasAppleName: Bool = false,
-        ageRange: AgeRange? = nil,
+        birthday: Birthday? = nil,
         trackedPriceCount: Int? = nil
     ) {
         self.watchCount = watchCount
@@ -203,7 +205,7 @@ struct OnboardingAnswers: Codable, Hashable {
         self.firstWatchSaved = firstWatchSaved
         self.name = name
         self.hasAppleName = hasAppleName
-        self.ageRange = ageRange
+        self.birthday = birthday
         self.trackedPriceCount = trackedPriceCount
         if self.favoriteMakers.isEmpty, let favoriteBrand = self.favoriteBrand {
             self.favoriteMakers = [favoriteBrand]
@@ -229,7 +231,7 @@ struct OnboardingAnswers: Codable, Hashable {
         case firstWatchSaved
         case name
         case hasAppleName
-        case ageRange
+        case birthday
         case trackedPriceCount
     }
 
@@ -256,7 +258,7 @@ struct OnboardingAnswers: Codable, Hashable {
         firstWatchSaved = try container.decodeIfPresent(Bool.self, forKey: .firstWatchSaved) ?? false
         name = try container.decodeIfPresent(String.self, forKey: .name)
         hasAppleName = try container.decodeIfPresent(Bool.self, forKey: .hasAppleName) ?? false
-        ageRange = try container.decodeIfPresent(AgeRange.self, forKey: .ageRange)
+        birthday = try container.decodeIfPresent(Birthday.self, forKey: .birthday)
         trackedPriceCount = try container.decodeIfPresent(Int.self, forKey: .trackedPriceCount)
         if favoriteBrand == nil {
             favoriteBrand = favoriteMakers.first

@@ -13,19 +13,25 @@ enum OnboardingFlow {
         .hook, .favoriteBrand, .brandInsight, .scanTry, .scanResult,
         .collectionYears, .watchCount,
         .collectionWorth, .priceAlerts, .priceCheckFrequency, .trackedPrices,
-        .community, .ratings, .name, .age, .collectorGoal,
+        .community, .ratings, .name, .birthday, .birthYear, .collectorGoal,
         .personalizing, .paywall, .done
     ]
 
-    static func next(after step: OnboardingState.Step) -> OnboardingState.Step? {
-        guard let index = steps.firstIndex(of: step), index + 1 < steps.count else { return nil }
-        return steps[index + 1]
+    static func next(after step: OnboardingState.Step, answers: OnboardingAnswers = .empty) -> OnboardingState.Step? {
+        guard let index = steps.firstIndex(of: step) else { return nil }
+        return steps[(index + 1)...].first { !skips($0, answers: answers) }
+    }
+
+    /// The newest birth years open before anyone writes their fact.
+    private static func skips(_ step: OnboardingState.Step, answers: OnboardingAnswers) -> Bool {
+        guard step == .birthYear, let birthday = answers.birthday else { return false }
+        return BirthYearFact.forYear(birthday.year) == nil
     }
 
     /// Setup runs while personalizing, so nothing after that goes back.
-    static func previous(before step: OnboardingState.Step) -> OnboardingState.Step? {
-        guard showsProgress(step), let index = steps.firstIndex(of: step), index > 0 else { return nil }
-        return steps[index - 1]
+    static func previous(before step: OnboardingState.Step, answers: OnboardingAnswers = .empty) -> OnboardingState.Step? {
+        guard showsProgress(step), let index = steps.firstIndex(of: step) else { return nil }
+        return steps[..<index].last { !skips($0, answers: answers) }
     }
 
     static func showsProgress(_ step: OnboardingState.Step) -> Bool {
@@ -46,6 +52,7 @@ enum OnboardingFlow {
            let brand = steps.firstIndex(of: .favoriteBrand), index > brand {
             return .favoriteBrand
         }
+        if saved == .birthYear, answers.birthday.flatMap({ BirthYearFact.forYear($0.year) }) == nil { return .birthday }
         return saved
     }
 }
@@ -141,29 +148,6 @@ enum Username {
     }
 }
 
-/// Raw values are stored and sent with `onboarding_step_completed`.
-enum AgeRange: String, Codable, CaseIterable, Identifiable {
-    case under18 = "under_18"
-    case from18 = "18_24"
-    case from25 = "25_34"
-    case from35 = "35_44"
-    case from45 = "45_54"
-    case from55 = "55_plus"
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .under18: return "Under 18"
-        case .from18: return "18 to 24"
-        case .from25: return "25 to 34"
-        case .from35: return "35 to 44"
-        case .from45: return "45 to 54"
-        case .from55: return "55 or older"
-        }
-    }
-}
-
 enum WatchIntent: String, Codable, Hashable {
     case own
     case want
@@ -256,8 +240,9 @@ enum OnboardingCopy {
         return isTaken ? "@\(username) is taken. Try another." : "You’ll show up as @\(username)."
     }
 
-    static let ageTitle = "How old are you?"
-    static let ageSubtitle = "It helps us learn who collects. It never shows on your profile."
+    static let birthdayTitle = "When’s your birthday?"
+    static let birthdaySubtitle = "We’ll show you the watch story behind it. Your birthday never shows on your profile."
+    static let birthdayAction = "Show my year"
 
     static let goalTitle = "What matters most right now?"
     static let goalSubtitle = "Your answer sets your next step."

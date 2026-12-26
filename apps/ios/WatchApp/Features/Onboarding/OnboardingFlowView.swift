@@ -27,7 +27,7 @@ struct OnboardingFlowView: View {
     }
 
     private var isOnStage: Bool {
-        [.hook, .scanTry, .scanResult, .brandInsight, .collectionWorth, .priceAlerts, .community, .ratings, .personalizing].contains(step)
+        [.hook, .scanTry, .scanResult, .brandInsight, .collectionWorth, .priceAlerts, .community, .ratings, .birthYear, .personalizing].contains(step)
     }
 
     private var background: some View {
@@ -139,16 +139,14 @@ struct OnboardingFlowView: View {
                     finish(choice: "entered")
                 }
             )
-        case .age:
-            ChoiceQuestionView(
-                title: OnboardingCopy.ageTitle,
-                subtitle: OnboardingCopy.ageSubtitle,
-                titleID: "age-title",
-                options: AgeRange.allCases.map { OnboardingOption(id: $0.rawValue, title: $0.title) },
-                selectedID: answers.ageRange?.rawValue,
-                idPrefix: "age"
-            ) { id in
-                choose(id) { $0.ageRange = AgeRange(rawValue: id) }
+        case .birthday:
+            BirthdayView(saved: answers.birthday) { birthday in
+                update { $0.birthday = birthday }
+                finish(choice: "entered")
+            }
+        case .birthYear:
+            if let birthday = answers.birthday, let fact = BirthYearFact.forYear(birthday.year) {
+                BirthYearView(year: birthday.year, fact: fact) { finish(choice: "\(birthday.year)") }
             }
         case .collectorGoal:
             ChoiceQuestionView(
@@ -246,13 +244,13 @@ struct OnboardingFlowView: View {
     }
 
     private func finish(choice: String) {
-        guard let next = OnboardingFlow.next(after: step) else { return }
+        guard let next = OnboardingFlow.next(after: step, answers: answers) else { return }
         appState.track("onboarding_step_completed", properties: ["step": step.rawValue, "choice": choice])
         go(to: next, forward: true)
     }
 
     private func goBack() {
-        guard let previous = OnboardingFlow.previous(before: step) else { return }
+        guard let previous = OnboardingFlow.previous(before: step, answers: answers) else { return }
         go(to: previous, forward: false)
     }
 

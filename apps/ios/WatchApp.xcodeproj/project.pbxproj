@@ -84,6 +84,7 @@
 		7E19EEF64328567BCC7A2943 /* Inter-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2108DEE4AEEFE1CA31DF004C /* Inter-Regular.ttf */; };
 		7EEDB82CBAC31B2A1A06A373 /* MoveToCollectionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D407DDA89A8930CEA827DAD /* MoveToCollectionSheet.swift */; };
 		7F50B94B1D19B9E57028412E /* MessagesInboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABA8291EB8B57FC9A5E24096 /* MessagesInboxView.swift */; };
+		80F46306F92B3CC7D8A9E1F6 /* BirthYearFact.swift in Sources */ = {isa = PBXBuildFile; fileRef = E627E6B78D0CDC89A49C764A /* BirthYearFact.swift */; };
 		8164A8A04C2028A889BC1BD6 /* SetupChecklist.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA3CDD4AB18D95B376DDDF20 /* SetupChecklist.swift */; };
 		830936183ACFD69B234281CE /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D9706765B7313171A68CDC0 /* AppTheme.swift */; };
 		872BBF1EDF32D2C908B11333 /* AhaMomentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDFF9A30A7686851D5E8A9F4 /* AhaMomentView.swift */; };
@@ -97,6 +98,7 @@
 		9ADBC9C6DECB34D946660100 /* CollectorWatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AD9BA17CF717A40FA3B8B6A /* CollectorWatchView.swift */; };
 		9B9F47EA88960E87A5146980 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 572361A68D91DE6B7ECE5995 /* AppState.swift */; };
 		9E0ECD973B8D04900FDBF057 /* OnboardingFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68FE1D3E60B550A628F3CB6C /* OnboardingFlowTests.swift */; };
+		A47C2F1340AB7972984194C4 /* BirthdayViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C95166A4E134F5C28A0724 /* BirthdayViews.swift */; };
 		A79F6C51AA8A1263CC22AD3C /* WatchNameFormattingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E56F4F74E3A59F08C694900E /* WatchNameFormattingTests.swift */; };
 		ABD7614C4868C1D593472302 /* LocalWatchAppServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F95E7185DCA6E0F174CCC89 /* LocalWatchAppServiceTests.swift */; };
 		AD0716EA92C9379055CA4311 /* FeedComment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1463335D0AA5B6F51B8D057F /* FeedComment.swift */; };
@@ -125,6 +127,7 @@
 		CE2B47744E6846490A0348F6 /* MessageSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70EF7CA82115EAF54216683 /* MessageSeed.swift */; };
 		CEEE860D99DFFE607B8FFDB8 /* LogWearSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6834C79CDBD7DCEF9A518E42 /* LogWearSheet.swift */; };
 		D0403AEB838696E310C21C1D /* WishlistView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F05D5ECB5518D9048D7A9055 /* WishlistView.swift */; };
+		D0B64FF979C07E4E9F88DBCC /* Birthday.swift in Sources */ = {isa = PBXBuildFile; fileRef = 382E0CAB1A85AAE2E4FC1FCC /* Birthday.swift */; };
 		D207B542A283894ED846462E /* WatchArtworkAssetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 173FE8C3BF84D59523AE8ECC /* WatchArtworkAssetTests.swift */; };
 		D41D298B4A71459681929392 /* BrandLogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC3157EC82768C02C7B96AB6 /* BrandLogoView.swift */; };
 		D43AB1621F57621210BF67AD /* AnalyticsEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DB6E8239BCD8412B4535D53 /* AnalyticsEvent.swift */; };
@@ -209,6 +212,7 @@
 		2E980AFB341FE2834E27AFA8 /* InviteGateState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InviteGateState.swift; sourceTree = "<group>"; };
 		33BFCA967F09C8B17E128F66 /* ComposeWatchPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposeWatchPicker.swift; sourceTree = "<group>"; };
 		35AC0CF076DCB825072555C2 /* WatchNoteTag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchNoteTag.swift; sourceTree = "<group>"; };
+		382E0CAB1A85AAE2E4FC1FCC /* Birthday.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Birthday.swift; sourceTree = "<group>"; };
 		3BEA328D48B0FCEF9991E1A6 /* PortfolioAggregatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortfolioAggregatorTests.swift; sourceTree = "<group>"; };
 		3CEC04722DF3CDBF58AEDF2B /* CollectorProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectorProfileView.swift; sourceTree = "<group>"; };
 		3F46E523FAE26F1360C704E6 /* CurrencyMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyMath.swift; sourceTree = "<group>"; };
@@ -318,6 +322,7 @@
 		E0C337CF2700C71AA630E37D /* PlaceholderWatchIdentifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceholderWatchIdentifier.swift; sourceTree = "<group>"; };
 		E1C72F75B5403BF755E982D4 /* BlockedUsersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockedUsersView.swift; sourceTree = "<group>"; };
 		E56F4F74E3A59F08C694900E /* WatchNameFormattingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchNameFormattingTests.swift; sourceTree = "<group>"; };
+		E627E6B78D0CDC89A49C764A /* BirthYearFact.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BirthYearFact.swift; sourceTree = "<group>"; };
 		E6AA0E92B9FA4AA6E1CE963F /* GoogleGMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleGMark.swift; sourceTree = "<group>"; };
 		E6D67E630D75E6477859D6CA /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
 		EE6B240543C775692B2456F7 /* PaywallLegal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallLegal.swift; sourceTree = "<group>"; };
@@ -333,6 +338,7 @@
 		F784857E56064F1AF437D556 /* LocalStoreResilienceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalStoreResilienceTests.swift; sourceTree = "<group>"; };
 		F830FCC03A131A9E63733DCC /* SupabaseService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseService.swift; sourceTree = "<group>"; };
 		F8EF89F11BE3D52DA1603383 /* PitchViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitchViews.swift; sourceTree = "<group>"; };
+		F9C95166A4E134F5C28A0724 /* BirthdayViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BirthdayViews.swift; sourceTree = "<group>"; };
 		FA4D428B2453FD1CE0D81617 /* MessagingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagingStore.swift; sourceTree = "<group>"; };
 		FB5E3FA770FEE342E4E323A6 /* AboutYouViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutYouViews.swift; sourceTree = "<group>"; };
 		FF875F506CCE7626EB50F6DB /* ProfilePreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilePreferencesTests.swift; sourceTree = "<group>"; };
@@ -516,6 +522,8 @@
 			children = (
 				6DB6E8239BCD8412B4535D53 /* AnalyticsEvent.swift */,
 				6CF7A136D1D682C0501CFD95 /* AvatarPhoto.swift */,
+				382E0CAB1A85AAE2E4FC1FCC /* Birthday.swift */,
+				E627E6B78D0CDC89A49C764A /* BirthYearFact.swift */,
 				2DF566A4A1C0AAEB9CDB19A2 /* BrandInsight.swift */,
 				776E2CBE6D099E1B5E47D35F /* CollectionShareSnapshot.swift */,
 				AE16B579543A45184B85B685 /* CollectionViewMode.swift */,
@@ -612,6 +620,7 @@
 			children = (
 				FB5E3FA770FEE342E4E323A6 /* AboutYouViews.swift */,
 				DDFF9A30A7686851D5E8A9F4 /* AhaMomentView.swift */,
+				F9C95166A4E134F5C28A0724 /* BirthdayViews.swift */,
 				B5CB72FD950D63634E37DCFE /* BrandViews.swift */,
 				93B69E5C1201196F315BDF1A /* BuildingCollectionView.swift */,
 				8A8B9BDDC1DCFE92848CA4FE /* CollectorQuestionViews.swift */,
@@ -808,6 +817,9 @@
 				830936183ACFD69B234281CE /* AppTheme.swift in Sources */,
 				4FEFC26F6C04A0D43C9C46B2 /* AppTour.swift in Sources */,
 				4E6F3DCBF67E6CAF416CD631 /* AvatarPhoto.swift in Sources */,
+				80F46306F92B3CC7D8A9E1F6 /* BirthYearFact.swift in Sources */,
+				D0B64FF979C07E4E9F88DBCC /* Birthday.swift in Sources */,
+				A47C2F1340AB7972984194C4 /* BirthdayViews.swift in Sources */,
 				F7574B1CCBE4F6BBBDB0B071 /* BlockedUsersView.swift in Sources */,
 				F50C879D0AEEECBFE2C9730E /* BrandInsight.swift in Sources */,
 				D41D298B4A71459681929392 /* BrandLogoView.swift in Sources */,

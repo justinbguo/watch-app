@@ -124,7 +124,7 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "onboarding-username-taken")
         username.clearAndType("sam.wrist")
         app.buttons["name-save"].tap()
-        tapOption("age-35_44")
+        enterBirthday(year: "1999")
         tapOption("goal-nextGrail")
         XCTAssertTrue(app.staticTexts["Make room for the next grail"].waitForExistence(timeout: 10))
         app.buttons["paywall-monthly"].tap()
@@ -1654,9 +1654,7 @@ final class WatchAppUITests: XCTestCase {
         shot("onboarding-name")
         app.buttons["name-save"].tap()
 
-        XCTAssertTrue(app.staticTexts["How old are you?"].waitForExistence(timeout: 5))
-        shot("onboarding-age")
-        tapOption("age-25_34")
+        enterBirthday(year: "1976", shot: shot)
 
         XCTAssertTrue(app.staticTexts["What matters most right now?"].waitForExistence(timeout: 5))
         shot("onboarding-goal")
@@ -1682,6 +1680,18 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["scan-result-name"].waitForExistence(timeout: 10))
         shot("onboarding-scan-result")
         app.buttons["scan-result-continue"].tap()
+    }
+
+    private func enterBirthday(year: String, shot: (String) -> Void = { _ in }) {
+        XCTAssertTrue(app.staticTexts["birthday-title"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["birthday-save"].isEnabled, "The starting date is not an answer")
+        app.pickerWheels.element(boundBy: 2).adjust(toPickerWheelValue: year)
+        shot("onboarding-birthday")
+        app.buttons["birthday-save"].tap()
+        XCTAssertTrue(app.staticTexts["birth-year"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["birth-year"].label, year)
+        shot("onboarding-birth-year")
+        app.buttons["birth-year-continue"].tap()
     }
 
     private func tapOption(_ identifier: String) {
