@@ -10,7 +10,7 @@ enum PaywallCopy {
     static let privacy = "Privacy"
     static let footerSeparator = "·"
 
-    static let valueLine = "Hold 10 watches instead of 3, and know what all of them are worth."
+    static let valueLine = "Add every watch you own and see what they’re all worth. Free holds 3."
 
     static func title(goal: CollectorGoal?) -> String {
         switch goal {
@@ -39,7 +39,7 @@ enum PaywallCopy {
         let billed = calendar.date(byAdding: .day, value: trialDays, to: now) ?? now
         let reminder = TrialReminder.fireDate(trialEndsAt: billed) ?? billed
         return [
-            TimelineStep(day: "Today", detail: "10 slots open. You pay nothing.", symbolName: "lock.open"),
+            TimelineStep(day: "Today", detail: "No watch limit. You pay nothing.", symbolName: "lock.open"),
             TimelineStep(
                 day: TrialReminder.shortDate(reminder),
                 detail: "A reminder, if you allow it.",

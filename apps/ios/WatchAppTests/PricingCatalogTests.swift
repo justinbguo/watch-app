@@ -74,8 +74,13 @@ final class PricingCatalogTests: XCTestCase {
         XCTAssertNil(PricingCatalog.productID(for: .free, offer: .listPrice))
         XCTAssertEqual(EntitlementState.Plan.standardAnnual.annualPriceCents, 11_988)
         XCTAssertEqual(EntitlementState.Plan.standardMonthly.annualPriceCents, 1_999)
-        XCTAssertEqual(EntitlementState.Plan.standardMonthly.watchLimit, 10)
-        XCTAssertEqual(EntitlementState.Plan.standardAnnual.watchLimit, 10)
+        XCTAssertNil(EntitlementState.Plan.standardMonthly.watchLimit)
+        XCTAssertNil(EntitlementState.Plan.standardAnnual.watchLimit)
+        for plan in [EntitlementState.Plan.standardMonthly, .standardAnnual] {
+            var state = EntitlementState.free()
+            state.plan = plan
+            XCTAssertTrue(state.canAddWatch(currentCount: CollectionSize.slots), "A full onboarding box fits every paid plan")
+        }
     }
 
     func testLegacyEntitlementStateDecodesWithoutRescueFields() throws {
@@ -88,14 +93,14 @@ final class PricingCatalogTests: XCTestCase {
         XCTAssertEqual(state.plan, .standardAnnual)
         XCTAssertEqual(state.offer, .listPrice)
         XCTAssertNil(state.lastPurchasedOffer)
-        XCTAssertEqual(state.membershipCopy, "Annual plan · $9.99/mo · billed $119.88/year · up to 10 watches")
+        XCTAssertEqual(state.membershipCopy, "Annual plan · $9.99/mo · billed $119.88/year · unlimited watches")
         XCTAssertEqual(state.plan.profilePlanLabel, "Annual plan")
     }
 
     func testMonthlyMembershipCopyAndFreePlanLabel() {
         var monthly = EntitlementState.free()
         monthly.startTrial(plan: .standardMonthly, offer: .listPrice)
-        XCTAssertEqual(monthly.membershipCopy, "Monthly plan · $19.99/mo · billed monthly · up to 10 watches")
+        XCTAssertEqual(monthly.membershipCopy, "Monthly plan · $19.99/mo · billed monthly · unlimited watches")
         XCTAssertEqual(EntitlementState.free().plan.profilePlanLabel, "Free plan")
         XCTAssertEqual(EntitlementState.free().membershipCopy, "Free plan · up to 3 watches")
     }
@@ -105,7 +110,7 @@ final class PricingCatalogTests: XCTestCase {
         XCTAssertEqual(Set(titles).count, CollectorGoal.allCases.count)
         XCTAssertEqual(PaywallCopy.title(goal: nil), PaywallCopy.defaultTitle)
         XCTAssertEqual(EntitlementState.Plan.free.watchLimit, 3)
-        XCTAssertTrue(PaywallCopy.valueLine.hasPrefix("Hold 10 watches instead of 3"))
+        XCTAssertTrue(PaywallCopy.valueLine.hasSuffix("Free holds 3."))
     }
 
     func testPaywallTimelineShowsTheReminderAndTheChargeDates() throws {

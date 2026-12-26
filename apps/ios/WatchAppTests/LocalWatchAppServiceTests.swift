@@ -110,12 +110,7 @@ final class LocalWatchAppServiceTests: XCTestCase {
         XCTAssertTrue(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 3))
         service.startTrial(plan: .standardAnnual, offer: .listPrice)
         XCTAssertTrue(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 3))
-        try addSampleWatches(count: 7, to: service)
-        XCTAssertEqual(service.loadSnapshot().watches.count, 10)
-        XCTAssertThrowsError(try addSampleWatches(count: 1, to: service))
-
-        service.startTrial(plan: .premiumAnnual, offer: .listPrice)
-        try addSampleWatches(count: 2, to: service)
+        try addSampleWatches(count: 9, to: service)
         XCTAssertEqual(service.loadSnapshot().watches.count, 12)
         XCTAssertNil(service.loadSnapshot().entitlementState.watchLimit)
     }
