@@ -1351,7 +1351,30 @@ final class WatchAppUITests: XCTestCase {
         app.textFields["field-cost"].typeText("9000")
         XCTAssertTrue(app.staticTexts["aha-watch-value"].label.contains("+$1,850"))
         attachScreenshot(named: "confirm-watch-typing")
-        app.buttons["add-watch-close"].tap()
+
+        app.swipeUp()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "A swipe puts the keyboard away")
+        if !app.buttons["note-Might sell"].isHittable { app.swipeUp() }
+        for tag in ["note-Bought new", "note-Grail"] { app.buttons[tag].tap() }
+        XCTAssertTrue(app.buttons["note-Grail"].isSelected)
+        let box = app.switches["field-box"]
+        if !box.isHittable { app.swipeDown() }
+        box.switches.firstMatch.tap()
+        XCTAssertEqual(box.value as? String, "1")
+        XCTAssertEqual(app.switches["field-papers"].value as? String, "0")
+        attachScreenshot(named: "confirm-watch-notes")
+        app.buttons["aha-save"].tap()
+        XCTAssertTrue(collectionWatchRow("Rolex").waitForExistence(timeout: 5))
+    }
+
+    func testCameraShotShowsTheCatalogImage() throws {
+        launchSkippingOnboarding()
+        app.buttons["collection-empty-add"].tap()
+        XCTAssertTrue(app.buttons["add-watch-shutter"].waitForExistence(timeout: 5))
+        app.buttons["add-watch-shutter"].tap()
+        continuePastScanResultIfNeeded()
+        XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 8))
+        attachScreenshot(named: "confirm-watch-camera")
     }
 
     func testManualConfirmWatchKeepsIdentityEditable() throws {

@@ -10,6 +10,7 @@
 		00884730CA35B9D0971C06C0 /* LocalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EF4CEF3EFE2C8F842398B7D /* LocalStore.swift */; };
 		01CA6BC990D9FFA33FF88F35 /* WatchNameFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 290E04FA9DB4DC307AA78074 /* WatchNameFormatting.swift */; };
 		037160A8E23678C65C43278E /* MessagingStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92852A97455CCDF4644ADAB7 /* MessagingStoreTests.swift */; };
+		083618116525501935E3E273 /* WrappingRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = D31CADC163263821EC25B17B /* WrappingRows.swift */; };
 		099C4C0425809F4B29D4158F /* CollectorPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40FE67DD2B559489BBC8DECB /* CollectorPreferences.swift */; };
 		0AAA43B1BBC41A7930BAA832 /* NotificationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9F7141E7FF38683155340FC /* NotificationsView.swift */; };
 		0C7E671674C6C1D37CC4CB8E /* FeedPostCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E079495E5DA2E5B59682797 /* FeedPostCard.swift */; };
@@ -38,6 +39,7 @@
 		3A22E1FF9BB4037F89F766D6 /* ComposeWatchPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33BFCA967F09C8B17E128F66 /* ComposeWatchPicker.swift */; };
 		3BF1685BC24FDBFA722B328F /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C84D73FCEF29BF1CA77ECBA3 /* Preview Assets.xcassets */; };
 		3DF61C4AB7297DDBB06F84DF /* CollectorQuestionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A8B9BDDC1DCFE92848CA4FE /* CollectorQuestionViews.swift */; };
+		3E8C50C7629351EC4A446812 /* WatchNoteTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35AC0CF076DCB825072555C2 /* WatchNoteTag.swift */; };
 		3EE9330DB60EE18850AA758E /* TrialReminder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF527FDA9CF9956CF9DEA61 /* TrialReminder.swift */; };
 		40A422C49FB28C107C5AE146 /* PlaceholderWatchIdentifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0C337CF2700C71AA630E37D /* PlaceholderWatchIdentifier.swift */; };
 		4267499002F2760EF195067D /* PaywallFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1AE6263155B62CB5E4E7F3 /* PaywallFlow.swift */; };
@@ -206,6 +208,7 @@
 		2E079495E5DA2E5B59682797 /* FeedPostCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedPostCard.swift; sourceTree = "<group>"; };
 		2E980AFB341FE2834E27AFA8 /* InviteGateState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InviteGateState.swift; sourceTree = "<group>"; };
 		33BFCA967F09C8B17E128F66 /* ComposeWatchPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposeWatchPicker.swift; sourceTree = "<group>"; };
+		35AC0CF076DCB825072555C2 /* WatchNoteTag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchNoteTag.swift; sourceTree = "<group>"; };
 		3BEA328D48B0FCEF9991E1A6 /* PortfolioAggregatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortfolioAggregatorTests.swift; sourceTree = "<group>"; };
 		3CEC04722DF3CDBF58AEDF2B /* CollectorProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectorProfileView.swift; sourceTree = "<group>"; };
 		3F46E523FAE26F1360C704E6 /* CurrencyMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyMath.swift; sourceTree = "<group>"; };
@@ -306,6 +309,7 @@
 		C84D73FCEF29BF1CA77ECBA3 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		CCB3DE73577C2EEEC77DE5C7 /* AddWatchSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddWatchSheet.swift; sourceTree = "<group>"; };
 		CE7F0D8DF3642AE26FA3E547 /* WatchArtworkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchArtworkView.swift; sourceTree = "<group>"; };
+		D31CADC163263821EC25B17B /* WrappingRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WrappingRows.swift; sourceTree = "<group>"; };
 		D4DC43EF7ACEFF81CD39C9E8 /* Tokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tokens.swift; sourceTree = "<group>"; };
 		D6F720C9F7FDB7AED7131EA8 /* WatchApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = WatchApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D70EF7CA82115EAF54216683 /* MessageSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageSeed.swift; sourceTree = "<group>"; };
@@ -537,6 +541,7 @@
 				4E219A33E70ABD1ED0CFC128 /* WatchIdentificationResult.swift */,
 				BE52BBBCBC9E112229E20788 /* WatchmakerBrand.swift */,
 				290E04FA9DB4DC307AA78074 /* WatchNameFormatting.swift */,
+				35AC0CF076DCB825072555C2 /* WatchNoteTag.swift */,
 				716D7CDAF6AA76EEFD7DAC21 /* WatchValuation.swift */,
 				596B8B06946CF2FD96B0B640 /* WearLogEntry.swift */,
 				6236244DE7FCB56A625067F1 /* WishlistDiscovery.swift */,
@@ -573,6 +578,7 @@
 				D4DC43EF7ACEFF81CD39C9E8 /* Tokens.swift */,
 				CE7F0D8DF3642AE26FA3E547 /* WatchArtworkView.swift */,
 				B1CC7227F9B0726A2B66C287 /* WatchDetailPage.swift */,
+				D31CADC163263821EC25B17B /* WrappingRows.swift */,
 				94263D6877B2C9584AFF384D /* WristShotCamera.swift */,
 			);
 			path = DesignSystem;
@@ -902,6 +908,7 @@
 				F026C66713CE15B95C656DBE /* WatchFan.swift in Sources */,
 				B46FBEB16A7218E0CC3C9A42 /* WatchIdentificationResult.swift in Sources */,
 				01CA6BC990D9FFA33FF88F35 /* WatchNameFormatting.swift in Sources */,
+				3E8C50C7629351EC4A446812 /* WatchNoteTag.swift in Sources */,
 				7570A470462B79D4E9E3D770 /* WatchProfileView.swift in Sources */,
 				166641F5723B699E1EEC63B1 /* WatchValuation.swift in Sources */,
 				7112971048029DF436D064DC /* WatchmakerBrand.swift in Sources */,
@@ -911,6 +918,7 @@
 				CE27C0AECFD4AF58252E0F3C /* WishlistItem.swift in Sources */,
 				D0403AEB838696E310C21C1D /* WishlistView.swift in Sources */,
 				DF1156C03B40102D3DD87E14 /* WishlistWatch.swift in Sources */,
+				083618116525501935E3E273 /* WrappingRows.swift in Sources */,
 				4F3A4DFBF86BEB5367629204 /* WristShotArtworkView.swift in Sources */,
 				32962E9985D9BC83DA6EF271 /* WristShotCamera.swift in Sources */,
 			);

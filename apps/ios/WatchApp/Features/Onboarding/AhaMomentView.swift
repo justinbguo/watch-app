@@ -32,6 +32,8 @@ struct AhaMomentView: View {
     @Binding var purchasePrice: String
     @Binding var estimatedValue: String
     @Binding var notes: String
+    @Binding var hasBox: Bool?
+    @Binding var hasPapers: Bool?
     let collectionTotalCents: Int
     var errorMessage: String?
     var onConfirm: () -> Void
@@ -64,6 +66,12 @@ struct AhaMomentView: View {
                         gainID: "aha-watch-value"
                     )
                 }
+                section("What came with it?") {
+                    HStack(spacing: AppTheme.Space.sm) {
+                        inclusion("Box", $hasBox, id: "field-box")
+                        inclusion("Papers", $hasPapers, id: "field-papers")
+                    }
+                }
                 section("Notes") {
                     TrayField(
                         title: "Where it came from, service history, serial",
@@ -71,7 +79,7 @@ struct AhaMomentView: View {
                         lines: 1...6,
                         accessibilityID: "field-notes"
                     )
-                    suggestions
+                    tags
                 }
                 if let errorMessage {
                     TrayError(message: errorMessage, accessibilityID: "aha-error")
@@ -92,7 +100,14 @@ struct AhaMomentView: View {
             }
             PrimaryButton(title: "Save to collection", accessibilityID: "aha-save", action: onConfirm)
         }
-        .scrollDismissesKeyboard(.interactively)
+        .scrollDismissesKeyboard(.immediately)
+        // Scrolling alone misses swipes that start on a switch or the save button.
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 16).onChanged { drag in
+                guard isKeyboardUp, abs(drag.translation.height) > abs(drag.translation.width) else { return }
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            }
+        )
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             withAnimation(AppTheme.Motion.quick) { isKeyboardUp = true }
         }
@@ -110,8 +125,8 @@ struct AhaMomentView: View {
         VStack(spacing: AppTheme.Space.md) {
             if !isKeyboardUp {
                 WatchScanHeroArtwork(
-                    sample: photoData == nil ? identification?.catalogID.flatMap { WatchCatalog.reference(id: $0) } : nil,
-                    photoData: photoData,
+                    sample: catalogWatch,
+                    photoData: catalogWatch == nil ? photoData : nil,
                     size: AppTheme.Layout.confirmWatchArtwork,
                     style: artwork,
                     brand: brand,
@@ -184,30 +199,38 @@ struct AhaMomentView: View {
     }
 
     /// One tap adds or removes a common note.
-    private var suggestions: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: AppTheme.Space.xs) {
-                ForEach(["Bought new", "Pre-owned", "Gift", "Full set", "Just serviced"], id: \.self) { note in
-                    TrayChip(
-                        title: note,
-                        isSelected: noteParts.contains(note),
-                        accessibilityID: "note-\(note)"
-                    ) { toggle(note) }
-                }
+    private var tags: some View {
+        let selected = WatchNoteTag.parts(of: notes)
+        return WrappingRows(spacing: AppTheme.Space.xs) {
+            ForEach(WatchNoteTag.all, id: \.self) { tag in
+                TrayChip(
+                    title: tag,
+                    isSelected: selected.contains(tag),
+                    accessibilityID: "note-\(tag)"
+                ) { notes = WatchNoteTag.toggling(tag, in: notes) }
             }
         }
-        .scrollIndicators(.hidden)
-        .scrollClipDisabled()
     }
 
-    private var noteParts: [String] {
-        notes.components(separatedBy: ", ").filter { !$0.isEmpty }
+    private func inclusion(_ title: String, _ value: Binding<Bool?>, id: String) -> some View {
+        Toggle(title, isOn: Binding(get: { value.wrappedValue ?? false }, set: {
+            Haptics.selection()
+            value.wrappedValue = $0
+        }))
+        .font(AppTheme.Typography.callout)
+        .foregroundStyle(AppTheme.Color.textPrimary)
+        .tint(AppTheme.Color.accent)
+        .padding(.horizontal, AppTheme.Space.md)
+        .frame(minHeight: 56)
+        .background(AppTheme.Color.canvas, in: RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
+        .accessibilityIdentifier(id)
     }
 
-    private func toggle(_ note: String) {
-        var parts = noteParts
-        if let index = parts.firstIndex(of: note) { parts.remove(at: index) } else { parts.append(note) }
-        notes = parts.joined(separator: ", ")
+    /// The catalog render wins over the collector's photo, which is still saved with the watch.
+    private var catalogWatch: SampleWatchReference? {
+        identification?.catalogID
+            .flatMap { WatchCatalog.reference(id: $0) }
+            .flatMap { WatchCatalog.bundledArtworkID(for: $0) == nil ? nil : $0 }
     }
 
     private var displayName: String {

@@ -186,10 +186,11 @@ struct TrayChip: View {
                 .foregroundStyle(isSelected ? AppTheme.Color.matteChalkActiveInk : AppTheme.Color.matteChalkInactiveInk)
                 .padding(.horizontal, AppTheme.Space.md)
                 .frame(minHeight: AppTheme.Layout.trayChipHeight)
-                .background(
-                    isSelected ? AppTheme.Color.matteChalkActiveFill : AppTheme.Color.matteChalkInactiveFill,
-                    in: Capsule()
-                )
+                .background(isSelected ? AppTheme.Color.matteChalkActiveFill : .clear, in: Capsule())
+                .overlay {
+                    // Without an outline, an unselected chip reads as a label.
+                    Capsule().strokeBorder(AppTheme.Color.textPrimary.opacity(isSelected ? 0 : 0.22), lineWidth: 1)
+                }
                 .frame(minHeight: AppTheme.TapTarget.minimum)
                 .contentShape(Rectangle())
         }

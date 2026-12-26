@@ -25,6 +25,7 @@ TOUR = ["testTourLightsUpEachStopAndEndsOnCollection"]
 ADD_WATCH = [
     "testCameraFirstAddWatchOpensSearchWithManualAdd",
     "testConfirmWatchKeepsMatchedIdentityReadOnly",
+    "testCameraShotShowsTheCatalogImage",
     "testManualConfirmWatchKeepsIdentityEditable",
     "testFreeCapOpensPaywallOnAddWatch",
 ]

@@ -31,6 +31,12 @@ final class OnboardingFlowTests: XCTestCase {
         }
     }
 
+    func testNoteTagsToggleAndDropTheirOpposite() {
+        XCTAssertEqual(WatchNoteTag.toggling("Gift", in: ""), "Gift")
+        XCTAssertEqual(WatchNoteTag.toggling("Pre-owned", in: "Bought new, from Dad"), "from Dad, Pre-owned")
+        XCTAssertEqual(WatchNoteTag.toggling("Gift", in: "Gift, Vintage"), "Vintage")
+    }
+
     func testRelaunchResumesOnAStepThatCanBeAnswered() {
         XCTAssertEqual(OnboardingFlow.resumeStep(.collectorGoal, answers: answers()), .collectorGoal)
         XCTAssertEqual(OnboardingFlow.resumeStep(.brandInsight, answers: .empty), .favoriteBrand)

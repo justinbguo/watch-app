@@ -22,6 +22,8 @@ struct AddWatchSheet: View {
     @State private var purchasePrice = ""
     @State private var estimatedValue = ""
     @State private var notes = ""
+    @State private var hasBox: Bool?
+    @State private var hasPapers: Bool?
     @State private var identifyingFinished = false
     @State private var errorMessage: String?
 
@@ -91,6 +93,8 @@ struct AddWatchSheet: View {
                     purchasePrice: $purchasePrice,
                     estimatedValue: $estimatedValue,
                     notes: $notes,
+                    hasBox: $hasBox,
+                    hasPapers: $hasPapers,
                     collectionTotalCents: appState.collectionValueCents + ConfirmWatchPresentation.watchValueCents(
                         estimatedValue: estimatedValue,
                         identification: identification
@@ -98,12 +102,15 @@ struct AddWatchSheet: View {
                     errorMessage: errorMessage,
                     onConfirm: save
                 )
-                .background { WatchDetailStage().ignoresSafeArea() }
+                // Scrolled content stops under the close button instead of covering it and the status bar.
+                .mask { Rectangle().ignoresSafeArea(edges: .bottom) }
+                .padding(.top, AppTheme.TapTarget.minimum)
                 .overlay(alignment: .topTrailing) {
                     CloseIconButton(accessibilityID: "add-watch-close", action: close)
                         .environment(\.colorScheme, .dark)
-                        .padding(AppTheme.Space.md)
+                        .padding(.horizontal, AppTheme.Space.md)
                 }
+                .background { WatchDetailStage().ignoresSafeArea() }
             }
         }
         .animation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion), value: stage)
@@ -133,6 +140,8 @@ struct AddWatchSheet: View {
         purchasePrice = ""
         estimatedValue = ""
         notes = ""
+        hasBox = nil
+        hasPapers = nil
         move(to: .confirm)
     }
 
@@ -149,6 +158,8 @@ struct AddWatchSheet: View {
                 reference = result.referenceNumber
                 estimatedValue = String(result.estimatedMarketValueCents / 100)
                 notes = ""
+                hasBox = nil
+                hasPapers = nil
                 finishIdentifyingIfReady()
             }
         }
@@ -182,6 +193,8 @@ struct AddWatchSheet: View {
             photoPath: photoPath,
             estimatedMarketValueCents: valueCents,
             historicalSeries: identification?.historicalSeries ?? [],
+            hasBox: hasBox,
+            hasPapers: hasPapers,
             personalNotes: notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? nil
                 : notes.trimmingCharacters(in: .whitespacesAndNewlines)
