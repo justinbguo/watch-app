@@ -1,0 +1,39 @@
+# TimeBox Backend Runbook
+
+## Layout
+
+- `supabase/config.toml`: local Supabase ports, Auth, Storage buckets (`watch-photos`, `feed-photos`, `avatars`), and Edge Function JWT rules.
+- `supabase/migrations/0001_initial_schema.sql`: initial core tables, helper functions, and storage policies.
+- `supabase/migrations/0002_core_backend_schema.sql`: privacy hardening, least-privilege grants, catalog, settings, wear logs, comments, follows, notifications, Realtime messaging, AI quotas, and webhook idempotency.
+- `supabase/migrations/0003_domain_rpcs.sql`: 18 atomic domain RPCs with pinned `search_path`.
+- `supabase/seed.sql`: idempotent seed for `watch_catalog` and 13-month `catalog_price_history`.
+- `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `superwall-webhook`, `delete-account`) and `_shared/` modules.
+- `supabase/tests/`: pgTAP security penetration and domain workflow tests.
+- `supabase/scripts/`: `verify-db.sh` and `verify-functions.sh`.
+
+## Local verification
+
+```bash
+supabase start
+supabase db reset
+./supabase/scripts/verify-db.sh
+(cd supabase/functions && deno check */index.ts _shared/*.ts && deno test --allow-env _shared/*.test.ts)
+./supabase/scripts/verify-functions.sh
+```
+
+## Security invariants
+
+- Direct client reads on `watches`, `watch_valuations`, `wishlist_items`, `user_settings`, and `wear_logs` are owner-only.
+- Public collector profiles run through `get_collector_profile(uuid)` and never expose watch cost, individual valuations, or private notes.
+- `entitlements`, `ai_calls`, `webhook_events`, and `private.collection_summaries` cannot be written by `anon` or `authenticated`.
+- `SupabaseConfiguration` refuses `service_role` JWTs and `sb_secret_` keys on iOS.
+
+## Staging deployment checklist
+
+1. Link project: `supabase link --project-ref <SUPABASE_PROJECT_REF>`.
+2. Set secrets: `supabase secrets set OPENROUTER_API_KEY=... OPENAI_API_KEY=... SUPERWALL_WEBHOOK_SECRET=...`.
+3. Push migrations: `supabase db push`.
+4. Deploy functions: `supabase functions deploy`.
+5. Configure Superwall webhook URL to `https://<project-ref>.supabase.co/functions/v1/superwall-webhook`.
+6. Enable Sign in with Apple (and Google if offered) in Supabase Auth dashboard.
+7. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in the iOS build configuration.
