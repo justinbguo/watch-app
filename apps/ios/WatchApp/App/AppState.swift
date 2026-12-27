@@ -40,6 +40,7 @@ final class AppState: ObservableObject {
     let service: SupabaseService
     let messaging: MessagingServing
     let authManager: AuthManager
+    private var cloudSync: CloudSync?
 
     init(
         service: SupabaseService,
@@ -77,11 +78,27 @@ final class AppState: ObservableObject {
         Haptics.userEnabled = snapshot.preferences.hapticsEnabled
         service.track(AnalyticsEvent(name: "app_opened"))
         refresh()
-        if self.authManager.isRemoteConfigured {
-            Task { [authManager = self.authManager] in
-                await authManager.restoreOrStartAnonymousSession()
+        startCloudSync()
+    }
+
+    /// `nil` without a Supabase configuration, so local-only and UI test runs never touch the network.
+    private func startCloudSync() {
+        guard let client = authManager.client, let cache = service as? CloudSyncCache else { return }
+        let sync = CloudSync(cache: cache, remote: client) { [authManager] in
+            switch await authManager.restoreOrStartAnonymousSession() {
+            case .signedOut: return nil
+            case .anonymous(let id): return CloudSyncAccount(userID: id, isAnonymous: true)
+            case .authenticated(let id, _): return CloudSyncAccount(userID: id, isAnonymous: false)
             }
         }
+        sync.onChange = { [weak self] in
+            // Photo files are not published values, so views need a push to read them again.
+            self?.objectWillChange.send()
+            self?.refresh()
+        }
+        sync.onEvent = { [weak self] name, properties in self?.track(name, properties: properties) }
+        cloudSync = sync
+        sync.start()
     }
 
     var isFeedUnlocked: Bool {
@@ -748,8 +765,9 @@ final class AppState: ObservableObject {
         next.signedInWithApple = true
         updatePreferences(next)
         track("account_sign_in", properties: ["provider": "apple", "signed_in": "true"])
-        Task { [authManager = self.authManager] in
+        Task { [authManager, cloudSync] in
             _ = await authManager.signInWithApple(payload: payload)
+            await cloudSync?.sync()
         }
     }
 
@@ -800,8 +818,9 @@ final class AppState: ObservableObject {
         updatePreferences(next)
         track("account_sign_in", properties: ["provider": "apple", "signed_in": next.signedInWithApple ? "true" : "false"])
         if next.signedInWithApple {
-            Task { [authManager = self.authManager] in
+            Task { [authManager, cloudSync] in
                 _ = await authManager.signInWithApple(payload: AppleSignInPayload())
+                await cloudSync?.sync()
             }
         } else {
             Task { [authManager = self.authManager] in
@@ -850,8 +869,10 @@ final class AppState: ObservableObject {
         showNotificationPrompt = false
         refresh()
         resetMessaging()
-        Task { [authManager = self.authManager] in
+        Task { [authManager, cloudSync] in
+            await cloudSync?.stop()
             await authManager.deleteAccountAndClearSession()
+            cloudSync?.resume()
         }
     }
 

@@ -146,6 +146,7 @@ actor SupabaseHTTPClient {
     let configuration: SupabaseConfiguration
     private let session: URLSession
     private var authSession: SupabaseSession?
+    private var onRefresh: (@Sendable (SupabaseSession) -> Void)?
     private let decoder: JSONDecoder
     private let encoder: JSONEncoder
 
@@ -174,6 +175,11 @@ actor SupabaseHTTPClient {
 
     func setSession(_ newSession: SupabaseSession?) {
         self.authSession = newSession
+    }
+
+    /// Supabase rotates refresh tokens, so a refresh that is not saved locks the account out on the next launch.
+    func setRefreshObserver(_ observer: @escaping @Sendable (SupabaseSession) -> Void) {
+        onRefresh = observer
     }
 
     func currentSession() -> SupabaseSession? {
@@ -267,6 +273,7 @@ actor SupabaseHTTPClient {
             provider: isAnon ? "anonymous" : (authSession?.provider ?? "apple")
         )
         self.authSession = session
+        onRefresh?(session)
         return session
     }
 
@@ -397,12 +404,13 @@ actor SupabaseHTTPClient {
         return try decoder.decode(Output.self, from: data)
     }
 
-    private func sendRaw(
+    func sendRaw(
         path: String,
         method: String,
         body: Data?,
         requiresAuth: Bool,
-        allowRefreshRetry: Bool
+        allowRefreshRetry: Bool,
+        headers: [String: String] = [:]
     ) async throws -> Data {
         if requiresAuth,
            allowRefreshRetry,
@@ -442,6 +450,7 @@ actor SupabaseHTTPClient {
             request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
+        for (field, value) in headers { request.setValue(value, forHTTPHeaderField: field) }
 
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
@@ -464,7 +473,8 @@ actor SupabaseHTTPClient {
                 method: method,
                 body: body,
                 requiresAuth: requiresAuth,
-                allowRefreshRetry: false
+                allowRefreshRetry: false,
+                headers: headers
             )
         }
 
@@ -506,7 +516,7 @@ actor SupabaseHTTPClient {
         )
     }
 
-    private static func parseISO8601(_ raw: String) -> Date? {
+    static func parseISO8601(_ raw: String) -> Date? {
         let fractional = ISO8601DateFormatter()
         fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         if let date = fractional.date(from: raw) { return date }

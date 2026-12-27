@@ -92,6 +92,41 @@ final class AuthManagerTests: XCTestCase {
     }
 
     @MainActor
+    func testAServerFaultDuringRefreshKeepsTheSession() async throws {
+        let stored = SupabaseSession(
+            accessToken: "old_tok",
+            refreshToken: "old_ref",
+            userID: UUID(),
+            expiresAt: Date().addingTimeInterval(-10),
+            isAnonymous: true
+        )
+        let (client, store) = try makeMockClient(initialSession: stored) { _ in (503, Data()) }
+        let state = await AuthManager(client: client, sessionStore: store).restoreOrStartAnonymousSession()
+        XCTAssertEqual(state, .anonymous(userID: stored.userID))
+        XCTAssertEqual(store.load()?.refreshToken, "old_ref")
+    }
+
+    @MainActor
+    func testARefreshInsideTheClientReachesTheSessionStore() async throws {
+        let userID = UUID()
+        let stored = SupabaseSession(
+            accessToken: "old_tok",
+            refreshToken: "old_ref",
+            userID: userID,
+            expiresAt: Date().addingTimeInterval(3_600)
+        )
+        let (client, store) = try makeMockClient(initialSession: stored) { _ in
+            let json = """
+            {"access_token":"new_tok","refresh_token":"new_ref","expires_at":\(Date().timeIntervalSince1970 + 3600),"user":{"id":"\(userID.uuidString)"}}
+            """
+            return (200, Data(json.utf8))
+        }
+        await AuthManager(client: client, sessionStore: store).restoreOrStartAnonymousSession()
+        _ = try await client.refreshSession()
+        XCTAssertEqual(store.load()?.refreshToken, "new_ref")
+    }
+
+    @MainActor
     func testSignInWithAppleExchangesIDTokenAndPersistsSession() async throws {
         let userID = UUID()
         let (client, store) = try makeMockClient { request in
