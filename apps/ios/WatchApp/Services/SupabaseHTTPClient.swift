@@ -13,12 +13,47 @@ struct SupabaseSession: Codable, Equatable, Sendable {
     let refreshToken: String
     let userID: UUID
     let expiresAt: Date?
+    let isAnonymous: Bool
+    let provider: String?
+
+    init(
+        accessToken: String,
+        refreshToken: String,
+        userID: UUID,
+        expiresAt: Date?,
+        isAnonymous: Bool = false,
+        provider: String? = nil
+    ) {
+        self.accessToken = accessToken
+        self.refreshToken = refreshToken
+        self.userID = userID
+        self.expiresAt = expiresAt
+        self.isAnonymous = isAnonymous
+        self.provider = provider
+    }
 
     enum CodingKeys: String, CodingKey {
         case accessToken = "access_token"
         case refreshToken = "refresh_token"
         case userID = "user_id"
         case expiresAt = "expires_at"
+        case isAnonymous = "is_anonymous"
+        case provider
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        accessToken = try container.decode(String.self, forKey: .accessToken)
+        refreshToken = try container.decode(String.self, forKey: .refreshToken)
+        userID = try container.decode(UUID.self, forKey: .userID)
+        expiresAt = try container.decodeIfPresent(Date.self, forKey: .expiresAt)
+        isAnonymous = try container.decodeIfPresent(Bool.self, forKey: .isAnonymous) ?? false
+        provider = try container.decodeIfPresent(String.self, forKey: .provider)
+    }
+
+    func isExpiringSoon(within leeway: TimeInterval = 60, now: Date = Date()) -> Bool {
+        guard let expiresAt else { return false }
+        return expiresAt.timeIntervalSince(now) <= leeway
     }
 }
 
@@ -147,14 +182,18 @@ actor SupabaseHTTPClient {
 
     // MARK: - Auth
 
-    func signInAnonymously() async throws -> SupabaseSession {
-        struct AuthResponse: Decodable {
-            struct AuthUser: Decodable { let id: UUID }
-            let access_token: String
-            let refresh_token: String
-            let expires_at: Double?
-            let user: AuthUser
+    private struct AuthResponse: Decodable {
+        struct AuthUser: Decodable {
+            let id: UUID
+            let is_anonymous: Bool?
         }
+        let access_token: String
+        let refresh_token: String
+        let expires_at: Double?
+        let user: AuthUser
+    }
+
+    func signInAnonymously() async throws -> SupabaseSession {
         let body = Data("{}".utf8)
         let response: AuthResponse = try await send(
             path: "/auth/v1/signup",
@@ -166,7 +205,9 @@ actor SupabaseHTTPClient {
             accessToken: response.access_token,
             refreshToken: response.refresh_token,
             userID: response.user.id,
-            expiresAt: response.expires_at.map { Date(timeIntervalSince1970: $0) }
+            expiresAt: response.expires_at.map { Date(timeIntervalSince1970: $0) },
+            isAnonymous: response.user.is_anonymous ?? true,
+            provider: "anonymous"
         )
         self.authSession = session
         return session
@@ -177,13 +218,6 @@ actor SupabaseHTTPClient {
             let provider = "apple"
             let id_token: String
             let nonce: String
-        }
-        struct AuthResponse: Decodable {
-            struct AuthUser: Decodable { let id: UUID }
-            let access_token: String
-            let refresh_token: String
-            let expires_at: Double?
-            let user: AuthUser
         }
         let body = try encoder.encode(ApplePayload(id_token: idToken, nonce: nonce))
         let response: AuthResponse = try await send(
@@ -196,10 +230,57 @@ actor SupabaseHTTPClient {
             accessToken: response.access_token,
             refreshToken: response.refresh_token,
             userID: response.user.id,
-            expiresAt: response.expires_at.map { Date(timeIntervalSince1970: $0) }
+            expiresAt: response.expires_at.map { Date(timeIntervalSince1970: $0) },
+            isAnonymous: response.user.is_anonymous ?? false,
+            provider: "apple"
         )
         self.authSession = session
         return session
+    }
+
+    func refreshSession(refreshToken: String? = nil) async throws -> SupabaseSession {
+        guard let token = refreshToken ?? authSession?.refreshToken, !token.isEmpty else {
+            throw SupabaseBackendError(
+                statusCode: 401,
+                code: "missing_refresh_token",
+                message: "No refresh token available.",
+                requestID: nil
+            )
+        }
+        struct RefreshPayload: Encodable {
+            let refresh_token: String
+        }
+        let body = try encoder.encode(RefreshPayload(refresh_token: token))
+        let response: AuthResponse = try await send(
+            path: "/auth/v1/token?grant_type=refresh_token",
+            method: "POST",
+            body: body,
+            requiresAuth: false
+        )
+        let isAnon = response.user.is_anonymous ?? authSession?.isAnonymous ?? false
+        let session = SupabaseSession(
+            accessToken: response.access_token,
+            refreshToken: response.refresh_token,
+            userID: response.user.id,
+            expiresAt: response.expires_at.map { Date(timeIntervalSince1970: $0) },
+            isAnonymous: isAnon,
+            provider: isAnon ? "anonymous" : (authSession?.provider ?? "apple")
+        )
+        self.authSession = session
+        return session
+    }
+
+    func signOut() async throws {
+        defer { authSession = nil }
+        guard authSession != nil else { return }
+        struct EmptyResponse: Decodable {}
+        _ = try? await sendRaw(
+            path: "/auth/v1/logout",
+            method: "POST",
+            body: nil,
+            requiresAuth: true,
+            allowRefreshRetry: false
+        )
     }
 
     // MARK: - PostgREST RPC
@@ -306,6 +387,31 @@ actor SupabaseHTTPClient {
         body: Data?,
         requiresAuth: Bool
     ) async throws -> Output {
+        let data = try await sendRaw(
+            path: path,
+            method: method,
+            body: body,
+            requiresAuth: requiresAuth,
+            allowRefreshRetry: true
+        )
+        return try decoder.decode(Output.self, from: data)
+    }
+
+    private func sendRaw(
+        path: String,
+        method: String,
+        body: Data?,
+        requiresAuth: Bool,
+        allowRefreshRetry: Bool
+    ) async throws -> Data {
+        if requiresAuth,
+           allowRefreshRetry,
+           let current = authSession,
+           current.isExpiringSoon(),
+           !current.refreshToken.isEmpty {
+            _ = try? await refreshSession(refreshToken: current.refreshToken)
+        }
+
         guard let url = URL(string: path, relativeTo: configuration.url)?.absoluteURL else {
             throw SupabaseBackendError(
                 statusCode: 0,
@@ -347,11 +453,26 @@ actor SupabaseHTTPClient {
             )
         }
 
+        if http.statusCode == 401,
+           requiresAuth,
+           allowRefreshRetry,
+           let refreshToken = authSession?.refreshToken,
+           !refreshToken.isEmpty {
+            _ = try await refreshSession(refreshToken: refreshToken)
+            return try await sendRaw(
+                path: path,
+                method: method,
+                body: body,
+                requiresAuth: requiresAuth,
+                allowRefreshRetry: false
+            )
+        }
+
         if !(200..<300).contains(http.statusCode) {
             throw Self.parseError(data: data, statusCode: http.statusCode, headers: http.allHeaderFields)
         }
 
-        return try decoder.decode(Output.self, from: data)
+        return data
     }
 
     private static func parseError(

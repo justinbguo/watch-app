@@ -3,7 +3,7 @@ import SwiftUI
 /// Welcome. Watches take turns, and each one brings its value, its gain, and a collector reacting to it.
 struct HookView: View {
     let isSignedIn: Bool
-    var onAppleSignIn: (String?) -> Void
+    var onAppleSignIn: (AppleSignInPayload) -> Void
     var onStart: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
