@@ -146,6 +146,7 @@ actor SupabaseHTTPClient {
     let configuration: SupabaseConfiguration
     private let session: URLSession
     private var authSession: SupabaseSession?
+    private var onRefresh: (@Sendable (SupabaseSession) -> Void)?
     private let decoder: JSONDecoder
     private let encoder: JSONEncoder
 
@@ -174,6 +175,11 @@ actor SupabaseHTTPClient {
 
     func setSession(_ newSession: SupabaseSession?) {
         self.authSession = newSession
+    }
+
+    /// Supabase rotates refresh tokens, so a refresh that is not saved locks the account out on the next launch.
+    func setRefreshObserver(_ observer: @escaping @Sendable (SupabaseSession) -> Void) {
+        onRefresh = observer
     }
 
     func currentSession() -> SupabaseSession? {
@@ -267,6 +273,7 @@ actor SupabaseHTTPClient {
             provider: isAnon ? "anonymous" : (authSession?.provider ?? "apple")
         )
         self.authSession = session
+        onRefresh?(session)
         return session
     }
 

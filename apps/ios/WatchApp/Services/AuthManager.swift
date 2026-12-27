@@ -70,6 +70,7 @@ final class AuthManager: ObservableObject {
     @discardableResult
     func restoreOrStartAnonymousSession() async -> AuthState {
         guard let client else { return state }
+        await client.setRefreshObserver { [sessionStore] in sessionStore.save($0) }
         isBusy = true
         lastError = nil
         defer { isBusy = false }
@@ -81,10 +82,15 @@ final class AuthManager: ObservableObject {
                     let refreshed = try await client.refreshSession(refreshToken: stored.refreshToken)
                     persist(refreshed)
                     return state
-                } catch {
-                    // Refresh failed (revoked or expired); clear and start a fresh anonymous session.
+                } catch let error as SupabaseBackendError where [400, 401, 403].contains(error.statusCode) {
+                    // The server rejected the token; clear it and start a fresh anonymous session.
                     sessionStore.clear()
                     await client.setSession(nil)
+                } catch {
+                    // Offline or a server fault. An anonymous account has no other way back in, so keep it.
+                    lastError = Self.describe(error)
+                    state = Self.authState(from: stored)
+                    return state
                 }
             } else {
                 state = Self.authState(from: stored)
