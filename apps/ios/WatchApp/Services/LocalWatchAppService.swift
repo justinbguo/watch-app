@@ -7,6 +7,7 @@ final class LocalWatchAppService: SupabaseService {
     private static let writeQueue = DispatchQueue(label: "app.watchcollection.store", qos: .utility)
 
     private var pendingEventFlush: DispatchWorkItem?
+    var onLocalChange: (() -> Void)?
     /// Photo paths are never reused, so an entry only goes stale when its file is deleted.
     private let photos: NSCache<NSString, NSData> = {
         let cache = NSCache<NSString, NSData>()
@@ -680,6 +681,7 @@ final class LocalWatchAppService: SupabaseService {
     }
 
     func seedDemoCollection() {
+        store.sync.forgetCollection()
         store.watches = []
         store.valuations = []
         store.wearLogs = []
@@ -732,6 +734,11 @@ final class LocalWatchAppService: SupabaseService {
     }
 
     private func persist() {
+        writeStore()
+        onLocalChange?()
+    }
+
+    private func writeStore() {
         pendingEventFlush?.cancel()
         pendingEventFlush = nil
         store.events = logger.events.isEmpty ? store.events : logger.events
@@ -751,5 +758,19 @@ final class LocalWatchAppService: SupabaseService {
         // A queued write would put the deleted account back.
         writeQueue.sync {}
         try? FileManager.default.removeItem(at: directory)
+    }
+}
+
+extension LocalWatchAppService: CloudSyncCache {
+    var syncStore: LocalStore { store }
+
+    func applySync(_ change: (inout LocalStore) -> Void) {
+        change(&store)
+        writeStore()
+    }
+
+    func storeSyncedPhoto(_ data: Data, path: String) throws {
+        try data.write(to: photosDirectory.appendingPathComponent(path), options: .atomic)
+        photos.setObject(data as NSData, forKey: path as NSString, cost: data.count)
     }
 }

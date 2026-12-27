@@ -21,6 +21,20 @@ supabase db reset
 ./supabase/scripts/verify-functions.sh
 ```
 
+## iOS sync
+
+`CloudSync` syncs `watches`, `watch_valuations`, `wishlist_items`, `profiles`, and `user_settings` over PostgREST. It uses `updated_at` as the row version, so keep the `set_updated_at` triggers. See `docs/decisions/0061-offline-first-cloud-sync.md`.
+
+Run the live test against a local stack:
+
+```bash
+TEST_RUNNER_SUPABASE_TEST_URL=http://127.0.0.1:54421 \
+TEST_RUNNER_SUPABASE_TEST_KEY=<publishable key from supabase status> \
+xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp \
+  -destination "platform=macOS,variant=Mac Catalyst" \
+  -only-testing:WatchAppTests/CloudSyncTests CODE_SIGNING_ALLOWED=NO
+```
+
 ## Security invariants
 
 - Direct client reads on `watches`, `watch_valuations`, `wishlist_items`, `user_settings`, and `wear_logs` are owner-only.

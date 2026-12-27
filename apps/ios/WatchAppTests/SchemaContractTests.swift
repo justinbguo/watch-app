@@ -1,4 +1,5 @@
 import XCTest
+@testable import WatchApp
 
 /// Keeps Swift models aligned with all ordered SQL migrations in `supabase/migrations/*.sql`.
 /// No database is required: the test reads the migration files and Swift model sources from disk.
@@ -143,6 +144,20 @@ final class SchemaContractTests: XCTestCase {
         }
 
         XCTAssertTrue(failures.isEmpty, failures.joined(separator: "\n"))
+    }
+
+    func testSyncedColumnsExistInPostgres() throws {
+        let schema = try PostgresSchema.parse(migrations: try loadMigrationSQLFiles().map(\.sql))
+        let synced: [(table: String, columns: [String])] = [
+            (SyncTables.watches.name, SyncTables.watches.columns.map(\.name)),
+            (SyncTables.wishlist.name, SyncTables.wishlist.columns.map(\.name)),
+            (SyncTables.profile.name, SyncTables.profile.columns.map(\.name)),
+            (SyncTables.settings.name, SyncTables.settings.columns.map(\.name))
+        ]
+        for entry in synced {
+            let table = try XCTUnwrap(schema.tables[entry.table])
+            XCTAssertEqual(Set(entry.columns).subtracting(table.columns), [], entry.table)
+        }
     }
 
     func testSwiftEnumRawValuesMatchCheckConstraints() throws {

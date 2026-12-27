@@ -24,6 +24,7 @@ struct LocalStore: Codable {
     var followsSeeded: Bool
     /// Stores saved before the Edit Profile switch hold `false` that nobody chose.
     var valueVisibilityMigrated: Bool
+    var sync = SyncState()
 
     enum CodingKeys: String, CodingKey {
         case profile
@@ -48,6 +49,7 @@ struct LocalStore: Codable {
         case follows
         case followsSeeded
         case valueVisibilityMigrated
+        case sync
     }
 
     init(
@@ -125,6 +127,7 @@ struct LocalStore: Codable {
             profile.showCollectionValue = true
         }
         valueVisibilityMigrated = true
+        sync = try container.decodeIfPresent(SyncState.self, forKey: .sync) ?? SyncState()
     }
 
     static func fresh(now: Date = Date()) -> LocalStore {
@@ -888,8 +891,11 @@ enum LocalStoreMutations {
         let trimmedBio = bio?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         store.profile.bio = trimmedBio.isEmpty ? nil : trimmedBio
         store.profile.updatedAt = now
+        refreshAuthorName(in: &store)
+    }
 
-        // Posts and comments store the author's name, so a rename must reach them.
+    /// Posts and comments store the author's name, so a rename must reach them.
+    static func refreshAuthorName(in store: inout LocalStore) {
         let me = store.currentCollector
         for index in store.feedPosts.indices where store.feedPosts[index].authorID == me.id {
             store.feedPosts[index].authorDisplayName = me.displayName
