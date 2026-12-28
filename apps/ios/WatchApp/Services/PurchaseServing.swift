@@ -37,7 +37,7 @@ enum PurchaseError: Error, Equatable, LocalizedError {
 
 /// StoreKit 2 purchase and restore. Superwall (or a test stub) can wrap this
 /// without rewriting paywall or entitlement logic.
-protocol PurchaseServing: AnyObject {
+protocol PurchaseServing: AnyObject, Sendable {
     func loadProducts() async throws
     func purchase(productID: String) async throws -> PurchaseOutcome
     func restore() async throws -> [VerifiedPurchase]
@@ -51,7 +51,7 @@ protocol PaywallPresenting: AnyObject {
     func shouldPresentRemotePaywall(for placement: PaywallPlacement) -> Bool
 }
 
-struct LocalPaywallPresenter: PaywallPresenting {
+final class LocalPaywallPresenter: PaywallPresenting {
     func shouldPresentRemotePaywall(for placement: PaywallPlacement) -> Bool {
         false
     }

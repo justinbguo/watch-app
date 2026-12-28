@@ -1,7 +1,7 @@
 import Foundation
 
 /// In-memory StoreKit stand-in for unit tests and `-UITestMode`.
-final class StubPurchaseService: PurchaseServing {
+final class StubPurchaseService: PurchaseServing, @unchecked Sendable {
     var productsAvailable = true
     var purchaseResult: PurchaseOutcome?
     var purchaseError: PurchaseError?

@@ -2,7 +2,7 @@ import Foundation
 import StoreKit
 
 /// StoreKit 2 implementation of `PurchaseServing`. Product IDs come from `PricingCatalog`.
-final class StoreKitPurchaseService: PurchaseServing {
+final class StoreKitPurchaseService: PurchaseServing, @unchecked Sendable {
     private var productsByID: [String: Product] = [:]
     private var updatesTask: Task<Void, Never>?
 
