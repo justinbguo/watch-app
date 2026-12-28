@@ -11,6 +11,9 @@ struct PaywallView: View {
     @State private var showingRescue = false
     @State private var rescueOfferedThisSession = false
     @State private var frontWatch = 0
+    @State private var isPurchasing = false
+    @State private var isRestoring = false
+    @State private var purchaseError: String?
 
     var body: some View {
         ZStack {
@@ -20,7 +23,9 @@ struct PaywallView: View {
                     legalDocument: $legalDocument,
                     onClaim: claimRescue,
                     onClose: finishFree,
-                    onRestore: restore
+                    onRestore: restore,
+                    isClaiming: isPurchasing,
+                    claimError: purchaseError
                 )
             } else {
                 primaryPaywall
@@ -78,17 +83,21 @@ struct PaywallView: View {
         } footer: {
             PrimaryButton(
                 title: PaywallCopy.startTrialTitle(trialDays: EntitlementState.trialLengthDays),
-                accessibilityID: "paywall-start-trial"
+                accessibilityID: "paywall-start-trial",
+                isEnabled: !isRestoring,
+                isLoading: isPurchasing
             ) {
-                appState.startTrial(plan: selectedPlan, offer: .listPrice)
-                onFinished()
+                Task { await startPurchase() }
             }
-            SteadyText(disclosure(for: selectedPricing), sizing: PricingCatalog.paidPlans.map(disclosure(for:)))
+            SteadyText(
+                purchaseError ?? disclosure(for: selectedPricing),
+                sizing: PricingCatalog.paidPlans.map(disclosure(for:))
+            )
                 .font(AppTheme.Typography.paywallFooter)
-                .foregroundStyle(AppTheme.Color.textSecondary)
+                .foregroundStyle(purchaseError == nil ? AppTheme.Color.textSecondary : AppTheme.WatchStage.destructive)
                 .multilineTextAlignment(.center)
                 .padding(.top, AppTheme.Space.xs)
-                .accessibilityIdentifier("paywall-billing-disclosure")
+                .accessibilityIdentifier(purchaseError == nil ? "paywall-billing-disclosure" : "paywall-purchase-error")
             PaywallFooterLinks(legalDocument: $legalDocument, onRestore: restore)
         }
         .overlay(alignment: .topTrailing) {
@@ -158,8 +167,33 @@ struct PaywallView: View {
     }
 
     private func claimRescue() {
-        appState.startTrial(plan: .standardAnnual, offer: .rescue)
-        onFinished()
+        Task { await claimRescuePurchase() }
+    }
+
+    private func startPurchase() async {
+        guard !isPurchasing, !isRestoring else { return }
+        isPurchasing = true
+        purchaseError = nil
+        let succeeded = await appState.purchase(plan: selectedPlan, offer: .listPrice)
+        isPurchasing = false
+        if succeeded {
+            onFinished()
+        } else {
+            purchaseError = appState.lastPurchaseError
+        }
+    }
+
+    private func claimRescuePurchase() async {
+        guard !isPurchasing, !isRestoring else { return }
+        isPurchasing = true
+        purchaseError = nil
+        let succeeded = await appState.purchase(plan: .standardAnnual, offer: .rescue)
+        isPurchasing = false
+        if succeeded {
+            onFinished()
+        } else {
+            purchaseError = appState.lastPurchaseError
+        }
     }
 
     private func finishFree() {
@@ -177,7 +211,19 @@ struct PaywallView: View {
     }
 
     private func restore() {
-        appState.restorePurchases()
-        onFinished()
+        Task { await restorePurchases() }
+    }
+
+    private func restorePurchases() async {
+        guard !isPurchasing, !isRestoring else { return }
+        isRestoring = true
+        purchaseError = nil
+        let succeeded = await appState.restorePurchasesFromStore()
+        isRestoring = false
+        if succeeded {
+            onFinished()
+        } else {
+            purchaseError = appState.lastPurchaseError
+        }
     }
 }

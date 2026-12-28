@@ -27,6 +27,10 @@ targets:
       - path: WatchApp/Resources/Fonts
         buildPhase: resources
         type: group
+      - path: TimeBox.storekit
+        buildPhase: none
+    dependencies:
+      - sdk: StoreKit.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.watchcollection.WatchApp
@@ -55,6 +59,7 @@ targets:
         Debug:
           SUPPORTS_MACCATALYST: YES
     scheme:
+      storeKitConfiguration: TimeBox.storekit
       testTargets:
         - WatchAppTests
         - WatchAppUITests
