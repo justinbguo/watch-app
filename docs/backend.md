@@ -6,6 +6,7 @@
 - `supabase/migrations/0001_initial_schema.sql`: initial core tables, helper functions, and storage policies.
 - `supabase/migrations/0002_core_backend_schema.sql`: privacy hardening, least-privilege grants, catalog, settings, wear logs, comments, follows, notifications, Realtime messaging, AI quotas, and webhook idempotency.
 - `supabase/migrations/0003_domain_rpcs.sql`: 18 atomic domain RPCs with pinned `search_path`.
+- `supabase/migrations/0004_feed_sync_invite_gate.sql`: `get_invite_gate`, `get_feed_comments`, and locked-preview comment reads.
 - `supabase/seed.sql`: idempotent seed for `watch_catalog` and 13-month `catalog_price_history`.
 - `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `superwall-webhook`, `delete-account`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.
@@ -24,6 +25,8 @@ supabase db reset
 ## iOS sync
 
 `CloudSync` syncs `watches`, `watch_valuations`, `wishlist_items`, `profiles`, and `user_settings` over PostgREST. It uses `updated_at` as the row version, so keep the `set_updated_at` triggers. See `docs/decisions/0061-offline-first-cloud-sync.md`.
+
+`FeedSync` pulls `get_invite_gate`, `get_feed`, and `get_feed_comments`, then pushes posts, likes, comments, follows, reports, and blocks. Wrist shots upload through `create-upload-url` into `feed-photos`. See `docs/decisions/0063-social-feed-sync-uploads-and-referrals.md`.
 
 The iOS client reads Pro status from `GET /functions/v1/me-entitlements` after launch, purchase, and restore. `entitlements` stays writable only by the verified Superwall webhook. See `docs/decisions/0062-storekit-entitlement-sync.md`.
 

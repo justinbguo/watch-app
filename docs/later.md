@@ -4,7 +4,7 @@ Post-MVP parking lot. Do not pull these into the current scaffold unless a decis
 
 - Android client in React Native (`apps/android`)
 - Licensed price data source (needed before release: placeholder values in `catalog_price_history` no longer carry a label)
-- Cloud sync for wear logs, Feed, follows, and notifications (Collection, Wishlist, and Profile sync; see `docs/decisions/0061-offline-first-cloud-sync.md`)
+- Cloud sync for wear-log history and notifications (Feed posts, likes, comments, follows, report/block, and the invite gate sync; see `docs/decisions/0063-social-feed-sync-uploads-and-referrals.md`)
 - Link or clean up the anonymous account after an Apple sign-in, so a guest's old rows leave the leaderboard
 - Live iOS Supabase Realtime subscription client behind `MessagingServing` and push notification delivery (APNs)
 - Superwall SDK paywall presentation on iOS (StoreKit 2 purchase, restore, and `me-entitlements` sync landed in TB-18; remote Superwall paywalls can wrap `PurchaseServing` later)

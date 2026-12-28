@@ -64,6 +64,14 @@ final class SupabaseBackendClientTests: XCTestCase {
                 {"user_id":"\(userID.uuidString)","tier":"free","plan":"free","offer":"list_price","status":"active","product_id":null,"expires_at":null,"trial_ends_at":null,"source":"system","watch_limit":3,"owned_watch_count":1,"can_add_watch":true,"accepted_invite_count":0,"feed_unlocked":false,"ai_scans_used_24h":0,"ai_scans_limit_24h":5,"ai_scans_remaining_24h":5}
                 """
                 return (200, Data(json.utf8))
+            case "/functions/v1/create-upload-url":
+                let payload = try JSONSerialization.jsonObject(with: MockSupabaseURLProtocol.body(from: request)) as? [String: Any]
+                XCTAssertEqual(payload?["bucket"] as? String, "feed-photos")
+                XCTAssertEqual(payload?["content_type"] as? String, "image/jpeg")
+                let json = """
+                {"bucket":"feed-photos","path":"\(userID.uuidString.lowercased())/shot.jpg","signed_url":"http://127.0.0.1:54421/storage/v1/object/upload/sign/feed-photos/shot.jpg?token=abc","token":"abc","content_type":"image/jpeg"}
+                """
+                return (200, Data(json.utf8))
             case "/functions/v1/identify-watch":
                 let json = """
                 {"error":{"code":"rate_limited","message":"Daily limit reached.","request_id":"req_429"}}
@@ -86,6 +94,10 @@ final class SupabaseBackendClientTests: XCTestCase {
         XCTAssertEqual(summary.watchLimit, 3)
         XCTAssertEqual(summary.aiScansRemaining24h, 5)
 
+        let grant = try await client.createUploadURL(bucket: "feed-photos", contentType: "image/jpeg", byteSize: 2048)
+        XCTAssertEqual(grant.bucket, "feed-photos")
+        XCTAssertTrue(grant.path.hasSuffix("shot.jpg"))
+
         do {
             _ = try await client.identifyWatch(imageData: Data([0xff, 0xd8, 0xff]))
             XCTFail("Expected 429 rate_limited error")
@@ -102,6 +114,24 @@ private final class MockSupabaseURLProtocol: URLProtocol {
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    /// URLSession often moves POST bodies onto `httpBodyStream` before a protocol sees them.
+    static func body(from request: URLRequest) -> Data {
+        if let body = request.httpBody { return body }
+        guard let stream = request.httpBodyStream else { return Data() }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        let bufferSize = 1_024
+        let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: bufferSize)
+        defer { buffer.deallocate() }
+        while stream.hasBytesAvailable {
+            let read = stream.read(buffer, maxLength: bufferSize)
+            if read <= 0 { break }
+            data.append(buffer, count: read)
+        }
+        return data
+    }
 
     override func startLoading() {
         guard let handler = Self.handler, let url = request.url else {

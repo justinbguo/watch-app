@@ -651,6 +651,9 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(commentBody(containing: "Ask @noah.keeps").waitForExistence(timeout: 5))
         attachScreenshot(named: "comment-posted")
 
+        let julianComment = commentBody(containing: "No date is the right call")
+        for _ in 0..<6 where !julianComment.isHittable { app.swipeDown() }
+        XCTAssertTrue(julianComment.waitForExistence(timeout: 3), "Julian's root comment should scroll into view")
         let reply = app.buttons["comment-reply-@julian.collects"].firstMatch
         for _ in 0..<4 where !reply.isHittable { app.swipeDown() }
         reply.tap()
@@ -871,7 +874,7 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertEqual(app.buttons["feed-compose-remove"].label, "Remove photo")
 
         app.buttons["feed-compose-gallery"].tap()
-        let galleryPhoto = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+        let galleryPhoto = galleryPickerPhoto()
         XCTAssertTrue(galleryPhoto.waitForExistence(timeout: 15), "The gallery should list photos")
         attachScreenshot(named: "compose-gallery")
         // The system picker runs out of process, so its cells never report as hittable.
@@ -1110,6 +1113,19 @@ final class WatchAppUITests: XCTestCase {
             .firstMatch
     }
 
+    /// PhotosPicker cells use `PXGGridLayout-Info`. Compose also has a
+    /// `photo.on.rectangle` glyph whose label can begin with Photo, so the
+    /// grid identifier keeps the journey from tapping the source button.
+    private func galleryPickerPhoto() -> XCUIElement {
+        let gridPhoto = app.images["PXGGridLayout-Info"].firstMatch
+        if gridPhoto.waitForExistence(timeout: 15) {
+            return gridPhoto
+        }
+        return app.images.matching(
+            NSPredicate(format: "label BEGINSWITH 'Photo' AND identifier != 'photo.on.rectangle'")
+        ).firstMatch
+    }
+
     func testMessagesInboxAndSendFromFeedPost() throws {
         launchSkippingOnboarding()
         tapTab("Feed")
@@ -1270,7 +1286,7 @@ final class WatchAppUITests: XCTestCase {
         )
         XCTAssertTrue(app.buttons["profile-edit-close"].waitForExistence(timeout: 3))
         app.buttons["profile-edit-photo"].tap()
-        let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+        let photo = galleryPickerPhoto()
         XCTAssertTrue(photo.waitForExistence(timeout: 15), "The picker should list photos")
         // The system picker runs out of process, so its cells never report as hittable.
         photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()

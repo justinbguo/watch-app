@@ -78,7 +78,7 @@ assert d["watch_limit"] == 3, d
 assert d["ai_scans_limit_24h"] == 5, d
 '
 
-echo "==> 4. POST /functions/v1/create-upload-url (valid + oversized rejection)"
+echo "==> 4. POST /functions/v1/create-upload-url (valid watch-photos, feed-photos, oversized rejection)"
 UPLOAD_JSON="$(curl -fsS -X POST "$API_URL/functions/v1/create-upload-url" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
@@ -90,6 +90,24 @@ assert d['bucket'] == 'watch-photos', d
 assert d['path'].startswith('$USER_ID/'), d
 assert 'signed_url' in d and d['signed_url'], d
 "
+
+FEED_UPLOAD_JSON="$(curl -fsS -X POST "$API_URL/functions/v1/create-upload-url" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"bucket":"feed-photos","content_type":"image/jpeg","byte_size":4096}')"
+echo "$FEED_UPLOAD_JSON" | python3 -c "
+import json, sys
+d = json.load(sys.stdin)
+assert d['bucket'] == 'feed-photos', d
+assert d['path'].startswith('$USER_ID/'), d
+assert d['content_type'] == 'image/jpeg', d
+"
+
+BAD_TYPE_CODE="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API_URL/functions/v1/create-upload-url" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"bucket":"feed-photos","content_type":"image/gif","byte_size":128}')"
+[[ "$BAD_TYPE_CODE" == "400" ]] || { echo "expected 400 for gif, got $BAD_TYPE_CODE" >&2; exit 1; }
 
 BAD_UPLOAD_CODE="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API_URL/functions/v1/create-upload-url" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \

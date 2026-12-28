@@ -198,6 +198,11 @@ actor SupabaseHTTPClient {
         authSession
     }
 
+    /// Used by signed Storage uploads, which go to an absolute URL rather than a PostgREST path.
+    func urlSession() -> URLSession {
+        session
+    }
+
     // MARK: - Auth
 
     private struct AuthResponse: Decodable {
