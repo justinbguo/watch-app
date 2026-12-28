@@ -202,6 +202,9 @@ final class SchemaContractTests: XCTestCase {
         XCTAssertNil(schema.tables["onboarding_states"])
         XCTAssertNil(schema.tables["entitlement_states"])
         XCTAssertNil(schema.tables["user_profiles"])
+        let migrations = try loadMigrationSQLFiles().map(\.sql).joined(separator: "\n")
+        XCTAssertTrue(migrations.contains("create or replace function public.get_invite_gate()"))
+        XCTAssertTrue(migrations.contains("create or replace function public.get_feed_comments(p_post_ids uuid[])"))
 
         // Full backend domain tables exist in migrations.
         let requiredTables = [
