@@ -322,7 +322,7 @@ private struct PostgresSchema {
             options: [.caseInsensitive, .dotMatchesLineSeparators]
         )
         let addColumn = try NSRegularExpression(
-            pattern: #"add\s+column\s+(?:if\s+not\s+exists\s+)?([a-z_]+)\b"#,
+            pattern: #"add\s+column\s+(?:if\s+not\s+exists\s+)?([a-z_][a-z0-9_]*)\b"#,
             options: [.caseInsensitive]
         )
 
@@ -411,7 +411,7 @@ private struct PostgresSchema {
             }
             guard let name = line.split(whereSeparator: { $0.isWhitespace }).first else { continue }
             let column = String(name).trimmingCharacters(in: CharacterSet(charactersIn: ","))
-            if column.range(of: #"^[a-z_]+$"#, options: .regularExpression) != nil {
+            if column.range(of: #"^[a-z_][a-z0-9_]*$"#, options: .regularExpression) != nil {
                 columns.insert(column)
             }
         }
