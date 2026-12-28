@@ -79,6 +79,53 @@ final class AppState: ObservableObject {
         service.track(AnalyticsEvent(name: "app_opened"))
         refresh()
         startCloudSync()
+        startMarketPricing()
+    }
+
+    /// Overlay cached market curves when Supabase is configured. Offline stays on catalog estimates.
+    private func startMarketPricing() {
+        guard let client = MarketPricingSync.makeDefaultClient() else { return }
+        Task { [weak self] in
+            await self?.refreshMarketPricing(client: client)
+        }
+    }
+
+    private func refreshMarketPricing(client: MarketPricingReading) async {
+        var changed = false
+        for watch in watches {
+            let catalog = WatchCatalog.references.first {
+                $0.brand == watch.brand && $0.referenceNumber == watch.reference
+            }
+            guard let estimate = await client.latestEstimate(
+                catalogID: catalog?.id,
+                brand: watch.brand,
+                model: watch.model,
+                reference: watch.reference
+            ) else { continue }
+            MarketPricingCache.store(estimate)
+            if let local = service as? LocalWatchAppService {
+                local.replaceValuations(MarketPricingResolver.valuations(for: watch, estimate: estimate))
+                changed = true
+            }
+        }
+        for item in wishlist {
+            let catalog = WatchCatalog.references.first {
+                $0.brand == item.brand && $0.referenceNumber == item.reference
+            }
+            if let estimate = await client.latestEstimate(
+                catalogID: catalog?.id,
+                brand: item.brand,
+                model: item.model,
+                reference: item.reference
+            ) {
+                MarketPricingCache.store(estimate)
+                changed = true
+            }
+        }
+        if changed {
+            refresh()
+        }
+        track("market_pricing_refreshed", properties: ["watch_count": "\(watches.count)"])
     }
 
     /// `nil` without a Supabase configuration, so local-only and UI test runs never touch the network.
@@ -336,7 +383,11 @@ final class AppState: ObservableObject {
     }
 
     func identify(sampleID: String?, photoData: Data?) async -> WatchIdentificationResult {
-        await service.identifyWatch(sampleID: sampleID, photoData: photoData)
+        let local = await service.identifyWatch(sampleID: sampleID, photoData: photoData)
+        return await MarketPricingSync.refreshIdentification(
+            local,
+            client: MarketPricingSync.makeDefaultClient()
+        )
     }
 
     func savePhoto(_ data: Data, watchID: UUID) throws -> String {

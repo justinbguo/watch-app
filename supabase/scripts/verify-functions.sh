@@ -34,6 +34,8 @@ trap cleanup EXIT
 cat >"$ENV_FILE" <<EOF
 SUPERWALL_WEBHOOK_SECRET=$TEST_WEBHOOK_SECRET
 AI_ALLOW_CATALOG_FALLBACK=true
+MARKET_PRICING_PROVIDER=seed
+MARKET_PRICING_ALLOW_SEED_FALLBACK=true
 EOF
 
 supabase functions serve --no-verify-jwt --env-file "$ENV_FILE" >"$SERVE_LOG" 2>&1 &
@@ -185,7 +187,20 @@ d = json.load(sys.stdin)
 assert d["tier"] == "standard" and d["offer"] == "rescue" and d["watch_limit"] is None, d
 '
 
-echo "==> 7. POST /functions/v1/delete-account (wrong confirm -> 400, valid DELETE -> 200 & user removed)"
+echo "==> 7. POST /functions/v1/market-pricing lookup (seeded Submariner curve)"
+PRICE_JSON="$(curl -fsS -X POST "$API_URL/functions/v1/market-pricing" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"lookup","catalog_id":"rolex-submariner-124060"}')"
+echo "$PRICE_JSON" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["reference"]["id"] == "rolex-submariner-124060", d
+assert d["latest"]["smoothed_usd"] is not None, d
+assert len(d["series"]) >= 1, d
+'
+
+echo "==> 8. POST /functions/v1/delete-account (wrong confirm -> 400, valid DELETE -> 200 & user removed)"
 BAD_DEL_CODE="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API_URL/functions/v1/delete-account" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
@@ -206,4 +221,4 @@ AFTER_DEL_CODE="$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/functions/v1/
   -H "Authorization: Bearer $ACCESS_TOKEN")"
 [[ "$AFTER_DEL_CODE" == "401" ]] || { echo "expected deleted user JWT to fail with 401, got $AFTER_DEL_CODE" >&2; exit 1; }
 
-echo "All 7 live Edge Function integration checks passed."
+echo "All 8 live Edge Function integration checks passed."

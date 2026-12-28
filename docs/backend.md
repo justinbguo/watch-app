@@ -6,8 +6,9 @@
 - `supabase/migrations/0001_initial_schema.sql`: initial core tables, helper functions, and storage policies.
 - `supabase/migrations/0002_core_backend_schema.sql`: privacy hardening, least-privilege grants, catalog, settings, wear logs, comments, follows, notifications, Realtime messaging, AI quotas, and webhook idempotency.
 - `supabase/migrations/0003_domain_rpcs.sql`: 18 atomic domain RPCs with pinned `search_path`.
-- `supabase/seed.sql`: idempotent seed for `watch_catalog` and 13-month `catalog_price_history`.
-- `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `superwall-webhook`, `delete-account`) and `_shared/` modules.
+- `supabase/migrations/0004_market_pricing.sql`: `watch_references`, `watch_price_comps`, `watch_price_daily`, trimmed-median / EMA-30 valuation, and read-only RLS.
+- `supabase/seed.sql`: idempotent seed for `watch_catalog`, 13-month `catalog_price_history`, and bundled market prices.
+- `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `superwall-webhook`, `delete-account`, `market-pricing`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.
 - `supabase/scripts/`: `verify-db.sh` and `verify-functions.sh`.
 
@@ -25,6 +26,8 @@ supabase db reset
 
 `CloudSync` syncs `watches`, `watch_valuations`, `wishlist_items`, `profiles`, and `user_settings` over PostgREST. It uses `updated_at` as the row version, so keep the `set_updated_at` triggers. See `docs/decisions/0061-offline-first-cloud-sync.md`.
 
+`MarketPricingClient` reads `watch_references` and `watch_price_daily`. Confirm Watch, Collection P&L, portfolio curves, and Wishlist targets use that cache when Supabase is configured, and fall back to local catalog estimates offline. See `docs/decisions/0062-market-pricing.md`.
+
 Run the live test against a local stack:
 
 ```bash
@@ -40,6 +43,7 @@ xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp \
 - Direct client reads on `watches`, `watch_valuations`, `wishlist_items`, `user_settings`, and `wear_logs` are owner-only.
 - Public collector profiles run through `get_collector_profile(uuid)` and never expose watch cost, individual valuations, or private notes.
 - `entitlements`, `ai_calls`, `webhook_events`, and `private.collection_summaries` cannot be written by `anon` or `authenticated`.
+- `watch_references` and `watch_price_daily` are read-only for `anon` and `authenticated`. `watch_price_comps` stays `service_role` only.
 - `SupabaseConfiguration` refuses `service_role` JWTs and `sb_secret_` keys on iOS.
 
 ## Staging deployment checklist

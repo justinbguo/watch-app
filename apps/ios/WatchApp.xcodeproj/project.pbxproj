@@ -23,6 +23,9 @@
 		12963275BED5DF94348AA6A1 /* PortfolioAggregator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75FC7CFD06039EC510A88F90 /* PortfolioAggregator.swift */; };
 		143DA45567C7967C6CD5CD11 /* EmptyCollectionGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73572C66B48687C8592C8C2C /* EmptyCollectionGuide.swift */; };
 		166641F5723B699E1EEC63B1 /* WatchValuation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 716D7CDAF6AA76EEFD7DAC21 /* WatchValuation.swift */; };
+		A11B21C0DE00000000000001 /* MarketPricing.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11B21C0DE00000000000011 /* MarketPricing.swift */; };
+		A11B21C0DE00000000000002 /* MarketPricingClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11B21C0DE00000000000012 /* MarketPricingClient.swift */; };
+		A11B21C0DE00000000000003 /* MarketPricingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11B21C0DE00000000000013 /* MarketPricingTests.swift */; };
 		17BBED298CF09F6F20AD39AD /* WatchArtworkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE7F0D8DF3642AE26FA3E547 /* WatchArtworkView.swift */; };
 		2182E5291A91F4C73547EE13 /* LocalWatchAppService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4968FC4AFBC63793F9D30FB9 /* LocalWatchAppService.swift */; };
 		21BD21B7067C7B73D02D75A6 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0465C3A7A8C2B6CD995E6BE /* RootView.swift */; };
@@ -273,6 +276,9 @@
 		6DB6E8239BCD8412B4535D53 /* AnalyticsEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsEvent.swift; sourceTree = "<group>"; };
 		6EF4CEF3EFE2C8F842398B7D /* LocalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalStore.swift; sourceTree = "<group>"; };
 		70C0EA1105DDE7EFC78D35C8 /* MoneyConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyConverter.swift; sourceTree = "<group>"; };
+		A11B21C0DE00000000000011 /* MarketPricing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarketPricing.swift; sourceTree = "<group>"; };
+		A11B21C0DE00000000000012 /* MarketPricingClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarketPricingClient.swift; sourceTree = "<group>"; };
+		A11B21C0DE00000000000013 /* MarketPricingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarketPricingTests.swift; sourceTree = "<group>"; };
 		716D7CDAF6AA76EEFD7DAC21 /* WatchValuation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchValuation.swift; sourceTree = "<group>"; };
 		71D586C396CBAA11067F7917 /* SocialActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialActivity.swift; sourceTree = "<group>"; };
 		7258D60A907075F2EC8438C4 /* CloudSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSyncTests.swift; sourceTree = "<group>"; };
@@ -493,6 +499,7 @@
 				6EF4CEF3EFE2C8F842398B7D /* LocalStore.swift */,
 				4968FC4AFBC63793F9D30FB9 /* LocalWatchAppService.swift */,
 				FA4D428B2453FD1CE0D81617 /* MessagingStore.swift */,
+				A11B21C0DE00000000000012 /* MarketPricingClient.swift */,
 				70C0EA1105DDE7EFC78D35C8 /* MoneyConverter.swift */,
 				89111B500F26DA91CF5F6C01 /* PhotoCache.swift */,
 				E0C337CF2700C71AA630E37D /* PlaceholderWatchIdentifier.swift */,
@@ -546,6 +553,7 @@
 				F6640B0EE756C5D9E13D63C6 /* FeedSocialTests.swift */,
 				F784857E56064F1AF437D556 /* LocalStoreResilienceTests.swift */,
 				7F95E7185DCA6E0F174CCC89 /* LocalWatchAppServiceTests.swift */,
+				A11B21C0DE00000000000013 /* MarketPricingTests.swift */,
 				92852A97455CCDF4644ADAB7 /* MessagingStoreTests.swift */,
 				68FE1D3E60B550A628F3CB6C /* OnboardingFlowTests.swift */,
 				3BEA328D48B0FCEF9991E1A6 /* PortfolioAggregatorTests.swift */,
@@ -590,6 +598,7 @@
 				BA3CDD4AB18D95B376DDDF20 /* SetupChecklist.swift */,
 				41863D384254D3F967DECEBF /* Social.swift */,
 				71D586C396CBAA11067F7917 /* SocialActivity.swift */,
+				A11B21C0DE00000000000011 /* MarketPricing.swift */,
 				B0214407581F06890F187E5B /* Watch.swift */,
 				768006E5F192410BC9B13913 /* WatchCatalog.swift */,
 				4E219A33E70ABD1ED0CFC128 /* WatchIdentificationResult.swift */,
@@ -833,6 +842,7 @@
 				CDC73C2AECDA57A04672B9BD /* AuthManagerTests.swift in Sources */,
 				4627BCD93D6E5CE22876BA5C /* CatalogBrandMappingTests.swift in Sources */,
 				9662D6423F564592E38445BE /* CloudSyncTests.swift in Sources */,
+				A11B21C0DE00000000000003 /* MarketPricingTests.swift in Sources */,
 				774328485967B6C83418BFD8 /* CollectionShareRendererTests.swift in Sources */,
 				97E5C78AAA2EFEB73241A18C /* CollectionViewModeTests.swift in Sources */,
 				38EDA48F3F96B3ED4532FDDD /* CollectionWishlistServiceTests.swift in Sources */,
@@ -928,6 +938,7 @@
 				7F50B94B1D19B9E57028412E /* MessagesInboxView.swift in Sources */,
 				F1E58E5E8AC85AC7554772DA /* Messaging.swift in Sources */,
 				F26AD7857A7F6AC80BF91B32 /* MessagingStore.swift in Sources */,
+				A11B21C0DE00000000000002 /* MarketPricingClient.swift in Sources */,
 				EBB76D90137390FB41735D6C /* MoneyConverter.swift in Sources */,
 				7EEDB82CBAC31B2A1A06A373 /* MoveToCollectionSheet.swift in Sources */,
 				B3EADC8CF13B784BBFEFEE38 /* NotificationPromptView.swift in Sources */,
@@ -986,6 +997,7 @@
 				3E8C50C7629351EC4A446812 /* WatchNoteTag.swift in Sources */,
 				460A4E20942BBE32FEAB582B /* WatchNoteTagPicker.swift in Sources */,
 				7570A470462B79D4E9E3D770 /* WatchProfileView.swift in Sources */,
+				A11B21C0DE00000000000001 /* MarketPricing.swift in Sources */,
 				166641F5723B699E1EEC63B1 /* WatchValuation.swift in Sources */,
 				7112971048029DF436D064DC /* WatchmakerBrand.swift in Sources */,
 				C471BA5A64E9B93DDF922D91 /* WearLogEntry.swift in Sources */,

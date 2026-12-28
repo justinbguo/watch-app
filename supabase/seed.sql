@@ -83,3 +83,6 @@ from public.watch_catalog wc
 cross join generate_series(0, 12) as gs(m)
 on conflict (catalog_id, valued_at, source) do update
   set estimated_value = excluded.estimated_value;
+
+-- Deterministic WatchCharts-lite market cache for the bundled catalog.
+select public.seed_bundled_market_prices();

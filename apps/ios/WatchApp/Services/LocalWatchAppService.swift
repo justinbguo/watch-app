@@ -187,6 +187,14 @@ final class LocalWatchAppService: SupabaseService {
         return watch
     }
 
+    /// Replace one watch's valuation series with a market curve. Local writes stay first.
+    func replaceValuations(_ valuations: [WatchValuation]) {
+        guard let watchID = valuations.first?.watchID else { return }
+        store.valuations.removeAll { $0.watchID == watchID }
+        store.valuations.append(contentsOf: valuations)
+        persist()
+    }
+
     func updateWatch(_ watch: Watch) throws {
         guard let index = store.watches.firstIndex(where: { $0.id == watch.id }) else {
             throw LocalStoreError.watchNotFound

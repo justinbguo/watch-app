@@ -49,16 +49,20 @@ select is(
   'Every public table has RLS enabled'
 );
 
--- 2. anon role has zero table privileges in public schema.
+-- 2. anon role has only public market-pricing SELECT grants.
 select is(
   (
     select count(*)::integer
     from information_schema.role_table_grants
     where grantee = 'anon'
       and table_schema = 'public'
+      and not (
+        privilege_type = 'SELECT'
+        and table_name in ('watch_references', 'watch_price_daily')
+      )
   ),
   0,
-  'anon role has zero table grants in public schema'
+  'anon role has only market-pricing SELECT grants in public schema'
 );
 
 -- 3. authenticated role has zero privileges on private schema tables.

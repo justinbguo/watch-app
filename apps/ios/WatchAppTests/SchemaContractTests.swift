@@ -20,7 +20,9 @@ final class SchemaContractTests: XCTestCase {
         ("UserBlock", "user_blocks", "Social.swift"),
         ("Referral", "invites", "Social.swift"),
         ("BlockedUser", "user_blocks", "Social.swift"),
-        ("AnalyticsEvent", "events", "AnalyticsEvent.swift")
+        ("AnalyticsEvent", "events", "AnalyticsEvent.swift"),
+        ("WatchReference", "watch_references", "MarketPricing.swift"),
+        ("WatchPriceDaily", "watch_price_daily", "MarketPricing.swift")
     ]
 
     /// CodingKeys that exist only on the client (projected by RPCs or local display labels).
@@ -53,7 +55,10 @@ final class SchemaContractTests: XCTestCase {
         "watch_valuations": ["estimated_value"],
         "wishlist_items": ["estimated_price"],
         "watch_catalog": ["estimated_market_value"],
-        "catalog_price_history": ["estimated_value"]
+        "catalog_price_history": ["estimated_value"],
+        "watch_references": ["retail_msrp_usd"],
+        "watch_price_comps": ["price_usd"],
+        "watch_price_daily": ["median_usd", "smoothed_usd", "p25_usd", "p75_usd"]
     ]
 
     /// Nested Swift enums whose raw values must match `CHECK (... IN (...))` constraints.
@@ -65,15 +70,20 @@ final class SchemaContractTests: XCTestCase {
         ("ContentReport", "Status", "Social.swift", "content_reports", "status"),
         ("Entitlement", "Tier", "Entitlement.swift", "entitlements", "tier"),
         ("Entitlement", "Status", "Entitlement.swift", "entitlements", "status"),
-        ("FeedNotification", "Kind", "SocialActivity.swift", "notifications", "kind")
+        ("FeedNotification", "Kind", "SocialActivity.swift", "notifications", "kind"),
+        ("WatchReference", "LiquidityTier", "MarketPricing.swift", "watch_references", "liquidity_tier"),
+        ("WatchPriceComp", "CompType", "MarketPricing.swift", "watch_price_comps", "comp_type"),
+        ("WatchPriceComp", "Source", "MarketPricing.swift", "watch_price_comps", "source")
     ]
 
     func testMigrationsAreReadableFromRepoRoot() throws {
         let files = try loadMigrationSQLFiles()
-        XCTAssertGreaterThanOrEqual(files.count, 3, "Expected at least 0001, 0002, and 0003 migrations")
+        XCTAssertGreaterThanOrEqual(files.count, 4, "Expected at least 0001, 0002, 0003, and 0004 migrations")
         let combined = files.map(\.sql).joined(separator: "\n")
         XCTAssertTrue(combined.contains("create table public.profiles"))
         XCTAssertTrue(combined.contains("create table public.watch_catalog"))
+        XCTAssertTrue(combined.contains("create table public.watch_references"))
+        XCTAssertTrue(combined.contains("create table public.watch_price_daily"))
     }
 
     func testSwiftCodingKeysMatchPostgresColumns() throws {
@@ -209,6 +219,9 @@ final class SchemaContractTests: XCTestCase {
             "user_settings",
             "watch_catalog",
             "catalog_price_history",
+            "watch_references",
+            "watch_price_comps",
+            "watch_price_daily",
             "watches",
             "watch_valuations",
             "wishlist_items",

@@ -138,6 +138,9 @@ verify_jwt = true
 [functions.delete-account]
 verify_jwt = true
 
+[functions.market-pricing]
+verify_jwt = true
+
 [analytics]
 enabled = true
 port = 54427

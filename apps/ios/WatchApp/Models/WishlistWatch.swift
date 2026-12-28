@@ -41,7 +41,13 @@ struct WishlistWatch: Hashable {
         itemID = nil
     }
 
-    var marketValueCents: Int? { sample?.estimatedMarketValueCents }
+    var marketValueCents: Int? {
+        MarketPricingCache.marketValueCents(
+            catalogID: sample?.id,
+            reference: reference,
+            fallback: sample?.estimatedMarketValueCents
+        )
+    }
 
     func savedItem(in wishlist: [WishlistItem]) -> WishlistItem? {
         if let itemID, let item = wishlist.first(where: { $0.id == itemID }) {
