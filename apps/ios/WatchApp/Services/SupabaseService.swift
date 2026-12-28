@@ -44,6 +44,7 @@ protocol SupabaseService: AnyObject {
     func startTrial(plan: EntitlementState.Plan, offer: EntitlementState.Offer)
     func continueFree()
     func restorePurchases() -> EntitlementState
+    func applyEntitlementState(_ state: EntitlementState)
     func redeemInvite(inviteeID: UUID) -> InviteGateState
     func redeemFriendCode(_ code: String) throws -> Referral
     func createFeedPost(_ draft: FeedPostDraft) throws -> FeedPost
@@ -173,6 +174,10 @@ final class StubSupabaseService: SupabaseService {
     func restorePurchases() -> EntitlementState {
         store.entitlementState.restorePurchases()
         return store.entitlementState
+    }
+
+    func applyEntitlementState(_ state: EntitlementState) {
+        store.entitlementState = state
     }
 
     func redeemInvite(inviteeID: UUID) -> InviteGateState {

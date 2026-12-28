@@ -19,11 +19,11 @@ A sync runs at launch, on foreground, 1 second after an edit, and when the app e
 
 ## Synced columns
 
-`SyncTables` lists them. `SchemaContractTests` checks each one against the migrations. `invite_code`, `feed_unlocked_at`, and onboarding progress do not sync. Wear logs, Feed, follows, and messages stay local.
+`SyncTables` lists them. `SchemaContractTests` checks each one against the migrations. `invite_code`, `feed_unlocked_at`, and onboarding progress do not travel through `CloudSync`. `FeedSync` owns the invite gate and Social Feed; see `docs/decisions/0063-social-feed-sync-uploads-and-referrals.md`. Wear-log history and messages stay local.
 
 ## Consequences
 
-- The server enforces the Free cap from `entitlements`, which only Superwall webhooks write. Until Superwall is wired on iOS, watches past the third stay on the device even on a paid plan.
+- The server enforces the Free cap from `entitlements`, which only Superwall webhooks write. iOS now purchases through StoreKit 2 and refreshes `me-entitlements`; a paid watch still stays on the device until the webhook records the entitlement. See `docs/decisions/0062-storekit-entitlement-sync.md`.
 - A handle another collector owns reverts to the last confirmed handle. The other profile edits still save.
 - A guest's old rows stay under the anonymous account after an Apple sign-in. They can still appear on the leaderboard. Identity linking or a cleanup job must fix this before the leaderboard goes live.
 - Switching Apple accounts drops edits the first account never uploaded.

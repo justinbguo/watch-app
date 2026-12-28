@@ -502,6 +502,7 @@ private struct ComposeSourceButton: View {
                 Image(systemName: systemImage)
                     .font(.system(size: 20, weight: .semibold))
                     .frame(height: 24)
+                    .accessibilityHidden(true)
                 Text(title)
                     .font(AppTheme.Typography.captionEmphasis)
                     .lineLimit(1)

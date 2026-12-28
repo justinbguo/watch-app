@@ -78,7 +78,7 @@ final class SchemaContractTests: XCTestCase {
 
     func testMigrationsAreReadableFromRepoRoot() throws {
         let files = try loadMigrationSQLFiles()
-        XCTAssertGreaterThanOrEqual(files.count, 4, "Expected at least 0001, 0002, 0003, and 0004 migrations")
+        XCTAssertGreaterThanOrEqual(files.count, 5, "Expected at least 0001 through 0005 migrations")
         let combined = files.map(\.sql).joined(separator: "\n")
         XCTAssertTrue(combined.contains("create table public.profiles"))
         XCTAssertTrue(combined.contains("create table public.watch_catalog"))
@@ -212,6 +212,9 @@ final class SchemaContractTests: XCTestCase {
         XCTAssertNil(schema.tables["onboarding_states"])
         XCTAssertNil(schema.tables["entitlement_states"])
         XCTAssertNil(schema.tables["user_profiles"])
+        let migrations = try loadMigrationSQLFiles().map(\.sql).joined(separator: "\n")
+        XCTAssertTrue(migrations.contains("create or replace function public.get_invite_gate()"))
+        XCTAssertTrue(migrations.contains("create or replace function public.get_feed_comments(p_post_ids uuid[])"))
 
         // Full backend domain tables exist in migrations.
         let requiredTables = [

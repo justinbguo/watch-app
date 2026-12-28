@@ -68,8 +68,12 @@ struct SettingsView: View {
                 showsChevron: false,
                 accessibilityID: "profile-restore"
             ) {
-                appState.restorePurchases()
-                restoreMessage = "Purchases restored for this device."
+                Task {
+                    let restored = await appState.restorePurchasesFromStore()
+                    restoreMessage = restored
+                        ? "Purchases restored for this device."
+                        : (appState.lastPurchaseError ?? "No purchases to restore.")
+                }
             }
         }
     }

@@ -7,7 +7,13 @@ final class LocalWatchAppService: SupabaseService {
     private static let writeQueue = DispatchQueue(label: "app.watchcollection.store", qos: .utility)
 
     private var pendingEventFlush: DispatchWorkItem?
-    var onLocalChange: (() -> Void)?
+    var onLocalChange: (() -> Void)? {
+        get { localChangeHandlers.last }
+        set {
+            if let newValue { localChangeHandlers.append(newValue) }
+        }
+    }
+    private var localChangeHandlers: [() -> Void] = []
     /// Photo paths are never reused, so an entry only goes stale when its file is deleted.
     private let photos: NSCache<NSString, NSData> = {
         let cache = NSCache<NSString, NSData>()
@@ -171,6 +177,11 @@ final class LocalWatchAppService: SupabaseService {
         return filename
     }
 
+    func saveFeedPhoto(_ data: Data) throws -> String {
+        let prepared = (try? FeedMedia.prepareForUpload(data)) ?? PreparedFeedPhoto(data: data, contentType: "image/jpeg")
+        return try savePhoto(prepared.data, watchID: UUID())
+    }
+
     func addWatch(_ draft: WatchDraft) throws -> Watch {
         let watch = try LocalStoreMutations.insertWatch(from: draft, into: &store)
         persist()
@@ -312,7 +323,8 @@ final class LocalWatchAppService: SupabaseService {
 
     func photoData(path: String) -> Data? {
         if let cached = photos.object(forKey: path as NSString) { return cached as Data }
-        guard let data = try? Data(contentsOf: photosDirectory.appendingPathComponent(path)) else { return nil }
+        let file = photosDirectory.appendingPathComponent(FeedMedia.localFileName(for: path))
+        guard let data = try? Data(contentsOf: file) else { return nil }
         photos.setObject(data as NSData, forKey: path as NSString, cost: data.count)
         return data
     }
@@ -348,6 +360,11 @@ final class LocalWatchAppService: SupabaseService {
         store.entitlementState.restorePurchases()
         persist()
         return store.entitlementState
+    }
+
+    func applyEntitlementState(_ state: EntitlementState) {
+        store.entitlementState = state
+        persist()
     }
 
     func redeemInvite(inviteeID: UUID) -> InviteGateState {
@@ -389,7 +406,7 @@ final class LocalWatchAppService: SupabaseService {
     func createFeedPost(_ draft: FeedPostDraft) throws -> FeedPost {
         var photoPath: String?
         if let data = draft.photoData {
-            photoPath = try savePhoto(data, watchID: UUID())
+            photoPath = try saveFeedPhoto(data)
         }
         let post = try LocalStoreMutations.createFeedPost(draft, photoPath: photoPath, in: &store)
         persist()
@@ -409,7 +426,7 @@ final class LocalWatchAppService: SupabaseService {
 
     func updateFeedPost(id: UUID, with draft: FeedPostDraft) throws -> FeedPost {
         let oldPhoto = store.feedPosts.first { $0.id == id }?.photoPath
-        let photoPath = try draft.photoData.map { try savePhoto($0, watchID: UUID()) } ?? draft.keptPhotoPath
+        let photoPath = try draft.photoData.map { try saveFeedPhoto($0) } ?? draft.keptPhotoPath
         let post = try LocalStoreMutations.updateFeedPost(id: id, with: draft, photoPath: photoPath, in: &store)
         persist()
         removePhotoIfUnused(oldPhoto)
@@ -743,7 +760,7 @@ final class LocalWatchAppService: SupabaseService {
 
     private func persist() {
         writeStore()
-        onLocalChange?()
+        localChangeHandlers.forEach { $0() }
     }
 
     private func writeStore() {
@@ -778,7 +795,17 @@ extension LocalWatchAppService: CloudSyncCache {
     }
 
     func storeSyncedPhoto(_ data: Data, path: String) throws {
-        try data.write(to: photosDirectory.appendingPathComponent(path), options: .atomic)
+        try data.write(
+            to: photosDirectory.appendingPathComponent(FeedMedia.localFileName(for: path)),
+            options: .atomic
+        )
         photos.setObject(data as NSData, forKey: path as NSString, cost: data.count)
+    }
+}
+
+extension LocalWatchAppService: FeedSyncCache {
+    func preparedFeedPhoto(path: String) throws -> PreparedFeedPhoto? {
+        guard let data = photoData(path: path) else { return nil }
+        return try FeedMedia.prepareForUpload(data)
     }
 }

@@ -65,6 +65,17 @@ Deno.test("verifySuperwallSignature accepts valid Svix signature and rejects tam
   assertEquals(replayed.ok, false);
 });
 
+Deno.test("verifySuperwallSignature requires a timestamp on HMAC signatures", async () => {
+  const secret = "plain-hmac-secret";
+  const rawBody = JSON.stringify({ type: "initial_purchase" });
+  const missingTimestamp = await verifySuperwallSignature({
+    rawBody,
+    headers: new Headers({ "x-superwall-signature": "ab" }),
+    secret,
+  });
+  assertEquals(missingTimestamp.ok, false);
+});
+
 Deno.test("parseSuperwallEvent and reducer map PricingCatalog products, renewals, unknown events, and unknown products", () => {
   const parsed = parseSuperwallEvent({
     type: "initial_purchase",

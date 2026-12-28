@@ -25,6 +25,7 @@ struct LocalStore: Codable {
     /// Stores saved before the Edit Profile switch hold `false` that nobody chose.
     var valueVisibilityMigrated: Bool
     var sync = SyncState()
+    var feedSync = FeedSyncState()
 
     enum CodingKeys: String, CodingKey {
         case profile
@@ -50,6 +51,7 @@ struct LocalStore: Codable {
         case followsSeeded
         case valueVisibilityMigrated
         case sync
+        case feedSync
     }
 
     init(
@@ -128,6 +130,7 @@ struct LocalStore: Codable {
         }
         valueVisibilityMigrated = true
         sync = try container.decodeIfPresent(SyncState.self, forKey: .sync) ?? SyncState()
+        feedSync = try container.decodeIfPresent(FeedSyncState.self, forKey: .feedSync) ?? FeedSyncState()
     }
 
     static func fresh(now: Date = Date()) -> LocalStore {
@@ -461,7 +464,11 @@ enum LocalStoreMutations {
         }
         let inviteeID = InviteGateState.inviteeID(forFriendCode: code)
         store.inviteGate.redeemedFriendCodes.append(code)
-        _ = store.inviteGate.redeem(inviteeID: inviteeID)
+        // Local-only unlock still counts redeemed codes as friends joined.
+        // With a server gate, unlock waits until three friends redeem this collector's code.
+        if !store.feedSync.usesServerGate {
+            _ = store.inviteGate.redeem(inviteeID: inviteeID)
+        }
         let referral = Referral(
             id: UUID(),
             inviterID: store.profile.id,
@@ -473,7 +480,9 @@ enum LocalStoreMutations {
             inviteeDisplayName: "Friend \(code.prefix(4))"
         )
         store.referrals.append(referral)
-        unlockFeedIfNeeded(in: &store, now: now)
+        if !store.feedSync.usesServerGate {
+            unlockFeedIfNeeded(in: &store, now: now)
+        }
         return referral
     }
 
@@ -925,6 +934,7 @@ enum LocalStoreMutations {
         store.entitlementState.plan = plan
         store.entitlementState.status = .active
         store.entitlementState.trialEndsAt = nil
+        store.entitlementState.expiresAt = nil
         store.entitlementState.offer = plan == .free ? .listPrice : offer
         if plan != .free {
             store.entitlementState.lastPurchasedPlan = plan

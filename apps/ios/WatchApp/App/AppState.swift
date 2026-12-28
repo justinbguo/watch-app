@@ -40,15 +40,23 @@ final class AppState: ObservableObject {
     let service: SupabaseService
     let messaging: MessagingServing
     let authManager: AuthManager
+    let purchases: PurchaseCoordinator
+    @Published var lastPurchaseError: String?
     private var cloudSync: CloudSync?
+    private var feedSync: FeedSync?
 
     init(
         service: SupabaseService,
         messaging: MessagingServing? = nil,
-        authManager: AuthManager? = nil
+        authManager: AuthManager? = nil,
+        purchases: PurchaseCoordinator? = nil
     ) {
         self.service = service
         self.authManager = authManager ?? AuthManager.makeDefault()
+        self.purchases = purchases ?? PurchaseCoordinator.makeDefault(
+            service: service,
+            authManager: self.authManager
+        )
         let snapshot = service.loadSnapshot()
         let store = messaging ?? MockMessagingStore(currentUserID: snapshot.profile.id)
         self.messaging = store
@@ -79,6 +87,7 @@ final class AppState: ObservableObject {
         service.track(AnalyticsEvent(name: "app_opened"))
         refresh()
         startCloudSync()
+        startPurchases()
         startMarketPricing()
     }
 
@@ -128,6 +137,19 @@ final class AppState: ObservableObject {
         track("market_pricing_refreshed", properties: ["watch_count": "\(watches.count)"])
     }
 
+    private func startPurchases() {
+        purchases.onEvent = { [weak self] name, properties in
+            self?.track(name, properties: properties)
+        }
+        purchases.entitlements.onEvent = { [weak self] name, properties in
+            self?.track(name, properties: properties)
+        }
+        purchases.entitlements.onChange = { [weak self] in
+            self?.refresh()
+        }
+        purchases.start()
+    }
+
     /// `nil` without a Supabase configuration, so local-only and UI test runs never touch the network.
     private func startCloudSync() {
         guard let client = authManager.client, let cache = service as? CloudSyncCache else { return }
@@ -145,6 +167,25 @@ final class AppState: ObservableObject {
         }
         sync.onEvent = { [weak self] name, properties in self?.track(name, properties: properties) }
         cloudSync = sync
+        sync.start()
+        startFeedSync(client: client)
+    }
+
+    private func startFeedSync(client: SupabaseHTTPClient) {
+        guard let cache = service as? FeedSyncCache else { return }
+        let sync = FeedSync(cache: cache, remote: client) { [authManager] in
+            switch await authManager.restoreOrStartAnonymousSession() {
+            case .signedOut: return nil
+            case .anonymous(let id): return CloudSyncAccount(userID: id, isAnonymous: true)
+            case .authenticated(let id, _): return CloudSyncAccount(userID: id, isAnonymous: false)
+            }
+        }
+        sync.onChange = { [weak self] in
+            self?.objectWillChange.send()
+            self?.refresh()
+        }
+        sync.onEvent = { [weak self] name, properties in self?.track(name, properties: properties) }
+        feedSync = sync
         sync.start()
     }
 
@@ -519,6 +560,30 @@ final class AppState: ObservableObject {
     func startTrial(plan: EntitlementState.Plan, offer: EntitlementState.Offer = .listPrice) {
         service.startTrial(plan: plan, offer: offer)
         refresh()
+        presentTrialFollowUp()
+    }
+
+    /// StoreKit purchase used by the Paywall and Rescue CTAs. UI tests keep a stub that succeeds immediately.
+    @discardableResult
+    func purchase(plan: EntitlementState.Plan, offer: EntitlementState.Offer = .listPrice) async -> Bool {
+        lastPurchaseError = nil
+        switch await purchases.purchase(plan: plan, offer: offer) {
+        case .entitled:
+            refresh()
+            presentTrialFollowUp()
+            return true
+        case .cancelled:
+            return false
+        case .pending:
+            lastPurchaseError = "This purchase is waiting for approval."
+            return false
+        case .failed(let message):
+            lastPurchaseError = message
+            return false
+        }
+    }
+
+    private func presentTrialFollowUp() {
         if onboarding.notificationPromptShown {
             refreshTrialReminder()
         } else {
@@ -545,6 +610,27 @@ final class AppState: ObservableObject {
 
     func restorePurchases() {
         _ = service.restorePurchases()
+        refresh()
+    }
+
+    @discardableResult
+    func restorePurchasesFromStore() async -> Bool {
+        lastPurchaseError = nil
+        switch await purchases.restore() {
+        case .entitled:
+            refresh()
+            return true
+        case .cancelled, .pending:
+            return false
+        case .failed(let message):
+            lastPurchaseError = message
+            refresh()
+            return entitlementState.grantsPaidAccess
+        }
+    }
+
+    func refreshEntitlements() async {
+        await purchases.entitlements.refresh()
         refresh()
     }
 
@@ -816,9 +902,10 @@ final class AppState: ObservableObject {
         next.signedInWithApple = true
         updatePreferences(next)
         track("account_sign_in", properties: ["provider": "apple", "signed_in": "true"])
-        Task { [authManager, cloudSync] in
+        Task { [authManager, cloudSync, feedSync] in
             _ = await authManager.signInWithApple(payload: payload)
             await cloudSync?.sync()
+            await feedSync?.sync()
         }
     }
 
@@ -869,9 +956,10 @@ final class AppState: ObservableObject {
         updatePreferences(next)
         track("account_sign_in", properties: ["provider": "apple", "signed_in": next.signedInWithApple ? "true" : "false"])
         if next.signedInWithApple {
-            Task { [authManager, cloudSync] in
+            Task { [authManager, cloudSync, feedSync] in
                 _ = await authManager.signInWithApple(payload: AppleSignInPayload())
                 await cloudSync?.sync()
+                await feedSync?.sync()
             }
         } else {
             Task { [authManager = self.authManager] in
@@ -920,10 +1008,12 @@ final class AppState: ObservableObject {
         showNotificationPrompt = false
         refresh()
         resetMessaging()
-        Task { [authManager, cloudSync] in
+        Task { [authManager, cloudSync, feedSync] in
             await cloudSync?.stop()
+            await feedSync?.stop()
             await authManager.deleteAccountAndClearSession()
             cloudSync?.resume()
+            feedSync?.resume()
         }
     }
 

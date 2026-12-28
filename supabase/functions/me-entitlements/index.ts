@@ -29,5 +29,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 
+  if (
+    typeof data !== "object" ||
+    data === null ||
+    Array.isArray(data) ||
+    typeof (data as { plan?: unknown }).plan !== "string" ||
+    typeof (data as { status?: unknown }).status !== "string"
+  ) {
+    return errorResponse(
+      { code: "internal_error", message: "Entitlement summary was incomplete.", status: 500 },
+      requestId,
+    );
+  }
+
   return jsonResponse(data, 200, requestId);
 });
