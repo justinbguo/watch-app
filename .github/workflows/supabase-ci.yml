@@ -37,9 +37,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
       - name: Start local Supabase
-        run: supabase start
+        run: |
+          supabase start || {
+            echo "supabase start failed; retrying once after a clean stop"
+            supabase stop --no-backup || true
+            sleep 5
+            supabase start
+          }
       - name: Verify clean migrations and idempotent seed
         run: |
           supabase db reset

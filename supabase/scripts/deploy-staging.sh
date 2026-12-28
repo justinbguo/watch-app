@@ -36,7 +36,7 @@ fi
 echo "==> 2. Pushing SQL migrations"
 supabase db push
 
-echo "==> 3. Seeding watch_catalog and catalog_price_history (idempotent)"
+echo "==> 3. Seeding watch_catalog, catalog_price_history, and bundled market prices (idempotent)"
 if [[ -n "${SUPABASE_DB_URL:-}" ]]; then
   psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql
 else
@@ -49,19 +49,23 @@ SECRET_ARGS=(
   "AI_FALLBACK_MODEL=${AI_FALLBACK_MODEL:-gpt-4o-mini}"
   "AI_TIMEOUT_MS=${AI_TIMEOUT_MS:-15000}"
   "AI_ALLOW_CATALOG_FALLBACK=${AI_ALLOW_CATALOG_FALLBACK:-false}"
+  "MARKET_PRICING_PROVIDER=${MARKET_PRICING_PROVIDER:-web_search}"
+  "MARKET_PRICING_ALLOW_SEED_FALLBACK=${MARKET_PRICING_ALLOW_SEED_FALLBACK:-true}"
+  "MARKET_PRICING_TIMEOUT_MS=${MARKET_PRICING_TIMEOUT_MS:-12000}"
 )
 [[ -n "${OPENROUTER_API_KEY:-}" ]] && SECRET_ARGS+=("OPENROUTER_API_KEY=$OPENROUTER_API_KEY")
 [[ -n "${OPENAI_API_KEY:-}" ]] && SECRET_ARGS+=("OPENAI_API_KEY=$OPENAI_API_KEY")
 [[ -n "${SUPERWALL_WEBHOOK_SECRET:-}" ]] && SECRET_ARGS+=("SUPERWALL_WEBHOOK_SECRET=$SUPERWALL_WEBHOOK_SECRET")
 supabase secrets set "${SECRET_ARGS[@]}"
 
-echo "==> 5. Deploying all 6 Edge Functions"
+echo "==> 5. Deploying all 7 Edge Functions"
 supabase functions deploy health --no-verify-jwt
 supabase functions deploy superwall-webhook --no-verify-jwt
 supabase functions deploy me-entitlements
 supabase functions deploy create-upload-url
 supabase functions deploy identify-watch
 supabase functions deploy delete-account
+supabase functions deploy market-pricing
 
 echo "==> 6. Verifying live health endpoint"
 HEALTH_URL="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/health"

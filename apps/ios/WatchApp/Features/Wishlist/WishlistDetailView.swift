@@ -128,7 +128,12 @@ struct WishlistDetailView: View {
 
     private var marketHistory: [PricePoint] {
         guard let sample = watch.sample else { return [] }
-        return SampleWatchCatalog.twelveMonthSeries(endingAt: sample.estimatedMarketValueCents, seed: sample.id)
+        if let remote = MarketPricingCache.estimate(catalogID: sample.id, reference: sample.referenceNumber),
+           !remote.series.isEmpty {
+            return remote.series
+        }
+        let cents = watch.marketValueCents ?? sample.estimatedMarketValueCents
+        return SampleWatchCatalog.twelveMonthSeries(endingAt: cents, seed: sample.id)
     }
 
     private var fields: some View {
