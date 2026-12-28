@@ -342,6 +342,11 @@ final class LocalWatchAppService: SupabaseService {
         return store.entitlementState
     }
 
+    func applyEntitlementState(_ state: EntitlementState) {
+        store.entitlementState = state
+        persist()
+    }
+
     func redeemInvite(inviteeID: UUID) -> InviteGateState {
         let inserted = store.inviteGate.redeem(inviteeID: inviteeID)
         LocalStoreMutations.unlockFeedIfNeeded(in: &store)

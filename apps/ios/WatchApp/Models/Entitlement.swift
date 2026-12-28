@@ -53,6 +53,7 @@ struct EntitlementState: Codable, Hashable {
     var lastPurchasedPlan: Plan?
     var offer: Offer
     var lastPurchasedOffer: Offer?
+    var expiresAt: Date?
     var updatedAt: Date
 
     enum Plan: String, Codable, Hashable, CaseIterable {
@@ -114,6 +115,7 @@ struct EntitlementState: Codable, Hashable {
         case lastPurchasedPlan
         case offer
         case lastPurchasedOffer
+        case expiresAt
         case updatedAt
     }
 
@@ -126,6 +128,7 @@ struct EntitlementState: Codable, Hashable {
         lastPurchasedPlan: Plan?,
         offer: Offer = .listPrice,
         lastPurchasedOffer: Offer? = nil,
+        expiresAt: Date? = nil,
         updatedAt: Date
     ) {
         self.plan = plan
@@ -134,6 +137,7 @@ struct EntitlementState: Codable, Hashable {
         self.lastPurchasedPlan = lastPurchasedPlan
         self.offer = offer
         self.lastPurchasedOffer = lastPurchasedOffer
+        self.expiresAt = expiresAt
         self.updatedAt = updatedAt
     }
 
@@ -145,6 +149,7 @@ struct EntitlementState: Codable, Hashable {
         lastPurchasedPlan = try container.decodeIfPresent(Plan.self, forKey: .lastPurchasedPlan)
         offer = try container.decodeIfPresent(Offer.self, forKey: .offer) ?? .listPrice
         lastPurchasedOffer = try container.decodeIfPresent(Offer.self, forKey: .lastPurchasedOffer)
+        expiresAt = try container.decodeIfPresent(Date.self, forKey: .expiresAt)
         updatedAt = try container.decode(Date.self, forKey: .updatedAt)
     }
 
@@ -156,11 +161,28 @@ struct EntitlementState: Codable, Hashable {
             lastPurchasedPlan: nil,
             offer: .listPrice,
             lastPurchasedOffer: nil,
+            expiresAt: nil,
             updatedAt: now
         )
     }
 
     var watchLimit: Int? { plan.watchLimit }
+
+    /// Paid access includes a canceled plan that is still inside `expiresAt`.
+    var grantsPaidAccess: Bool {
+        guard plan != .free else { return false }
+        switch status {
+        case .active, .trialing:
+            if let expiresAt { return expiresAt > Date() }
+            return true
+        case .canceled:
+            if let expiresAt { return expiresAt > Date() }
+            if let trialEndsAt { return trialEndsAt > Date() }
+            return false
+        case .expired:
+            return false
+        }
+    }
 
     var isRescueOffer: Bool {
         plan != .free && offer == .rescue
@@ -185,11 +207,8 @@ struct EntitlementState: Codable, Hashable {
     }
 
     func canAddWatch(currentCount: Int) -> Bool {
-        guard status == .active || status == .trialing else {
-            return EntitlementState.free().canAddWatch(currentCount: currentCount)
-        }
-        guard let limit = watchLimit else { return true }
-        return currentCount < limit
+        if grantsPaidAccess { return true }
+        return currentCount < (EntitlementState.Plan.free.watchLimit ?? 3)
     }
 
     func asEntitlement(userID: UUID) -> Entitlement {
@@ -211,7 +230,7 @@ struct EntitlementState: Codable, Hashable {
             tier: tier,
             status: mappedStatus,
             productID: PricingCatalog.productID(for: plan, offer: offer),
-            expiresAt: trialEndsAt,
+            expiresAt: expiresAt ?? trialEndsAt,
             source: "local",
             updatedAt: updatedAt
         )
@@ -223,6 +242,7 @@ struct EntitlementState: Codable, Hashable {
         self.offer = offer
         self.status = .trialing
         self.trialEndsAt = Calendar.current.date(byAdding: .day, value: Self.trialLengthDays, to: now)
+        self.expiresAt = self.trialEndsAt
         self.lastPurchasedPlan = plan
         self.lastPurchasedOffer = offer
         self.updatedAt = now
@@ -233,6 +253,7 @@ struct EntitlementState: Codable, Hashable {
         plan = restored
         offer = lastPurchasedOffer ?? .listPrice
         status = trialEndsAt.map { $0 > now } == true ? .trialing : .active
+        expiresAt = expiresAt ?? trialEndsAt
         updatedAt = now
     }
 
@@ -241,6 +262,7 @@ struct EntitlementState: Codable, Hashable {
         offer = .listPrice
         status = .active
         trialEndsAt = nil
+        expiresAt = nil
         updatedAt = now
     }
 }

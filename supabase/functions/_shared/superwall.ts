@@ -120,7 +120,8 @@ async function computeHmacSha256(keyBytes: Uint8Array, message: string): Promise
 /**
  * Supports Svix headers (Superwall's production webhook transport: svix-id,
  * svix-timestamp, svix-signature with whsec_ secret) as well as plain
- * x-superwall-signature (hex HMAC-SHA256 of "<ts>.<body>" or raw body).
+ * x-superwall-signature (hex HMAC-SHA256 of "<ts>.<body>") with a required
+ * x-superwall-timestamp inside the replay window.
  */
 export async function verifySuperwallSignature(params: {
   rawBody: string;
@@ -179,15 +180,20 @@ export async function verifySuperwallSignature(params: {
   const hexSig = headers.get("x-superwall-signature")?.trim();
   if (hexSig) {
     const tsHeader = headers.get("x-superwall-timestamp")?.trim();
-    if (tsHeader) {
-      const tsNum = Number.parseInt(tsHeader, 10);
-      if (!Number.isFinite(tsNum) || Math.abs(nowSeconds - tsNum) > WEBHOOK_MAX_AGE_SECONDS) {
-        return err({
-          code: "unauthorized",
-          message: "Webhook timestamp outside allowed replay window.",
-          status: 401,
-        });
-      }
+    if (!tsHeader) {
+      return err({
+        code: "unauthorized",
+        message: "Missing webhook timestamp header.",
+        status: 401,
+      });
+    }
+    const tsNum = Number.parseInt(tsHeader, 10);
+    if (!Number.isFinite(tsNum) || Math.abs(nowSeconds - tsNum) > WEBHOOK_MAX_AGE_SECONDS) {
+      return err({
+        code: "unauthorized",
+        message: "Webhook timestamp outside allowed replay window.",
+        status: 401,
+      });
     }
     const provided = hexToBytes(hexSig.replace(/^sha256=/i, ""));
     if (!provided) {

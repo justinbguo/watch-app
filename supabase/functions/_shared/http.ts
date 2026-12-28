@@ -3,7 +3,7 @@ import { ApiError, err, ok, Result } from "./types.ts";
 export const CORS_HEADERS: Readonly<Record<string, string>> = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers":
-    "authorization, x-client-info, apikey, content-type, x-request-id, svix-id, svix-timestamp, svix-signature, x-superwall-signature",
+    "authorization, x-client-info, apikey, content-type, x-request-id, svix-id, svix-timestamp, svix-signature, x-superwall-signature, x-superwall-timestamp",
   "access-control-allow-methods": "GET, POST, OPTIONS",
   "x-content-type-options": "nosniff",
   "cache-control": "no-store",
