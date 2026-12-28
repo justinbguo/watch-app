@@ -65,9 +65,9 @@ final class SupabaseBackendClientTests: XCTestCase {
                 """
                 return (200, Data(json.utf8))
             case "/functions/v1/create-upload-url":
-                let body = request.httpBody.flatMap { String(data: $0, encoding: .utf8) } ?? ""
-                XCTAssertTrue(body.contains("feed-photos"))
-                XCTAssertTrue(body.contains("image/jpeg"))
+                let payload = try JSONSerialization.jsonObject(with: MockSupabaseURLProtocol.body(from: request)) as? [String: Any]
+                XCTAssertEqual(payload?["bucket"] as? String, "feed-photos")
+                XCTAssertEqual(payload?["content_type"] as? String, "image/jpeg")
                 let json = """
                 {"bucket":"feed-photos","path":"\(userID.uuidString.lowercased())/shot.jpg","signed_url":"http://127.0.0.1:54421/storage/v1/object/upload/sign/feed-photos/shot.jpg?token=abc","token":"abc","content_type":"image/jpeg"}
                 """
@@ -114,6 +114,24 @@ private final class MockSupabaseURLProtocol: URLProtocol {
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    /// URLSession often moves POST bodies onto `httpBodyStream` before a protocol sees them.
+    static func body(from request: URLRequest) -> Data {
+        if let body = request.httpBody { return body }
+        guard let stream = request.httpBodyStream else { return Data() }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        let bufferSize = 1_024
+        let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: bufferSize)
+        defer { buffer.deallocate() }
+        while stream.hasBytesAvailable {
+            let read = stream.read(buffer, maxLength: bufferSize)
+            if read <= 0 { break }
+            data.append(buffer, count: read)
+        }
+        return data
+    }
 
     override func startLoading() {
         guard let handler = Self.handler, let url = request.url else {

@@ -59,10 +59,8 @@ enum FeedMedia {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
-        guard let jpeg = UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: jpegQuality, actions: { _ in
+        let jpeg = UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: jpegQuality) { _ in
             image.draw(in: CGRect(origin: .zero, size: size))
-        }) else {
-            throw FeedMediaError.unreadable
         }
         guard jpeg.count <= maxBytes else { throw FeedMediaError.tooLarge }
         return PreparedFeedPhoto(data: jpeg, contentType: "image/jpeg")
