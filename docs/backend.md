@@ -11,6 +11,7 @@
 - `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `superwall-webhook`, `delete-account`, `market-pricing`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.
 - `supabase/scripts/`: `verify-db.sh` and `verify-functions.sh`.
+- `.github/workflows/supabase-ci.yml` retries `supabase start` once if the local stack fails to bind its ports.
 
 ## Local verification
 

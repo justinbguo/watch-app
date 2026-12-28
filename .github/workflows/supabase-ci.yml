@@ -39,7 +39,13 @@ jobs:
         with:
           version: latest
       - name: Start local Supabase
-        run: supabase start
+        run: |
+          supabase start || {
+            echo "supabase start failed; retrying once after a clean stop"
+            supabase stop --no-backup || true
+            sleep 5
+            supabase start
+          }
       - name: Verify clean migrations and idempotent seed
         run: |
           supabase db reset
