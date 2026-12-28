@@ -934,6 +934,7 @@ enum LocalStoreMutations {
         store.entitlementState.plan = plan
         store.entitlementState.status = .active
         store.entitlementState.trialEndsAt = nil
+        store.entitlementState.expiresAt = nil
         store.entitlementState.offer = plan == .free ? .listPrice : offer
         if plan != .free {
             store.entitlementState.lastPurchasedPlan = plan

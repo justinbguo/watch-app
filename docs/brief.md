@@ -147,7 +147,7 @@ How to sequence it (Playbook onboarding pattern):
 - Show yearly price per week or month equivalent; at most one shorter option; free trial (3 or 7 days) with a reminder before it ends; one discounted yearly offer shown once on abandon.
 - Free tier capped (Playbook: any free tier is capped daily). Define what freemium includes.
 - Paywall must show price, period, trial length, auto-renews until cancelled, Terms and Privacy links, Restore Purchases, and a visible close button.
-- Superwall for remote paywalls and A/B tests of price, trial length and design. Entitlements written only by verified webhooks; the app checks `GET /me/entitlements`.
+- Superwall for remote paywalls and A/B tests of price, trial length and design. Entitlements written only by verified webhooks; the app checks `GET /me/entitlements`. StoreKit 2 sells the `PricingCatalog` products, Restore Purchases syncs the App Store, and the last entitlement stays cached offline.
 - Enroll in Apple's Small Business Program (15% commission under $1M a year).
 
 ## 5. Retention

@@ -40,16 +40,23 @@ final class AppState: ObservableObject {
     let service: SupabaseService
     let messaging: MessagingServing
     let authManager: AuthManager
+    let purchases: PurchaseCoordinator
+    @Published var lastPurchaseError: String?
     private var cloudSync: CloudSync?
     private var feedSync: FeedSync?
 
     init(
         service: SupabaseService,
         messaging: MessagingServing? = nil,
-        authManager: AuthManager? = nil
+        authManager: AuthManager? = nil,
+        purchases: PurchaseCoordinator? = nil
     ) {
         self.service = service
         self.authManager = authManager ?? AuthManager.makeDefault()
+        self.purchases = purchases ?? PurchaseCoordinator.makeDefault(
+            service: service,
+            authManager: self.authManager
+        )
         let snapshot = service.loadSnapshot()
         let store = messaging ?? MockMessagingStore(currentUserID: snapshot.profile.id)
         self.messaging = store
@@ -80,6 +87,20 @@ final class AppState: ObservableObject {
         service.track(AnalyticsEvent(name: "app_opened"))
         refresh()
         startCloudSync()
+        startPurchases()
+    }
+
+    private func startPurchases() {
+        purchases.onEvent = { [weak self] name, properties in
+            self?.track(name, properties: properties)
+        }
+        purchases.entitlements.onEvent = { [weak self] name, properties in
+            self?.track(name, properties: properties)
+        }
+        purchases.entitlements.onChange = { [weak self] in
+            self?.refresh()
+        }
+        purchases.start()
     }
 
     /// `nil` without a Supabase configuration, so local-only and UI test runs never touch the network.
@@ -488,6 +509,30 @@ final class AppState: ObservableObject {
     func startTrial(plan: EntitlementState.Plan, offer: EntitlementState.Offer = .listPrice) {
         service.startTrial(plan: plan, offer: offer)
         refresh()
+        presentTrialFollowUp()
+    }
+
+    /// StoreKit purchase used by the Paywall and Rescue CTAs. UI tests keep a stub that succeeds immediately.
+    @discardableResult
+    func purchase(plan: EntitlementState.Plan, offer: EntitlementState.Offer = .listPrice) async -> Bool {
+        lastPurchaseError = nil
+        switch await purchases.purchase(plan: plan, offer: offer) {
+        case .entitled:
+            refresh()
+            presentTrialFollowUp()
+            return true
+        case .cancelled:
+            return false
+        case .pending:
+            lastPurchaseError = "This purchase is waiting for approval."
+            return false
+        case .failed(let message):
+            lastPurchaseError = message
+            return false
+        }
+    }
+
+    private func presentTrialFollowUp() {
         if onboarding.notificationPromptShown {
             refreshTrialReminder()
         } else {
@@ -514,6 +559,27 @@ final class AppState: ObservableObject {
 
     func restorePurchases() {
         _ = service.restorePurchases()
+        refresh()
+    }
+
+    @discardableResult
+    func restorePurchasesFromStore() async -> Bool {
+        lastPurchaseError = nil
+        switch await purchases.restore() {
+        case .entitled:
+            refresh()
+            return true
+        case .cancelled, .pending:
+            return false
+        case .failed(let message):
+            lastPurchaseError = message
+            refresh()
+            return entitlementState.grantsPaidAccess
+        }
+    }
+
+    func refreshEntitlements() async {
+        await purchases.entitlements.refresh()
         refresh()
     }
 

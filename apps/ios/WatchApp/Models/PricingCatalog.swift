@@ -168,6 +168,28 @@ enum PricingCatalog {
         pricing(for: plan)?.productID(for: offer)
     }
 
+    /// App Store products the paywall can sell. Premium stays tester-only.
+    static var storeProductIDs: [String] {
+        [monthly.listProductID, annual.listProductID, annual.rescueProductID]
+    }
+
+    static func planAndOffer(forProductID id: String) -> (EntitlementState.Plan, EntitlementState.Offer)? {
+        switch id {
+        case monthly.listProductID:
+            return (.standardMonthly, .listPrice)
+        case annual.listProductID:
+            return (.standardAnnual, .listPrice)
+        case annual.rescueProductID:
+            return (.standardAnnual, .rescue)
+        case premium.listProductID:
+            return (.premiumAnnual, .listPrice)
+        case premium.rescueProductID:
+            return (.premiumAnnual, .rescue)
+        default:
+            return nil
+        }
+    }
+
     private static func formatUSD(cents: Int) -> String {
         CurrencyMath.formatUSD(cents: cents, includeCents: cents % 100 != 0)
     }

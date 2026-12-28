@@ -74,12 +74,18 @@ struct SignedUploadGrant: Codable, Equatable, Sendable {
 }
 
 struct RemoteEntitlementSummary: Codable, Equatable, Sendable {
+    let userID: UUID?
     let tier: String
     let plan: String
     let offer: String
     let status: String
+    let productID: String?
+    let expiresAt: Date?
+    let trialEndsAt: Date?
+    let source: String?
     let watchLimit: Int?
     let watchCount: Int
+    let canAddWatch: Bool?
     let aiScansUsed24h: Int
     let aiScansLimit24h: Int
     let aiScansRemaining24h: Int
@@ -87,12 +93,18 @@ struct RemoteEntitlementSummary: Codable, Equatable, Sendable {
     let acceptedInvites: Int
 
     enum CodingKeys: String, CodingKey {
+        case userID = "user_id"
         case tier
         case plan
         case offer
         case status
+        case productID = "product_id"
+        case expiresAt = "expires_at"
+        case trialEndsAt = "trial_ends_at"
+        case source
         case watchLimit = "watch_limit"
         case watchCount = "owned_watch_count"
+        case canAddWatch = "can_add_watch"
         case aiScansUsed24h = "ai_scans_used_24h"
         case aiScansLimit24h = "ai_scans_limit_24h"
         case aiScansRemaining24h = "ai_scans_remaining_24h"

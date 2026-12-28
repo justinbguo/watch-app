@@ -6,6 +6,8 @@ struct RescuePaywallView: View {
     var onClaim: () -> Void
     var onClose: () -> Void
     var onRestore: () -> Void
+    var isClaiming: Bool = false
+    var claimError: String? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasLanded = false
@@ -137,23 +139,33 @@ struct RescuePaywallView: View {
     private var offerFooter: some View {
         VStack(spacing: AppTheme.Space.xs) {
             Button {
+                guard !isClaiming else { return }
                 Haptics.heavyImpact()
                 onClaim()
             } label: {
-                Text("Claim \(PricingCatalog.rescueDiscountPercent)% off")
-                    .font(AppTheme.Typography.headline)
-                    .foregroundStyle(AppTheme.StageTag.ink)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(AppTheme.Gift.gold, in: Capsule())
+                ZStack {
+                    Text("Claim \(PricingCatalog.rescueDiscountPercent)% off")
+                        .font(AppTheme.Typography.headline)
+                        .foregroundStyle(AppTheme.StageTag.ink)
+                        .opacity(isClaiming ? 0 : 1)
+                    if isClaiming {
+                        ProgressView()
+                            .tint(AppTheme.StageTag.ink)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(AppTheme.Gift.gold, in: Capsule())
             }
             .buttonStyle(TactileButtonStyle())
+            .disabled(isClaiming)
             .accessibilityIdentifier("rescue-claim")
-            Text(PaywallCopy.rescueDisclosure(pricing: pricing, trialDays: EntitlementState.trialLengthDays))
+            .accessibilityValue(isClaiming ? "Loading" : "")
+            Text(claimError ?? PaywallCopy.rescueDisclosure(pricing: pricing, trialDays: EntitlementState.trialLengthDays))
                 .font(AppTheme.Typography.paywallFooter)
                 .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.75))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("rescue-billing-disclosure")
+                .accessibilityIdentifier(claimError == nil ? "rescue-billing-disclosure" : "rescue-purchase-error")
             PaywallFooterLinks(legalDocument: $legalDocument, onRestore: onRestore)
         }
         .padding(.horizontal, AppTheme.Space.lg)
