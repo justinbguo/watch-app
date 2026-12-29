@@ -23,14 +23,14 @@ struct ScanResponse: Decodable, Equatable, Sendable {
 }
 
 enum ScanMatch: Decodable, Equatable, Sendable {
-    case sure(CanonicalModel, referenceID: String? = nil, refine: [CloseMatch])
-    case choose([CloseMatch])
+    case sure(CanonicalModel, refine: [CloseMatch])
+    /// `refine` holds the versions of every model on offer.
+    case choose([CloseMatch], refine: [CloseMatch])
     case unlisted(brand: String, name: String)
     case unknown
 
     private enum CodingKeys: String, CodingKey {
         case kind, model, refine, options, brand, name
-        case referenceID = "reference_id"
     }
 
     init(from decoder: Decoder) throws {
@@ -39,12 +39,13 @@ enum ScanMatch: Decodable, Equatable, Sendable {
         case "sure":
             self = .sure(
                 try container.decode(CanonicalModel.self, forKey: .model),
-                referenceID: try container.decodeIfPresent(String.self, forKey: .referenceID),
                 refine: try container.decodeIfPresent([CloseMatch].self, forKey: .refine) ?? []
             )
         case "choose":
             let options = try container.decode([CloseMatch].self, forKey: .options)
-            self = options.isEmpty ? .unknown : .choose(options)
+            self = options.isEmpty ? .unknown : .choose(
+                options, refine: try container.decodeIfPresent([CloseMatch].self, forKey: .refine) ?? []
+            )
         case "unlisted":
             self = .unlisted(
                 brand: try container.decode(String.self, forKey: .brand),
@@ -198,13 +199,13 @@ struct PriceTicket: Codable, Hashable, Sendable {
     var scanID: String
     /// `nil` for a watch that is not on our list.
     var modelID: String?
-    /// `nil` until a reference is known, or for an unlisted watch.
-    var referenceID: String? = nil
+    /// The version the person picked. `nil` asks for the typical range of the model.
+    var reference: String?
 
     enum CodingKeys: String, CodingKey {
         case scanID = "scan_id"
         case modelID = "model_id"
-        case referenceID = "reference_id"
+        case reference
     }
 }
 
@@ -304,7 +305,6 @@ struct WatchPicture: Codable, Hashable, Sendable {
 struct ScanDetails: Codable, Hashable, Sendable {
     var scanID: String
     var modelID: String?
-    var referenceID: String? = nil
     var modelAliases: [String] = []
     var traits: ScanTraits
     var lowCents: Int?
@@ -313,13 +313,21 @@ struct ScanDetails: Codable, Hashable, Sendable {
     /// Two or three versions of this model, or empty.
     var closeMatches: [CloseMatch] = []
     var picture: WatchPicture
+    /// The version the person picked.
+    var reference: String?
+    /// The price that came with the scan. It covers the model, not a picked version.
+    var scanEstimate: ScanEstimate?
+    /// True while the shown price spans versions instead of being for one.
+    var isTypicalPrice: Bool?
 
-    var ticket: PriceTicket { PriceTicket(scanID: scanID, modelID: modelID, referenceID: referenceID) }
-    /// A listed model needs a reference before asking for an online price; an unlisted watch prices by name.
-    var canRequestPrice: Bool { modelID == nil || referenceID != nil }
+    var ticket: PriceTicket { PriceTicket(scanID: scanID, modelID: modelID, reference: reference) }
+    var modelTicket: PriceTicket { PriceTicket(scanID: scanID, modelID: modelID) }
+    /// Up to three references to pick from.
+    var versions: [String] { closeMatches.compactMap(\.reference) }
 
-    var fixTitle: String {
-        closeMatches.contains { $0.reference != nil } ? "Not quite? See close matches" : "Not the right watch?"
+    /// The price of the picked version, or the model's while that one is unknown.
+    func price(_ found: (PriceTicket) -> ScanEstimate?) -> ScanEstimate? {
+        found(ticket) ?? found(modelTicket) ?? scanEstimate
     }
 }
 
@@ -330,12 +338,11 @@ enum ScanAnswer {
     /// `nil` for `choose` and `unknown`, which need the person first.
     static func identification(from response: ScanResponse) -> WatchIdentificationResult? {
         switch response.match {
-        case .sure(let model, let referenceID, let refine):
+        case .sure(let model, let refine):
             return known(
                 brand: model.brand,
                 name: model.name,
                 modelID: model.id,
-                referenceID: referenceID,
                 aliases: model.aliases,
                 estimate: response.estimate,
                 closeMatches: refine,
@@ -356,7 +363,8 @@ enum ScanAnswer {
                 scan: ScanDetails(
                     scanID: response.scanID,
                     traits: response.traits,
-                    picture: picture(bundledID: nil, artwork: response.artwork, scanID: response.scanID, modelID: nil)
+                    picture: picture(bundledID: nil, artwork: response.artwork, scanID: response.scanID, modelID: nil),
+                    scanEstimate: response.estimate
                 )
             ).priced(response.estimate)
         case .choose, .unknown:
@@ -364,45 +372,30 @@ enum ScanAnswer {
         }
     }
 
-    /// The person picked one of the `choose` or `refine` options.
+    /// The person picked one of the `choose` options.
     static func identification(picking option: CloseMatch, from response: ScanResponse) -> WatchIdentificationResult {
-        switch response.match {
-        case .choose(let options):
-            // The estimate covers the scan as a whole, so it only fits when every option is the same model.
-            let isOneModel = Set(options.map(\.modelID)).count == 1
-            var result = known(
-                brand: response.traits.brand,
-                name: option.model,
-                modelID: option.modelID,
-                referenceID: option.referenceID,
-                aliases: [],
-                estimate: isOneModel ? response.estimate : nil,
-                closeMatches: isOneModel ? options : [],
-                response: response
-            )
-            if option.reference != nil || option.referenceID != nil { result = result.choosing(option) }
-            return result
-        case .sure(let model, _, let refine):
-            return known(
-                brand: model.brand,
-                name: model.name,
-                modelID: model.id,
-                referenceID: option.referenceID,
-                aliases: model.aliases,
-                estimate: response.estimate,
-                closeMatches: refine,
-                response: response
-            ).choosing(option)
-        case .unlisted, .unknown:
+        guard case .choose(let options, let refine) = response.match else {
             return .manual
         }
+        // The estimate covers the scan as a whole, so it only fits when every option is the same model.
+        let isOneModel = Set(options.map(\.modelID)).count == 1
+        var result = known(
+            brand: response.traits.brand,
+            name: option.model,
+            modelID: option.modelID,
+            aliases: [],
+            estimate: isOneModel ? response.estimate : nil,
+            closeMatches: (refine.isEmpty ? options : refine).filter { $0.modelID == option.modelID },
+            response: response
+        )
+        if option.reference != nil { result = result.choosing(option) }
+        return result
     }
 
     private static func known(
         brand: String,
         name: String,
         modelID: String,
-        referenceID: String?,
         aliases: [String],
         estimate: ScanEstimate?,
         closeMatches: [CloseMatch],
@@ -422,11 +415,11 @@ enum ScanAnswer {
             scan: ScanDetails(
                 scanID: response.scanID,
                 modelID: modelID,
-                referenceID: referenceID,
                 modelAliases: aliases,
                 traits: response.traits,
-                closeMatches: Array(closeMatches.prefix(maxOptions)),
-                picture: picture(bundledID: bundled, artwork: response.artwork, scanID: response.scanID, modelID: modelID)
+                closeMatches: Array(closeMatches.filter { $0.reference != nil }.prefix(maxOptions)),
+                picture: picture(bundledID: bundled, artwork: response.artwork, scanID: response.scanID, modelID: modelID),
+                scanEstimate: estimate
             )
         ).priced(estimate)
     }
@@ -457,6 +450,7 @@ extension WatchIdentificationResult {
         copy.scan?.lowCents = min(estimate.lowCents, estimate.valueCents)
         copy.scan?.highCents = max(estimate.highCents, estimate.valueCents)
         copy.scan?.sources = estimate.sources ?? []
+        copy.scan?.isTypicalPrice = estimate.basis == "model"
         return copy
     }
 
@@ -472,20 +466,20 @@ extension WatchIdentificationResult {
         copy.scan?.lowCents = nil
         copy.scan?.highCents = nil
         copy.scan?.sources = []
+        copy.scan?.isTypicalPrice = nil
         return copy
     }
 
-    /// Adds the exact version and its reference id so the price lookup targets that reference.
+    /// Adds the exact version. The model's price stays until the version has its own.
     func choosing(_ match: CloseMatch) -> WatchIdentificationResult {
-        var copy = choosing(reference: match.reference ?? "")
-        copy.scan?.referenceID = match.referenceID
-        return copy
+        choosing(reference: match.reference ?? "")
     }
 
     func choosing(reference: String) -> WatchIdentificationResult {
         var copy = self
         copy.referenceNumber = reference
         if var scan = copy.scan, scan.modelID != nil {
+            scan.reference = reference.isEmpty ? nil : reference
             scan.picture.bundledID = BundledLook.id(
                 brand: brand, names: [model] + scan.modelAliases, traits: scan.traits, reference: reference
             )

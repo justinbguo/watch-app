@@ -205,7 +205,7 @@ struct AhaMomentView: View {
     private var scanAnswer: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
             VStack(spacing: 0) {
-                WatchDetailRow(title: "Estimate", value: estimateText, usesMono: watchValueCents != nil, showsDivider: onReference != nil, accessibilityID: "aha-estimate")
+                WatchDetailRow(title: identification?.scan?.isTypicalPrice == true ? "Typical range" : "Estimate", value: estimateText, usesMono: watchValueCents != nil, showsDivider: onReference != nil, accessibilityID: "aha-estimate")
                 if let onReference {
                     WatchDetailRow(
                         title: "Reference",
@@ -221,7 +221,7 @@ struct AhaMomentView: View {
             .padding(.horizontal, -AppTheme.Space.md)
             PriceSourceLinks(sources: identification?.scan?.sources ?? [])
             if reference.isEmpty, let onReference {
-                TextLinkButton(title: identification?.scan?.fixTitle ?? "", accessibilityID: "aha-fix", action: onReference)
+                TextLinkButton(title: identification?.scan?.versions.isEmpty == false ? "Which version is it?" : "Not the right watch?", accessibilityID: "aha-fix", action: onReference)
             }
         }
     }

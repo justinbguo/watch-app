@@ -1318,7 +1318,22 @@ final class WatchAppUITests: XCTestCase {
         try eachAppearance("sure") { look in
             XCTAssertTrue(app.staticTexts["scan-result-value"].waitForExistence(timeout: 15))
             XCTAssertEqual(app.staticTexts["scan-result-name"].label, "Rolex Datejust 41")
+            let value = app.staticTexts["scan-result-value"], basis = app.staticTexts["scan-result-basis"]
+            XCTAssertEqual(value.label, "$11,200")
+            XCTAssertEqual(basis.label, "Typical for this model")
+            XCTAssertTrue(app.buttons["scan-version-unsure"].isSelected)
             attachScreenshot(named: "scan-sure-\(look)")
+            app.buttons["scan-version-126300"].tap()
+            expectation(for: NSPredicate(format: "label == %@", "$8,650"), evaluatedWith: value)
+            waitForExpectations(timeout: 5)
+            XCTAssertEqual(basis.label, "Estimate")
+            attachScreenshot(named: "scan-version-picked-\(look)")
+            app.buttons["scan-version-126334"].tap()
+            XCTAssertTrue(app.staticTexts["scan-version-note"].waitForExistence(timeout: 5))
+            XCTAssertEqual(value.label, "$11,200", "A version with no price shows the typical one, not the last pick")
+            attachScreenshot(named: "scan-version-no-price-\(look)")
+            app.buttons["scan-version-unsure"].tap()
+            XCTAssertEqual(value.label, "$11,200")
             app.buttons["scan-result-fix"].tap()
             XCTAssertTrue(app.staticTexts["reference-title"].waitForExistence(timeout: 5))
             XCTAssertEqual(app.staticTexts["reference-title"].label, "Close matches")
@@ -1337,11 +1352,13 @@ final class WatchAppUITests: XCTestCase {
                 app.buttons["scan-option-b"].tap()
                 XCTAssertTrue(app.staticTexts["reference-title"].waitForNonExistence(timeout: 5))
                 XCTAssertEqual(reference.value as? String, "126300")
+                XCTAssertEqual(app.staticTexts["aha-estimate"].label, "$8,200 to $9,100")
                 attachScreenshot(named: "scan-confirm-reference-\(look)")
             }
             app.buttons["aha-save"].tap()
             openSavedWatch("Rolex", screenshot: "scan-saved-\(look)")
             XCTAssertTrue(app.staticTexts["watch-detail-value"].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.staticTexts["watch-detail-value"].label, look == "dark" ? "$8,650" : "$11,200")
             attachScreenshot(named: "scan-saved-detail-\(look)")
         }
     }

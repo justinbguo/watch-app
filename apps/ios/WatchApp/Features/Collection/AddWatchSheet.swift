@@ -90,6 +90,7 @@ struct AddWatchSheet: View {
                     photoData: photoData,
                     picture: picture,
                     isPricing: isPricing,
+                    onVersion: setReference,
                     onFix: identification?.scan?.modelID == nil ? nil : openReference,
                     onContinue: { move(to: AddWatchFlow.stageAfterResult()) }
                 )
@@ -144,8 +145,8 @@ struct AddWatchSheet: View {
         .onAppear { onStageChange(stage) }
         .onDisappear { work?.cancel() }
         .onChange(of: foundPrice) { _, price in
-            guard let price, identification?.estimatedMarketValueCents == nil else { return }
-            identification = identification?.priced(price)
+            guard let price else { return }
+            identification = identification?.withoutPrice().priced(price)
         }
         .onChange(of: stage) { _, newStage in
             onStageChange(newStage)
@@ -186,7 +187,8 @@ struct AddWatchSheet: View {
         brand = result.brand
         model = result.model
         reference = result.referenceNumber
-        estimatedValue = result.estimatedMarketValueCents.map { String($0 / 100) } ?? ""
+        // A scan's price can still change with the version, so it is never copied into the typed value.
+        estimatedValue = result.scan != nil ? "" : result.estimatedMarketValueCents.map { String($0 / 100) } ?? ""
         notes = ""
         hasBox = nil
         hasPapers = nil
@@ -195,14 +197,8 @@ struct AddWatchSheet: View {
     // MARK: Photo scan
 
     private var options: [CloseMatch] {
-        switch response?.match {
-        case .choose(let options):
-            return Array(options.prefix(ScanAnswer.maxOptions))
-        case .sure(_, let referenceID, let refine) where referenceID == nil && !refine.isEmpty:
-            return Array(refine.prefix(ScanAnswer.maxOptions))
-        default:
-            return []
-        }
+        guard case .choose(let options, _) = response?.match else { return [] }
+        return Array(options.prefix(ScanAnswer.maxOptions))
     }
 
     /// What the collection is worth with this watch in it.
@@ -212,7 +208,7 @@ struct AddWatchSheet: View {
         return appState.collectionValueCents + (value ?? 0)
     }
 
-    private var foundPrice: ScanEstimate? { identification?.scan.flatMap { appState.price(for: $0.ticket) } }
+    private var foundPrice: ScanEstimate? { identification?.scan.flatMap { $0.price(appState.price) } }
 
     private var isRenamed: Bool { identification?.isRenamed(brand: brand, model: model) ?? false }
 
@@ -284,9 +280,7 @@ struct AddWatchSheet: View {
     private func requestExtras() {
         guard let scan = identification?.scan else { return }
         appState.requestPicture(scan.picture)
-        if scan.canRequestPrice, identification?.estimatedMarketValueCents == nil {
-            appState.requestPrice(scan.ticket)
-        }
+        if identification?.estimatedMarketValueCents == nil { appState.requestPrice(scan.ticket) }
     }
 
     private func rescan() {
@@ -338,23 +332,11 @@ struct AddWatchSheet: View {
 
     private func setReference(_ value: String) {
         appState.track("scan_reference_set", properties: ["is_empty": "\(value.isEmpty)"])
-        let oldRefID = identification?.scan?.referenceID
-        let hadListingsPrice = !(identification?.scan?.sources.isEmpty ?? true)
-        if let match = identification?.scan?.closeMatches.first(where: { $0.reference == value }) {
-            var updated = identification?.choosing(match)
-            if match.referenceID != oldRefID, hadListingsPrice {
-                updated = updated?.withoutPrice()
-            }
-            identification = updated
-        } else {
-            identification = identification?.choosing(reference: value)
-        }
+        identification = identification?.choosing(reference: value)
         reference = value
         showsReference = false
-        if identification?.scan?.referenceID != oldRefID {
-            if hadListingsPrice { estimatedValue = "" }
-            requestExtras()
-        }
+        guard let scan = identification?.scan, scan.reference != nil || scan.scanEstimate == nil else { return }
+        appState.requestPrice(scan.ticket)
     }
 
     private func openManualConfirm() {
@@ -398,7 +380,8 @@ struct AddWatchSheet: View {
             identificationConfidence: identification?.scan == nil ? identification?.confidence : nil,
             artworkStyle: identification?.artworkStyle ?? .generic,
             photoPath: photoPath,
-            estimatedMarketValueCents: ConfirmWatchPresentation.watchValueCents(
+            // A saved value is never replaced, so a version still being priced is saved without one and fills in later.
+            estimatedMarketValueCents: isPricing ? nil : ConfirmWatchPresentation.watchValueCents(
                 estimatedValue: estimatedValue,
                 identification: confirmed
             ),

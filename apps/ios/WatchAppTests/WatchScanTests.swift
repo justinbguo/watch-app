@@ -5,7 +5,7 @@ import XCTest
 final class WatchScanDecodingTests: XCTestCase {
     func testSureDecodesTheModelItsVersionsAndTheEstimate() throws {
         let response = try ScanJSON.response(match: ScanJSON.sure)
-        guard case .sure(let model, _, let refine) = response.match else { return XCTFail("Expected sure") }
+        guard case .sure(let model, let refine) = response.match else { return XCTFail("Expected sure") }
         XCTAssertEqual(model.name, "Datejust 41")
         XCTAssertEqual(refine.map(\.reference), ["126334", "126300"])
         XCTAssertEqual(response.estimate?.valueCents, 1_120_000)
@@ -22,11 +22,40 @@ final class WatchScanDecodingTests: XCTestCase {
 
     func testChooseWaitsForThePersonAndDropsAPriceThatSpansModels() throws {
         let response = try ScanJSON.response(match: ScanJSON.choose)
-        guard case .choose(let options) = response.match else { return XCTFail("Expected choose") }
+        guard case .choose(let options, _) = response.match else { return XCTFail("Expected choose") }
         XCTAssertNil(ScanAnswer.identification(from: response))
         let picked = ScanAnswer.identification(picking: options[1], from: response)
         XCTAssertEqual(picked.model, "Sky-Dweller")
         XCTAssertNil(picked.estimatedMarketValueCents)
+    }
+
+    func testAPickedVersionShowsItsOwnPriceAndNotSureRestoresTheTypicalOne() throws {
+        let response = try ScanJSON.response(match: ScanJSON.sure)
+        let typical = try XCTUnwrap(ScanAnswer.identification(from: response))
+        XCTAssertEqual(typical.scan?.isTypicalPrice, true)
+        let picked = typical.choosing(reference: "126300")
+        let scan = try XCTUnwrap(picked.scan)
+        XCTAssertEqual(scan.ticket.reference, "126300")
+        XCTAssertEqual(scan.price { _ in nil }, response.estimate, "The typical price stays while the version is looked up")
+        let exact = try ScanJSON.listingsEstimate()
+        let price = scan.price { $0.reference == "126300" ? exact : nil }
+        XCTAssertEqual(price, exact)
+        let shown = picked.withoutPrice().priced(price)
+        XCTAssertEqual(shown.estimatedMarketValueCents, exact.valueCents)
+        XCTAssertEqual(shown.scan?.isTypicalPrice, false)
+        XCTAssertEqual(shown.choosing(reference: "").scan?.price { $0.reference == nil ? nil : exact }, response.estimate)
+    }
+
+    func testAChosenModelOffersOnlyItsOwnVersions() throws {
+        let match = #"{"kind":"choose","options":[{"model_id":"a","model":"A","reference_id":null,"reference":null,"difference":""},{"model_id":"b","model":"B","reference_id":null,"reference":null,"difference":""}],"refine":[{"model_id":"a","model":"A","reference_id":null,"reference":"111A","difference":""},{"model_id":"b","model":"B","reference_id":null,"reference":"222B","difference":""}]}"#
+        let response = try ScanJSON.response(match: match)
+        guard case .choose(let options, _) = response.match else { return XCTFail("Expected choose") }
+        XCTAssertEqual(ScanAnswer.identification(picking: options[1], from: response).scan?.versions, ["222B"])
+    }
+
+    func testAWatchSavedBeforeVersionsStillDecodes() throws {
+        let saved = try JSONDecoder().decode(PriceTicket.self, from: Data(#"{"scan_id":"s","model_id":"m"}"#.utf8))
+        XCTAssertEqual(saved, PriceTicket(scanID: "s", modelID: "m"))
     }
 
     func testUnlistedWithoutAPriceKeepsTheNameEditable() throws {

@@ -45,6 +45,16 @@ struct ScanFixture: WatchScanning {
     func price(_ ticket: PriceTicket) async throws -> ScanPrice {
         switch name {
         case .pricing: return .pending
+        // One version has its own listings. The server answers any other with the model's range.
+        case .sure where ticket.reference == "126300":
+            return .ready(ScanEstimate(
+                valueCents: 865_000, lowCents: 820_000, highCents: 910_000, currencyCode: "USD", basis: "listings",
+                sources: [PriceSource(site: "ebay.com", url: "https://www.ebay.com/sch/i.html?_nkw=Rolex+126300")]
+            ))
+        case .sure:
+            return .ready(ScanEstimate(
+                valueCents: 1_120_000, lowCents: 980_000, highCents: 1_340_000, currencyCode: "USD", basis: "model"
+            ))
         case .unlisted:
             return .ready(ScanEstimate(
                 valueCents: 62_500, lowCents: 55_000, highCents: 72_500, currencyCode: "USD", basis: "listings",
@@ -119,10 +129,10 @@ struct ScanFixture: WatchScanning {
             return #"{"kind":"unknown"}"#
         default:
             return """
-            {"kind":"sure","model":{"id":"rolex-datejust-41","brand":"Rolex","name":"Datejust 41","aliases":[],"rank":1},"reference_id":"a","refine":[
+            {"kind":"sure","model":{"id":"rolex-datejust-41","brand":"Rolex","name":"Datejust 41","aliases":[],"rank":1},"refine":[
             {"model_id":"rolex-datejust-41","model":"Datejust 41","reference_id":"a","reference":"126334","difference":"White gold fluted bezel"},
             {"model_id":"rolex-datejust-41","model":"Datejust 41","reference_id":"b","reference":"126300","difference":"Smooth steel bezel"},
-            {"model_id":"rolex-datejust-41","model":"Datejust 41","reference_id":"c","reference":"116334","difference":"Fluted bezel, older movement"}]}
+            {"model_id":"rolex-datejust-41","model":"Datejust 41","reference_id":null,"reference":"116334","difference":""}]}
             """
         }
     }
