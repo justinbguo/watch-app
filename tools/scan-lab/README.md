@@ -57,3 +57,9 @@ December 28, 2026, replay of first looks saved by the old scan. These photos wer
 | gpt-6.2-sol, 49 photos | 98 | 98 | 90 | 90 | 94 | 90 of 94 |
 
 The new prompt, the picture and the model web check have not run against OpenAI yet.
+
+## Compare readers and price rules
+
+- `bench.ts read <set> <model> [idea]` saves one model's answers, and `bench.ts compare labels,fresh,held,practice <model> <model>:<idea>` scores them side by side. Reading costs money.
+- `price-lab.ts` loads eBay listings for every studied watch into memory and compares the rules in `price-ways.ts`. Nothing is stored. One load takes about 900 of our 5,000 daily eBay calls, which production shares.
+- `final.ts` scores the sealed photos once, against the marks in `data/eval/RULES.md`. It refuses to run twice.

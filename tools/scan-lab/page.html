@@ -238,12 +238,10 @@ function drawAnswer() {
   const now = JSON.stringify(s);
   if (now === drawn) return;
   drawn = now;
-  const refine = s.match?.kind === "sure" ? s.match.refine : [];
   $("answer").innerHTML = `<div class="pair"><div>${pictureBlock(s)}</div><div>
     ${s.error ? `<p class="bad">The last scan did not finish. ${esc(s.error)}</p>` : ""}
     ${answerText(s)}
     ${priceBlock(s)}
-    ${refine.length ? `<details><summary class="dim">Not quite? See close matches</summary>${closeCards(s, refine)}</details>` : ""}
     ${s.artwork?.status === "ready" ? `<div class="own"><img src="/photo/${s.id}" alt="Your photo"><span class="dim small">Your photo</span></div>` : ""}
     ${s.traits ? `<p class="dim small">Read by ${esc(s.model)} in ${(s.ms / 1000).toFixed(1)} s for ${cents(s.usd)}.</p>` : ""}
   </div></div>`;
@@ -252,7 +250,7 @@ function drawAnswer() {
     try { await api(`/api/${b.dataset.do}`, { id: s.id, model_used: model() }); } finally { b.disabled = false; }
     await refresh(); if (b.dataset.do === "rerun") drawSave();
   }));
-  const list = s.match?.kind === "choose" ? s.match.options : refine;
+  const list = s.match?.kind === "choose" ? s.match.options : [];
   document.querySelectorAll("[data-pick]").forEach((b) => b.onclick = guard(async () => {
     const c = list[b.dataset.pick];
     await api("/api/pick", { id: s.id, model_id: c.model_id, reference_id: c.reference_id, model_used: model() });

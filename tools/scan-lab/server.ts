@@ -1,6 +1,6 @@
 // Prototype. Local only: binds to 127.0.0.1 and keeps everything in ./data.
 import { drawWatch, lookKey } from "../../supabase/functions/_shared/scan/artwork.ts";
-import { readTwice, scanAiConfig } from "../../supabase/functions/_shared/ai.ts";
+import { readPhoto, scanAiConfig } from "../../supabase/functions/_shared/ai.ts";
 import { settle } from "../../supabase/functions/_shared/scan/agree.ts";
 import { AiError, PRICED_MODELS } from "../../supabase/functions/_shared/scan/read.ts";
 import type { Watch } from "./db.ts";
@@ -88,8 +88,8 @@ async function run(scan: Scan, ai: string) {
   const start = performance.now();
   try {
     const bytes = await Deno.readFile(photoPath(scan.id));
-    // The same two readers and the same rule as the server.
-    const read = await readTwice({ mime: "image/jpeg", bytes }, [], { ...scanAiConfig(() => undefined), openaiKey: KEY, timeoutMs: 30_000 });
+    // The same reader and the same rule as the server.
+    const read = await readPhoto({ mime: "image/jpeg", bytes }, [], { ...scanAiConfig(() => undefined), openaiKey: KEY, timeoutMs: 30_000 });
     const { traits, match } = settle(read.strong, read.second, known.models, known.refs);
     Object.assign(scan, { traits, match, usd: read.usd, model: read.model, error: undefined, picked: undefined });
   } catch (e) {
@@ -211,7 +211,7 @@ async function api(path: string, req: Request): Promise<unknown> {
   }
   if (path === "/api/pick") {
     const m = scan.match;
-    const close = m?.kind === "sure" ? m.refine : m?.kind === "choose" ? m.options : [];
+    const close = m?.kind === "choose" ? m.options : [];
     const pick = close.find((c) => c.model_id === b.model_id && c.reference_id === (b.reference_id ?? null));
     const model = known.models.find((x) => x.id === pick?.model_id);
     if (!pick || !model) throw new Bad("That choice is no longer there. Scan the photo again.");
