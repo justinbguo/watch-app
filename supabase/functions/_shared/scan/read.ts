@@ -6,6 +6,7 @@ import {
 export interface ReaderConfig {
   model: string;
   openaiKey?: string;
+  openrouterKey?: string;
   timeoutMs?: number;
   fetchFn?: typeof fetch;
 }
@@ -118,7 +119,7 @@ export function toBase64(bytes: Uint8Array): string {
 
 /** Sends one request and turns every failure into an AiError. */
 export async function callProvider(
-  provider: "OpenAI", url: string, init: RequestInit,
+  provider: "OpenAI" | "OpenRouter", url: string, init: RequestInit,
   o: { model: string; timeoutMs: number; fetchFn?: typeof fetch },
   // deno-lint-ignore no-explicit-any
 ): Promise<any> {
@@ -141,7 +142,7 @@ export async function callProvider(
     }
   }
   // The body is only searched, never quoted: OpenAI repeats part of a wrong key in it.
-  if (/insufficient_quota|no credits remaining|billing_hard_limit|credits are depleted/i.test(body)) {
+  if (status === 402 || /insufficient_quota|no credits remaining|billing_hard_limit|credits are depleted/i.test(body)) {
     throw new AiError("no_credits", `Your ${provider} account is out of credits.`, status);
   }
   if (status === 401 || /api[_ ]key[_ ](not valid|invalid)|incorrect api key/i.test(body)) {
@@ -162,10 +163,15 @@ interface Reply {
   text: string;
   input: number;
   output: number;
+  cost?: number;
 }
 
-async function askOpenAI(photo: Photo, words: string, key: string, cfg: ReaderConfig, timeoutMs: number): Promise<Reply> {
-  const r = await callProvider("OpenAI", "https://api.openai.com/v1/chat/completions", {
+const isOpenRouterModel = (model: string) => model.includes("/");
+
+async function askChat(
+  provider: "OpenAI" | "OpenRouter", url: string, photo: Photo, words: string, key: string, cfg: ReaderConfig, timeoutMs: number,
+): Promise<Reply> {
+  const r = await callProvider(provider, url, {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify({
@@ -186,22 +192,28 @@ async function askOpenAI(photo: Photo, words: string, key: string, cfg: ReaderCo
       },
     }),
   }, { model: cfg.model, timeoutMs, fetchFn: cfg.fetchFn });
+  const cost = typeof r?.usage?.cost === "number" && Number.isFinite(r.usage.cost) ? r.usage.cost : undefined;
   return {
     text: r?.choices?.[0]?.message?.content ?? "",
     input: r?.usage?.prompt_tokens ?? 0,
     output: r?.usage?.completion_tokens ?? 0,
+    cost,
   };
 }
 
 export async function readTraits(
   photo: Photo, ocr: readonly string[], cfg: ReaderConfig,
 ): Promise<Reading> {
-  textCost(cfg.model, 0, 0); // Refuses an unpriced model before it spends anything.
-  if (!cfg.openaiKey) throw new AiError("no_key", `${cfg.model} needs an OpenAI key.`);
-  const r = await askOpenAI(photo, prompt(ocr), cfg.openaiKey, cfg, cfg.timeoutMs ?? 30_000);
+  const viaRouter = isOpenRouterModel(cfg.model);
+  if (!viaRouter) textCost(cfg.model, 0, 0); // Refuses an unpriced OpenAI model before it spends anything.
+  const key = viaRouter ? cfg.openrouterKey : cfg.openaiKey;
+  if (!key) throw new AiError("no_key", `${cfg.model} needs an ${viaRouter ? "OpenRouter" : "OpenAI"} key.`);
+  const url = viaRouter ? "https://openrouter.ai/api/v1/chat/completions" : "https://api.openai.com/v1/chat/completions";
+  const r = await askChat(viaRouter ? "OpenRouter" : "OpenAI", url, photo, prompt(ocr), key, cfg, cfg.timeoutMs ?? 30_000);
   if (!r.text) throw new AiError("bad_reply", "The AI gave no answer.");
+  const usd = r.cost ?? textCost(cfg.model, r.input, r.output);
   return {
-    traits: toTraits(r.text), usd: textCost(cfg.model, r.input, r.output),
+    traits: toTraits(r.text), usd,
     input_tokens: r.input, output_tokens: r.output, model: cfg.model,
   };
 }

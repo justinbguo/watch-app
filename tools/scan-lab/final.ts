@@ -1,4 +1,4 @@
-// deno run --env-file=../../.env --allow-env --allow-read --allow-write=data --allow-net=api.openai.com,api.ebay.com final.ts --open-the-sealed-set
+// deno run --env-file=../../.env --allow-env --allow-read --allow-write=data --allow-net=openrouter.ai,api.openai.com,api.ebay.com final.ts --open-the-sealed-set
 // Scores the finished scan and price on the sealed photos, once. The marks are in data/eval/RULES.md.
 import { readPhoto, scanAiConfig } from "../../supabase/functions/_shared/ai.ts";
 import { settle } from "../../supabase/functions/_shared/scan/agree.ts";
@@ -9,7 +9,12 @@ import { type BenchLabel, knownList, labelsOf, type Result, scoreRead, summary }
 const OUT = "data/eval/final.json";
 if (Deno.args[0] !== "--open-the-sealed-set") throw new Error("This opens the sealed photos, which can be done once. Pass --open-the-sealed-set when the rules are final.");
 if (await Deno.stat(OUT).then(() => true, () => false)) throw new Error("The sealed photos were already scored. A second score would not be blind.");
-const id = Deno.env.get("EBAY_CLIENT_ID")!, secret = Deno.env.get("EBAY_CLIENT_SECRET")!, openaiKey = Deno.env.get("OPENAI_API_KEY")!;
+const id = Deno.env.get("EBAY_CLIENT_ID")!, secret = Deno.env.get("EBAY_CLIENT_SECRET")!;
+const openrouterKey = Deno.env.get("OPENROUTER_API_KEY"), openaiKey = Deno.env.get("OPENAI_API_KEY");
+const base = scanAiConfig(() => undefined);
+const config = openrouterKey
+  ? { ...base, model: `openai/${base.model}`, fallbackModel: `openai/${base.fallbackModel}`, openrouterKey, timeoutMs: 30_000 }
+  : { ...base, openaiKey };
 // Both accounts must answer first, or a refused call would spend the only run.
 const ready = async () => {
   const token = await (await fetch("https://api.ebay.com/identity/v1/oauth2/token", {
@@ -17,18 +22,19 @@ const ready = async () => {
     body: new URLSearchParams({ grant_type: "client_credentials", scope: "https://api.ebay.com/oauth/api_scope" }),
   })).json();
   const shop = await fetch("https://api.ebay.com/buy/browse/v1/item_summary/search?q=watch&limit=1", { headers: { authorization: `Bearer ${token.access_token}` } });
-  const ai = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST", headers: { authorization: `Bearer ${openaiKey}`, "content-type": "application/json" },
-    body: JSON.stringify({ model: scanAiConfig(() => undefined).model, messages: [{ role: "user", content: "Say ok" }] }),
+  const aiUrl = openrouterKey ? "https://openrouter.ai/api/v1/chat/completions" : "https://api.openai.com/v1/chat/completions";
+  const ai = await fetch(aiUrl, {
+    method: "POST", headers: { authorization: `Bearer ${openrouterKey ?? openaiKey}`, "content-type": "application/json" },
+    body: JSON.stringify({ model: config.model, messages: [{ role: "user", content: "Say ok" }] }),
   });
   await Promise.all([shop.body?.cancel(), ai.body?.cancel()]);
-  if (!shop.ok || !ai.ok) throw new Error(`Not opened: eBay answered ${shop.status}, OpenAI answered ${ai.status}.`);
+  if (!shop.ok || !ai.ok) throw new Error(`Not opened: eBay answered ${shop.status}, AI answered ${ai.status}.`);
 };
 await ready();
 
 const known = knownList(), labels = await labelsOf("sealed", known), dir = "data/eval/phone-sealed/";
 const text = JSON.parse(await Deno.readTextFile(`${dir}text.json`));
-const config = { ...scanAiConfig(() => undefined), openaiKey }, price = { model: "none", openaiKey: "unused", ebay: { clientId: id, clientSecret: secret } };
+const price = { model: "none", openaiKey: "unused", ebay: { clientId: id, clientSecret: secret } };
 interface Row { label: BenchLabel; result: Result | null; error?: string; guessRight: boolean | null; priceMs: number; shown: FoundPrice["estimate"]; truth: FoundPrice["estimate"] }
 const rows: Row[] = [];
 for (const label of labels) {

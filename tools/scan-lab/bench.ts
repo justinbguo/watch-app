@@ -47,7 +47,7 @@ export async function labelsOf(set: string, known: Known): Promise<BenchLabel[]>
 }
 const FOLDER: Record<string, string> = { labels: "phone-photos/", fresh: "phone-fresh/", held: "phone-held/", practice: "phone-practice/", sealed: "phone-sealed/" };
 const OLD: Record<string, string> = { labels: "phone-all", fresh: "phone-fresh", held: "phone-held" };
-export const savedPath = (set: string, model: string, note = "") => `${DIR}${OLD[set] ?? `bench-${set}`}-${model}${note && `-${note}`}.jsonl`;
+export const savedPath = (set: string, model: string, note = "") => `${DIR}${OLD[set] ?? `bench-${set}`}-${model.replaceAll("/", "__")}${note && `-${note}`}.jsonl`;
 export const savedAnswers = async (path: string): Promise<Saved[]> =>
   (await Deno.readTextFile(path).catch(() => "")).trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((r) => !r.run || r.run === 1);
 
@@ -83,18 +83,26 @@ async function read(set: string, model: string, note = "") {
   const done = new Set((await savedAnswers(path)).map((r) => r.file));
   const jobs = (await labelsOf(set, knownList())).filter((l) => !done.has(l.file));
   let usd = 0, failed = 0;
-  await Promise.all(Array.from({ length: 6 }, async () => {
+  await Promise.all(Array.from({ length: 2 }, async () => {
     for (let j = jobs.shift(); j; j = jobs.shift()) {
       const start = performance.now();
-      try {
-        const bytes = await Deno.readFile(photos + j.file);
-        const r = await readTraits({ mime: "image/jpeg", bytes }, text[j.file] ?? [], { model, openaiKey: Deno.env.get("OPENAI_API_KEY"), ...(note && { fetchFn: ideaFetch(note, `${DIR}zoom/${j.file}`) }) });
-        usd += r.usd;
-        await Deno.writeTextFile(path, JSON.stringify({ file: j.file, traits: r.traits, usd: r.usd, ms: Math.round(performance.now() - start) }) + "\n", { append: true });
-      } catch (e) {
-        if (!(e instanceof AiError)) throw e;
-        failed++;
-        console.log(`${j.file}: ${e.message}`);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const bytes = await Deno.readFile(photos + j.file);
+          const r = await readTraits({ mime: "image/jpeg", bytes }, text[j.file] ?? [], { model, openaiKey: Deno.env.get("OPENAI_API_KEY"), openrouterKey: Deno.env.get("OPENROUTER_API_KEY"), ...(note && { fetchFn: ideaFetch(note, `${DIR}zoom/${j.file}`) }) });
+          usd += r.usd;
+          await Deno.writeTextFile(path, JSON.stringify({ file: j.file, traits: r.traits, usd: r.usd, ms: Math.round(performance.now() - start) }) + "\n", { append: true });
+          break;
+        } catch (e) {
+          if (!(e instanceof AiError)) throw e;
+          if (e.code === "rate_limited" && attempt < 2) {
+            await new Promise((r) => setTimeout(r, (attempt + 1) * 4000));
+            continue;
+          }
+          failed++;
+          console.log(`${j.file}: ${e.message}`);
+          break;
+        }
       }
     }
   }));

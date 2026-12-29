@@ -16,6 +16,7 @@ export interface ScanAiConfig {
   /** Reads every photo beside `model`. A scan is then sure only when both name the same watch. */
   readonly checkModel?: string;
   readonly openaiKey?: string;
+  readonly openrouterKey?: string;
   readonly timeoutMs: number;
   readonly fetchFn: typeof fetch;
 }
@@ -25,7 +26,7 @@ export interface ScanReading {
   readonly strong: Traits;
   /** The check model's answer. Null when it failed, undefined when none is set. */
   readonly second?: Traits | null;
-  readonly provider: "openai";
+  readonly provider: "openai" | "openrouter";
   /** Every model that answered, joined with "+". */
   readonly model: string;
   readonly usd: number;
@@ -54,13 +55,14 @@ export function scanAiConfig(env: Env = fromDeno): ScanAiConfig {
     fallbackModel: env("AI_SCAN_FALLBACK_MODEL") ?? "gpt-6.1-terra",
     checkModel: env("AI_SCAN_CHECK_MODEL"),
     openaiKey: env("OPENAI_API_KEY"),
+    openrouterKey: env("OPENROUTER_API_KEY"),
     timeoutMs: Math.max(1000, number(env("AI_TIMEOUT_MS"), 15_000)),
     fetchFn: aiFetch(env),
   };
 }
 
 const answerOf = (reads: readonly Reading[]) => ({
-  provider: "openai" as const,
+  provider: reads.some((r) => r.model.includes("/")) ? "openrouter" as const : "openai" as const,
   model: reads.map((r) => r.model).join("+"),
   usd: reads.reduce((t, r) => t + r.usd, 0),
   input_tokens: reads.reduce((t, r) => t + r.input_tokens, 0),
