@@ -171,6 +171,8 @@ image_calls() { field "$(curl -fsS "http://127.0.0.1:$STANDIN_PORT/calls")" '["i
 # A rerun on the same stack would find last time's pictures.
 curl -fsS -o /dev/null -X DELETE "$API_URL/rest/v1/watch_artworks?model_id=in.(rolex-submariner,cartier-crash,tissot-prx)" \
   -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY"
+curl -fsS -o /dev/null -X DELETE "$API_URL/rest/v1/watch_references?id=eq.tissot-prx-test" \
+  -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY"
 curl -fsS -o /dev/null -X DELETE "$API_URL/rest/v1/watch_online_prices?brand=in.(Kurono,Tissot)" \
   -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY"
 # The run below puts this watch on the list.
@@ -313,12 +315,22 @@ assert_json "$TOKI_PRICE" 'd["price"]["estimate"]["value_cents"] == 100000 and d
 assert_json "$TOKI_PRICE" 'len(d["price"]["estimate"]["sources"]) == 3'
 assert_json "$(expect 200 "$(price "$TOKI_TOKEN" "$OTHER_TOKI")")" 'd["price"]["status"] == "ready"'
 [[ "$(( $(search_calls) - BEFORE_SEARCHES ))" == "1" ]] || { echo "one price was searched more than once" >&2; exit 1; }
-assert_json "$(expect 200 "$(scan "$TOKI_TOKEN" unlisted)")" 'd["match"]["kind"] == "sure" and d["match"]["model"]["id"] == "kurono-toki" and d["estimate"]["value_cents"] == 100000'
+# Once listed, the name alone no longer prices it: a listed model waits for a reference.
+assert_json "$(expect 200 "$(scan "$TOKI_TOKEN" unlisted)")" 'd["match"]["kind"] == "sure" and d["match"]["model"]["id"] == "kurono-toki" and d["estimate"] is None'
 [[ "$(( $(image_calls) - BEFORE_IMAGES ))" == "0" ]] || { echo "a price drew a picture" >&2; exit 1; }
 
 echo "    one listing is no price, and it is not searched again at once"
+# A listed model prices only by its reference. Without one, no price and no search.
 BEFORE_SEARCHES="$(search_calls)"
-for _ in 1 2; do assert_json "$(expect 200 "$(price "$OTHER_TOKEN" "$BROKE_ID")")" 'd["price"]["status"] == "none"'; done
+assert_json "$(expect 200 "$(price "$OTHER_TOKEN" "$BROKE_ID")")" 'd["price"]["status"] == "none"'
+[[ "$(( $(search_calls) - BEFORE_SEARCHES ))" == "0" ]] || { echo "a listed model without a reference was searched" >&2; exit 1; }
+curl -fsS -o /dev/null -X POST "$API_URL/rest/v1/watch_references" \
+  -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" -H "Content-Type: application/json" \
+  -d '{"id":"tissot-prx-test","model_id":"tissot-prx","brand":"Tissot","model":"PRX","reference_number":"T137.407.11.041.00"}'
+BEFORE_SEARCHES="$(search_calls)"
+for _ in 1 2; do
+  assert_json "$(expect 200 "$(post watch-price "$OTHER_TOKEN" "{\"scan_id\":\"$BROKE_ID\",\"reference_id\":\"tissot-prx-test\"}")")" 'd["price"]["status"] == "none"'
+done
 [[ "$(( $(search_calls) - BEFORE_SEARCHES ))" == "2" ]] || { echo "expected one lookup of two searches" >&2; exit 1; }
 # The fallback scan never asked for its picture, so its photo waits for the sweep or for account deletion.
 [[ "$(scan_photos "$USER_ID")" == "1" ]] || { echo "expected one waiting photo" >&2; exit 1; }

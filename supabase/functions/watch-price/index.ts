@@ -104,10 +104,16 @@ async function search(
   }
 }
 
-async function priceForScan(admin: Admin, userId: string, scan: ScanRow, modelId: string | null): Promise<Price> {
+async function priceForScan(
+  admin: Admin,
+  userId: string,
+  scan: ScanRow,
+  modelId: string | null,
+  referenceId: string | null,
+): Promise<Price> {
   const known = modelId ? await estimateValue(admin, modelId, { traits: scan.traits }) : null;
   if (known) return { status: "ready", estimate: known };
-  const subject = await priceSubject(admin, scan.match, scan.traits, modelId);
+  const subject = await priceSubject(admin, scan.match, scan.traits, modelId, referenceId);
   const config = priceAiConfig();
   if (!subject || !config.openaiKey) return NONE;
 
@@ -170,7 +176,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
     const modelId = picked && allowed.includes(picked) ? picked : allowed.length === 1 ? allowed[0]! : null;
-    const response: PriceResponse = { price: await priceForScan(admin, userId, scan, modelId) };
+    // The person's pick of one exact version. Checked against the model in priceSubject.
+    const referenceId = typeof body.reference_id === "string" && body.reference_id.length <= 120 ? body.reference_id : null;
+    const response: PriceResponse = { price: await priceForScan(admin, userId, scan, modelId, referenceId) };
     return jsonResponse(response, 200, requestId);
   } catch (e) {
     logStructured("error", "watch_price_crashed", {

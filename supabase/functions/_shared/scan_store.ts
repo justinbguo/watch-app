@@ -104,17 +104,24 @@ export async function loadFoundPrice(admin: SupabaseClient, subject: PriceSubjec
   return data?.estimate ?? null;
 }
 
-/** Null until the scan has one name to price. */
+/**
+ * Null until the scan has one name to price. A listed model is priced by one reference only:
+ * a name such as "Eco-Drive" covers many watches, so its listings would blend them.
+ */
 export async function priceSubject(
   admin: SupabaseClient,
   match: Match,
   traits: Traits,
   modelId: string | null,
+  referenceId: string | null,
 ): Promise<PriceSubject | null> {
   const { case_material } = traits;
   if (match.kind === "unlisted") return match.name ? { brand: match.brand, name: match.name, case_material } : null;
   const model = match.kind === "sure" ? match.model : modelId && await loadModel(admin, modelId);
-  return model ? { brand: model.brand, name: model.name, case_material } : null;
+  if (!model || !referenceId) return null;
+  const reference = await loadReference(admin, referenceId);
+  if (!reference || reference.model_id !== model.id) return null;
+  return { brand: model.brand, name: reference.reference, case_material };
 }
 
 export async function loadArtwork(admin: SupabaseClient, key: string): Promise<ArtworkRow | null> {

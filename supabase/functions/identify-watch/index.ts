@@ -85,7 +85,8 @@ async function estimateFor(admin: Admin, match: Match, traits: Traits) {
   if (ids.length > 1) return null;
   const known = ids[0] ? await estimateValue(admin, ids[0], { traits }) : null;
   if (known) return known;
-  const subject = await priceSubject(admin, match, traits, ids[0] ?? null);
+  // A listed model waits for a reference, so the scan never prices a name alone.
+  const subject = await priceSubject(admin, match, traits, ids[0] ?? null, null);
   return subject && await loadFoundPrice(admin, subject);
 }
 
