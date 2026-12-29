@@ -179,4 +179,3 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return errorResponse({ code: "internal_error", message: "Could not find a price.", status: 500 }, requestId);
   }
 });
-// x
