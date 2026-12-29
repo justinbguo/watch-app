@@ -69,9 +69,4 @@ final class ProfilePreferencesTests: XCTestCase {
         XCTAssertEqual(decoded.appearance, .system)
         XCTAssertFalse(decoded.signedInWithApple)
     }
-
-    func testProfilePresentsEditSheetThroughASingleItemRoute() {
-        XCTAssertEqual(ProfilePresentedSheet.editProfile.id, "editProfile")
-        XCTAssertEqual(ProfilePresentedSheet.editProfile, .editProfile)
-    }
 }

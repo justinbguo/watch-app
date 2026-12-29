@@ -21,6 +21,6 @@ TimeBox language previously used system Helvetica, with Regular and Bold cuts on
 
 ## Consequences
 
-- `WatchAppTests` grows from 164 to 167 with Inter PostScript-name, bundle, license, and `UIAppFonts` coverage in `TypographyTrackingTests`.
+- `WatchArtworkAssetTests` checks that every bundled Inter and JetBrains Mono cut loads.
 - `DESIGN.md`, agent rules, and living docs now treat Inter + JetBrains Mono as the single type source of truth.
 - SF Symbols stay on the system symbol face. They are not Inter text.

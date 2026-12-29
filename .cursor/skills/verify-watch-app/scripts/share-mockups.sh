@@ -48,7 +48,7 @@ fi
 ONLY=("-only-testing:WatchAppTests/CollectionShareRendererTests")
 [ "$STUDIO" = "0" ] || ONLY+=("-only-testing:WatchAppUITests/WatchAppUITests/testShareStudioFitsEveryHeroLayout")
 status=0
-xcodebuild test -project "$PROJECT" -scheme WatchApp \
+TEST_RUNNER_SHARE_MOCKUPS=1 xcodebuild test -project "$PROJECT" -scheme WatchApp \
   -destination "platform=iOS Simulator,id=$UDID" "${ONLY[@]}" \
   -resultBundlePath "$OUT/run.xcresult" > "$OUT/xcodebuild.log" 2>&1 || status=$?
 [ -d "$OUT/run.xcresult" ] || { tail -30 "$OUT/xcodebuild.log" >&2; exit 1; }

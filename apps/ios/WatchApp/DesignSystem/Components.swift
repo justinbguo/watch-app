@@ -86,15 +86,6 @@ enum ButtonContent: Equatable {
     var usesBareIcon: Bool {
         systemImage != nil
     }
-
-    /// Kept for call sites that still ask whether a control draws an icon well.
-    var usesIconWell: Bool {
-        false
-    }
-
-    static func isBareAddGlyph(_ icon: String) -> Bool {
-        icon == "plus" || icon == "plus.circle" || icon == "plus.circle.fill"
-    }
 }
 
 /// Optical nudges for asymmetric SF Symbols. Hit targets stay put.

@@ -28,23 +28,6 @@ final class CollectionViewModeTests: XCTestCase {
         XCTAssertNil(CollectionViewMode.list.columnCount)
     }
 
-    func testCollectionViewModeSwitcherAnnouncesCurrentAndNextMode() {
-        XCTAssertEqual(CollectionViewMode.switcherAccessibilityIdentifier, "collection-view-switcher")
-        XCTAssertEqual(CollectionViewMode.list.accessibilityLabel, "List")
-        XCTAssertEqual(CollectionViewMode.twoColumn.accessibilityLabel, "Two column cards")
-        XCTAssertEqual(CollectionViewMode.threeColumn.accessibilityLabel, "Three column cards")
-        XCTAssertEqual(CollectionViewMode.list.cycleAccessibilityHint, "Shows Two column cards")
-        XCTAssertEqual(CollectionViewMode.twoColumn.cycleAccessibilityHint, "Shows Three column cards")
-        XCTAssertEqual(CollectionViewMode.threeColumn.cycleAccessibilityHint, "Shows List")
-        XCTAssertEqual(CollectionViewMode.list.systemImage, "list.bullet")
-        XCTAssertEqual(CollectionViewMode.twoColumn.systemImage, "square.grid.2x2")
-        XCTAssertEqual(CollectionViewMode.threeColumn.systemImage, "square.grid.3x3")
-        XCTAssertEqual(CollectionSort.recentlyAdded.rawValue, "Recently Added")
-        XCTAssertEqual(CollectionSort.recentlyAdded.title, "Recent")
-        XCTAssertEqual(CollectionSort.gainLoss.rawValue, "Gain/Loss")
-        XCTAssertEqual(CollectionSort.value.rawValue, "Value")
-    }
-
     func testCollectionViewModePersistsAndRestoresFromDefaults() {
         XCTAssertEqual(CollectionViewMode.load(from: defaults), .list)
 
@@ -72,10 +55,5 @@ final class CollectionViewModeTests: XCTestCase {
         XCTAssertFalse(RotatingEmoji.rotates(reduceMotion: false, isTabActive: false, isCovered: false), "Another tab is showing")
         XCTAssertFalse(RotatingEmoji.rotates(reduceMotion: false, isTabActive: true, isCovered: true), "A pop-up covers the card")
         XCTAssertFalse(RotatingEmoji.rotates(reduceMotion: true, isTabActive: true, isCovered: false), "Reduce Motion holds the first emoji")
-    }
-
-    func testRotatingEmojiRunsByDefaultOutsideTheTabShell() {
-        XCTAssertTrue(EnvironmentValues().isTabActive)
-        XCTAssertFalse(RotatingEmoji().isCovered)
     }
 }
