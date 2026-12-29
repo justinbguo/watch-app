@@ -1,0 +1,10 @@
+{
+  "exclude": ["data"],
+  "tasks": {
+    "start": "touch .env && deno run --env-file=.env --allow-env --allow-read --allow-write=data --allow-net=127.0.0.1:8787,api.openai.com server.ts",
+    "eval": "deno run --env-file=.env --allow-env --allow-read --allow-write=data/eval --allow-net=api.openai.com eval.ts",
+    "replay": "deno run --allow-read eval.ts replay",
+    "import-pictures": "deno run --allow-env --allow-read --allow-write=data import-pictures.ts",
+    "test": "deno check *.ts && deno test"
+  }
+}

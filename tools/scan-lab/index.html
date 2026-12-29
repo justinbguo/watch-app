@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Scan lab</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink:#17201b; --dim:#66706a; --line:#dfe3e0; --green:#006039; --bg:#f5f6f5 }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui,sans-serif }
+  main { max-width:1080px; margin:auto; padding:24px 20px 80px }
+  h1 { font-size:24px; margin:0 } h2 { font-size:18px; margin:36px 0 10px }
+  p { margin:6px 0 } .dim { color:var(--dim) } .small { font-size:13px }
+  .panel { background:#fff; border-radius:12px; padding:18px; margin-top:16px }
+  .warn { background:#fff3d6; border-radius:12px; padding:12px 16px; margin-top:16px }
+  .bad { color:#a32020 }
+  #drop { border:2px dashed #b9c2bc; border-radius:12px; padding:34px; text-align:center; cursor:pointer; display:block }
+  #drop.over { border-color:var(--green); background:#eef6f1 }
+  button { font:inherit; font-weight:600; border:0; border-radius:99px; padding:9px 18px; background:var(--green); color:#fff; cursor:pointer }
+  button.quiet { background:none; color:var(--ink); border:1px solid #b9c2bc }
+  button:disabled { opacity:.45; cursor:default }
+  input,select { font:inherit; padding:8px 10px; border:1px solid #c6cdc8; border-radius:8px; background:#fff; max-width:100% }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:18px }
+  .shot { height:380px; background:#eceeec; border-radius:10px; display:grid; place-items:center; overflow:hidden; text-align:center; color:var(--dim); padding:6px }
+  .shot img { max-width:100%; max-height:368px; object-fit:contain }
+  dl { display:grid; grid-template-columns:90px 1fr; gap:4px 10px; margin:12px 0 } dt { color:var(--dim) } dd { margin:0 }
+  .cands { display:flex; gap:10px; overflow-x:auto; margin-top:8px }
+  .cands button { background:#f3f5f3; color:var(--ink); border-radius:10px; font-weight:400; font-size:12px; width:116px; flex:none; padding:8px; overflow-wrap:anywhere }
+  .cands img { height:80px; max-width:100%; object-fit:contain; display:block; margin:0 auto 4px }
+  table { border-collapse:collapse; width:100% } th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line) } th { font-size:13px; color:var(--dim); font-weight:500 }
+  canvas { max-width:100%; max-height:460px; touch-action:none; cursor:crosshair; border-radius:8px }
+  @media (max-width:700px) { .pair { grid-template-columns:1fr } .panel { overflow-x:auto } }
+</style>
+<main>
+  <h1>Scan lab</h1>
+  <p class="dim">Add a watch photo, compare the answer with the original, then mark it.</p>
+  <div id="mode"></div>
+  <div class="panel">
+    <label id="drop">Drop a photo here, paste one, or click to choose
+      <input id="file" type="file" accept="image/*" hidden></label>
+    <div id="prep" hidden>
+      <p class="small dim">Drag a box around the watch to crop it. Skip this if the watch fills the photo.</p>
+      <canvas id="canvas"></canvas>
+      <div class="row">
+        <input id="source" size="34" placeholder="Where the photo came from (link or name)">
+      </div>
+      <div class="row"><button id="go">Identify</button><button class="quiet" id="cancel">Cancel</button><span id="busy" class="dim" role="status"></span></div>
+    </div>
+    <p id="err" class="bad" role="alert"></p>
+  </div>
+  <div id="result"></div>
+  <h2>Scoreboard</h2>
+  <div class="panel" id="board"></div>
+  <h2>Photos</h2>
+  <div class="panel" id="history"></div>
+</main>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const NAMES = { image: "Picture search alone", ai: "AI alone", both: "AI + database", web: "AI + internet check" };
+const STATUS = { listed: "Listed, not yet seen in a photo", provisional: "New, seen in one photo", confirmed: "Confirmed" };
+const STATES = { exact: "Confirmed", detail_missing: "Best guess, not confirmed", family: "Model only", unknown: "Unknown" };
+const GRADES = { exact: "Right", family: "Right model, wrong reference", wrong: "Wrong", none: "No answer" };
+let state, current, method, img, box, ask, notice;
+
+async function api(path, body) {
+  const r = await fetch(path, body && { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error);
+  return j;
+}
+const guard = (fn) => async (...a) => {
+  $("err").textContent = "";
+  try { await fn(...a); } catch (e) { $("err").textContent = e.message; $("err").scrollIntoView({ block: "center" }); }
+};
+const load = (src) => new Promise((ok, no) => {
+  const i = new Image();
+  i.onload = () => ok(i);
+  i.onerror = () => no(new Error("This browser can't open that file. Try JPEG or PNG. HEIC opens in Safari."));
+  i.src = src;
+});
+
+async function refresh() {
+  state = await api("/api/state");
+  drawBoard(); drawHistory(); drawResult();
+}
+const model = () => $("model")?.value ?? "";
+
+async function drawMode() {
+  if (!state.hasKey) {
+    $("mode").innerHTML = `<div class="warn"><b>No AI key yet.</b> The app can't identify photos, so it won't guess. You can still look a watch up, save it, and add its picture to the database.</div>`;
+    return;
+  }
+  const models = await api("/api/models");
+  const saved = localStorage.model || "gpt-6-luna"; // Cheapest. gpt-6.2-sol was more accurate in the eval. See README.
+  $("mode").innerHTML = `<div class="row"><label>AI model <select id="model"><option value="">Choose a model</option>${models.map((m) => `<option ${m === saved ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label></div>`;
+  $("model").onchange = () => localStorage.model = model();
+}
+
+const canvas = $("canvas"), ctx = canvas.getContext("2d");
+function paint() {
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  if (!box) return;
+  ctx.strokeStyle = "#00c878"; ctx.lineWidth = Math.max(3, canvas.width / 250);
+  ctx.strokeRect(box.x, box.y, box.w, box.h);
+}
+const pick = guard(async (file) => {
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  try { img = await load(url); } finally { URL.revokeObjectURL(url); }
+  const s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+  canvas.width = Math.round(img.naturalWidth * s); canvas.height = Math.round(img.naturalHeight * s);
+  box = null; paint();
+  $("drop").hidden = true; $("drop").style.display = "none"; $("prep").hidden = false;
+});
+function reset() {
+  $("drop").style.display = ""; $("drop").hidden = false; $("prep").hidden = true;
+  $("file").value = $("source").value = "";
+}
+const at = (e) => {
+  const r = canvas.getBoundingClientRect();
+  const clamp = (n, m) => Math.max(0, Math.min(m, n));
+  return [clamp((e.clientX - r.left) * canvas.width / r.width, canvas.width), clamp((e.clientY - r.top) * canvas.height / r.height, canvas.height)];
+};
+let from;
+canvas.onpointerdown = (e) => { from = at(e); canvas.setPointerCapture(e.pointerId); };
+canvas.onpointermove = (e) => {
+  if (!from) return;
+  const [x, y] = at(e);
+  box = { x: Math.min(x, from[0]), y: Math.min(y, from[1]), w: Math.abs(x - from[0]), h: Math.abs(y - from[1]) };
+  paint();
+};
+canvas.onpointerup = () => { from = null; if (box && (box.w < 40 || box.h < 40)) box = null; paint(); };
+$("file").onchange = (e) => pick(e.target.files[0]);
+$("cancel").onclick = reset;
+for (const n of ["dragover", "dragleave", "drop"]) $("drop").addEventListener(n, (e) => {
+  e.preventDefault(); $("drop").classList.toggle("over", n === "dragover");
+  if (n === "drop") pick(e.dataTransfer.files[0]);
+});
+addEventListener("paste", (e) => { const f = [...e.clipboardData.files][0]; if (f) pick(f); });
+
+$("go").onclick = guard(async () => {
+  if (state.hasKey && !model()) throw new Error("Choose an AI model first.");
+  $("go").disabled = true; $("busy").textContent = "Identifying…";
+  try {
+    const b = box ?? { x: 0, y: 0, w: canvas.width, h: canvas.height };
+    const out = document.createElement("canvas"); out.width = Math.round(b.w); out.height = Math.round(b.h);
+    const o = out.getContext("2d"); o.fillStyle = "#fff"; o.fillRect(0, 0, out.width, out.height);
+    // Drawing from the original, not the canvas, keeps the crop outline out of the photo.
+    const k = img.naturalWidth / canvas.width;
+    o.drawImage(img, b.x * k, b.y * k, b.w * k, b.h * k, 0, 0, out.width, out.height);
+    const r = await api("/api/scan", {
+      jpeg: out.toDataURL("image/jpeg", .9).split(",")[1], model: model(), source: $("source").value,
+    });
+    current = r.id; method = ask = notice = null; reset(); await refresh();
+    $("result").scrollIntoView({ behavior: "smooth" });
+  } finally { $("go").disabled = false; $("busy").textContent = ""; }
+});
+
+const best = (s) => ["web", "both", "ai", "image"].find((m) => s.answers[m]);
+const label = (w) => `${esc(w.brand)} ${esc(w.reference)}<br>${esc(w.name || w.model)}, ${esc(w.dial)} dial`;
+const picture = (id) => `/watch-picture/${encodeURIComponent(id)}`;
+const money = (n) => `$${Math.round(n).toLocaleString()}`;
+const site = (u) => new URL(u).hostname.replace(/^www\./, "");
+function priceBlock(s, m, w) {
+  if (!w?.brand || !w?.model || !state.canPrice) return "";
+  const p = s.savedPrice ?? (s.watchId ? undefined : s.prices[m]);
+  if (!p) return `<div class="row"><button class="quiet" data-price="cached">Get price estimate</button></div>`;
+  return `<h2>Price estimate</h2>
+    <p>${p.typical ? `<b>About ${money(p.typical)}</b> <span class="dim">(asking prices from ${money(p.low)} to ${money(p.high)})</span>` : `<b>Not enough listings for a price.</b> <span class="dim">Found ${p.listings.length}. It needs 3 from at least 2 sellers.</span>`}</p>
+    ${p.listings.length ? `<ul class="small">${p.listings.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(site(l.url))}</a>: ${money(l.price)}${l.condition === "unknown" ? "" : `, ${l.condition}`}</li>`).join("")}</ul>` : ""}
+    <p class="small dim">${esc(w.reference || `${w.brand} ${w.model}`)}, checked ${new Date(p.at).toLocaleDateString()}. ${p.basis === "used" ? "Pre-owned only." : "New and pre-owned mixed, so a used one may be worth less."} Sellers' asking prices, not sold prices. Cost about $${p.usd.toFixed(3)}.</p>
+    <div class="row"><button class="quiet" data-price="fresh">Check again</button></div>`;
+}
+const link = (u) => /^https?:\/\//.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(new URL(u).hostname.replace(/^www\./, ""))}</a>` : "";
+function webBlock(w) {
+  if (!w) return "";
+  return `<details><summary>What the internet says (${w.watches.length} possible watches)</summary>
+    <ul class="small">${w.watches.map((x) => `<li><b>${esc(x.reference)}</b> ${esc(x.looks)} ${x.urls.slice(0, 3).map(link).join(", ")}</li>`).join("")}</ul>
+    <p class="small">${esc(w.differences)}</p>
+    ${w.pictures.length ? `<p class="small dim">Pictures compared: ${w.pictures.map((p) => `${esc(p.reference)} from ${link(p.page)}`).join(", ")}</p>` : ""}
+    ${w.picturesFailed ? `<p class="small bad">Picture search failed: ${esc(w.picturesFailed)}</p>` : ""}</details>`;
+}
+function drawResult() {
+  const s = state.scans.find((s) => s.id === current);
+  if (!s) { $("result").innerHTML = ""; return; }
+  const m = method && s.answers[method] ? method : best(s), a = s.answers[m];
+  const saved = state.watches[s.watchId], match = saved ?? state.watches[a?.matchId];
+  const t = ask?.details ?? s.truth ?? a ?? { dial: "unknown" };
+  const others = (a?.guesses ?? []).filter((g) => !a.reference || !a.reference.startsWith(g) && !g.startsWith(a.reference)).slice(0, 3);
+  const list = s.shortlist.map((c) => state.watches[c.id]).filter(Boolean);
+  $("result").innerHTML = `<h2>Result</h2><div class="panel">
+    ${s.error ? `<p class="bad">Part of the AI step failed: ${esc(s.error)}</p>` : ""}
+    ${a ? `<div class="row" style="margin:0 0 14px"><label>Answer from <select id="method">${Object.keys(s.answers).map((k) => `<option value="${k}" ${k === m ? "selected" : ""}>${NAMES[k]}</option>`).join("")}</select></label>
+      <span class="dim small">${(s.ms / 1000).toFixed(1)} s, about $${s.usd.toFixed(4)}, ${esc(s.model)}</span></div>` : ""}
+    <div class="pair">
+      <div><p class="dim">Your photo</p><div class="shot"><img src="/photo/${s.id}" alt="Your photo"></div></div>
+      <div><p class="dim">Stored picture</p><div class="shot">${match?.hasImage ? `<img src="${picture(match.id)}" alt="Stored picture of the watch">` : match ? "We know this watch but have no picture of it yet." : "No watch matched yet."}</div></div>
+    </div>
+    ${a ? `<h2 style="margin-top:18px">${esc([a.brand, a.model].filter(Boolean).join(" ")) || "Not identified"}</h2>
+    <dl><dt>Result</dt><dd><b>${STATES[a.state]}</b></dd>
+      <dt>Reference</dt><dd>${esc(a.reference) || (others.length ? "Not certain" : "None (model only)")}</dd></dl>
+    ${others.length ? `<p class="dim small">${a.reference ? "Could also be" : "Best guesses, likeliest first"}. Click one if it is right.</p>
+    <div class="cands">${others.map((g) => `<button data-guess="${esc(g)}">${esc(g)}</button>`).join("")}</div>` : ""}` : `<h2 style="margin-top:18px">Not identified</h2><p class="dim">No AI has looked at this photo. Search for the watch below.</p>`}
+    ${m === "web" ? webBlock(s.web) : ""}
+    ${priceBlock(s, m, saved ?? a)}
+    ${list.length ? `<p class="dim small">Watches the AI compared. Click one if it is right.</p>
+    <div class="cands">${list.map((w) => `<button data-pick="${esc(w.id)}">${w.hasImage ? `<img src="${picture(w.id)}" alt="">` : ""}${label(w)}</button>`).join("")}</div>` : ""}
+    <h2>What is it really?</h2>
+    ${notice ? `<p role="status"><b>${esc(notice)}</b></p>` : ""}
+    ${saved ? `<dl><dt>Saved as</dt><dd>${esc(saved.brand)} ${esc(saved.name || saved.model)}</dd><dt>Reference</dt><dd>${esc(saved.reference)}</dd>
+      ${saved.material ? `<dt>Material</dt><dd>${esc(saved.material)}</dd>` : ""}${saved.size ? `<dt>Size</dt><dd>${esc(saved.size)} mm</dd>` : ""}<dt>Status</dt><dd>${STATUS[saved.status]}</dd>${a ? `<dt>Grade</dt><dd>${GRADES[s.grades[m]]}</dd>` : ""}</dl>` : ""}
+    <div class="row"><input id="find" size="44" aria-label="Search watches" placeholder="Search ${state.watchCount.toLocaleString()} watches by brand, model or reference"></div><div id="hits" class="cands"></div>
+    <form id="truth" class="row">
+      <input name="brand" placeholder="Brand" aria-label="Brand" value="${esc(t.brand)}" required>
+      <input name="model" placeholder="Model" aria-label="Model" value="${esc(t.model)}" required>
+      <input name="reference" placeholder="Reference (optional)" aria-label="Reference" value="${esc(t.reference)}">
+      <button>${saved ? "Update" : "Save watch"}</button>
+      ${saved && !s.leaked ? `<button type="button" class="quiet" id="add">Use this photo for matching</button>` : ""}
+    </form>
+    ${ask ? `<div class="warn"><p>${ask.kind === "choose" ? "That reference covers more than one version. Which is it?" : "We have this reference, but with a different dial. Is it one of these?"}</p>
+      <div class="cands">${ask.options.map((w) => `<button data-choose="${esc(w.id)}">${label(w)}</button>`).join("")}</div>
+      <div class="row"><button class="quiet" id="asnew">${ask.kind === "choose" ? "Not sure, save without the version" : "No, add it as a new version"}</button></div></div>` : ""}
+    ${s.leaked ? `<p class="small dim">This photo is used for matching, so it no longer counts in the scoreboard.</p>` : ""}
+  </div>`;
+  if ($("method")) $("method").onchange = (e) => { method = e.target.value; drawResult(); };
+  document.querySelectorAll("[data-price]").forEach((b) => b.onclick = guard(async () => {
+    if (!model()) throw new Error("Choose an AI model first.");
+    b.disabled = true; b.textContent = "Searching for prices…";
+    try { await api("/api/price", { id: s.id, method: m, model: model(), fresh: b.dataset.price === "fresh" }); }
+    catch (e) { b.disabled = false; b.textContent = "Try again"; throw e; }
+    await refresh();
+  }));
+  const f = $("truth");
+  const fill = (w) => { for (const k of ["brand", "model", "reference"]) f.elements[k].value = w[k] ?? ""; };
+  const save = guard(async (extra = {}) => {
+    const details = ask?.details ?? Object.fromEntries(new FormData(f));
+    const r = await api("/api/truth", { id: s.id, ...details, ...extra });
+    ask = r.ask ? { kind: r.ask, options: r.options, details } : null;
+    notice = r.ask ? null : r.added ? "New watch added to the database." : "Already in the database, so its details were reused.";
+    await refresh();
+  });
+  document.querySelectorAll("[data-guess]").forEach((b) => b.onclick = () => fill({ brand: a.brand, model: a.model, reference: b.dataset.guess }));
+  document.querySelectorAll("[data-pick]").forEach((b) => b.onclick = () => fill(state.watches[b.dataset.pick]));
+  document.querySelectorAll("[data-choose]").forEach((b) => b.onclick = () => save({ watchId: b.dataset.choose }));
+  if ($("asnew")) $("asnew").onclick = () => save({ asNew: true });
+  f.oninput = () => { if (ask) ask = null; };
+  f.onsubmit = (e) => { e.preventDefault(); ask = null; save(); };
+  if ($("add")) $("add").onclick = guard(async () => { await api("/api/use-picture", { id: s.id }); notice = "Photo added for matching."; await refresh(); });
+  let timer, turn = 0;
+  $("find").oninput = () => {
+    clearTimeout(timer);
+    const q = $("find").value.trim(), mine = ++turn;
+    if (q.length < 2) { $("hits").innerHTML = ""; return; }
+    timer = setTimeout(guard(async () => {
+      const hits = await api(`/api/lookup?q=${encodeURIComponent(q)}`);
+      if (mine !== turn) return;
+      $("hits").innerHTML = hits.map((h, i) => `<button type="button" data-hit="${i}">${label(h)}</button>`).join("") || `<span class="dim small">No matches. Fill in the details below to add it.</span>`;
+      document.querySelectorAll("[data-hit]").forEach((b) => b.onclick = () => { fill(hits[b.dataset.hit]); $("hits").innerHTML = ""; $("find").value = ""; });
+    }), 150);
+  };
+}
+
+function drawBoard() {
+  const rows = Object.entries(state.board).filter(([, t]) => t.photos);
+  $("board").innerHTML = rows.length ? `<table><tr><th>Method<th>Photos<th>Right<th>Right model only<th>Wrong<th>No answer<th>Right when confirmed</tr>${rows.map(([m, t]) => `<tr><td>${NAMES[m]}<td>${t.photos}<td>${t.exact} (${Math.round(100 * t.exact / t.photos)}%)<td>${t.rightModel}<td>${t.wrong}<td>${t.noAnswer}<td>${t.claimed ? `${t.claimedRight} of ${t.claimed}` : "Never said it"}</tr>`).join("")}</table>
+    <p class="small dim">Right means the model and reference match. Color and strap codes don't count. Under 50 photos, treat these as a rough signal.</p>` : `<p class="dim">Scoring starts once the AI has identified a photo and you have saved the right answer.</p>`;
+}
+function drawHistory() {
+  const marked = state.scans.filter((s) => s.truth);
+  $("history").innerHTML = state.scans.length ? `${marked.length && state.hasKey ? `<button class="quiet" id="rerun">Run ${marked.length} marked again</button>` : ""}
+    <table><tr><th>Photo<th>Answer<th>Really<th>Grade<th>Source<th></tr>${state.scans.map((s) => { const m = best(s), a = s.answers[m]; return `<tr><td><img src="/photo/${s.id}" alt="" height="52"><td>${a ? `${esc(a.brand)} ${esc(a.reference)}` : "Not identified"}<td>${s.truth ? `${esc(s.truth.brand)} ${esc(s.truth.reference || s.truth.model)}` : "Not marked"}<td>${s.truth && a ? GRADES[s.grades[m]] : ""}<td class="small">${esc(s.source) || "Not recorded"}<td><button class="quiet" data-open="${s.id}">Open</button> <button class="quiet" data-del="${s.id}">Delete</button></tr>`; }).join("")}</table>` : `<p class="dim">No photos yet.</p>`;
+  document.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => { current = b.dataset.open; method = ask = notice = null; drawResult(); $("result").scrollIntoView({ behavior: "smooth" }); });
+  document.querySelectorAll("[data-del]").forEach((b) => b.onclick = guard(async () => { if (confirm("Delete this photo, its result, and its picture in the database?")) { await api("/api/delete", { id: b.dataset.del }); await refresh(); } }));
+  if ($("rerun")) $("rerun").onclick = guard(async () => {
+    if (!model()) throw new Error("Choose an AI model first.");
+    for (const [i, s] of marked.entries()) { $("rerun").disabled = true; $("rerun").textContent = `Running ${i + 1} of ${marked.length}`; await api("/api/rerun", { id: s.id, model: model() }); }
+    await refresh();
+  });
+}
+guard(async () => { await refresh(); await drawMode(); })();
+</script>
+</html>

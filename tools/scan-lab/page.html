@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Scan lab</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink:#17201b; --dim:#66706a; --line:#dfe3e0; --green:#006039; --bg:#f5f6f5 }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui,sans-serif }
+  main { max-width:1080px; margin:auto; padding:24px 20px 80px }
+  h1 { font-size:24px; margin:0 } h2 { font-size:18px; margin:36px 0 10px }
+  p { margin:6px 0 } .dim { color:var(--dim) } .small { font-size:13px }
+  .panel { background:#fff; border-radius:12px; padding:18px; margin-top:16px }
+  .warn { background:#fff3d6; border-radius:12px; padding:12px 16px; margin-top:16px }
+  .bad { color:#a32020 }
+  #drop { border:2px dashed #b9c2bc; border-radius:12px; padding:34px; text-align:center; cursor:pointer; display:block }
+  #drop.over { border-color:var(--green); background:#eef6f1 }
+  button { font:inherit; font-weight:600; border:0; border-radius:99px; padding:9px 18px; background:var(--green); color:#fff; cursor:pointer }
+  button.quiet { background:none; color:var(--ink); border:1px solid #b9c2bc }
+  button:disabled { opacity:.45; cursor:default }
+  input,select { font:inherit; padding:8px 10px; border:1px solid #c6cdc8; border-radius:8px; background:#fff; max-width:100% }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px }
+  .pair { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:28px }
+  .shot { height:440px; background:#eceeec; border-radius:10px; display:grid; place-items:center; overflow:hidden; text-align:center; color:var(--dim); padding:6px }
+  .shot img { max-width:100%; max-height:428px; object-fit:contain }
+  dl { display:grid; grid-template-columns:90px 1fr; gap:4px 10px; margin:12px 0 } dt { color:var(--dim) } dd { margin:0 }
+  .name { font-size:28px; line-height:1.15; margin:0 0 4px }
+  .value { font-size:24px; font-weight:600; margin:18px 0 0 }
+  .own { display:flex; gap:12px; align-items:center; margin-top:12px }
+  .own img { width:64px; height:64px; object-fit:cover; border-radius:8px }
+  summary { cursor:pointer } details { margin-top:14px }
+  .close { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:10px }
+  .close button, .hits button { background:#f3f5f3; color:var(--ink); border-radius:10px; font-weight:400; font-size:13px; padding:12px; text-align:left; overflow-wrap:anywhere }
+  .close button[aria-pressed=true] { outline:2px solid var(--green) }
+  .close b { display:block; font-size:15px }
+  .hits { display:flex; gap:10px; overflow-x:auto; margin-top:8px } .hits button { width:150px; flex:none }
+  table { border-collapse:collapse; width:100% } th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line) } th { font-size:13px; color:var(--dim); font-weight:500 }
+  canvas { max-width:100%; max-height:460px; touch-action:none; cursor:crosshair; border-radius:8px }
+  @media (max-width:700px) { .pair { grid-template-columns:1fr } .panel { overflow-x:auto } }
+</style>
+<main>
+  <h1>Scan lab</h1>
+  <p class="dim">Add a watch photo to see its brand, model and value.</p>
+  <div id="mode"></div>
+  <div class="panel">
+    <label id="drop">Drop a photo here, paste one, or click to choose
+      <input id="file" type="file" accept="image/*" hidden></label>
+    <div id="prep" hidden>
+      <p class="small dim">Drag a box around the watch to crop it. Skip this if the watch fills the photo.</p>
+      <canvas id="canvas"></canvas>
+      <div class="row">
+        <input id="source" size="34" placeholder="Where the photo came from (optional)" aria-label="Where the photo came from">
+      </div>
+      <div class="row"><button id="go">Identify</button><button class="quiet" id="cancel">Cancel</button><span id="busy" class="dim" role="status"></span></div>
+    </div>
+    <p id="err" class="bad" role="alert"></p>
+  </div>
+  <div id="result" hidden>
+    <div class="panel">
+      <div id="answer"></div>
+      <div id="save"></div>
+    </div>
+  </div>
+  <div id="reviews"></div>
+  <h2>Photos</h2>
+  <div class="panel" id="history"></div>
+</main>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+let state, current, img, box, timer, drawn = "";
+
+async function api(path, body) {
+  const r = await fetch(path, body && { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error);
+  return j;
+}
+const guard = (fn) => async (...a) => {
+  $("err").textContent = "";
+  try { await fn(...a); } catch (e) { $("err").textContent = e.message; $("err").scrollIntoView({ block: "center" }); }
+};
+const load = (src) => new Promise((ok, no) => {
+  const i = new Image();
+  i.onload = () => ok(i);
+  i.onerror = () => no(new Error("This browser can't open that file. Try JPEG or PNG. HEIC opens in Safari."));
+  i.src = src;
+});
+
+const model = () => $("model")?.value ?? "";
+const scanNow = () => state.scans.find((s) => s.id === current);
+const isPending = (s) => [s.artwork, s.priceJob, s.checkJob].some((j) => j?.status === "pending");
+
+async function refresh() {
+  state = await api("/api/state");
+  drawAnswer(); drawReviews(); drawHistory();
+  clearTimeout(timer);
+  if (state.scans.some(isPending)) timer = setTimeout(guard(refresh), 1500);
+}
+/** Opening a scan only shows what is stored. It never starts paid work. */
+function open(id) {
+  current = id; drawn = "";
+  drawAnswer(); drawSave();
+  $("result").scrollIntoView({ behavior: "smooth" });
+}
+
+async function drawMode() {
+  if (!state.hasKey) {
+    $("mode").innerHTML = `<div class="warn"><b>No OpenAI key yet.</b> The lab can't read photos, so it won't guess. You can still add a photo, look the watch up and save it.</div>`;
+    return;
+  }
+  const { models, note } = await api("/api/models");
+  const chosen = models.includes(localStorage.model) ? localStorage.model : models.includes("gpt-6-luna") ? "gpt-6-luna" : models[0];
+  $("mode").innerHTML = `<div class="row"><label>AI model <select id="model">${models.map((m) => `<option ${m === chosen ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label></div>
+    ${note ? `<div class="warn">Could not check which models your account has. ${esc(note)}</div>` : models.length ? "" : `<div class="warn">Your OpenAI account has none of the models this lab knows the price of.</div>`}`;
+  $("model").onchange = () => localStorage.model = model();
+}
+
+const canvas = $("canvas"), ctx = canvas.getContext("2d");
+function paint() {
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  if (!box) return;
+  ctx.strokeStyle = "#00c878"; ctx.lineWidth = Math.max(3, canvas.width / 250);
+  ctx.strokeRect(box.x, box.y, box.w, box.h);
+}
+const pick = guard(async (file) => {
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  try { img = await load(url); } finally { URL.revokeObjectURL(url); }
+  const s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+  canvas.width = Math.round(img.naturalWidth * s); canvas.height = Math.round(img.naturalHeight * s);
+  box = null; paint();
+  $("drop").hidden = true; $("drop").style.display = "none"; $("prep").hidden = false;
+});
+function reset() {
+  $("drop").style.display = ""; $("drop").hidden = false; $("prep").hidden = true;
+  $("file").value = $("source").value = "";
+}
+const at = (e) => {
+  const r = canvas.getBoundingClientRect();
+  const clamp = (n, m) => Math.max(0, Math.min(m, n));
+  return [clamp((e.clientX - r.left) * canvas.width / r.width, canvas.width), clamp((e.clientY - r.top) * canvas.height / r.height, canvas.height)];
+};
+let from;
+canvas.onpointerdown = (e) => { from = at(e); canvas.setPointerCapture(e.pointerId); };
+canvas.onpointermove = (e) => {
+  if (!from) return;
+  const [x, y] = at(e);
+  box = { x: Math.min(x, from[0]), y: Math.min(y, from[1]), w: Math.abs(x - from[0]), h: Math.abs(y - from[1]) };
+  paint();
+};
+canvas.onpointerup = () => { from = null; if (box && (box.w < 40 || box.h < 40)) box = null; paint(); };
+$("file").onchange = (e) => pick(e.target.files[0]);
+$("cancel").onclick = reset;
+for (const n of ["dragover", "dragleave", "drop"]) $("drop").addEventListener(n, (e) => {
+  e.preventDefault(); $("drop").classList.toggle("over", n === "dragover");
+  if (n === "drop") pick(e.dataTransfer.files[0]);
+});
+addEventListener("paste", (e) => { const f = [...e.clipboardData.files][0]; if (f) pick(f); });
+
+$("go").onclick = guard(async () => {
+  $("go").disabled = true; $("busy").textContent = "Reading the photo…";
+  try {
+    const b = box ?? { x: 0, y: 0, w: canvas.width, h: canvas.height };
+    const out = document.createElement("canvas"); out.width = Math.round(b.w); out.height = Math.round(b.h);
+    const o = out.getContext("2d"); o.fillStyle = "#fff"; o.fillRect(0, 0, out.width, out.height);
+    // Drawing from the original, not the canvas, keeps the crop outline out of the photo.
+    const k = img.naturalWidth / canvas.width;
+    o.drawImage(img, b.x * k, b.y * k, b.w * k, b.h * k, 0, 0, out.width, out.height);
+    const r = await api("/api/scan", {
+      jpeg: out.toDataURL("image/jpeg", .9).split(",")[1], model_used: model(), source: $("source").value,
+    });
+    reset(); await refresh(); open(r.id);
+  } finally { $("go").disabled = false; $("busy").textContent = ""; }
+});
+
+const money = (n) => `$${Math.round(n).toLocaleString()}`;
+const cents = (n) => n < .01 ? `$${n.toFixed(4)}` : `$${n.toFixed(2)}`;
+const link = (u) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(new URL(u).hostname.replace(/^www\./, ""))}</a>`;
+const say = (v) => v && v !== "unknown" && v !== "other" ? v.replaceAll("_", " ") : "";
+const seen = (t) => t ? [[say(t.dial_color), "dial"], [say(t.case_material), "case"], [say(t.bezel_color), "bezel"]].filter(([v]) => v).map((p) => p.join(" ")).join(", ") : "";
+
+function pictureBlock(s) {
+  const a = s.artwork;
+  if (a?.status === "ready") return `<div class="shot"><img src="${esc(a.url)}" alt="Picture of the ${esc(s.answer.brand)} ${esc(s.answer.model)}"></div>`;
+  if (a?.status === "pending") return `<div class="shot" role="status">Making the picture…</div>`;
+  const own = `<div class="shot"><img src="/photo/${s.id}" alt="Your photo"></div>`;
+  if (a?.status === "failed") return `${own}<p class="small bad">The picture could not be made. ${esc(a.error)}</p><button class="quiet" data-do="picture">Try again</button>`;
+  return own + (a && s.traits && state.hasKey ? `<div class="row"><button class="quiet" data-do="picture">Make a picture</button></div>` : "");
+}
+function priceBlock(s) {
+  if (!s.answer) return "";
+  if (s.priceJob?.status === "pending") return `<p class="dim" role="status">Looking up prices…</p>`;
+  if (s.priceJob?.status === "failed") return `<p class="bad">No value yet. ${esc(s.priceJob.error)}</p><button class="quiet" data-do="price">Try again</button>`;
+  const p = s.price, metal = say(s.traits?.case_material);
+  if (!p) return state.hasKey ? `<div class="row"><button class="quiet" data-do="price">Get a value</button></div>` : "";
+  const what = s.isReferencePrice ? `reference ${esc(s.answer.reference)}` : `any ${metal ? `${esc(metal)} ` : ""}${esc(s.answer.model)}`;
+  return `${p.typical ? `<p class="value">About ${money(p.typical)}</p><p class="dim">Asking prices from ${money(p.low)} to ${money(p.high)}, for ${what}.</p>`
+    : `<p><b>Too few listings for a value.</b> <span class="dim">Found ${p.listings.length}. It takes 3 from at least 2 sellers.</span></p>`}
+    ${s.answer.reference && !s.isReferencePrice && state.hasKey ? `<button class="quiet" data-do="price">Get a value for this reference</button>` : ""}
+    <details><summary class="dim small">Where this comes from</summary>
+      ${p.listings.length ? `<ul class="small">${p.listings.map((l) => `<li>${link(l.url)} ${money(l.price)}${l.condition === "unknown" ? "" : `, ${l.condition}`}</li>`).join("")}</ul>` : ""}
+      <p class="small dim">Checked ${new Date(p.at).toLocaleDateString()}. ${p.basis === "mixed" ? "Includes new watches, so it can run high. " : ""}These are asking prices, not sold prices.</p>
+      ${s.answer.reference && !s.isReferencePrice || !state.hasKey ? "" : `<button class="quiet" data-do="price">Check again</button>`}</details>`;
+}
+const closeCards = (s, list) => `<div class="close">${list.map((c, i) => {
+  const on = c.reference ? s.answer?.reference === c.reference : s.answer?.model === c.model;
+  return `<button data-pick="${i}" aria-pressed="${on}"><b>${esc(c.reference ?? c.model)}</b>${esc(c.difference)}</button>`;
+}).join("")}</div>`;
+
+function answerText(s) {
+  const m = s.match, a = s.answer;
+  const title = a && `<h2 class="name">${esc(a.brand)} ${esc(a.model)}</h2>${a.reference ? `<p>Reference ${esc(a.reference)}</p>` : ""}`;
+  if (s.isOld) return `${title ?? `<h2 class="name">Not identified</h2>`}<p class="dim">This photo was scanned with the older version.</p>
+    ${state.hasKey ? `<div class="row"><button class="quiet" data-do="rerun">Scan again</button></div>` : ""}`;
+  if (!m) return `${title ?? `<h2 class="name">Not identified yet</h2>`}${s.error ? "" : `<p class="dim">No AI has read this photo.</p>`}
+    ${state.hasKey ? `<div class="row"><button class="quiet" data-do="rerun">Scan again</button></div>` : ""}`;
+  if (m.kind === "unknown") return title ?? `<h2 class="name">We could not tell which watch this is</h2><p class="dim">Try a sharp photo that shows the whole dial, or type the watch in below.</p>`;
+  const read = seen(s.traits) ? `<p class="dim">Your photo shows a ${esc(seen(s.traits))}.</p>` : "";
+  if (m.kind === "choose") return `${title ?? `<h2 class="name">Which ${esc(s.traits.brand)} is it?</h2>`}${read}
+    <p>${a ? "You can still change your choice." : "These fit your photo. Pick the right one."}</p>${closeCards(s, m.options)}`;
+  if (m.kind === "sure") return `${title}${read}`;
+  if (a) return `${title}${read}`;
+  if (!m.name) return `<h2 class="name">${esc(m.brand)}</h2><p class="dim">The photo does not show enough to tell the model. Type it in below if you know it.</p>`;
+  const r = s.review;
+  return `<h2 class="name">${esc(m.brand)} ${esc(m.name)}</h2>${read}<p>This model is not on our list yet.</p>
+    ${s.checkJob?.status === "pending" ? `<p class="dim" role="status">Checking the web for it…</p>`
+      : r?.status === "found" ? `<p class="dim">We found it at ${r.sources.map(link).join(", ")}. It is waiting for review.</p>`
+      : r?.status === "not_found" ? `<p class="dim">We found no page that confirms it, so the name may be wrong. It is waiting for review.</p>`
+      : r ? `<p class="dim">It is waiting for review. The web was not checked: ${esc(r.note)}</p>` : ""}`;
+}
+function drawAnswer() {
+  const s = scanNow();
+  $("result").hidden = !s;
+  if (!s) return;
+  // Redrawing only on a change keeps open details open while a picture is being made.
+  const now = JSON.stringify(s);
+  if (now === drawn) return;
+  drawn = now;
+  const refine = s.match?.kind === "sure" ? s.match.refine : [];
+  $("answer").innerHTML = `<div class="pair"><div>${pictureBlock(s)}</div><div>
+    ${s.error ? `<p class="bad">The last scan did not finish. ${esc(s.error)}</p>` : ""}
+    ${answerText(s)}
+    ${priceBlock(s)}
+    ${refine.length ? `<details><summary class="dim">Not quite? See close matches</summary>${closeCards(s, refine)}</details>` : ""}
+    ${s.artwork?.status === "ready" ? `<div class="own"><img src="/photo/${s.id}" alt="Your photo"><span class="dim small">Your photo</span></div>` : ""}
+    ${s.traits ? `<p class="dim small">Read by ${esc(s.model)} in ${(s.ms / 1000).toFixed(1)} s for ${cents(s.usd)}.</p>` : ""}
+  </div></div>`;
+  document.querySelectorAll("[data-do]").forEach((b) => b.onclick = guard(async () => {
+    b.disabled = true;
+    try { await api(`/api/${b.dataset.do}`, { id: s.id, model_used: model() }); } finally { b.disabled = false; }
+    await refresh(); if (b.dataset.do === "rerun") drawSave();
+  }));
+  const list = s.match?.kind === "choose" ? s.match.options : refine;
+  document.querySelectorAll("[data-pick]").forEach((b) => b.onclick = guard(async () => {
+    const c = list[b.dataset.pick];
+    await api("/api/pick", { id: s.id, model_id: c.model_id, reference_id: c.reference_id, model_used: model() });
+    await refresh(); drawSave();
+  }));
+}
+
+function drawSave(done) {
+  const s = scanNow();
+  if (!s) return;
+  const m = s.match;
+  const t = s.saved ?? s.answer ?? (m?.kind === "unlisted" ? { brand: m.brand, model: m.name } : { brand: s.traits?.brand });
+  $("save").innerHTML = `<h2>${s.saved ? "Saved" : "Save this watch"}</h2>
+    ${done ? `<p role="status"><b>Saved.</b></p>` : ""}
+    <form id="form" class="row">
+      <input name="brand" placeholder="Brand" aria-label="Brand" value="${esc(t.brand)}" required>
+      <input name="model" placeholder="Model" aria-label="Model" value="${esc(t.model)}" required>
+      <input name="reference" placeholder="Reference (optional)" aria-label="Reference, optional" value="${esc(t.reference)}">
+      <button>${s.saved ? "Update" : "Save"}</button>
+    </form>
+    <div class="row"><input id="find" size="44" aria-label="Search watches" placeholder="Or search ${state.watchCount.toLocaleString()} watches on file"></div><div id="hits" class="hits"></div>`;
+  const f = $("form");
+  f.onsubmit = guard(async (e) => {
+    e.preventDefault();
+    await api("/api/save", { id: s.id, ...Object.fromEntries(new FormData(f)) });
+    await refresh(); drawSave(true);
+  });
+  let wait, turn = 0;
+  $("find").oninput = () => {
+    clearTimeout(wait);
+    const q = $("find").value.trim(), mine = ++turn;
+    if (q.length < 2) { $("hits").innerHTML = ""; return; }
+    wait = setTimeout(guard(async () => {
+      const hits = await api(`/api/lookup?q=${encodeURIComponent(q)}`);
+      if (mine !== turn) return;
+      $("hits").innerHTML = hits.map((h, i) => `<button type="button" data-hit="${i}"><b>${esc(h.brand)} ${esc(h.reference)}</b><br>${esc(h.name)}</button>`).join("") || `<span class="dim small">Nothing on file. Type it in above.</span>`;
+      document.querySelectorAll("[data-hit]").forEach((b) => b.onclick = () => {
+        for (const k of ["brand", "model", "reference"]) f.elements[k].value = hits[b.dataset.hit][k];
+        $("hits").innerHTML = ""; $("find").value = "";
+      });
+    }), 150);
+  };
+}
+
+function drawReviews() {
+  const says = { found: "Real, found on the web", not_found: "Not found on the web", unchecked: "Web not checked" };
+  $("reviews").innerHTML = state.reviews.length ? `<h2>Models waiting for review</h2><div class="panel"><table><tr><th>Model<th>Result<th>Pages<th>Scans</tr>
+    ${state.reviews.map((r) => `<tr><td>${esc(r.brand)} ${esc(r.name)}<td>${says[r.status]}<td>${r.sources.map(link).join(", ")}<td>${r.seen}</tr>`).join("")}</table>
+    <p class="small dim">Nothing here is added to the model list by itself.</p></div>` : "";
+}
+const short = (s) => {
+  if (s.answer) return `${esc(s.answer.brand)} ${esc(s.answer.model)}`;
+  if (s.match?.kind === "choose") return `${esc(s.traits.brand)}, pick a model`;
+  if (s.match?.kind === "unlisted") return `${esc(s.match.brand)} ${esc(s.match.name)}, not on our list`;
+  return "Not identified";
+};
+function drawHistory() {
+  $("history").innerHTML = state.scans.length ? `<table><tr><th>Photo<th>Watch<th>Saved<th></tr>${state.scans.map((s) => `<tr><td><img src="/photo/${s.id}" alt="" height="52"><td>${short(s)}<td>${s.saved ? "Yes" : "No"}<td><button class="quiet" data-open="${s.id}">Open</button> <button class="quiet" data-del="${s.id}">Delete</button></tr>`).join("")}</table>` : `<p class="dim">No photos yet.</p>`;
+  document.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => open(b.dataset.open));
+  document.querySelectorAll("[data-del]").forEach((b) => b.onclick = guard(async () => {
+    if (confirm("Delete this photo and its result?")) { await api("/api/delete", { id: b.dataset.del }); await refresh(); }
+  }));
+}
+guard(async () => { await refresh(); await drawMode(); })();
+</script>
+</html>
