@@ -97,12 +97,14 @@ export function drawableModelIds(match: Match): string[] {
 
 /** The shared price found online, or null when nobody has found one in time. */
 export async function loadFoundPrice(admin: SupabaseClient, subject: PriceSubject): Promise<Estimate | null> {
-  const { data, error } = await admin.from("watch_online_prices").select("estimate")
-    .eq("key", priceKey(subject)).eq("status", "ready")
+  // A watch that just joined our list still has the price found under its name alone.
+  const keys = [priceKey(subject), priceKey({ ...subject, isBroad: false })];
+  const { data, error } = await admin.from("watch_online_prices").select("key, estimate")
+    .in("key", keys).eq("status", "ready")
     .gte("checked_at", new Date(Date.now() - PRICE_MAX_AGE_DAYS * 86_400_000).toISOString())
-    .maybeSingle<{ estimate: Estimate }>();
+    .returns<{ key: string; estimate: Estimate }[]>();
   if (error) throw new Error(error.message);
-  return data?.estimate ?? null;
+  return (data.find((row) => row.key === keys[0]) ?? data[0])?.estimate ?? null;
 }
 
 /** Null until the scan has one name to price. A listed name covers many versions until a reference is picked. */
@@ -113,7 +115,9 @@ export function priceSubject(
   if (match.kind === "unlisted") return match.name ? { brand: match.brand, name: match.name, case_material } : null;
   if (!model) return null;
   const { brand, name } = model;
-  return reference ? { brand, name, case_material, reference } : { brand, name, case_material, isBroad: true };
+  return reference ? { brand, name, case_material, reference } : {
+    brand, name, case_material, isBroad: true, dial_color: traits.dial_color, guesses: traits.optional_candidate_refs.slice(0, 3),
+  };
 }
 
 /** Our own price for one version, when it is on file for this model. */

@@ -2,9 +2,9 @@
 // This file checks them and works out the price, so the AI's own idea of a value is never used.
 import { type EbayConfig, ebayListings, ebaySearchPage } from "./ebay.ts";
 import { GENERIC, nameModel } from "./match.ts";
-import { namesReference, refKey } from "./references.ts";
+import { cleanReference, isCalibreIn, isMovementNumber, namesReference, refKey } from "./references.ts";
 import { AiError, callProvider, textCost } from "./read.ts";
-import type { CanonicalModel, CaseMaterial, Estimate } from "./types.ts";
+import type { CanonicalModel, CaseMaterial, DialColor, Estimate } from "./types.ts";
 
 export interface Listing {
   url: string;
@@ -19,10 +19,13 @@ export interface PriceSubject {
   brand: string;
   name: string;
   case_material: CaseMaterial;
+  dial_color?: DialColor;
   /** One exact version. */
   reference?: string;
   /** The name covers many versions, so the answer is a wide, typical range. */
   isBroad?: boolean;
+  /** The AI's guesses at the version, likeliest first. They pick which listings to price from, and are never shown. */
+  guesses?: readonly string[];
 }
 export interface FoundPrice {
   /** Null when too few listings survive the checks. */
@@ -112,13 +115,14 @@ export function priceFrom(
   found: readonly Listing[],
   sources: readonly string[],
 ): Omit<FoundPrice, "usd"> {
+  if (subject.reference && isMovementNumber(subject.brand, subject.reference)) return { estimate: null, listings: [], rejected: found.length };
   const opened = new Set(sources.map(pageKey).filter(Boolean));
   const seen = new Set<string>();
   let ok = found.filter((l) => {
     // A shop's collection page and product page can both show one watch.
     const page = pageKey(l.url), id = `${sellerOf(l)}|${l.price}`;
     const good = opened.has(page) && (l.seller ? isNamed(subject.brand, l.title) : !isBlocked(l.url)) && l.currency.toUpperCase() === "USD" && l.price > 0 && !isPart(subject, l.title) &&
-      (subject.reference ? namesReference(subject.reference, l.title) : isNamed(subject.name, l.title));
+      (subject.reference ? namesReference(subject.reference, l.title) && !isCalibreIn(subject.reference, l.title) : isNamed(subject.name, l.title));
     if (!good || seen.has(id)) return false;
     seen.add(id);
     return true;
@@ -253,7 +257,54 @@ async function searchOnce(input: string, cfg: PriceConfig) {
 /** One price per reference, or per name and metal. A gold case can cost ten times a steel one. */
 export function priceKey(s: PriceSubject): string {
   if (s.reference) return `${words(s.brand).join("-")}.ref.${refKey(s.reference)}`;
-  return [s.brand, s.name, s.case_material].map((part) => words(part).join("-")).join(".");
+  const parts = [s.brand, s.name, s.case_material].map((part) => words(part).join("-"));
+  if (!s.isBroad) return parts.join(".");
+  // Two people whose photos look alike share one price.
+  return [...parts, s.dial_color ?? "unknown", ...(s.guesses?.length ? [`like-${refKey(s.guesses[0]!)}`] : [])].join(".");
+}
+
+const MAX_GUESSES = 3;
+/** CV2010.BA0794 is a CV2010 on a bracelet, and 5650G-001 is a 5650G. */
+function withoutStrapCode(reference: string): string | null {
+  const short = reference.replace(/[.\-\/ ][^.\-\/ ]*$/, "");
+  return short !== reference && short.replace(/\D/g, "").length >= 3 ? cleanReference(short) : null;
+}
+/** What to try for a guess: the first guess, then the same without its strap code, then the other guesses. */
+export function guessesFor(subject: PriceSubject): string[] {
+  const [first, ...rest] = (subject.guesses ?? []).slice(0, MAX_GUESSES)
+    .flatMap((g) => cleanReference(g) ?? []).filter((g) => !isMovementNumber(subject.brand, g));
+  if (!first) return [];
+  return [...new Set([first, withoutStrapCode(first), ...rest].filter((g) => g !== null))];
+}
+/** The guess can be wrong, so its range is never tighter than this either way. */
+const GUESS_MARGIN = 1.25;
+
+/**
+ * A price from eBay for a name that covers many versions. Listings for the version the AI guesses come first:
+ * they were within 25% of the true version's price for 67 of 83 watches, against 41 by name alone.
+ * Then the metal and dial the photo shows, then the name.
+ */
+async function similarPrice(subject: PriceSubject, ebay: EbayConfig): Promise<Omit<FoundPrice, "usd">> {
+  const look = async (s: PriceSubject, isFiltered: boolean) => {
+    const found = await ebayListings(s, ebay, isFiltered);
+    return priceFrom(s, found, found.map((l) => l.url));
+  };
+  for (const reference of guessesFor(subject)) {
+    const found = await look({ ...subject, reference, isBroad: false }, false), e = found.estimate;
+    if (e) {
+      const estimate: Estimate = {
+        ...e, basis: "model",
+        low_cents: Math.min(e.low_cents, cents(e.value_cents / 100 / GUESS_MARGIN)),
+        high_cents: Math.max(e.high_cents, cents(e.value_cents / 100 * GUESS_MARGIN)),
+      };
+      return { ...found, estimate };
+    }
+  }
+  for (const s of [subject, { ...subject, dial_color: undefined }]) {
+    const found = await look(s, true);
+    if (found.estimate) return found;
+  }
+  return await look(subject, false);
 }
 
 /** Asks eBay first, which is free. Then searches the web up to twice, only while there is too little. */
@@ -265,6 +316,10 @@ export async function findPrice(subject: PriceSubject, cfg: PriceConfig, maxSear
   const found: Listing[] = [], sources: string[] = [];
   if (cfg.ebay) {
     try {
+      if (subject.isBroad) {
+        const similar = await similarPrice(subject, cfg.ebay);
+        if (similar.estimate) return { ...similar, usd: 0 };
+      }
       found.push(...await ebayListings(subject, cfg.ebay));
       sources.push(...found.map((l) => l.url));
     } catch (e) {

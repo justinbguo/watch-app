@@ -17,7 +17,7 @@ A scan answers with brand and model. The reference is an optional refinement, an
 
 The contract is `supabase/functions/_shared/scan/types.ts`. The server and the scan lab run the same code in that folder.
 
-The readers are OpenAI `gpt-6.1-terra` and `gpt-6-luna`. `AI_SCAN_MODEL` and `AI_SCAN_SECOND_MODEL` change them, and they must differ. When one fails, the other's answer is offered as a question, never as `sure`.
+One reader replaced the two in 0072. This describes the scan with `AI_SCAN_CHECK_MODEL` set: when one reader fails, the other's answer is offered as a question, never as `sure`.
 
 ## Why
 

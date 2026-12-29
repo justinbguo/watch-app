@@ -69,32 +69,6 @@ Deno.test("no brand is unknown, and a new name is unlisted", () => {
   assertEquals(run({ brand: "Benjamin James", model_family: "Scarifour" }), { kind: "unlisted", brand: "Benjamin James", name: "Scarifour" });
 });
 
-Deno.test("close matches follow the photo and state only recorded differences", () => {
-  const m = run({ model_family: "Submariner", dial_color: "green", case_material: "steel" });
-  assert(m.kind === "sure");
-  assertEquals(m.refine[0]?.reference, "116610LV");
-  assert(m.refine.length === 2 || m.refine.length === 3);
-  assert(m.refine[0]?.difference.toLowerCase().includes("green dial"));
-  assert(!m.refine[0]?.difference.includes("mm"), "every size is 40 mm, so size is not a difference");
-});
-
-Deno.test("a difference in size alone is said to be invisible", () => {
-  const m = run({ model_family: "Explorer" });
-  assert(m.kind === "sure");
-  assertEquals(m.refine.map((r) => r.difference), [
-    "36 mm. This cannot be seen in the photo.", "40 mm. This cannot be seen in the photo.",
-  ]);
-});
-
-Deno.test("no difference on file is said, not invented", () => {
-  const m = run({ model_family: "Explorer" }, [ref("rolex-explorer", "1016"), ref("rolex-explorer", "14270")]);
-  assert(m.kind === "sure");
-  for (const r of m.refine) assertEquals(r.difference, "We have no recorded difference for this one.");
-  const one = run({ model_family: "Explorer" }, [ref("rolex-explorer", "1016")]);
-  assert(one.kind === "sure");
-  assertEquals(one.refine, []);
-});
-
 Deno.test("never more than three options", () => {
   const m = run({
     model_family: "Submariner", optional_candidate_refs: ["126600", "124270", "9"], visible_dial_text: ["Milgauss"],

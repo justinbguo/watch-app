@@ -1,7 +1,7 @@
 // Turns what the AI read into one model, a short choice, or an honest "not in our list".
 // Pure: no network, no clock, no storage.
 import { brandKey, plain, sameBrand } from "./models.ts";
-import type { CanonicalModel, CaseMaterial, CloseMatch, KnownReference, Match, Traits } from "./types.ts";
+import type { CanonicalModel, KnownReference, Match, Traits } from "./types.ts";
 
 type Models = readonly CanonicalModel[];
 type References = readonly KnownReference[];
@@ -133,11 +133,6 @@ export function modelOfReference(
   return id ? models.find((m) => m.id === id) : named && named.rank > 0 ? named : undefined;
 }
 
-const METALS: Partial<Record<CaseMaterial, string>> = {
-  steel: "steel case", titanium: "titanium case", yellow_gold: "yellow gold case", rose_gold: "rose gold case",
-  white_gold: "white gold case", platinum: "platinum case", two_tone: "two-tone case", ceramic: "ceramic case",
-  bronze: "bronze case", carbon: "carbon case", resin: "resin case",
-};
 const span = (ns: number[]) => {
   const low = Math.min(...ns), high = Math.max(...ns);
   return low === high ? `${low}` : `${low} to ${high}`;
@@ -145,24 +140,15 @@ const span = (ns: number[]) => {
 const yearsIn = (refs: References) =>
   refs.flatMap((r) => (r.years.match(/\b(?:18|19|20)\d\d\b/g) ?? []).map(Number));
 
-/** Facts in plain words. An unknown fact is "". */
+/** Facts in plain words. An unknown fact is "". One model comes in many metals and colors, so those tell no two models apart. */
 interface Facts {
-  metal: string;
-  dial: string;
   size: string;
   years: string;
 }
-const factsOf = (r: KnownReference): Facts => ({
-  metal: METALS[r.case_material] ?? "",
-  dial: ["unknown", "other"].includes(r.dial_color) ? "" : `${r.dial_color} dial`,
-  size: r.size_mm ? `${r.size_mm} mm` : "",
-  years: yearsIn([r]).length ? `dated ${span(yearsIn([r]))}` : "",
-});
 function modelFacts(m: CanonicalModel, refs: References): Facts {
   const mine = refs.filter((r) => r.model_id === m.id);
   const sizes = mine.flatMap((r) => r.size_mm ? [r.size_mm] : []), years = yearsIn(mine);
   return {
-    metal: "", dial: "", // One model comes in many metals and colors, so neither tells two models apart.
     size: sizes.length ? `${span(sizes)} mm` : "",
     years: years.length ? `dated ${span(years)}` : "",
   };
@@ -170,36 +156,13 @@ function modelFacts(m: CanonicalModel, refs: References): Facts {
 
 /** Says only what the records say, and only where they differ. */
 function differences(all: Facts[]): string[] {
-  const differs = (["metal", "dial", "size", "years"] as const)
+  const differs = (["size", "years"] as const)
     .filter((k) => new Set(all.map((f) => f[k]).filter(Boolean)).size > 1);
-  const isVisible = differs.includes("metal") || differs.includes("dial");
   return all.map((f) => {
     const mine = differs.map((k) => f[k]).filter(Boolean).join(", ");
     if (!mine) return "We have no recorded difference for this one.";
-    return `${mine.charAt(0).toUpperCase()}${mine.slice(1)}.${isVisible ? "" : " This cannot be seen in the photo."}`;
+    return `${mine.charAt(0).toUpperCase()}${mine.slice(1)}. This cannot be seen in the photo.`;
   });
-}
-
-export function closeReferences(model: CanonicalModel, t: Traits, voted: Set<string>, refs: References): CloseMatch[] {
-  const fit = (known: string, seen: string) =>
-    [known, seen].some((x) => x === "unknown" || x === "other") ? 0 : known === seen ? 2 : -2;
-  const score = (r: KnownReference) =>
-    (voted.has(r.id) ? 3 : 0) + fit(r.dial_color, t.dial_color) + fit(r.case_material, t.case_material);
-  const ranked = refs.filter((r) => r.model_id === model.id)
-    .map((r) => ({ r, points: score(r), facts: factsOf(r) }))
-    .sort((a, b) => b.points - a.points || (a.r.id < b.r.id ? -1 : 1));
-  const seen = new Set<string>();
-  const picked = ranked.filter(({ facts }) => {
-    const key = Object.values(facts).join("|");
-    return !seen.has(key) && seen.add(key);
-  }).slice(0, 3);
-  // Two that look identical on file still beat an empty list.
-  if (picked.length < 2) picked.push(...ranked.filter((x) => !picked.includes(x)).slice(0, 2 - picked.length));
-  if (picked.length < 2) return [];
-  const text = differences(picked.map((p) => p.facts));
-  return picked.map(({ r }, i) => ({
-    model_id: model.id, model: model.name, reference_id: r.id, reference: r.reference, difference: text[i] ?? "",
-  }));
 }
 
 function choice(options: CanonicalModel[], refs: References): Match {
@@ -225,16 +188,11 @@ const ENOUGH_VOTES = 2;
 export function matchModel(t: Traits, models: Models, refs: References): Match {
   if (!t.brand.trim()) return { kind: "unknown" };
 
-  const voted = new Set<string>();
   const votes = [...new Set(t.optional_candidate_refs)].flatMap((reference) => {
     const model = modelOfReference(t.brand, reference, models, refs);
-    if (!model) return [];
-    for (const r of findReferences(t.brand, reference, models, refs)) voted.add(r.id);
-    return [model];
+    return model ? [model] : [];
   });
-  const sure = (model: CanonicalModel): Match => ({
-    kind: "sure", model, refine: closeReferences(model, t, voted, refs),
-  });
+  const sure = (model: CanonicalModel): Match => ({ kind: "sure", model });
 
   const name = modelFromName(t, models), dial = modelFromDial(t, models);
   let model = name ?? dial;

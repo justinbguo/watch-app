@@ -1,14 +1,11 @@
 // Watches for sale on eBay now. These are asking prices: eBay gives sold prices only to partners it approves.
-import { encodeBase64 } from "@std/encoding/base64";
 import type { Listing, PriceSubject } from "./price.ts";
-import type { Lookalike } from "./references.ts";
+import type { CaseMaterial, DialColor } from "./types.ts";
 
 export interface EbayConfig {
   readonly clientId: string;
   readonly clientSecret: string;
   readonly timeoutMs?: number;
-  /** Sends the scan photo to eBay, so it has its own switch. */
-  readonly searchesByImage?: boolean;
   readonly fetchFn?: typeof fetch;
 }
 
@@ -58,9 +55,27 @@ function wordsFor(s: PriceSubject): string {
 export const ebaySearchPage = (s: PriceSubject) =>
   `https://www.ebay.com/sch/${WRISTWATCHES}/i.html?${new URLSearchParams({ _nkw: wordsFor(s) })}`;
 
+// How sellers fill in eBay's own fields. eBay has no value for two-tone.
+const CASE: Partial<Record<CaseMaterial, string>> = {
+  steel: "Stainless Steel", yellow_gold: "Yellow Gold", rose_gold: "Rose Gold", white_gold: "White Gold",
+  platinum: "Platinum", titanium: "Titanium", ceramic: "Ceramic", bronze: "Bronze", carbon: "Carbon Fiber", resin: "Resin",
+};
+const DIAL: Partial<Record<DialColor, string>> = {
+  black: "Black", white: "White", silver: "Silver", grey: "Gray", blue: "Blue", green: "Green", cream: "Cream|Ivory|Beige",
+  champagne: "Champagne|Gold", gold: "Gold|Champagne", brown: "Brown", red: "Red", orange: "Orange", yellow: "Yellow",
+  pink: "Pink", purple: "Purple", turquoise: "Turquoise|Blue",
+};
+
+/** Keeps listings whose own fields match what the photo shows. */
+function aspectsOf(s: PriceSubject): string[] {
+  const metal = CASE[s.case_material], dial = s.dial_color && DIAL[s.dial_color];
+  return [...(metal ? [`Case Material:{${metal}}`] : []), ...(dial ? [`Dial Color:{${dial}}`] : [])];
+}
+
 /** Up to 50 Buy It Now listings. `seller` is only for counting sellers and must never be stored. */
-export async function ebayListings(subject: PriceSubject, cfg: EbayConfig): Promise<Listing[]> {
+export async function ebayListings(subject: PriceSubject, cfg: EbayConfig, isFiltered = false): Promise<Listing[]> {
   const query = new URLSearchParams({ q: wordsFor(subject), category_ids: WRISTWATCHES, limit: "50" });
+  if (isFiltered) query.set("aspect_filter", [`categoryId:${WRISTWATCHES}`, ...aspectsOf(subject)].join(","));
   const r = await call(`${API}/buy/browse/v1/item_summary/search?${query}`, {
     headers: { authorization: `Bearer ${await accessToken(cfg)}`, "x-ebay-c-marketplace-id": "EBAY_US" },
   }, cfg);
@@ -79,29 +94,4 @@ export async function ebayListings(subject: PriceSubject, cfg: EbayConfig): Prom
       seller: `ebay:${item.seller.username}`,
     }];
   });
-}
-
-/** Watches for sale that look like the photo. Empty when it is off or fails, because a scan must not wait on it. */
-export async function ebayLookalikes(photo: Uint8Array, cfg: EbayConfig | undefined): Promise<Lookalike[]> {
-  if (!cfg?.searchesByImage) return [];
-  try {
-    const quick = { ...cfg, timeoutMs: 5_000 };
-    const query = new URLSearchParams({ category_ids: WRISTWATCHES, limit: "50" });
-    const r = await call(`${API}/buy/browse/v1/item_summary/search_by_image?${query}`, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${await accessToken(quick)}`,
-        "content-type": "application/json",
-        "x-ebay-c-marketplace-id": "EBAY_US",
-      },
-      body: JSON.stringify({ image: encodeBase64(photo) }),
-    }, quick);
-    // deno-lint-ignore no-explicit-any
-    return (r.itemSummaries ?? []).flatMap((i: any) =>
-      i.title && i.seller?.username ? [{ title: String(i.title), seller: String(i.seller.username) }] : []
-    );
-  } catch (e) {
-    console.warn(JSON.stringify({ level: "warn", event: "ebay_image_failed", error: e instanceof Error ? e.message : "failed" }));
-    return [];
-  }
 }

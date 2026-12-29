@@ -1,42 +1,6 @@
 import { assert, assertEquals } from "@std/assert";
-import { findPrice, isPart, type Listing, priceFrom, priceKey } from "./price.ts";
-import { cleanReference, isReferenceSold, namesReference, referencesOf, versionsOf } from "./references.ts";
-import type { CanonicalModel, KnownReference, Traits } from "./types.ts";
-
-const sub: CanonicalModel = { id: "sub", brand: "Rolex", name: "Submariner", aliases: [], rank: 1 };
-const gmt: CanonicalModel = { id: "gmt", brand: "Rolex", name: "GMT-Master II", aliases: [], rank: 1 };
-const ref = (id: string, model_id: string, reference: string): KnownReference => ({
-  id, model_id, reference, dial_color: "black", case_material: "steel", size_mm: 40, years: "",
-});
-const traits = (refs: string[]) => ({
-  brand: "Rolex", model_family: "Submariner", variant: "", dial_color: "black", bezel_type: "dive", bezel_color: "black",
-  complications: [], case_shape: "round", case_material: "steel", strap_type: "metal_bracelet", visible_dial_text: [],
-  optional_candidate_refs: refs,
-} as Traits);
-const seen = (reference: string, sellers: number) =>
-  Array.from({ length: sellers }, (_, i) => ({ title: `Rolex Submariner ${reference} 40mm 2008`, seller: `${reference}-${i}` }));
-const names = (list: { reference: string | null }[]) => list.map((v) => v.reference);
-
-Deno.test("a model with nothing on file still offers versions, the AI's guess first", () => {
-  const found = versionsOf(sub, traits(["16610"]), [sub], [], [...seen("14060M", 5), ...seen("5513", 3), ...seen("168000", 2)]);
-  assertEquals(names(found), ["16610", "14060M", "5513"]);
-  assert(found.every((v) => v.reference_id === null && v.model_id === "sub"));
-});
-
-Deno.test("one version on file is offered, never assumed", () => {
-  const found = versionsOf(sub, traits(["5513"]), [sub], [ref("a", "sub", "124060")], seen("5513", 4));
-  assertEquals(names(found), ["5513"]);
-});
-
-Deno.test("a reference we know belongs to another model is not offered", () => {
-  const refs = [ref("g", "gmt", "16710")];
-  assertEquals(names(versionsOf(sub, traits(["16710"]), [sub, gmt], refs, seen("16610", 2))), ["16610"]);
-});
-
-Deno.test("look-alikes of another brand, one seller alone, sizes and years give no reference", () => {
-  const titles = [["Tudor Submariner 79090", "a"], ["Tudor Submariner 79090", "b"], ["Rolex 16610 40mm 2008 300m", "a"], ["Rolex 14060 40mm 2008 300m", "b"]];
-  assertEquals(referencesOf("Rolex", titles.map(([title, seller]) => ({ title: title!, seller: seller! }))), []);
-});
+import { findPrice, guessesFor, isPart, type Listing, priceFrom, priceKey } from "./price.ts";
+import { cleanReference, isCalibreIn, isMovementNumber, isReferenceSold, namesReference } from "./references.ts";
 
 Deno.test("a title names a reference only when it is that reference", () => {
   assert(namesReference("16570", "Rolex Explorer II 16570 Polar"));
@@ -120,4 +84,58 @@ Deno.test("a typical range reaches the cheap and the dear versions", () => {
   const subject = { brand: "Rolex", name: "Air-King", case_material: "steel" as const, isBroad: true };
   const found = priceFrom(subject, market, urls(market)).estimate;
   assertEquals([found?.low_cents, found?.value_cents, found?.high_cents], [350000, 510000, 850000]);
+});
+
+Deno.test("a movement or module number is not a version", () => {
+  for (const [brand, n] of [["Casio", "3208"], ["Casio", "3311"], ["Citizen", "U600"], ["Seiko", "7S26"]]) assert(isMovementNumber(brand!, n!), n);
+  for (const [brand, n] of [["Casio", "F-91W"], ["Citizen", "AT8040-57E"], ["Seiko", "SKX007"], ["Seiko", "7S26-0020"], ["Rolex", "1675"], ["Omega", "2998"]]) assert(!isMovementNumber(brand!, n!), n);
+  assert(isCalibreIn("1040", "Vintage Omega Seamaster Chronograph Cal. 1040"));
+  assert(!isCalibreIn("176.007", "Omega Seamaster 176.007 Cal 1040"));
+  const market = [1, 2, 3].map((n) => listing(n, 2000, "Omega Seamaster Cal 1040 Automatic"));
+  assertEquals(priceFrom({ brand: "Omega", name: "Seamaster", case_material: "steel", reference: "1040" }, market, urls(market)).estimate, null);
+});
+
+Deno.test("guesses are tried likeliest first, then without a strap code", () => {
+  const subject = { brand: "TAG Heuer", name: "Carrera", case_material: "steel" as const, isBroad: true };
+  assertEquals(guessesFor({ ...subject, guesses: ["CV2010.BA0794", "CV2011"] }), ["CV2010.BA0794", "CV2010", "CV2011"]);
+  assertEquals(guessesFor({ ...subject, guesses: ["blue one"] }), []);
+  assertEquals(guessesFor(subject), []);
+});
+
+/** eBay with three listings for each search it is given. */
+function market(prices: Record<string, number>) {
+  const asked: string[] = [];
+  const fetchFn = (async (input: string) => {
+    const url = new URL(input);
+    if (url.pathname.endsWith("/token")) return Response.json({ access_token: "t", expires_in: 7200 });
+    const q = url.searchParams.get("q")! + (url.searchParams.has("aspect_filter") ? " +filter" : "");
+    asked.push(q);
+    return Response.json({ itemSummaries: prices[q] ? [1, 2, 3].map((n) => ({
+      title: q.replace(" +filter", ""), itemWebUrl: `https://www.ebay.com/itm/${n}`, conditionId: "3000", seller: { username: `s${n}` },
+      price: { value: String(prices[q]! + n), currency: "USD" },
+    })) : [] });
+  }) as unknown as typeof fetch;
+  return { asked, config: { model: "m", openaiKey: "k", ebay: { clientId: crypto.randomUUID(), clientSecret: "s", fetchFn } } };
+}
+const datejust = { brand: "Rolex", name: "Datejust", case_material: "steel" as const, dial_color: "blue" as const, isBroad: true, guesses: ["126334"] };
+
+Deno.test("a guessed version sets the price, but is labelled as similar watches with room either way", async () => {
+  const { asked, config } = market({ "Rolex 126334": 12000, "Rolex Datejust": 6000 });
+  const { estimate, usd } = await findPrice(datejust, config, 0);
+  assertEquals(asked, ["Rolex 126334"]);
+  assertEquals([estimate?.value_cents, estimate?.basis, usd], [1200000, "model", 0]);
+  assert(estimate!.low_cents <= 960000 && estimate!.high_cents >= 1500000);
+});
+
+Deno.test("with no listings for the guess, the price comes from the metal and dial, then from the name", async () => {
+  const seen = market({ "Rolex Datejust +filter": 7000, "Rolex Datejust": 6000 });
+  assertEquals((await findPrice(datejust, seen.config, 0)).estimate?.value_cents, 700000);
+  const plain = market({ "Rolex Datejust": 6000 });
+  assertEquals((await findPrice(datejust, plain.config, 0)).estimate?.value_cents, 600000);
+  assertEquals(plain.asked, ["Rolex 126334", "Rolex Datejust +filter", "Rolex Datejust +filter", "Rolex Datejust"]);
+});
+
+Deno.test("two versions of one model never share a guessed price", () => {
+  const keys = [datejust, { ...datejust, guesses: ["16234"] }, { ...datejust, guesses: [] }, { ...datejust, dial_color: "black" as const }].map(priceKey);
+  assertEquals(new Set(keys).size, 4);
 });

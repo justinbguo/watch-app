@@ -22,7 +22,8 @@ REPLIES = {
     "unknown": {},
     # The pictures of these two never succeed. See image_reply.
     "bad-picture": {"brand": "Cartier", "model_family": "Crash", "dial_color": "cream"},
-    "no-credits": {"brand": "Tissot", "model_family": "PRX", "dial_color": "blue"},
+    "no-credits": {"brand": "Tissot", "model_family": "PRX", "dial_color": "blue",
+                   "optional_candidate_refs": ["T137.407.11.041.00"]},
 }
 REPLIES["fallback"] = REPLIES["sure"]
 
@@ -43,7 +44,7 @@ def scan_reply(body):
     if name == "down":
         return 503, {"error": {"message": "stand-in is down"}}
     text = json.dumps({**TRAITS, **REPLIES[name]})
-    if name == "fallback" and json.loads(body)["model"] == "gpt-6-luna":
+    if name == "fallback" and json.loads(body)["model"] == "gpt-6.2-sol":
         text = "not json"
     return 200, {
         "choices": [{"message": {"content": text}}],
@@ -90,9 +91,6 @@ def ebay_items(path):
             for n, price in enumerate(prices)]
 
 
-LOOKALIKES = [{"title": "Tissot PRX T137.407.11.041.00", "seller": {"username": f"seller{n}"}} for n in range(3)]
-
-
 class Handler(http.server.BaseHTTPRequestHandler):
     def reply(self, status, payload):
         data = json.dumps(payload).encode()
@@ -110,8 +108,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
         kind = {"/v1/chat/completions": "scans", "/v1/images/edits": "images", "/v1/responses": "searches"}.get(self.path)
         if self.path == "/identity/v1/oauth2/token":
             self.reply(200, {"access_token": "standin", "expires_in": 7200})
-        elif self.path.startswith("/buy/browse/v1/item_summary/search_by_image"):
-            self.reply(200, {"itemSummaries": LOOKALIKES})
         elif kind:
             with lock:
                 calls[kind] += 1

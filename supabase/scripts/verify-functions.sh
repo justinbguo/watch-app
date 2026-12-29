@@ -40,7 +40,6 @@ cat >"$ENV_FILE" <<EOF
 SUPERWALL_WEBHOOK_SECRET=$TEST_WEBHOOK_SECRET
 LOCAL_AI_STANDIN_URL=http://host.docker.internal:$STANDIN_PORT
 OPENAI_API_KEY=local-standin
-EBAY_IMAGE_SEARCH=on
 EBAY_CLIENT_ID=local-standin
 EBAY_CLIENT_SECRET=local-standin
 EOF
@@ -188,7 +187,7 @@ assert_json "$SAMPLE" 'd["estimate"]["basis"] == "reference" and d["quota_remain
 
 SURE="$(expect 200 "$(scan "$ACCESS_TOKEN" sure)")"
 assert_json "$SURE" 'd["match"]["kind"] == "sure" and d["match"]["model"]["id"] == "rolex-submariner"'
-assert_json "$SURE" 'd["estimate"] is None and d["match"]["refine"] and d["model_used"] == "gpt-6.1-terra+gpt-6-luna"'
+assert_json "$SURE" 'd["estimate"] is None and "refine" not in d["match"] and d["model_used"] == "gpt-6.2-sol"'
 assert_json "$SURE" 'd["quota_remaining_24h"] == 4'
 
 CHOOSE="$(expect 200 "$(scan "$ACCESS_TOKEN" choose)")"
@@ -211,13 +210,13 @@ expect 400 "$(post identify-watch "$ACCESS_TOKEN" "{\"image_base64\":\"$BAD_IMG_
 UNKNOWN="$(expect 200 "$(scan "$ACCESS_TOKEN" unknown)")"
 assert_json "$UNKNOWN" 'd["match"]["kind"] == "unknown" and d["quota_remaining_24h"] == 1'
 FALLBACK="$(expect 200 "$(scan "$ACCESS_TOKEN" fallback)")"
-assert_json "$FALLBACK" 'd["match"]["kind"] == "choose" and len(d["match"]["options"]) == 1 and d["model_used"] == "gpt-6.1-terra"'
+assert_json "$FALLBACK" 'd["match"]["kind"] == "sure" and d["model_used"] == "gpt-6.1-terra"'
 OVER="$(expect 429 "$(scan "$ACCESS_TOKEN" sure)")"
 assert_json "$OVER" 'd["error"]["code"] == "rate_limited" and d["error"]["details"]["remaining_24h"] == 0'
 
 COSTS="$(curl -fsS "$API_URL/rest/v1/ai_calls?user_id=eq.$USER_ID&kind=eq.scan&status=eq.ok&select=cost_usd" \
   -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY")"
-assert_json "$COSTS" 'sorted(c["cost_usd"] for c in d) == [0.00205] + [0.002255] * 4'
+assert_json "$COSTS" 'sorted(c["cost_usd"] for c in d) == [0.00205] + [0.0041] * 4'
 
 echo "==> 5b. POST /functions/v1/watch-artwork (shared, drawn once, photo deleted)"
 OTHER_JSON="$(new_user)"
@@ -326,15 +325,15 @@ assert_json "$SURE_PRICE" '1000000 < d["price"]["estimate"]["low_cents"] <= d["p
 assert_json "$SURE_PRICE" 'd["price"]["estimate"]["basis"] == "model"'
 [[ "$(( $(search_calls) - BEFORE_SEARCHES ))" == "0" ]] || { echo "paid for a price we already had" >&2; exit 1; }
 
-echo "    a model with no reference on file gets a typical range, and picking a version changes the price"
+echo "    the version the AI guesses sets a similar-watch price but is never shown, and typing it gives the exact one"
 PRX_REF="T137.407.11.041.00"
 price_ref() { post watch-price "$1" "{\"scan_id\":\"$2\",\"reference\":\"$3\"}"; }
 admin_get() { curl -fsS "$API_URL/rest/v1/$1" -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY"; }
 PRX_SCAN="$(expect 200 "$(scan "$TOKI_TOKEN" no-credits)")"
 PRX_ID="$(field "$PRX_SCAN" '["scan_id"]')"
-assert_json "$PRX_SCAN" "[v['reference'] for v in d['match']['refine']] == ['$PRX_REF']"
+assert_json "$PRX_SCAN" "'$PRX_REF' not in str(d['match'])"
 TYPICAL="$(expect 200 "$(price "$TOKI_TOKEN" "$PRX_ID")")"
-assert_json "$TYPICAL" 'd["price"]["estimate"]["basis"] == "model" and d["price"]["estimate"]["value_cents"] < 60000'
+assert_json "$TYPICAL" 'd["price"]["estimate"]["basis"] == "model" and d["price"]["estimate"]["value_cents"] == 62000 and d["price"]["estimate"]["low_cents"] <= 49600 and d["price"]["estimate"]["high_cents"] >= 77500'
 EXACT="$(expect 200 "$(price_ref "$TOKI_TOKEN" "$PRX_ID" "$PRX_REF")")"
 assert_json "$EXACT" 'd["price"]["estimate"]["basis"] == "listings" and d["price"]["estimate"]["value_cents"] == 62000'
 assert_json "$(admin_get "watch_scans?id=eq.$PRX_ID&select=chosen_reference,chosen_model_id")" \
@@ -350,7 +349,7 @@ BEFORE_SEARCHES="$(search_calls)"
 for _ in 1 2; do
   assert_json "$(expect 200 "$(price_ref "$OTHER_TOKEN" "$BROKE_ID" "T999.999")")" 'd["price"]["estimate"]["basis"] == "model"'
 done
-[[ "$(( $(search_calls) - BEFORE_SEARCHES ))" == "2" ]] || { echo "expected one lookup of two searches" >&2; exit 1; }
+[[ "$(( $(search_calls) - BEFORE_SEARCHES ))" == "2" ]] || { echo "expected one lookup of two searches, got $(( $(search_calls) - BEFORE_SEARCHES ))" >&2; exit 1; }
 assert_json "$(admin_get "watch_references?reference_number=eq.T999.999&select=id")" 'd == []'
 FORBIDDEN="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API_URL/rest/v1/rpc/add_known_reference" -H "apikey: $ANON_KEY" \
   -H "Authorization: Bearer $OTHER_TOKEN" -H "Content-Type: application/json" -d '{"p_model_id":"tissot-prx","p_reference":"T1234"}')"

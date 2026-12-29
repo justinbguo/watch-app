@@ -1,5 +1,5 @@
 import type { EbayConfig } from "./scan/ebay.ts";
-import { AiError, readTraits } from "./scan/read.ts";
+import { AiError, type Reading, readTraits } from "./scan/read.ts";
 import { Traits } from "./scan/types.ts";
 
 type Env = (name: string) => string | undefined;
@@ -10,24 +10,28 @@ const number = (value: string | undefined, fallback: number) => {
 };
 
 export interface ScanAiConfig {
-  readonly strongModel: string;
-  readonly secondModel: string;
+  readonly model: string;
+  /** Reads the photo when `model` fails. */
+  readonly fallbackModel: string;
+  /** Reads every photo beside `model`. A scan is then sure only when both name the same watch. */
+  readonly checkModel?: string;
   readonly openaiKey?: string;
   readonly timeoutMs: number;
   readonly fetchFn: typeof fetch;
 }
 
-/** Two readings of one photo. `second` is null when only one model answered. */
+/** What the AI read from one photo. */
 export interface ScanReading {
   readonly strong: Traits;
-  readonly second: Traits | null;
+  /** The check model's answer. Null when it failed, undefined when none is set. */
+  readonly second?: Traits | null;
   readonly provider: "openai";
   /** Every model that answered, joined with "+". */
   readonly model: string;
   readonly usd: number;
   readonly input_tokens: number;
   readonly output_tokens: number;
-  /** True when one of the two failed. */
+  /** True when a model failed and another one's answer was used. */
   readonly fallbackUsed: boolean;
 }
 
@@ -46,41 +50,52 @@ export function aiFetch(env: Env = fromDeno): typeof fetch {
 
 export function scanAiConfig(env: Env = fromDeno): ScanAiConfig {
   return {
-    strongModel: env("AI_SCAN_MODEL") ?? "gpt-6.1-terra",
-    secondModel: env("AI_SCAN_SECOND_MODEL") ?? "gpt-6-luna",
+    model: env("AI_SCAN_MODEL") ?? "gpt-6.2-sol",
+    fallbackModel: env("AI_SCAN_FALLBACK_MODEL") ?? "gpt-6.1-terra",
+    checkModel: env("AI_SCAN_CHECK_MODEL"),
     openaiKey: env("OPENAI_API_KEY"),
     timeoutMs: Math.max(1000, number(env("AI_TIMEOUT_MS"), 15_000)),
     fetchFn: aiFetch(env),
   };
 }
 
-/** Asks both models at once, so the second opinion adds cost but little waiting. */
-export async function readTwice(
+const answerOf = (reads: readonly Reading[]) => ({
+  provider: "openai" as const,
+  model: reads.map((r) => r.model).join("+"),
+  usd: reads.reduce((t, r) => t + r.usd, 0),
+  input_tokens: reads.reduce((t, r) => t + r.input_tokens, 0),
+  output_tokens: reads.reduce((t, r) => t + r.output_tokens, 0),
+});
+const warnOneReader = (answered: string, e: unknown) =>
+  console.warn(JSON.stringify({ level: "warn", event: "ai_scan_one_reader", answered, reason: e instanceof AiError ? e.code : "failed" }));
+
+export async function readPhoto(
   photo: { readonly mime: string; readonly bytes: Uint8Array },
   ocr: readonly string[],
   config: ScanAiConfig,
 ): Promise<ScanReading> {
-  // A model that agrees with itself proves nothing, so the same name twice counts as one reader.
-  const models = [...new Set([config.strongModel, config.secondModel])];
-  const tries = await Promise.allSettled(models.map((model) => readTraits(photo, ocr, { ...config, model })));
-  const answers = tries.flatMap((r) => r.status === "fulfilled" ? [r.value] : []);
-  const failure = tries.find((r) => r.status === "rejected");
-  const [first, other] = answers;
-  if (!first) throw failure!.reason;
-  if (failure) {
-    const reason = failure.reason instanceof AiError ? failure.reason.code : "failed";
-    console.warn(JSON.stringify({ level: "warn", event: "ai_scan_one_reader", answered: first.model, reason }));
+  const read = (model: string) => readTraits(photo, ocr, { ...config, model });
+  // A model that agrees with itself proves nothing.
+  if (!config.checkModel || config.checkModel === config.model) {
+    try {
+      const only = await read(config.model);
+      return { ...answerOf([only]), strong: only.traits, fallbackUsed: false };
+    } catch (e) {
+      // Another model meets the same refusal when the key or the credits are the problem.
+      if (e instanceof AiError && ["no_key", "bad_key", "no_credits"].includes(e.code)) throw e;
+      const spare = await read(config.fallbackModel);
+      warnOneReader(spare.model, e);
+      return { ...answerOf([spare]), strong: spare.traits, fallbackUsed: true };
+    }
   }
-  return {
-    strong: first.traits,
-    second: other?.traits ?? null,
-    provider: "openai",
-    model: answers.map((r) => r.model).join("+"),
-    usd: answers.reduce((t, r) => t + r.usd, 0),
-    input_tokens: answers.reduce((t, r) => t + r.input_tokens, 0),
-    output_tokens: answers.reduce((t, r) => t + r.output_tokens, 0),
-    fallbackUsed: Boolean(failure),
-  };
+  const [main, check] = await Promise.allSettled([read(config.model), read(config.checkModel)]);
+  if (main.status === "fulfilled" && check.status === "fulfilled") {
+    return { ...answerOf([main.value, check.value]), strong: main.value.traits, second: check.value.traits, fallbackUsed: false };
+  }
+  const only = main.status === "fulfilled" ? main.value : check.status === "fulfilled" ? check.value : null;
+  if (!only) throw (main as PromiseRejectedResult).reason;
+  warnOneReader(only.model, main.status === "rejected" ? main.reason : (check as PromiseRejectedResult).reason);
+  return { ...answerOf([only]), strong: only.traits, second: null, fallbackUsed: true };
 }
 
 export interface AiFailure {
@@ -137,7 +152,7 @@ export interface PriceAiConfig {
 export function priceAiConfig(env: Env = fromDeno): PriceAiConfig {
   const clientId = env("EBAY_CLIENT_ID"), clientSecret = env("EBAY_CLIENT_SECRET");
   return {
-    ebay: clientId && clientSecret ? { clientId, clientSecret, fetchFn: aiFetch(env), searchesByImage: env("EBAY_IMAGE_SEARCH") === "on" } : undefined,
+    ebay: clientId && clientSecret ? { clientId, clientSecret, fetchFn: aiFetch(env) } : undefined,
     openaiKey: env("OPENAI_API_KEY") ?? "",
     model: env("AI_PRICE_MODEL") ?? "gpt-6-luna",
     dailyLimit: number(env("AI_PRICE_DAILY_LIMIT"), 10),

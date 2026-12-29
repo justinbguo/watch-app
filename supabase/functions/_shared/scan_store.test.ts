@@ -43,7 +43,7 @@ Deno.test("a scan may only draw a model it matched", () => {
     reference: null,
     difference: "",
   });
-  assertEquals(drawableModelIds({ kind: "sure", model, refine: [] }), ["a"]);
+  assertEquals(drawableModelIds({ kind: "sure", model }), ["a"]);
   assertEquals(drawableModelIds({ kind: "choose", options: [option("a"), option("b"), option("a")] }), ["a", "b"]);
   assertEquals(drawableModelIds({ kind: "unlisted", brand: "A", name: "B" }), []);
   assertEquals(drawableModelIds({ kind: "unknown" }), []);

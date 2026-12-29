@@ -1,6 +1,6 @@
 # 0071: Show a typical price, then price the picked version
 
-Status: accepted December 29, 2026. Changes 0066 and 0070.
+Status: accepted December 29, 2026. Changes 0066 and 0070. The suggestions and eBay image search were replaced by 0072.
 
 ## Decision
 

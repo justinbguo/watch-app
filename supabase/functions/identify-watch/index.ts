@@ -1,4 +1,4 @@
-import { aiFailure, priceAiConfig, readTwice, scanAiConfig } from "../_shared/ai.ts";
+import { aiFailure, priceAiConfig, readPhoto, scanAiConfig } from "../_shared/ai.ts";
 import {
   createRequestId,
   errorResponse,
@@ -9,9 +9,7 @@ import {
 } from "../_shared/http.ts";
 import { lookKey, lookOf } from "../_shared/scan/artwork.ts";
 import { settle } from "../_shared/scan/agree.ts";
-import { ebayLookalikes } from "../_shared/scan/ebay.ts";
 import { sameBrand } from "../_shared/scan/models.ts";
-import { withVersions } from "../_shared/scan/references.ts";
 import { Artwork, Match, ScanResponse, Traits } from "../_shared/scan/types.ts";
 import {
   artworkState,
@@ -155,7 +153,7 @@ async function scanSample(admin: Admin, user: AuthenticatedContext, sampleId: st
     visible_dial_text: [],
     optional_candidate_refs: [reference.reference],
   };
-  const match: Match = { kind: "sure", model, refine: [] };
+  const match: Match = { kind: "sure", model };
   const modelUsed = "catalog-sample";
   const { data: summary } = await user.userClient.rpc("get_my_entitlement_summary");
   await admin.from("events").insert(identifiedEvent(user.userId, match, "sample"));
@@ -184,7 +182,7 @@ async function scanPhoto(
   const { data: slot, error: slotError } = await admin.rpc("reserve_ai_scan_slot", {
     p_user_id: userId,
     p_provider: "pending",
-    p_model: config.strongModel,
+    p_model: config.model,
   });
   if (slotError || !slot) return fail("internal_error", "Could not reserve AI scan quota.", 500);
   if (slot.reason === "budget") {
@@ -210,10 +208,8 @@ async function scanPhoto(
   };
 
   let read;
-  // Runs beside the reading, so it adds no wait in the usual case.
-  const searching = ebayLookalikes(photo.bytes, priceAiConfig().ebay);
   try {
-    read = await readTwice(photo, ocr, config);
+    read = await readPhoto(photo, ocr, config);
   } catch (e) {
     const failure = aiFailure(e);
     await closeCall({
@@ -243,9 +239,7 @@ async function scanPhoto(
   try {
     const seenBrand = read.strong.brand || (read.second?.brand ?? "");
     const { models, references } = await loadBrand(admin, (brand) => sameBrand(brand, seenBrand));
-    const { match: settled, traits } = settle(read.strong, read.second, models, references);
-    const lookalikes = await searching;
-    const match = withVersions(settled, traits, models, references, lookalikes);
+    const { match, traits } = settle(read.strong, read.second, models, references);
     if (match.kind === "unlisted" && match.name) {
       const { error } = await admin.rpc("queue_unlisted_model", { p_brand: match.brand, p_name: match.name });
       if (error) logStructured("error", "review_queue_failed", { request_id: requestId, error: error.message });
@@ -282,14 +276,6 @@ async function scanPhoto(
         },
       },
       identifiedEvent(userId, match, "photo"),
-      {
-        user_id: userId,
-        name: "watch_versions_suggested",
-        properties: {
-          versions: String("refine" in match ? match.refine?.length ?? 0 : 0),
-          lookalikes: String(lookalikes.length),
-        },
-      },
     ]);
     return ok(response);
   } catch (e) {
