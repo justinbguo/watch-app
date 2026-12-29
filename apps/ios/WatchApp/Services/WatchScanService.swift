@@ -1,0 +1,79 @@
+import Foundation
+
+/// The only way a photo becomes a watch. There is no offline answer.
+protocol WatchScanning: Sendable {
+    func scan(jpeg: Data, dialText: [String]) async throws -> ScanResponse
+    /// Starts a picture, or checks on one.
+    func artwork(scanID: String, modelID: String?) async throws -> ScanArtwork
+    /// Starts a price search, or checks on one. A search can take over a minute.
+    func price(_ ticket: PriceTicket) async throws -> ScanPrice
+}
+
+struct RemoteWatchScanner: WatchScanning {
+    let client: SupabaseHTTPClient
+    /// Restores or starts a session. Scans need one, and a first launch may have been offline.
+    let ensureSession: @Sendable () async throws -> Void
+
+    func scan(jpeg: Data, dialText: [String]) async throws -> ScanResponse {
+        try await ensureSession()
+        return try await client.identifyWatch(imageData: jpeg, dialText: dialText)
+    }
+
+    func artwork(scanID: String, modelID: String?) async throws -> ScanArtwork {
+        try await client.watchArtwork(scanID: scanID, modelID: modelID)
+    }
+
+    func price(_ ticket: PriceTicket) async throws -> ScanPrice {
+        try await client.watchPrice(ticket)
+    }
+}
+
+/// Used when the build has no server address. It fails, so nobody sees a made-up watch.
+struct DisconnectedWatchScanner: WatchScanning {
+    func scan(jpeg: Data, dialText: [String]) async throws -> ScanResponse {
+        throw ScanFailure.notConnected
+    }
+
+    func artwork(scanID: String, modelID: String?) async throws -> ScanArtwork {
+        throw ScanFailure.notConnected
+    }
+    func price(_ ticket: PriceTicket) async throws -> ScanPrice {
+        throw ScanFailure.notConnected
+    }
+}
+
+/// How often to ask for a picture or a price that is not ready.
+struct ScanPolling: Sendable {
+    /// Waits before each check, about 90 seconds in total.
+    var waits: [Duration] = [2, 3, 5, 5, 5, 8, 8, 8, 10, 10, 12, 14].map { .seconds($0) }
+
+    /// `nil` when time runs out. The caller may ask again on a later launch.
+    func result(scanID: String, modelID: String?, scanner: WatchScanning) async -> ScanArtwork? {
+        await poll(refused: ScanArtwork.none) {
+            let artwork = try await scanner.artwork(scanID: scanID, modelID: modelID)
+            if case .pending = artwork { return nil }
+            return artwork
+        }
+    }
+
+    func price(_ ticket: PriceTicket, scanner: WatchScanning) async -> ScanPrice? {
+        await poll(refused: ScanPrice.none) {
+            let price = try await scanner.price(ticket)
+            return price == .pending ? nil : price
+        }
+    }
+
+    private func poll<Answer>(refused: Answer, _ ask: () async throws -> Answer?) async -> Answer? {
+        for wait in [.zero] + waits {
+            if wait > .zero { try? await Task.sleep(for: wait) }
+            if Task.isCancelled { return nil }
+            do {
+                if let answer = try await ask() { return answer }
+            } catch {
+                // One dropped request should not cost the answer. A limit or a lost session will not clear by itself.
+                if [.dailyLimit, .signedOut, .notConnected].contains(ScanFailure(error)) { return refused }
+            }
+        }
+        return nil
+    }
+}

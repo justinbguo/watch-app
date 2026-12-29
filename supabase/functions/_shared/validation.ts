@@ -40,6 +40,17 @@ export function isAllowedImageMime(value: unknown): value is AllowedImageMime {
   );
 }
 
+/** The image model takes no HEIC file. */
+export function isDrawableMime(mime: AllowedImageMime): boolean {
+  return mime !== "image/heic";
+}
+
+export function parseOcrText(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((line): line is string => typeof line === "string").slice(0, 40)
+    : [];
+}
+
 export function extensionForMime(mime: AllowedImageMime): string {
   return MIME_EXTENSIONS[mime];
 }

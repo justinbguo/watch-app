@@ -1,7 +1,7 @@
 # 0064: WatchCharts-lite market pricing
 
 Date: 2026-12-28
-Status: Accepted
+Status: Accepted. The `market-pricing` function and its on-demand lookup were removed by 0066.
 
 ## Context
 

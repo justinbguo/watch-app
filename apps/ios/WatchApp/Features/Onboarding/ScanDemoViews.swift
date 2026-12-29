@@ -8,6 +8,12 @@ struct WatchScanResultView: View {
     var photoData: Data?
     /// Onboarding labels the value as a sample.
     var isSample = false
+    /// The newest picture for a scan. It can arrive while this screen is open.
+    var picture: WatchPicture? = nil
+    /// True while a price is being looked up. It can arrive while this screen is open.
+    var isPricing = false
+    /// Opens the close matches. `nil` for a watch the person picked by name.
+    var onFix: (() -> Void)? = nil
     var onContinue: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -18,11 +24,12 @@ struct WatchScanResultView: View {
 
     /// Labels need a cutout to point at, room to sit, and a reader who is not racing a timer.
     private var showsReveal: Bool {
-        artworkSample != nil && !isVoiceOverOn && !typeSize.isAccessibilitySize
+        artworkSample != nil && result.estimatedMarketValueCents != nil && !isVoiceOverOn && !typeSize.isAccessibilitySize
     }
 
     private var artworkSample: SampleWatchReference? {
-        result.sample.flatMap { WatchCatalog.bundledArtworkID(for: $0) == nil ? nil : $0 }
+        if result.scan != nil { return picture?.bundledID.flatMap { WatchCatalog.reference(id: $0) } }
+        return result.sample.flatMap { WatchCatalog.bundledArtworkID(for: $0) == nil ? nil : $0 }
     }
 
     var body: some View {
@@ -54,7 +61,7 @@ struct WatchScanResultView: View {
                         .font(AppTheme.Typography.headline)
                         .opacity(0.8)
                     WatchScanOdometerText(
-                        targetCents: result.estimatedMarketValueCents,
+                        targetCents: result.estimatedMarketValueCents ?? 0,
                         font: AppTheme.Typography.mono(size: 60, weight: .bold)
                     )
                     if isSample {
@@ -78,7 +85,7 @@ struct WatchScanResultView: View {
                             .transition(.opacity)
                     }
                     // The cutout sits in a square that can be wider than the screen.
-                    Color.clear.overlay { watch(height: watchHeight) }
+                    Color.clear.overlay { watch(height: watchHeight, width: proxy.size.width) }
                     if !isDetailed && showsReveal {
                         labels(in: proxy.size, watchHeight: watchHeight).transition(.opacity)
                     }
@@ -93,20 +100,19 @@ struct WatchScanResultView: View {
     }
 
     @ViewBuilder
-    private func watch(height: CGFloat) -> some View {
+    private func watch(height: CGFloat, width: CGFloat) -> some View {
         if let artworkSample {
             CatalogWatchArtwork(sample: artworkSample, size: height)
                 .shadow(color: .black.opacity(0.45), radius: 20, y: 14)
                 .environment(\.colorScheme, .dark)
         } else {
-            WatchScanHeroArtwork(
-                sample: photoData == nil ? result.sample : nil,
-                photoData: photoData,
-                size: height,
-                style: result.artworkStyle,
+            WatchArtworkView(
                 brand: result.brand,
-                model: result.model,
-                reference: result.referenceNumber
+                reference: result.referenceNumber,
+                picture: picture,
+                ownPhoto: photoData,
+                size: max(0, min(height, width - AppTheme.Space.xl * 2)),
+                presentation: .plain
             )
             .environment(\.colorScheme, .dark)
         }
@@ -130,7 +136,9 @@ struct WatchScanResultView: View {
             label(.dialMaterial, "Dial", CGPoint(x: -0.16, y: -0.05), isLeading: true, y: 0.16),
             label(.reference, "Reference", CGPoint(x: 0.16, y: -0.2), isLeading: false, y: 0.1),
             label(.caseSize, "Case", CGPoint(x: 0.34, y: 0.07), isLeading: false, y: 0.8),
-            label(.movement, "Movement", CGPoint(x: -0.12, y: 0.08), isLeading: true, y: 0.87)
+            label(.movement, "Movement", CGPoint(x: -0.12, y: 0.08), isLeading: true, y: 0.87),
+            label(.bezel, "Bezel", CGPoint(x: 0.2, y: -0.17), isLeading: false, y: 0.1),
+            label(.strap, "Strap", CGPoint(x: -0.08, y: 0.34), isLeading: true, y: 0.87)
         ].compactMap { $0 }
     }
 
@@ -204,10 +212,12 @@ struct WatchScanResultView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("scan-result-name")
-                Text(result.referenceNumber)
-                    .font(AppTheme.Typography.mono(size: 14, weight: .medium))
-                    .tracking(AppTheme.Tracking.numeric)
-                    .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.8))
+                if !result.referenceNumber.isEmpty {
+                    Text(result.referenceNumber)
+                        .font(AppTheme.Typography.mono(size: 14, weight: .medium))
+                        .tracking(AppTheme.Tracking.numeric)
+                        .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.8))
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -234,6 +244,10 @@ struct WatchScanResultView: View {
                         .padding(.bottom, AppTheme.Space.xs)
                 }
                 PrimaryButton(title: "Continue", accessibilityID: "scan-result-continue", action: onContinue)
+                if let onFix {
+                    TextLinkButton(title: result.scan?.fixTitle ?? "", accessibilityID: "scan-result-fix", action: onFix)
+                        .padding(.top, AppTheme.Space.xs)
+                }
             }
         }
         .background {
@@ -250,28 +264,9 @@ struct WatchScanResultView: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-            HStack(alignment: .bottom, spacing: AppTheme.Space.md) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Worth about")
-                        .font(AppTheme.Typography.feedMeta)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                    Text(CurrencyMath.formatUSD(cents: result.estimatedMarketValueCents))
-                        .font(AppTheme.Typography.mono(size: 44, weight: .bold))
-                        .tracking(AppTheme.Tracking.hero)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .accessibilityIdentifier("scan-result-value")
-                }
-                .layoutPriority(1)
-                ValueTrend(values: result.historicalValues)
-                    .frame(minWidth: 64, maxWidth: .infinity)
-                    .frame(height: 44)
-                    .padding(.bottom, AppTheme.Space.xs)
-            }
-            range
+            if let cents = result.estimatedMarketValueCents { worth(cents) } else { noEstimate }
             HStack(alignment: .top, spacing: AppTheme.Space.sm) {
-                ForEach(result.attributes.filter { [.caseSize, .movement, .year].contains($0.kind) && $0.value != "—" }) { attribute in
+                ForEach(facts) { attribute in
                     VStack(spacing: 2) {
                         Text(attribute.value)
                             .font(AppTheme.Typography.watchRowTitle)
@@ -291,7 +286,60 @@ struct WatchScanResultView: View {
         .padding(.bottom, AppTheme.Space.md)
     }
 
-    private var range: some View {
+    private var facts: [WatchScanAttribute] {
+        let kinds: [WatchScanAttributeKind] = result.scan == nil
+            ? [.caseSize, .movement, .year]
+            : [.dialMaterial, .caseSize, .bezel, .strap]
+        return result.attributes.filter { kinds.contains($0.kind) && $0.value != "—" }
+    }
+
+    private var noEstimate: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
+            Text(isPricing ? WatchValueCopy.looking : WatchValueCopy.none)
+                .font(AppTheme.Typography.title)
+                .tracking(AppTheme.Tracking.title)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .accessibilityIdentifier("scan-result-value")
+            Text(isPricing
+                ? "This can take a minute. Save the watch now and the price will fill in by itself."
+                : "You can still save it. The watch joins your collection without a price.")
+                .font(AppTheme.Typography.callout)
+                .foregroundStyle(AppTheme.Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var sources: [PriceSource] { result.scan?.sources ?? [] }
+
+    private func worth(_ cents: Int) -> some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+            HStack(alignment: .bottom, spacing: AppTheme.Space.md) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(sources.isEmpty ? "Worth about" : "Estimate")
+                        .font(AppTheme.Typography.feedMeta)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
+                    Text(CurrencyMath.formatUSD(cents: cents))
+                        .font(AppTheme.Typography.mono(size: 44, weight: .bold))
+                        .tracking(AppTheme.Tracking.hero)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .accessibilityIdentifier("scan-result-value")
+                }
+                .layoutPriority(1)
+                ValueTrend(values: result.historicalValues)
+                    .frame(minWidth: 64, maxWidth: .infinity)
+                    .frame(height: 44)
+                    .padding(.bottom, AppTheme.Space.xs)
+            }
+            if let low = result.lowCents, let high = result.highCents, high > low {
+                range(low: low, high: high, at: CGFloat(cents - low) / CGFloat(high - low))
+            }
+            PriceSourceLinks(sources: sources)
+        }
+    }
+
+    private func range(low: Int, high: Int, at share: CGFloat) -> some View {
         VStack(spacing: AppTheme.Space.xs) {
             Capsule()
                 .fill(LinearGradient(
@@ -301,18 +349,21 @@ struct WatchScanResultView: View {
                 ))
                 .frame(height: 8)
                 .overlay {
-                    Circle()
-                        .fill(AppTheme.Color.accent)
-                        .frame(width: 20, height: 20)
-                        .overlay { Circle().stroke(AppTheme.Color.surface, lineWidth: 4) }
+                    GeometryReader { proxy in
+                        Circle()
+                            .fill(AppTheme.Color.accent)
+                            .frame(width: 20, height: 20)
+                            .overlay { Circle().stroke(AppTheme.Color.surface, lineWidth: 4) }
+                            .position(x: 10 + (proxy.size.width - 20) * share, y: proxy.size.height / 2)
+                    }
                 }
                 .padding(.vertical, 6)
             HStack {
-                Text(CurrencyMath.formatUSD(cents: result.lowCents))
+                Text(CurrencyMath.formatUSD(cents: low))
                 Spacer()
-                Text("Usual range").font(AppTheme.Typography.caption)
+                Text(sources.isEmpty ? "Usual range" : "Asking prices").font(AppTheme.Typography.caption)
                 Spacer()
-                Text(CurrencyMath.formatUSD(cents: result.highCents))
+                Text(CurrencyMath.formatUSD(cents: high))
             }
             .font(AppTheme.Typography.mono(size: 13, weight: .medium))
             .tracking(AppTheme.Tracking.numeric)
@@ -475,10 +526,6 @@ struct WatchScanHeroArtwork: View {
     var sample: SampleWatchReference? = nil
     var photoData: Data? = nil
     var size: CGFloat
-    var style: WatchArtworkStyle = .generic
-    var brand: String? = nil
-    var model: String? = nil
-    var reference: String? = nil
     var fillsWidth: Bool = true
     /// Crops a photo to fill the frame instead of showing all of it.
     var fillsPhoto = false
@@ -491,16 +538,6 @@ struct WatchScanHeroArtwork: View {
                     .aspectRatio(contentMode: fillsPhoto ? .fill : .fit)
             } else if let sample {
                 WatchArtworkView(sample: sample, size: size, presentation: .plain)
-            } else {
-                WatchArtworkView(
-                    style: style,
-                    reference: reference,
-                    slug: nil,
-                    brand: brand,
-                    model: model,
-                    size: size,
-                    presentation: .plain
-                )
             }
         }
         .frame(maxWidth: fillsWidth ? .infinity : size)

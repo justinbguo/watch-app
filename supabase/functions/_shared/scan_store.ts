@@ -1,0 +1,227 @@
+import { SupabaseClient } from "@supabase/supabase-js";
+import { logStructured } from "./http.ts";
+import { PriceSubject, priceKey } from "./scan/price.ts";
+import { Artwork, CanonicalModel, Estimate, KnownReference, Match, Traits } from "./scan/types.ts";
+import { extensionForMime, AllowedImageMime } from "./validation.ts";
+
+const PHOTO_BUCKET = "watch-photos";
+const ARTWORK_BUCKET = "watch-artwork";
+const PHOTO_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const PRIVATE_URL_SECONDS = 7 * 24 * 60 * 60;
+export const PRICE_MAX_AGE_DAYS = 30;
+export const MAX_ARTWORK_ATTEMPTS = 3;
+/** Must stay longer than the slowest draw, or two people pay for one picture. */
+export const CLAIM_STALE_MINUTES = 4;
+
+export interface ScanRow {
+  readonly id: string;
+  readonly traits: Traits;
+  readonly match: Match;
+  readonly chosen_model_id: string | null;
+  readonly photo_path: string | null;
+  readonly photo_sha256: string | null;
+}
+
+export interface ArtworkRow {
+  readonly key: string;
+  readonly status: "pending" | "ready" | "failed";
+  readonly storage_path: string | null;
+  readonly attempts: number;
+  readonly started_at: string;
+}
+
+const MODEL_COLUMNS = "id, brand, name, aliases, rank";
+const REFERENCE_COLUMNS = "id, model_id, reference:reference_number, dial_color, case_material, size_mm, years";
+
+function must<T>(result: { data: T | null; error: { message: string } | null }): T {
+  if (result.error || result.data === null) throw new Error(result.error?.message ?? "no_data");
+  return result.data;
+}
+
+export async function loadBrand(
+  admin: SupabaseClient,
+  isBrand: (brand: string) => boolean,
+): Promise<{ models: CanonicalModel[]; references: KnownReference[] }> {
+  const models: CanonicalModel[] = [];
+  // PostgREST stops at 1,000 rows without an error.
+  for (let from = 0;; from += 1000) {
+    const page = must(
+      await admin.from("watch_models").select(MODEL_COLUMNS).order("id").range(from, from + 999)
+        .returns<CanonicalModel[]>(),
+    );
+    models.push(...page.filter((m) => isBrand(m.brand)));
+    if (page.length < 1000) break;
+  }
+  if (models.length === 0) return { models, references: [] };
+  const references = must(
+    await admin.from("watch_references").select(REFERENCE_COLUMNS)
+      .in("model_id", models.map((m) => m.id)).order("id").returns<KnownReference[]>(),
+  );
+  return { models, references };
+}
+
+export async function loadModel(admin: SupabaseClient, id: string): Promise<CanonicalModel | null> {
+  const { data } = await admin.from("watch_models").select(MODEL_COLUMNS).eq("id", id)
+    .maybeSingle<CanonicalModel>();
+  return data;
+}
+
+export async function loadReference(admin: SupabaseClient, id: string): Promise<KnownReference | null> {
+  const { data } = await admin.from("watch_references").select(REFERENCE_COLUMNS).eq("id", id)
+    .not("model_id", "is", null).maybeSingle<KnownReference>();
+  return data;
+}
+
+export async function estimateValue(
+  admin: SupabaseClient,
+  modelId: string,
+  narrow: { traits: Traits } | { referenceId: string },
+): Promise<Estimate | null> {
+  const { data, error } = await admin.rpc("estimate_watch_value", {
+    p_model_id: modelId,
+    ...("traits" in narrow
+      ? { p_dial_color: narrow.traits.dial_color, p_case_material: narrow.traits.case_material }
+      : { p_reference_id: narrow.referenceId }),
+  });
+  if (error) throw new Error(error.message);
+  return data as Estimate | null;
+}
+
+/** The models a picture may show for this scan. A picture is shared, so nobody may name another model. */
+export function drawableModelIds(match: Match): string[] {
+  if (match.kind === "sure") return [match.model.id];
+  if (match.kind === "choose") return [...new Set(match.options.map((o) => o.model_id))];
+  return [];
+}
+
+/** The shared price found online, or null when nobody has found one in time. */
+export async function loadFoundPrice(admin: SupabaseClient, subject: PriceSubject): Promise<Estimate | null> {
+  const { data, error } = await admin.from("watch_online_prices").select("estimate")
+    .eq("key", priceKey(subject)).eq("status", "ready")
+    .gte("checked_at", new Date(Date.now() - PRICE_MAX_AGE_DAYS * 86_400_000).toISOString())
+    .maybeSingle<{ estimate: Estimate }>();
+  if (error) throw new Error(error.message);
+  return data?.estimate ?? null;
+}
+
+/** Null until the scan has one name to price. */
+export async function priceSubject(
+  admin: SupabaseClient,
+  match: Match,
+  traits: Traits,
+  modelId: string | null,
+): Promise<PriceSubject | null> {
+  const { case_material } = traits;
+  if (match.kind === "unlisted") return match.name ? { brand: match.brand, name: match.name, case_material } : null;
+  const model = match.kind === "sure" ? match.model : modelId && await loadModel(admin, modelId);
+  return model ? { brand: model.brand, name: model.name, case_material } : null;
+}
+
+export async function loadArtwork(admin: SupabaseClient, key: string): Promise<ArtworkRow | null> {
+  const { data, error } = await admin.from("watch_artworks")
+    .select("key, status, storage_path, attempts, started_at").eq("key", key).maybeSingle<ArtworkRow>();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export function artworkUrl(admin: SupabaseClient, path: string): string {
+  return admin.storage.from(ARTWORK_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+/** `canDraw` is false when this scan could not start the picture itself. */
+export function artworkState(
+  row: ArtworkRow | null,
+  key: string,
+  canDraw: boolean,
+  urlOf: (path: string) => string,
+  now = Date.now(),
+): Artwork {
+  if (row?.status === "ready" && row.storage_path) {
+    return { status: "ready", key, url: urlOf(row.storage_path) };
+  }
+  const beingDrawn = row?.status === "pending" &&
+    now - Date.parse(row.started_at) < CLAIM_STALE_MINUTES * 60_000;
+  const triesLeft = (row?.attempts ?? 0) < MAX_ARTWORK_ATTEMPTS;
+  return beingDrawn || (canDraw && triesLeft) ? { status: "pending", key } : { status: "none" };
+}
+
+export async function saveArtwork(admin: SupabaseClient, path: string, webp: Uint8Array): Promise<void> {
+  const { error } = await admin.storage.from(ARTWORK_BUCKET)
+    .upload(path, webp, { contentType: "image/webp", cacheControl: "31536000", upsert: true });
+  if (error) throw new Error(error.message);
+}
+
+/** A picture of a watch we do not list. It sits beside the owner's photos, so account deletion removes it. */
+export async function savePrivateArtwork(admin: SupabaseClient, path: string, webp: Uint8Array): Promise<void> {
+  const { error } = await admin.storage.from(PHOTO_BUCKET)
+    .upload(path, webp, { contentType: "image/webp", upsert: true });
+  if (error) throw new Error(error.message);
+}
+
+export async function privateArtworkUrl(admin: SupabaseClient, path: string): Promise<string> {
+  return must(await admin.storage.from(PHOTO_BUCKET).createSignedUrl(path, PRIVATE_URL_SECONDS)).signedUrl;
+}
+
+export const privateArtworkKey = (scanId: string) => `scan.${scanId}`;
+
+export async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes)));
+  return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Under the owner's folder, so account deletion already removes it. */
+export function scanPhotoPath(userId: string, scanId: string, mime: AllowedImageMime): string {
+  return `${userId}/scans/${scanId}.${extensionForMime(mime)}`;
+}
+
+export async function saveScanPhoto(
+  admin: SupabaseClient,
+  path: string,
+  bytes: Uint8Array,
+  mime: AllowedImageMime,
+): Promise<void> {
+  const { error } = await admin.storage.from(PHOTO_BUCKET).upload(path, bytes, { contentType: mime });
+  if (error) throw new Error(error.message);
+}
+
+export async function loadScanPhoto(admin: SupabaseClient, scan: ScanRow): Promise<Uint8Array | null> {
+  if (!scan.photo_path) return null;
+  const { data } = await admin.storage.from(PHOTO_BUCKET).download(scan.photo_path);
+  if (!data) return null;
+  const bytes = new Uint8Array(await data.arrayBuffer());
+  return await sha256Hex(bytes) === scan.photo_sha256 ? bytes : null;
+}
+
+/** The row keeps its path until the file is gone, so a failed delete is retried by the sweep. */
+export async function deleteScanPhotos(
+  admin: SupabaseClient,
+  scans: readonly { id: string; photo_path: string | null }[],
+): Promise<number> {
+  const paths = scans.flatMap((s) => s.photo_path ? [s.photo_path] : []);
+  if (paths.length === 0) return 0;
+  const { error } = await admin.storage.from(PHOTO_BUCKET).remove(paths);
+  if (error) {
+    logStructured("warn", "scan_photo_delete_failed", { count: paths.length, error: error.message });
+    return 0;
+  }
+  await admin.from("watch_scans").update({ photo_path: null, photo_sha256: null })
+    .in("id", scans.map((s) => s.id));
+  return paths.length;
+}
+
+export async function sweepOldScanPhotos(admin: SupabaseClient, limit: number): Promise<number> {
+  const { data } = await admin.from("watch_scans").select("id, photo_path")
+    .not("photo_path", "is", null)
+    .lt("created_at", new Date(Date.now() - PHOTO_MAX_AGE_MS).toISOString())
+    .order("created_at").limit(limit);
+  return await deleteScanPhotos(admin, data ?? []);
+}
+
+/** Keeps the worker alive for work the caller does not wait for, or may stop waiting for. */
+export function runInBackground(work: Promise<unknown>): void {
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+  const safe = work.catch((e) => {
+    logStructured("error", "background_work_failed", { error: e instanceof Error ? e.message : String(e) });
+  });
+  runtime?.waitUntil(safe);
+}

@@ -3,7 +3,7 @@
 -- friendships, feed_posts, content_reports, user_blocks, entitlements, events.
 -- RLS is enabled on every public table. Entitlements are writable only by the service role.
 
-create extension if not exists pgcrypto;
+create extension if not exists pgcrypto with schema extensions;
 
 -- ---------------------------------------------------------------------------
 -- Helpers
@@ -28,7 +28,7 @@ create table public.profiles (
   display_name text,
   avatar_url text,
   bio text,
-  invite_code text not null unique default encode(gen_random_bytes(6), 'hex'),
+  invite_code text not null unique default encode(extensions.gen_random_bytes(6), 'hex'),
   onboarding_watch_count text,
   favorite_makers text[] not null default '{}',
   preferred_price_min numeric(12, 2),

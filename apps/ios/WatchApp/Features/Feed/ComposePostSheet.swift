@@ -172,12 +172,8 @@ struct ComposePostSheet: View {
     private var preview: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
             WristShotArtworkView(
-                style: subject?.artworkStyle ?? .generic,
                 photoData: photoData,
-                watchName: subject?.displayName,
-                brand: subject?.brand,
-                model: subject?.model,
-                reference: subject?.reference,
+                artwork: subject?.artwork ?? WatchArtworkView(),
                 height: AppTheme.Layout.composePreviewHeight
             )
 

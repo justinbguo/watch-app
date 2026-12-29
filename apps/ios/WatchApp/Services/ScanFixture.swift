@@ -1,0 +1,142 @@
+#if DEBUG
+import CoreImage
+import UIKit
+
+/// Scripted scans for UI tests: `-UITestMode -UITestScan <name>`. Release builds leave this file out.
+struct ScanFixture: WatchScanning {
+    enum Name: String, CaseIterable {
+        case sure
+        case pending
+        case noEstimate = "no-estimate"
+        case pricing
+        case choose
+        case unlisted
+        case unknown
+        case glare
+        case blur
+        case offline
+        case dailyLimit = "daily-limit"
+    }
+
+    let name: Name
+
+    static var launched: ScanFixture? {
+        let arguments = LaunchConfiguration.arguments
+        guard LaunchConfiguration.isUITestMode,
+              let flag = arguments.firstIndex(of: "-UITestScan"),
+              arguments.indices.contains(flag + 1) else { return nil }
+        return Name(rawValue: arguments[flag + 1]).map { ScanFixture(name: $0) }
+    }
+
+    func scan(jpeg: Data, dialText: [String]) async throws -> ScanResponse {
+        switch name {
+        case .offline: throw ScanFailure.offline
+        case .dailyLimit: throw ScanFailure.dailyLimit
+        default: return try JSONDecoder().decode(ScanResponse.self, from: Data(json.utf8))
+        }
+    }
+
+    func artwork(scanID: String, modelID: String?) async throws -> ScanArtwork {
+        guard name != .pending else { return .pending(key: Self.key) }
+        if let image = Self.greenDial()?.pngData() { WatchPictureStore.shared.store(image, key: Self.key) }
+        return .ready(key: Self.key, url: "https://example.invalid/\(Self.key).png")
+    }
+
+    func price(_ ticket: PriceTicket) async throws -> ScanPrice {
+        switch name {
+        case .pricing: return .pending
+        case .unlisted:
+            return .ready(ScanEstimate(
+                valueCents: 62_500, lowCents: 55_000, highCents: 72_500, currencyCode: "USD", basis: "listings",
+                sources: ["hodinkee.com", "analogshift.com", "bobswatches.com"].map {
+                    PriceSource(site: $0, url: "https://\($0)/baltic-aquascaphe")
+                }
+            ))
+        default: return .none
+        }
+    }
+
+    // MARK: Photo
+
+    /// Stands in for the camera, which Simulator lacks. It runs through the real crop and checks.
+    var photo: Data? {
+        let size = CGSize(width: 900, height: 1200)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            UIColor(red: 0.62, green: 0.5, blue: 0.4, alpha: 1).setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            guard let watch = Self.greenDial() else { return }
+            let height: CGFloat = 520
+            let width = height * watch.size.width / max(watch.size.height, 1)
+            watch.draw(in: CGRect(x: (size.width - width) / 2, y: (size.height - height) / 2, width: width, height: height))
+            if name == .glare {
+                UIColor.white.setFill()
+                context.cgContext.fillEllipse(in: CGRect(x: 330, y: 480, width: 230, height: 230))
+            }
+        }
+        return (name == .blur ? Self.blurred(image) : image).jpegData(compressionQuality: 0.9)
+    }
+
+    /// No bundled cutout has a green Datejust dial, so this takes the generated-picture path.
+    private static func greenDial() -> UIImage? {
+        filtered(UIImage(named: "watch-rolex-datejust-126334"), "CIHueAdjust", [kCIInputAngleKey: -1.4])
+    }
+
+    private static func blurred(_ image: UIImage) -> UIImage {
+        filtered(image, "CIGaussianBlur", [kCIInputRadiusKey: 14]) ?? image
+    }
+
+    private static func filtered(_ image: UIImage?, _ filter: String, _ parameters: [String: Any]) -> UIImage? {
+        guard let input = image.flatMap({ CIImage(image: $0) }) else { return nil }
+        let output = input.applyingFilter(filter, parameters: parameters)
+        return CIContext().createCGImage(output, from: input.extent).map { UIImage(cgImage: $0) }
+    }
+
+    // MARK: Answers
+
+    private static let key = "fixture-green-datejust"
+
+    private var json: String {
+        """
+        {"scan_id":"fixture-\(name.rawValue)","match":\(match),"traits":\(traits),"estimate":\(estimate),
+        "artwork":{"status":"pending","key":"\(Self.key)"},"model_used":"fixture","quota_remaining_24h":9}
+        """
+    }
+
+    private var match: String {
+        switch name {
+        case .choose:
+            return """
+            {"kind":"choose","options":[
+            {"model_id":"rolex-datejust-36","model":"Datejust 36","reference_id":null,"reference":null,"difference":"36 mm case, sits smaller on the wrist"},
+            {"model_id":"rolex-datejust-41","model":"Datejust 41","reference_id":null,"reference":null,"difference":"41 mm case, wider bracelet"},
+            {"model_id":"rolex-sky-dweller","model":"Sky-Dweller","reference_id":null,"reference":null,"difference":"42 mm case, second time zone on the dial"}]}
+            """
+        case .unlisted:
+            return #"{"kind":"unlisted","brand":"Baltic","name":"Aquascaphe"}"#
+        case .unknown:
+            return #"{"kind":"unknown"}"#
+        default:
+            return """
+            {"kind":"sure","model":{"id":"rolex-datejust-41","brand":"Rolex","name":"Datejust 41","aliases":[],"rank":1},"refine":[
+            {"model_id":"rolex-datejust-41","model":"Datejust 41","reference_id":"a","reference":"126334","difference":"White gold fluted bezel"},
+            {"model_id":"rolex-datejust-41","model":"Datejust 41","reference_id":"b","reference":"126300","difference":"Smooth steel bezel"},
+            {"model_id":"rolex-datejust-41","model":"Datejust 41","reference_id":"c","reference":"116334","difference":"Fluted bezel, older movement"}]}
+            """
+        }
+    }
+
+    private var traits: String {
+        """
+        {"brand":"Rolex","model_family":"Datejust","variant":"","dial_color":"green","bezel_type":"fluted","bezel_color":"silver","complications":["date"],
+        "case_shape":"round","case_material":"steel","strap_type":"metal_bracelet","visible_dial_text":[],"optional_candidate_refs":[]}
+        """
+    }
+
+    private var estimate: String {
+        guard [.sure, .pending, .glare, .blur].contains(name) else { return "null" }
+        return #"{"value_cents":1120000,"low_cents":980000,"high_cents":1340000,"currency_code":"USD","basis":"model"}"#
+    }
+}
+#endif

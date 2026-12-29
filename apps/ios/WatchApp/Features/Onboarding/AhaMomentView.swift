@@ -15,17 +15,18 @@ enum ConfirmWatchPresentation {
     static func watchValueCents(
         estimatedValue: String,
         identification: WatchIdentificationResult?
-    ) -> Int {
-        CurrencyMath.cents(fromDollarString: estimatedValue)
-            ?? identification?.estimatedMarketValueCents
-            ?? 0
+    ) -> Int? {
+        CurrencyMath.cents(fromDollarString: estimatedValue) ?? identification?.estimatedMarketValueCents
     }
 }
 
 struct AhaMomentView: View {
     let identification: WatchIdentificationResult?
     var photoData: Data?
-    let artwork: WatchArtworkStyle
+    /// The newest picture for a scan.
+    var picture: WatchPicture? = nil
+    /// True while a price for this scan is being looked up.
+    var isPricing = false
     @Binding var brand: String
     @Binding var model: String
     @Binding var reference: String
@@ -34,15 +35,18 @@ struct AhaMomentView: View {
     @Binding var notes: String
     @Binding var hasBox: Bool?
     @Binding var hasPapers: Bool?
-    let collectionTotalCents: Int
+    /// `nil` when nothing in the collection has a value.
+    let collectionTotalCents: Int?
     var errorMessage: String?
+    /// Opens the reference picker. `nil` unless a scan named the model.
+    var onReference: (() -> Void)? = nil
     var onConfirm: () -> Void
 
     private var allowsIdentityEditing: Bool {
         ConfirmWatchPresentation.allowsIdentityEditing(identification: identification)
     }
 
-    private var watchValueCents: Int {
+    private var watchValueCents: Int? {
         ConfirmWatchPresentation.watchValueCents(
             estimatedValue: estimatedValue,
             identification: identification
@@ -58,10 +62,11 @@ struct AhaMomentView: View {
         } sheet: {
             VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
                 if allowsIdentityEditing { identityFields }
+                if onReference != nil || hasScanEstimate { scanAnswer }
                 section("What did you pay?") {
                     PriceEntry(
                         text: $purchasePrice,
-                        worthCents: watchValueCents > 0 ? watchValueCents : nil,
+                        worthCents: watchValueCents.flatMap { $0 > 0 ? $0 : nil },
                         fieldID: "field-cost",
                         gainID: "aha-watch-value"
                     )
@@ -86,7 +91,7 @@ struct AhaMomentView: View {
                 }
             }
         } footer: {
-            if !isKeyboardUp {
+            if !isKeyboardUp, let collectionTotalCents {
                 HStack {
                     Text("Your collection")
                         .font(AppTheme.Typography.feedMeta)
@@ -124,16 +129,16 @@ struct AhaMomentView: View {
     private var identity: some View {
         VStack(spacing: AppTheme.Space.md) {
             if !isKeyboardUp {
-                WatchScanHeroArtwork(
-                    sample: catalogWatch,
-                    photoData: catalogWatch == nil ? photoData : nil,
-                    size: AppTheme.Layout.confirmWatchArtwork,
-                    style: artwork,
+                WatchArtworkView(
                     brand: brand,
-                    model: model,
-                    reference: reference
+                    reference: reference,
+                    slug: identification?.catalogID,
+                    isOwned: identification?.catalogID == nil,
+                    picture: picture,
+                    ownPhoto: photoData,
+                    size: AppTheme.Layout.confirmWatchArtwork,
+                    presentation: .plain
                 )
-                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
                 .environment(\.colorScheme, .dark)
             }
             VStack(spacing: AppTheme.Space.xxs) {
@@ -172,19 +177,66 @@ struct AhaMomentView: View {
 
     private var identityFields: some View {
         section("Which watch is it?") {
+            if identification?.scan != nil {
+                Text("We read this name from your photo, so fix anything that looks wrong.")
+                    .font(AppTheme.Typography.callout)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("aha-unlisted-note")
+            }
             TrayField(title: "Brand", text: $brand, accessibilityID: "field-brand")
             TrayField(title: "Model", text: $model, accessibilityID: "field-model")
             HStack(spacing: AppTheme.Space.sm) {
                 TrayField(title: "Reference", text: $reference, usesMono: true, accessibilityID: "field-reference")
-                TrayField(
-                    title: "Estimated value",
-                    text: $estimatedValue,
-                    keyboard: .decimalPad,
-                    usesMono: true,
-                    accessibilityID: "field-value"
-                )
+                if !hasScanEstimate {
+                    TrayField(
+                        title: "Estimated value",
+                        text: $estimatedValue,
+                        keyboard: .decimalPad,
+                        usesMono: true,
+                        accessibilityID: "field-value"
+                    )
+                }
             }
         }
+    }
+
+    /// What the scan found, then the one detail it leaves open.
+    private var scanAnswer: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+            VStack(spacing: 0) {
+                WatchDetailRow(title: "Estimate", value: estimateText, usesMono: watchValueCents != nil, showsDivider: onReference != nil, accessibilityID: "aha-estimate")
+                if let onReference {
+                    WatchDetailRow(
+                        title: "Reference",
+                        value: reference.isEmpty ? "Optional" : reference,
+                        usesMono: !reference.isEmpty,
+                        showsDivider: false,
+                        accessibilityID: "aha-reference",
+                        onEdit: onReference
+                    )
+                }
+            }
+            // The rows pad themselves to line up with a full-width page.
+            .padding(.horizontal, -AppTheme.Space.md)
+            PriceSourceLinks(sources: identification?.scan?.sources ?? [])
+            if reference.isEmpty, let onReference {
+                TextLinkButton(title: identification?.scan?.fixTitle ?? "", accessibilityID: "aha-fix", action: onReference)
+            }
+        }
+    }
+
+    /// The scan has a price or is getting one, so there is nothing to type.
+    private var hasScanEstimate: Bool {
+        identification?.scan != nil && (isPricing || identification?.estimatedMarketValueCents != nil)
+    }
+
+    private var estimateText: String {
+        guard let watchValueCents else { return isPricing ? WatchValueCopy.looking : WatchValueCopy.none }
+        guard let low = identification?.scan?.lowCents, let high = identification?.scan?.highCents, high > low else {
+            return CurrencyMath.formatUSD(cents: watchValueCents)
+        }
+        return "\(CurrencyMath.formatUSD(cents: low)) to \(CurrencyMath.formatUSD(cents: high))"
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -210,13 +262,6 @@ struct AhaMomentView: View {
         .frame(minHeight: 56)
         .background(AppTheme.Color.canvas, in: RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
         .accessibilityIdentifier(id)
-    }
-
-    /// The catalog render wins over the collector's photo, which is still saved with the watch.
-    private var catalogWatch: SampleWatchReference? {
-        identification?.catalogID
-            .flatMap { WatchCatalog.reference(id: $0) }
-            .flatMap { WatchCatalog.bundledArtworkID(for: $0) == nil ? nil : $0 }
     }
 
     private var displayName: String {

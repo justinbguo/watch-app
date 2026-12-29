@@ -60,11 +60,10 @@ struct WishlistDetailView: View {
             }
         ) {
             WatchArtworkView(
-                style: watch.artworkStyle,
+                brand: watch.brand,
                 reference: watch.reference,
                 slug: watch.sample?.id,
-                brand: watch.brand,
-                model: watch.model,
+                isOwned: false,
                 size: AppTheme.Layout.watchDetailHero,
                 presentation: .hero
             )

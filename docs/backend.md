@@ -2,16 +2,19 @@
 
 ## Layout
 
-- `supabase/config.toml`: local Supabase ports, Auth, Storage buckets (`watch-photos`, `feed-photos`, `avatars`), and Edge Function JWT rules.
+- `supabase/config.toml`: local Supabase ports, Auth, Storage buckets (`watch-photos`, `feed-photos`, `avatars`, `watch-artwork`), and Edge Function JWT rules.
 - `supabase/migrations/0001_initial_schema.sql`: initial core tables, helper functions, and storage policies.
 - `supabase/migrations/0002_core_backend_schema.sql`: privacy hardening, least-privilege grants, catalog, settings, wear logs, comments, follows, notifications, Realtime messaging, AI quotas, and webhook idempotency.
 - `supabase/migrations/0003_domain_rpcs.sql`: 18 atomic domain RPCs with pinned `search_path`.
 - `supabase/migrations/0004_feed_sync_invite_gate.sql`: `get_invite_gate`, `get_feed_comments`, and locked-preview comment reads.
 - `supabase/migrations/0005_market_pricing.sql`: `watch_references`, `watch_price_comps`, `watch_price_daily`, trimmed-median / EMA-30 valuation, and read-only RLS.
+- `supabase/migrations/0006_model_first_scan.sql`: `watch_models`, `watch_scans`, `watch_artworks`, `scan_review_queue`, model facts on `watch_references`, `estimate_watch_value`, and AI costs in dollars.
+- `supabase/migrations/0007_unlisted_watches.sql`: `watch_online_prices`, private pictures in `watch_artworks`, `scan_review_open`, and `review_scanned_model`.
+- `supabase/migrations/0008_ai_spending_cap.sql`: one daily cap on AI spending, and WebP pictures.
 - `supabase/seed.sql`: idempotent seed for `watch_catalog`, 13-month `catalog_price_history`, and bundled market prices.
-- `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `superwall-webhook`, `delete-account`, `market-pricing`) and `_shared/` modules.
+- `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `watch-artwork`, `superwall-webhook`, `delete-account`, `watch-price`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.
-- `supabase/scripts/`: `verify-db.sh` and `verify-functions.sh`.
+- `supabase/scripts/`: `verify-db.sh`, `verify-functions.sh`, `deploy-staging.sh`, `model-seed.ts`, and `ai-standin.py`.
 - `.github/workflows/supabase-ci.yml` pins Supabase CLI `3.8.0` and retries `supabase start` once if the local stack fails to bind its ports.
 
 ## Local verification
@@ -20,9 +23,56 @@
 supabase start
 supabase db reset
 ./supabase/scripts/verify-db.sh
-(cd supabase/functions && deno check */index.ts _shared/*.ts && deno test --allow-env _shared/*.test.ts)
+(cd supabase/functions && deno check */index.ts _shared/*.ts _shared/scan/*.ts && deno test --allow-env _shared)
 ./supabase/scripts/verify-functions.sh
 ```
+
+`verify-functions.sh` starts `ai-standin.py`, a fake OpenAI, so it needs no key and spends nothing. `LOCAL_AI_STANDIN_URL` points the functions at it. The setting does nothing on a hosted project, whose `SUPABASE_URL` is https.
+
+To test on a second stack, copy `supabase/` to a folder that Docker can mount, change `project_id` and the ports in its `config.toml`, and run the scripts from that copy. `verify-db.sh` takes `SUPABASE_DB_CONTAINER`.
+
+## Watch scan
+
+See `docs/decisions/0065-model-first-scan.md` for the decision and `supabase/functions/_shared/scan/types.ts` for the request and response types.
+
+`identify-watch` reserves a daily scan, reads traits with two AI models at once, matches each reading to `watch_models`, and prices the match with `estimate_watch_value`. A scan is `sure` only when both readings name the same model; otherwise the person picks.
+
+- A failed AI call gives the scan back. Only `ok` calls and `pending` calls under 5 minutes old count against the limit.
+- `estimate_watch_value` takes the median of the latest `watch_price_daily` values. It tries references that fit the metal and dial, then the metal, then the whole model. It returns null when it has no price.
+- After a `choose` answer, the app saves the pick in `watch_scans.chosen_model_id` and calls `estimate_watch_value` for the price.
+- An `unlisted` model is counted in `scan_review_queue`, and its picture is private. See Unlisted watches.
+
+`watch-artwork` draws one picture per look and shares it with everyone. A picture of an unlisted watch belongs to its scan instead.
+
+- `claim_watch_artwork` lets one caller draw. Others get `pending` and ask again. A claim older than 4 minutes can be taken over.
+- A look gets 3 tries. A refused key, empty balance or rate limit does not use one.
+- A shared picture can only show a model that the scan matched.
+- The scan photo is kept at `watch-photos/<user id>/scans/` only while a picture may be drawn from it. It is deleted after the picture is ready, after the last failure, or after a day.
+- Both functions delete up to 20 old photos per call. Schedule a daily call too, so quiet days are covered: `POST /functions/v1/watch-artwork` with the service role key and `{"action":"sweep"}`.
+
+`ai_calls.cost_usd` is null when the provider may have billed a failed call without saying how much.
+
+To change the model list, edit `_shared/scan/models.ts`. Copy the two `GENERATED watch_models` marker lines into a new migration and run `deno run --allow-read --allow-write supabase/scripts/model-seed.ts --write <migration>`. Then point the check in `verify-db.sh` at that file.
+
+## Unlisted watches and online prices
+
+See `docs/decisions/0066-unlisted-watches-and-online-prices.md`.
+
+`watch-price` takes a scan id and returns `ready`, `pending` or `none`. It uses the known estimate first, then a price found in the last 30 days, then a web search. `AI_PRICE_MODEL` and `AI_PRICE_DAILY_LIMIT` change the model and the daily limit per person.
+
+All AI calls share one daily cap, $10 by default, in `private.ai_budget`. At the cap, scans answer 503 `scans_paused`, and new pictures and price searches wait for the next UTC day. See `docs/decisions/0067-ai-spending-cap.md`.
+
+To review names that scans could not place, run this in the SQL editor:
+
+```sql
+select * from scan_review_open limit 20;
+select review_scanned_model('Timex', 'T80', true);   -- adds it to watch_models
+select review_scanned_model('Timex', 'T8O', false);  -- rejects it
+```
+
+A price search adds a name by itself when enough sellers use it, and writes a `watch_model_added` event. The rest wait here. See `docs/decisions/0068-new-watches-join-the-list.md`.
+
+Look the watch up before you approve it. Scans use the new name at once. Add it to `_shared/scan/models.ts` too, so a fresh database has it.
 
 ## iOS sync
 
@@ -50,13 +100,17 @@ xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp \
 - Public collector profiles run through `get_collector_profile(uuid)` and never expose watch cost, individual valuations, or private notes.
 - `entitlements`, `ai_calls`, `webhook_events`, and `private.collection_summaries` cannot be written by `anon` or `authenticated`.
 - `watch_references` and `watch_price_daily` are read-only for `anon` and `authenticated`. `watch_price_comps` stays `service_role` only.
+- `watch_scans` is owner-only. The owner can change `chosen_model_id` and `chosen_reference_id` and nothing else. Account deletion removes the rows and the photos.
+- `watch_artworks`, `watch_online_prices`, `scan_review_queue` and `scan_review_open` are `service_role` only. The `watch-artwork` bucket is public to read, and only `service_role` can write it. Shared pictures have no owner and survive account deletion. Private ones are in `watch-photos` under their owner and do not.
+- A price search takes its name from a stored scan, never from the request, and quotes it as data.
 - `SupabaseConfiguration` refuses `service_role` JWTs and `sb_secret_` keys on iOS.
 
 ## Staging deployment checklist
 
-1. Create `.env.staging` (gitignored) with `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD` (optional if saved in CLI), `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, and `SUPERWALL_WEBHOOK_SECRET`.
-2. Run `./supabase/scripts/deploy-staging.sh` (links project, pushes migrations, seeds catalog idempotently, sets secrets, deploys all 6 functions, and verifies `/functions/v1/health`).
-3. Configure Superwall webhook URL to `https://<project-ref>.supabase.co/functions/v1/superwall-webhook`.
-4. Enable Sign in with Apple in Supabase Auth dashboard.
-5. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in the iOS build configuration.
-6. When a paid Apple Developer team is configured, add the Sign in with Apple capability (`WatchApp.entitlements`) and define `SIGN_IN_WITH_APPLE_ENABLED` in `apps/ios/project.yml` to switch `AppleSignInButton` from the Personal Team local fallback to the native `ASAuthorizationAppleIDCredential` + SHA-256 nonce flow.
+1. Create `.env.staging` (gitignored) with `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD` (optional if saved in CLI), `OPENAI_API_KEY` (scans, pictures and prices), and `SUPERWALL_WEBHOOK_SECRET`.
+2. Run `./supabase/scripts/deploy-staging.sh` (links project, pushes migrations, seeds catalog idempotently, sets secrets, deploys all 8 functions, and verifies `/functions/v1/health`).
+3. Schedule the daily photo sweep described under Watch scan.
+4. Configure Superwall webhook URL to `https://<project-ref>.supabase.co/functions/v1/superwall-webhook`.
+5. Enable Sign in with Apple in Supabase Auth dashboard.
+6. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in the iOS build configuration.
+7. When a paid Apple Developer team is configured, add the Sign in with Apple capability (`WatchApp.entitlements`) and define `SIGN_IN_WITH_APPLE_ENABLED` in `apps/ios/project.yml` to switch `AppleSignInButton` from the Personal Team local fallback to the native `ASAuthorizationAppleIDCredential` + SHA-256 nonce flow.

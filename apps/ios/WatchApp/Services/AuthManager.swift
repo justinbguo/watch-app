@@ -37,6 +37,8 @@ final class AuthManager: ObservableObject {
     @Published private(set) var state: AuthState = .signedOut
     @Published private(set) var isBusy = false
     @Published private(set) var lastError: String?
+    /// Tells a phone with no signal apart from a rejected sign-in.
+    private(set) var lastSessionError: Error?
 
     let client: SupabaseHTTPClient?
     private let sessionStore: AuthSessionStoring
@@ -73,6 +75,7 @@ final class AuthManager: ObservableObject {
         await client.setRefreshObserver { [sessionStore] in sessionStore.save($0) }
         isBusy = true
         lastError = nil
+        lastSessionError = nil
         defer { isBusy = false }
 
         if let stored = sessionStore.load() {
@@ -103,6 +106,7 @@ final class AuthManager: ObservableObject {
             persist(session)
         } catch {
             lastError = Self.describe(error)
+            lastSessionError = error
             state = .signedOut
         }
         return state

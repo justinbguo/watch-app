@@ -67,8 +67,20 @@ enum WatchCatalog {
         lineNames[sample.id] ?? sample.model
     }
 
-    /// Bundled `watch-<slug>` for a catalog reference, including extra refs that
-    /// share a line with one of the fourteen iconic watches.
+    /// The cutout for a watch someone owns: its own, or one that looks the same.
+    static func exactArtworkID(for sample: SampleWatchReference) -> String? {
+        if renderedReferences.contains(where: { $0.id == sample.id }) { return sample.id }
+        return sameLook[sample.id]
+    }
+
+    /// Same dial, metal, bezel and strap. Only size or a date window differs.
+    private static let sameLook = [
+        "rolex-submariner-126610ln": "rolex-submariner-124060",
+        "omega-speedmaster-sapphire": "omega-speedmaster-professional",
+        "cartier-santos-large": "cartier-santos-medium"
+    ]
+
+    /// Cutout for a catalog listing. It may borrow one from the same line, so never use it for an owned watch.
     static func bundledArtworkID(for sample: SampleWatchReference) -> String? {
         if renderedReferences.contains(where: { $0.id == sample.id }) {
             return sample.id
@@ -173,6 +185,9 @@ enum AddWatchStage: String, Equatable, CaseIterable {
     case camera
     case search
     case building
+    /// The photo needs a retake, or the scan has no answer.
+    case prompt
+    case choose
     case result
     case confirm
 }
@@ -271,6 +286,8 @@ enum WatchScanAttributeKind: String, Equatable {
     case caseSize
     case year
     case dialMaterial
+    case bezel
+    case strap
 }
 
 struct WatchScanAttribute: Identifiable, Equatable {
@@ -290,23 +307,26 @@ struct WatchScanResultModel: Equatable {
     var brand: String
     var model: String
     var referenceNumber: String
-    var estimatedMarketValueCents: Int
+    /// `nil` when no price is known.
+    var estimatedMarketValueCents: Int?
     var historicalValues: [Int]
     var attributes: [WatchScanAttribute]
     var artworkStyle: WatchArtworkStyle
     var catalogID: String?
     var sample: SampleWatchReference?
+    /// Set when the answer came from a photo.
+    var scan: ScanDetails? = nil
 
     var displayName: String {
         WatchNameFormatting.displayTitle(brand: brand, model: model)
     }
 
-    /// Placeholder spread of 8% either side until a price source lands.
-    var lowCents: Int { wholeDollars(percent: 92) }
-    var highCents: Int { wholeDollars(percent: 108) }
+    /// A scan brings its own range. A catalog pick has a placeholder spread of 8% either side.
+    var lowCents: Int? { scan == nil ? wholeDollars(percent: 92) : scan?.lowCents }
+    var highCents: Int? { scan == nil ? wholeDollars(percent: 108) : scan?.highCents }
 
-    private func wholeDollars(percent: Int) -> Int {
-        (max(0, estimatedMarketValueCents) * percent / 10_000) * 100
+    private func wholeDollars(percent: Int) -> Int? {
+        estimatedMarketValueCents.map { (max(0, $0) * percent / 10_000) * 100 }
     }
 }
 
@@ -320,6 +340,7 @@ enum WatchScanCatalog {
         from identification: WatchIdentificationResult,
         sample: SampleWatchReference? = nil
     ) -> WatchScanResultModel {
+        if let scan = identification.scan { return result(from: identification, scan: scan) }
         let resolvedSample = sample
             ?? identification.catalogID.flatMap { WatchCatalog.reference(id: $0) }
             ?? WatchCatalog.references.first {
@@ -329,7 +350,7 @@ enum WatchScanCatalog {
             }
         let facts = facts(for: resolvedSample, identification: identification)
         let series = identification.historicalSeries.map(\.valueCents)
-        let values = series.isEmpty ? [identification.estimatedMarketValueCents] : series
+        let values = series.isEmpty ? [identification.estimatedMarketValueCents].compactMap { $0 } : series
         return WatchScanResultModel(
             brand: identification.brand,
             model: identification.model,
@@ -345,6 +366,30 @@ enum WatchScanCatalog {
             artworkStyle: identification.artworkStyle,
             catalogID: identification.catalogID ?? resolvedSample?.id,
             sample: resolvedSample
+        )
+    }
+
+    /// Facts come only from what the photo shows. The catalog's movement or year could belong to another version.
+    private static func result(from identification: WatchIdentificationResult, scan: ScanDetails) -> WatchScanResultModel {
+        let traits: [(WatchScanAttributeKind, String, String)] = [
+            (.dialMaterial, "Dial", scan.traits.dialColor),
+            (.caseSize, "Case", scan.traits.caseMaterial),
+            (.bezel, "Bezel", scan.traits.bezelType),
+            (.strap, "Strap", scan.traits.strapType == "metal_bracelet" ? "metal" : scan.traits.strapType)
+        ]
+        return WatchScanResultModel(
+            brand: identification.brand,
+            model: identification.model,
+            referenceNumber: identification.referenceNumber,
+            estimatedMarketValueCents: identification.estimatedMarketValueCents,
+            historicalValues: [],
+            attributes: traits.compactMap { kind, label, raw in
+                ScanTraits.label(raw).map { WatchScanAttribute(kind: kind, label: label, value: $0) }
+            },
+            artworkStyle: identification.artworkStyle,
+            catalogID: nil,
+            sample: nil,
+            scan: scan
         )
     }
 

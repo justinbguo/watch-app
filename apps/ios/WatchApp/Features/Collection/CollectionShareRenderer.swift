@@ -9,9 +9,12 @@ enum CollectionShareRenderer {
 
     static func render(
         _ snapshot: CollectionShareSnapshot,
-        colorScheme: ColorScheme = .light
+        colorScheme: ColorScheme = .light,
+        photo: @escaping (String) -> Data? = { _ in nil }
     ) -> UIImage? {
         let card = CollectionShareCardView(snapshot: snapshot)
+            // A renderer does not inherit the app's environment.
+            .environment(\.watchPhoto, photo)
             .environment(\.colorScheme, colorScheme)
         let renderer = ImageRenderer(content: card)
         renderer.scale = scale

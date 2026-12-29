@@ -90,6 +90,9 @@ struct CollectorWatch: Identifiable, Hashable {
     var model: String?
     var reference: String?
     var artworkStyle: WatchArtworkStyle
+    /// Only the reader's own watches carry these. The server shares neither.
+    var picture: WatchPicture?
+    var photoPath: String?
 
     init(watch: Watch) {
         id = watch.id.uuidString
@@ -97,6 +100,8 @@ struct CollectorWatch: Identifiable, Hashable {
         model = watch.model
         reference = watch.reference
         artworkStyle = watch.artworkStyle
+        picture = watch.picture
+        photoPath = watch.photoPaths.first
     }
 
     init(item: WishlistItem) {

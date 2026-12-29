@@ -4,27 +4,31 @@ import SwiftUI
 struct BuildingCollectionView: View {
     var sample: SampleWatchReference?
     var photoData: Data?
-    /// Set once the watch is identified. The reel lands on it.
-    var match: SampleWatchReference?
+    /// `nil` until the scan answers. The reel keeps moving until then.
+    var outcome: ReelOutcome?
     var onFinished: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var completedCount = 0
     @State private var position: CGFloat = 0
     @State private var isLanded = false
+    /// The slot that holds the answer, set while it is still off screen.
+    @State private var landing: Int?
+    /// `run` outlives the view value it started with, so it reads the outcome from here.
+    @State private var arrived: ReelOutcome?
     @State private var reel = WatchCatalog.references
         .filter { WatchCatalog.bundledArtworkID(for: $0) != nil }
         .shuffled()
 
     private static let spin: CGFloat = 18
-    private static let landing = 22
+    /// Slots between the last spin and the answer.
+    private static let runway = 4
 
     private var steps: [WatchScanIdentifyStep] { WatchScanIdentifyProgress.steps }
     private var stageSeconds: Double { Double(LaunchConfiguration.scanIdentifyingStageDelayNanoseconds) / 1_000_000_000 }
-    private var isMatched: Bool { isLanded && match != nil }
 
     private var headline: String {
-        if isMatched { return OnboardingCopy.scanMatched }
+        if isLanded { return OnboardingCopy.scanMatched }
         return steps[min(completedCount, steps.count - 1)].title
     }
 
@@ -32,7 +36,7 @@ struct BuildingCollectionView: View {
         VStack(spacing: AppTheme.Space.xl) {
             Spacer(minLength: 0)
             frame
-            CatalogReel(position: position, watches: reelWatches, isMatched: isMatched)
+            CatalogReel(position: position, landing: landing, outcome: arrived, watches: reel, isMatched: isLanded)
                 .frame(height: 104)
             VStack(spacing: AppTheme.Space.md) {
                 Text(headline)
@@ -54,6 +58,7 @@ struct BuildingCollectionView: View {
         .background(alignment: .topLeading) {
             AccessibilityStageMarker(identifier: "building-collection")
         }
+        .onChange(of: outcome, initial: true) { _, new in arrived = new }
         .task { await run() }
     }
 
@@ -61,15 +66,15 @@ struct BuildingCollectionView: View {
         let side = AppTheme.Layout.scanIdentifyFrame
         return WatchScanHeroArtwork(sample: sample, photoData: photoData, size: side, fillsPhoto: true)
             .frame(width: side, height: side)
-            .overlay { if !isMatched { ScanDots(isStill: reduceMotion) } }
+            .overlay { if !isLanded { ScanDots(isStill: reduceMotion) } }
             .clipShape(RoundedRectangle(cornerRadius: AppTheme.Layout.cameraReticleRadius, style: .continuous))
             .overlay {
                 ViewfinderCorners()
                     .stroke(
-                        isMatched ? AppTheme.Color.emerald : AppTheme.WatchStage.ink,
-                        style: StrokeStyle(lineWidth: isMatched ? 4 : 3, lineCap: .round, lineJoin: .round)
+                        isLanded ? AppTheme.Color.emerald : AppTheme.WatchStage.ink,
+                        style: StrokeStyle(lineWidth: isLanded ? 4 : 3, lineCap: .round, lineJoin: .round)
                     )
-                    .padding(isMatched ? -6 : -12)
+                    .padding(isLanded ? -6 : -12)
             }
     }
 
@@ -92,30 +97,39 @@ struct BuildingCollectionView: View {
         .accessibilityHidden(true)
     }
 
-    /// The match slides into a slot that is still off screen when it arrives.
-    private var reelWatches: [SampleWatchReference] {
-        var watches = (0..<(Self.landing + 3)).map { reel[$0 % reel.count] }
-        if let match { watches[Self.landing] = match }
-        return watches
-    }
-
     private func run() async {
+        if arrived == .noMatch { return onFinished() }
         if !reduceMotion {
             withAnimation(.linear(duration: stageSeconds * Double(steps.count))) { position = Self.spin }
         }
         for _ in steps {
             for _ in 0..<4 {
+                if arrived == .noMatch { return onFinished() }
                 Haptics.tick(0.35)
                 try? await Task.sleep(nanoseconds: LaunchConfiguration.scanIdentifyingStageDelayNanoseconds / 4)
                 if Task.isCancelled { return }
+                if arrived == .noMatch { return onFinished() }
             }
             withAnimation(AppTheme.Motion.standard) {
                 completedCount = WatchScanIdentifyProgress.advancing(completedCount: completedCount)
             }
         }
-        let landing = reduceMotion || LaunchConfiguration.isUITestMode ? 0.05 : 0.8
-        withAnimation(.easeOut(duration: landing)) { position = CGFloat(Self.landing) }
-        try? await Task.sleep(for: .seconds(landing))
+        while arrived == nil {
+            if !reduceMotion {
+                withAnimation(.linear(duration: 0.4)) {
+                    position += Self.spin * CGFloat(0.4 / (stageSeconds * Double(steps.count)))
+                }
+            }
+            Haptics.tick(0.2)
+            try? await Task.sleep(for: .seconds(0.4))
+            if Task.isCancelled { return }
+        }
+        if arrived == .noMatch { return onFinished() }
+        let slot = Int(position.rounded(.up)) + Self.runway
+        landing = slot
+        let seconds = reduceMotion || LaunchConfiguration.isUITestMode ? 0.05 : 0.8
+        withAnimation(.easeOut(duration: seconds)) { position = CGFloat(slot) }
+        try? await Task.sleep(for: .seconds(seconds))
         if Task.isCancelled { return }
         Haptics.heavyImpact()
         withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.press, reduceMotion: reduceMotion)) { isLanded = true }
@@ -124,9 +138,19 @@ struct BuildingCollectionView: View {
     }
 }
 
+/// Where the reel stops.
+enum ReelOutcome: Equatable {
+    case catalog(SampleWatchReference)
+    case scanned(WatchPicture, photo: Data?)
+    /// The person has to choose, or there is no answer. The reel never claims a find.
+    case noMatch
+}
+
 /// Catalog watches passing a fixed center slot. `position` is the index in that slot.
 private struct CatalogReel: View, Animatable {
     var position: CGFloat
+    let landing: Int?
+    let outcome: ReelOutcome?
     let watches: [SampleWatchReference]
     let isMatched: Bool
 
@@ -145,7 +169,7 @@ private struct CatalogReel: View, Animatable {
             ForEach(visible, id: \.self) { index in
                 let offset: CGFloat = CGFloat(index) - position
                 let distance: CGFloat = min(abs(offset), 3)
-                CatalogWatchArtwork(sample: watches[index], size: 88)
+                tile(index)
                     .scaleEffect(CGFloat(1) - 0.12 * distance)
                     .opacity(isMatched && distance > 0.5 ? 0.15 : Double(1 - 0.28 * distance))
                     .offset(x: offset * pitch)
@@ -156,8 +180,21 @@ private struct CatalogReel: View, Animatable {
         .accessibilityHidden(true)
     }
 
+    @ViewBuilder
+    private func tile(_ index: Int) -> some View {
+        if index == landing, case .catalog(let sample) = outcome {
+            CatalogWatchArtwork(sample: sample, size: 88)
+        } else if index == landing, case .scanned(let picture, let photo) = outcome {
+            WatchArtworkView(picture: picture, ownPhoto: photo, size: 88, presentation: .plain)
+        } else if index == landing, case .noMatch = outcome {
+            EmptyView()
+        } else {
+            CatalogWatchArtwork(sample: watches[index % watches.count], size: 88)
+        }
+    }
+
     private var visible: [Int] {
-        watches.indices.filter { abs(CGFloat($0) - position) < 3 }
+        (max(0, Int(position) - 3)...max(0, Int(position)) + 3).filter { abs(CGFloat($0) - position) < 3 }
     }
 }
 

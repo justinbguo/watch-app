@@ -30,14 +30,7 @@ actor MarketPricingClient: MarketPricingReading {
         model: String?,
         reference: String?
     ) async -> MarketPriceEstimate? {
-        do {
-            if let remote = try await lookupCached(catalogID: catalogID, reference: reference) {
-                return remote
-            }
-            return try await lookupOnDemand(catalogID: catalogID, brand: brand, model: model, reference: reference)
-        } catch {
-            return nil
-        }
+        try? await lookupCached(catalogID: catalogID, reference: reference)
     }
 
     func dailyCurve(referenceID: String, from: Date?) async -> [WatchPriceDaily] {
@@ -69,55 +62,6 @@ actor MarketPricingClient: MarketPricingReading {
             catalogID: catalogID ?? referenceID,
             referenceNumber: reference ?? referenceID,
             valueCents: latest.smoothedCents,
-            series: series,
-            source: "market"
-        )
-    }
-
-    private func lookupOnDemand(
-        catalogID: String?,
-        brand: String?,
-        model: String?,
-        reference: String?
-    ) async throws -> MarketPriceEstimate? {
-        struct Payload: Encodable {
-            let action = "lookup"
-            let catalog_id: String?
-            let brand: String?
-            let model: String?
-            let reference_number: String?
-        }
-        struct Latest: Decodable {
-            let smoothed_usd: FlexibleDecimal
-            let priced_on: String
-        }
-        struct Point: Decodable {
-            let priced_on: String
-            let smoothed_usd: FlexibleDecimal
-        }
-        struct Response: Decodable {
-            let latest: Latest?
-            let series: [Point]?
-            let reference: WatchReference?
-        }
-
-        let body = try JSONEncoder().encode(
-            Payload(catalog_id: catalogID, brand: brand, model: model, reference_number: reference)
-        )
-        let response: Response = try await send(
-            path: "/functions/v1/market-pricing",
-            method: "POST",
-            body: body
-        )
-        guard let latest = response.latest else { return nil }
-        let series = (response.series ?? []).compactMap { point -> PricePoint? in
-            guard let date = Self.parseDate(point.priced_on) else { return nil }
-            return PricePoint(date: date, valueCents: point.smoothed_usd.cents)
-        }
-        return MarketPriceEstimate(
-            catalogID: catalogID ?? response.reference?.id,
-            referenceNumber: reference ?? response.reference?.referenceNumber ?? "",
-            valueCents: latest.smoothed_usd.cents,
             series: series,
             source: "market"
         )

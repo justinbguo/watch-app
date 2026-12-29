@@ -71,8 +71,7 @@ final class LocalWatchAppServiceTests: XCTestCase {
 
     func testPlaceholderIdentificationMatchesSampleAndAllowsManualOverride() {
         let identified = PlaceholderWatchIdentifier.identify(
-            sampleID: SampleWatchCatalog.omegaSpeedmaster.id,
-            photoData: nil
+            sampleID: SampleWatchCatalog.omegaSpeedmaster.id
         )
         XCTAssertEqual(identified.brand, "Omega")
         XCTAssertEqual(identified.referenceNumber, "310.30.42.50.01.001")
@@ -92,12 +91,8 @@ final class LocalWatchAppServiceTests: XCTestCase {
         XCTAssertLessThan(overridden.confidence, identified.confidence)
     }
 
-    func testPhotoIdentificationIsDeterministic() {
-        let photo = Data("same-watch-photo".utf8)
-        let first = PlaceholderWatchIdentifier.identify(sampleID: nil, photoData: photo)
-        let second = PlaceholderWatchIdentifier.identify(sampleID: nil, photoData: photo)
-        XCTAssertEqual(first.catalogID, second.catalogID)
-        XCTAssertFalse(first.brand.isEmpty)
+    func testAnUnknownSampleIDIsManualEntryRatherThanAGuess() {
+        XCTAssertEqual(PlaceholderWatchIdentifier.identify(sampleID: "not-in-the-catalog"), .manual)
     }
 
     func testEntitlementTierCaps() throws {

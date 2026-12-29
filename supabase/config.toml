@@ -64,6 +64,12 @@ public = true
 file_size_limit = "5MiB"
 allowed_mime_types = ["image/png", "image/jpeg", "image/heic", "image/webp"]
 
+# Shared generated pictures. Only the service role writes here.
+[storage.buckets.watch-artwork]
+public = true
+file_size_limit = "10MiB"
+allowed_mime_types = ["image/webp", "image/png"]
+
 [storage.s3_protocol]
 enabled = true
 
@@ -129,6 +135,9 @@ verify_jwt = false
 [functions.identify-watch]
 verify_jwt = true
 
+[functions.watch-artwork]
+verify_jwt = true
+
 [functions.me-entitlements]
 verify_jwt = true
 
@@ -138,7 +147,7 @@ verify_jwt = true
 [functions.delete-account]
 verify_jwt = true
 
-[functions.market-pricing]
+[functions.watch-price]
 verify_jwt = true
 
 [analytics]

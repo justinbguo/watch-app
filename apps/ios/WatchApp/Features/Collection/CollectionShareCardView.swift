@@ -174,8 +174,8 @@ struct CollectionShareCardView: View {
                     .foregroundStyle(snapshot.background.muted)
                     .lineLimit(1)
                 Spacer(minLength: 0)
-                if !snapshot.hidesValues {
-                    Text(CurrencyMath.formatUSD(cents: watch.valueCents))
+                if !snapshot.hidesValues, let cents = watch.valueCents {
+                    Text(CurrencyMath.formatUSD(cents: cents))
                         .font(AppTheme.Typography.mono(size: 12 * scale, weight: .medium))
                         .monospacedDigit()
                         .tracking(AppTheme.Tracking.numeric)
@@ -207,8 +207,8 @@ struct CollectionShareCardView: View {
                         }
                     }
                     Spacer(minLength: AppTheme.Space.xs)
-                    if !snapshot.hidesValues {
-                        Text(CurrencyMath.formatUSD(cents: watch.valueCents))
+                    if !snapshot.hidesValues, let cents = watch.valueCents {
+                        Text(CurrencyMath.formatUSD(cents: cents))
                             .font(AppTheme.Typography.mono(size: 13 * scale, weight: .medium))
                             .monospacedDigit()
                             .tracking(AppTheme.Tracking.numeric)
@@ -243,7 +243,7 @@ struct CollectionShareCardView: View {
 
             Spacer(minLength: AppTheme.Space.xs)
 
-            if !snapshot.hidesValues {
+            if snapshot.showsTotal {
                 Text(CurrencyMath.formatUSD(cents: snapshot.totalValueCents))
                     .font(AppTheme.Typography.mono(size: 22 * scale, weight: .semibold))
                     .monospacedDigit()
@@ -265,11 +265,10 @@ struct CollectionShareCardView: View {
 
     private func shareArtwork(_ watch: CollectionShareWatch, size: CGFloat, featured: Bool) -> some View {
         WatchArtworkView(
-            style: watch.artworkStyle,
-            reference: watch.reference,
             brand: watch.brand,
-            model: watch.model,
-            watchName: watch.displayTitle,
+            reference: watch.reference,
+            picture: watch.picture,
+            ownPhotoPath: watch.photoPath,
             size: size,
             presentation: .plain
         )
@@ -415,7 +414,7 @@ struct CollectionShareStudioView: View {
         return CollectionShareSnapshot(
             watches: featured,
             collectionWatchCount: collectionWatches.count,
-            totalValueCents: featured.reduce(0) { $0 + $1.valueCents },
+            totalValueCents: featured.reduce(0) { $0 + ($1.valueCents ?? 0) },
             hidesValues: config.hidesValues,
             background: config.background,
             stamp: CollectionShareSnapshot.stampLabel()

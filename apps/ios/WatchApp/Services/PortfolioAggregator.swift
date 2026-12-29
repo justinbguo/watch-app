@@ -22,24 +22,27 @@ enum PortfolioAggregator {
         let latest = latestByWatch(valuations)
         let valueCents = watches.reduce(0) { $0 + (latest[$1.id]?.estimatedValueCents ?? 0) }
         let costCents = watches.reduce(0) { $0 + ($1.costCents ?? 0) }
+        // The cost of a watch with no estimate is not a loss.
+        let pricedCostCents = watches.reduce(0) { $0 + (latest[$1.id] == nil ? 0 : $1.costCents ?? 0) }
         return PortfolioTotals(
             valueCents: valueCents,
             costCents: costCents,
-            gainLossCents: CurrencyMath.gainLossCents(valueCents: valueCents, costCents: costCents),
+            gainLossCents: CurrencyMath.gainLossCents(valueCents: valueCents, costCents: pricedCostCents),
             gainLossTenthsOfPercent: CurrencyMath.gainLossTenthsOfPercent(
                 valueCents: valueCents,
-                costCents: costCents
+                costCents: pricedCostCents
             )
         )
     }
 
-    static func gainLossCents(for watch: Watch, valuations: [WatchValuation]) -> Int {
-        let value = latestValuation(for: watch.id, in: valuations)?.estimatedValueCents ?? 0
+    /// `nil` when the watch has no estimate.
+    static func gainLossCents(for watch: Watch, valuations: [WatchValuation]) -> Int? {
+        guard let value = latestValuation(for: watch.id, in: valuations)?.estimatedValueCents else { return nil }
         return CurrencyMath.gainLossCents(valueCents: value, costCents: watch.costCents ?? 0)
     }
 
     static func gainLossTenthsOfPercent(for watch: Watch, valuations: [WatchValuation]) -> Int? {
-        let value = latestValuation(for: watch.id, in: valuations)?.estimatedValueCents ?? 0
+        guard let value = latestValuation(for: watch.id, in: valuations)?.estimatedValueCents else { return nil }
         return CurrencyMath.gainLossTenthsOfPercent(valueCents: value, costCents: watch.costCents ?? 0)
     }
 
@@ -150,7 +153,8 @@ enum PortfolioAggregator {
         case .gainLoss:
             let latest = latestByWatch(valuations)
             func gain(_ watch: Watch) -> Int {
-                CurrencyMath.gainLossCents(valueCents: latest[watch.id]?.estimatedValueCents ?? 0, costCents: watch.costCents ?? 0)
+                guard let value = latest[watch.id]?.estimatedValueCents else { return 0 }
+                return CurrencyMath.gainLossCents(valueCents: value, costCents: watch.costCents ?? 0)
             }
             return filtered.sorted { lhs, rhs in
                 let left = gain(lhs)

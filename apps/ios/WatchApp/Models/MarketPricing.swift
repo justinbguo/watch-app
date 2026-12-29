@@ -12,6 +12,11 @@ struct WatchReference: Identifiable, Codable, Hashable {
     var lastRefreshedAt: Date?
     var createdAt: Date
     var updatedAt: Date
+    var modelID: String? = nil
+    var dialColor: String? = nil
+    var caseMaterial: String? = nil
+    var sizeMillimeters: Double? = nil
+    var years: String? = nil
 
     enum LiquidityTier: String, Codable, Hashable {
         case high
@@ -31,6 +36,11 @@ struct WatchReference: Identifiable, Codable, Hashable {
         case lastRefreshedAt = "last_refreshed_at"
         case createdAt = "created_at"
         case updatedAt = "updated_at"
+        case modelID = "model_id"
+        case dialColor = "dial_color"
+        case caseMaterial = "case_material"
+        case sizeMillimeters = "size_mm"
+        case years
     }
 
     init(
@@ -72,6 +82,12 @@ struct WatchReference: Identifiable, Codable, Hashable {
         lastRefreshedAt = try MarketPricingDecoding.dateIfPresent(container, forKey: .lastRefreshedAt)
         createdAt = try MarketPricingDecoding.date(container, forKey: .createdAt)
         updatedAt = try MarketPricingDecoding.date(container, forKey: .updatedAt)
+        modelID = try container.decodeIfPresent(String.self, forKey: .modelID)
+        dialColor = try container.decodeIfPresent(String.self, forKey: .dialColor)
+        caseMaterial = try container.decodeIfPresent(String.self, forKey: .caseMaterial)
+        // PostgREST can send `numeric` as a string. Nothing here needs the size, so it must not fail the row.
+        sizeMillimeters = try? container.decodeIfPresent(Double.self, forKey: .sizeMillimeters)
+        years = try container.decodeIfPresent(String.self, forKey: .years)
     }
 }
 
@@ -314,7 +330,10 @@ enum MarketPricingCache {
         if let catalogID = estimate.catalogID {
             estimates[catalogID] = estimate
         }
-        estimates[estimate.referenceNumber.lowercased()] = estimate
+        // Watches without a reference must not share one price.
+        if !estimate.referenceNumber.isEmpty {
+            estimates[estimate.referenceNumber.lowercased()] = estimate
+        }
         lock.unlock()
     }
 
@@ -322,7 +341,7 @@ enum MarketPricingCache {
         lock.lock()
         defer { lock.unlock() }
         if let catalogID, let hit = estimates[catalogID] { return hit }
-        if let reference, let hit = estimates[reference.lowercased()] { return hit }
+        if let reference, !reference.isEmpty, let hit = estimates[reference.lowercased()] { return hit }
         return nil
     }
 

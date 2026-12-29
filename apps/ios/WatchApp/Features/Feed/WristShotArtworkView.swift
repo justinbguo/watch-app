@@ -2,12 +2,9 @@ import SwiftUI
 import UIKit
 
 struct WristShotArtworkView: View {
-    let style: WatchArtworkStyle
     var photoData: Data?
-    var watchName: String? = nil
-    var brand: String? = nil
-    var model: String? = nil
-    var reference: String? = nil
+    /// Shown when the post has no photo.
+    let artwork: WatchArtworkView
     var height: CGFloat = AppTheme.Layout.feedPostArtworkHeight
 
     var body: some View {
@@ -34,15 +31,7 @@ struct WristShotArtworkView: View {
                         .scaledToFill()
                 }
             } else {
-                WatchArtworkView(
-                    style: style,
-                    reference: reference,
-                    brand: brand,
-                    model: model,
-                    watchName: watchName,
-                    size: min(height * 0.82, AppTheme.Layout.feedPostWatchArtwork),
-                    presentation: .plain
-                )
+                fittedArtwork
             }
         }
         .frame(maxWidth: .infinity)
@@ -50,5 +39,12 @@ struct WristShotArtworkView: View {
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private var fittedArtwork: WatchArtworkView {
+        var fitted = artwork
+        fitted.size = min(height * 0.82, AppTheme.Layout.feedPostWatchArtwork)
+        fitted.presentation = .plain
+        return fitted
     }
 }

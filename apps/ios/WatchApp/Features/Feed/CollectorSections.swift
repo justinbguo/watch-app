@@ -125,13 +125,7 @@ struct CollectorStats: View {
                     gradient: AppTheme.TodayGradient.colors(for: watch.reference ?? watch.title),
                     photo: wristShot
                 ) {
-                    WatchArtworkView(
-                        style: watch.artworkStyle,
-                        reference: watch.reference,
-                        brand: watch.brand,
-                        model: watch.model,
-                        presentation: .studio
-                    )
+                    WatchArtworkView(collectorWatch: watch, presentation: .studio)
                 }
             }
             .buttonStyle(QuietButtonStyle())
@@ -370,13 +364,7 @@ struct PublicWatchTile: View {
         } label: {
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                 StudioWatchTile {
-                    WatchArtworkView(
-                        style: watch.artworkStyle,
-                        reference: watch.reference,
-                        brand: watch.brand,
-                        model: watch.model,
-                        presentation: .studio
-                    )
+                    WatchArtworkView(collectorWatch: watch, presentation: .studio)
                 }
                 Text(watch.title)
                     .font(AppTheme.Typography.editorialCardTitle)
@@ -418,13 +406,19 @@ private struct CompactCountLabelStyle: LabelStyle {
 
 /// Collection total beside the name. The value is a placeholder until a licensed price source ships.
 struct ProfileValue: View {
-    let cents: Int
+    let cents: Int?
     var isHidden = false
     var accessibilityID: String
 
     var body: some View {
         VStack(alignment: .trailing, spacing: AppTheme.Space.xxs) {
-            MoneyText(cents: cents, font: AppTheme.Typography.mono(size: 18, weight: .medium), color: AppTheme.Color.accent)
+            Group {
+                if let cents {
+                    MoneyText(cents: cents, font: AppTheme.Typography.mono(size: 18, weight: .medium), color: AppTheme.Color.accent)
+                } else {
+                    Text(WatchValueCopy.none).font(AppTheme.Typography.callout)
+                }
+            }
                 .lineLimit(1)
                 .accessibilityIdentifier(accessibilityID)
             HStack(spacing: AppTheme.Space.xxs) {

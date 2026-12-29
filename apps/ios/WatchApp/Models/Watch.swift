@@ -19,6 +19,10 @@ struct Watch: Identifiable, Codable, Hashable {
     var identificationConfidence: Double?
     var createdAt: Date
     var updatedAt: Date
+    /// Set on scanned watches. Older stores decode it as `nil`.
+    var picture: WatchPicture? = nil
+    /// Set on scanned watches, unless the person typed the value.
+    var price: WatchPrice? = nil
 
     enum IdentificationStatus: String, Codable, Hashable {
         case pending
@@ -49,6 +53,10 @@ struct Watch: Identifiable, Codable, Hashable {
         case identificationConfidence = "identification_confidence"
         case createdAt = "created_at"
         case updatedAt = "updated_at"
+        // Client-only: the server has no column for the picture address.
+        case picture
+        // Client-only: the links behind an online price, and the scan that can fetch one.
+        case price
     }
 
     var displayName: String {
@@ -89,13 +97,16 @@ struct WatchDraft: Hashable {
     var identificationConfidence: Double?
     var artworkStyle: WatchArtworkStyle
     var photoPath: String?
-    var estimatedMarketValueCents: Int
+    /// `nil` saves the watch with no value.
+    var estimatedMarketValueCents: Int?
     var historicalSeries: [PricePoint]
     var hasBox: Bool? = nil
     var hasPapers: Bool? = nil
     var condition: String? = nil
     var personalNotes: String? = nil
     var monthBought: Date? = nil
+    var picture: WatchPicture? = nil
+    var price: WatchPrice? = nil
 }
 
 enum WatchCondition {

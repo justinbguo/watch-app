@@ -168,9 +168,8 @@ struct FeedPostCard: View {
     private var watch: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
             WristShotArtworkView(
-                style: post.artworkStyle ?? .generic,
                 photoData: post.photoPath.flatMap { appState.photoData(for: $0) },
-                watchName: post.resolvedWatchName
+                artwork: WatchArtworkView(post: post, watch: appState.ownWatch(for: post))
             )
             .overlay { LikeBurst(trigger: likeBursts, isOnPhoto: post.photoPath != nil) }
             Text(post.resolvedWatchName)

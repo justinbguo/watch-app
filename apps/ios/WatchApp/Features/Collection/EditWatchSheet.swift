@@ -71,13 +71,22 @@ struct EditWatchSheet: View {
         var updated = watch
         updated.brand = brand.trimmingCharacters(in: .whitespacesAndNewlines)
         updated.model = model.trimmingCharacters(in: .whitespacesAndNewlines)
-        updated.reference = reference.trimmingCharacters(in: .whitespacesAndNewlines)
+        let typedReference = reference.trimmingCharacters(in: .whitespacesAndNewlines)
+        updated.reference = typedReference.isEmpty ? nil : typedReference
         updated.costCents = CurrencyMath.cents(fromDollarString: cost)
         updated.condition = condition.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : condition
         updated.personalNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : notes
         updated.hasBox = hasBox
         updated.hasPapers = hasPapers
         updated.monthBought = monthBought
+        // The picture was made for the old name.
+        // A price still to come was asked for under the old name.
+        if updated.brand != watch.brand || updated.model != watch.model, updated.price?.sources.isEmpty == true {
+            updated.price = nil
+        }
+        if watch.picture != nil, updated.brand != watch.brand || updated.model != watch.model {
+            updated.picture = .unavailable
+        }
         do {
             try appState.updateWatch(updated)
             close()

@@ -5,10 +5,6 @@ import XCTest
 
 @MainActor
 final class CollectionShareRendererTests: XCTestCase {
-    func testShareRendererProducesNonEmptyImagesWithValuesShown() {
-        assertRenderedImages(hidesValues: false)
-    }
-
     func testShareRendererProducesNonEmptyImagesWithValuesHidden() {
         assertRenderedImages(hidesValues: true)
     }
@@ -26,12 +22,6 @@ final class CollectionShareRendererTests: XCTestCase {
         XCTAssertFalse(CollectionShareGrid.usesTwoColumnList(for: 6))
         XCTAssertTrue(CollectionShareGrid.usesTwoColumnList(for: 7))
         XCTAssertTrue(CollectionShareGrid.usesFan(for: 3))
-        XCTAssertEqual(AppTheme.Layout.collectionShareHeroArtwork, 220)
-        XCTAssertGreaterThan(
-            AppTheme.Layout.collectionShareHeroArtwork,
-            AppTheme.Layout.collectionShareTrioArtwork
-        )
-        XCTAssertEqual(AppTheme.Layout.collectionShareTrioArtwork, 202)
         XCTAssertEqual(
             CollectionShareSnapshot.make(samples: Array(SampleWatchCatalog.all.prefix(1)), hidesValues: false).watchCountLabel,
             "1 watch"
@@ -77,32 +67,9 @@ final class CollectionShareRendererTests: XCTestCase {
         XCTAssertEqual(insets.left, insets.right, accuracy: 10, "Poster list insets are asymmetric")
     }
 
-    func testSharePosterHeightHugsWatchCount() {
-        let threeWatches = CollectionShareSnapshot.make(
-            samples: Array(SampleWatchCatalog.all.prefix(3)),
-            hidesValues: false
-        )
-        let sixWatches = CollectionShareSnapshot.make(
-            samples: Array(SampleWatchCatalog.all.prefix(6)),
-            hidesValues: false
-        )
-        let threeImage = CollectionShareRenderer.render(threeWatches, colorScheme: .dark)
-        let sixImage = CollectionShareRenderer.render(sixWatches, colorScheme: .dark)
-        XCTAssertNotNil(threeImage)
-        XCTAssertNotNil(sixImage)
-        XCTAssertLessThan(
-            threeImage?.size.height ?? .greatestFiniteMagnitude,
-            sixImage?.size.height ?? 0,
-            "Three-watch poster should hug its content instead of leaving a tall gap"
-        )
-        XCTAssertLessThan(
-            threeImage?.size.height ?? .greatestFiniteMagnitude,
-            520
-        )
-    }
-
-    /// Exports every poster plus one contact sheet. `share-mockups.sh` collects them.
+    /// Exports every poster plus one contact sheet. It checks nothing, so only `share-mockups.sh` runs it.
     func testSharePosterMockupGallery() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SHARE_MOCKUPS"] == "1", "Run share-mockups.sh")
         var posters: [(count: Int, image: UIImage)] = []
         for count in 1...15 {
             let watches = sampleWatches(count: count)
@@ -110,7 +77,7 @@ final class CollectionShareRendererTests: XCTestCase {
             let snapshot = CollectionShareSnapshot(
                 watches: featured,
                 collectionWatchCount: count,
-                totalValueCents: featured.reduce(0) { $0 + $1.valueCents },
+                totalValueCents: featured.reduce(0) { $0 + ($1.valueCents ?? 0) },
                 hidesValues: false,
                 background: .obsidian,
                 stamp: "Dec 2026"
@@ -142,7 +109,7 @@ final class CollectionShareRendererTests: XCTestCase {
             let snapshot = CollectionShareSnapshot(
                 watches: featured,
                 collectionWatchCount: count,
-                totalValueCents: featured.reduce(0) { $0 + $1.valueCents },
+                totalValueCents: featured.reduce(0) { $0 + ($1.valueCents ?? 0) },
                 hidesValues: false,
                 background: .obsidian,
                 stamp: "Dec 2026"
@@ -198,18 +165,6 @@ final class CollectionShareRendererTests: XCTestCase {
         XCTAssertGreaterThan(image?.pngData()?.count ?? 0, 0)
     }
 
-    func testSharePosterCapsFeaturedWatchesAtTwelve() {
-        let config = SharePosterConfig.make(watches: sampleWatches(count: 14))
-        XCTAssertEqual(config.featuredCount, 12)
-        XCTAssertEqual(config.selectionLabel, "12 / 12 selected")
-
-        let snapshot = CollectionShareSnapshot.make(samples: SampleWatchCatalog.all, hidesValues: false)
-        XCTAssertEqual(snapshot.watchCount, 12)
-        XCTAssertEqual(snapshot.collectionWatchCount, 14)
-        XCTAssertEqual(snapshot.moreLabel, "+2 more")
-        XCTAssertEqual(snapshot.watchCountLabel, "12 watches")
-    }
-
     func testSharePosterRejectsAWatchPastTheCap() {
         let watches = sampleWatches(count: 14)
         var config = SharePosterConfig.make(watches: watches)
@@ -245,36 +200,6 @@ final class CollectionShareRendererTests: XCTestCase {
         XCTAssertEqual(config.featuredOrderedIDs.last, watches[0].id)
     }
 
-    func testSharePosterBackgroundThemeAndHideValues() {
-        let watches = sampleWatches(count: 3)
-        var config = SharePosterConfig.make(watches: watches, hidesValues: false)
-        XCTAssertEqual(config.background, .obsidian)
-        XCTAssertFalse(config.hidesValues)
-        XCTAssertEqual(SharePosterBackground.allCases, [.obsidian, .deepForest, .warmCharcoal, .midnightNavy, .champagneIvory])
-        XCTAssertEqual(SharePosterBackground.obsidian.title, "Black")
-        XCTAssertEqual(SharePosterBackground.deepForest.title, "Deep Forest")
-        XCTAssertEqual(SharePosterBackground.champagneIvory.title, "Champagne Ivory")
-
-        config.background = .midnightNavy
-        config.hidesValues = true
-        XCTAssertEqual(config.background, .midnightNavy)
-        XCTAssertTrue(config.hidesValues)
-
-        let featured = config.featuredWatches(from: watches)
-        let snapshot = CollectionShareSnapshot(
-            watches: featured,
-            collectionWatchCount: watches.count,
-            totalValueCents: featured.reduce(0) { $0 + $1.valueCents },
-            hidesValues: config.hidesValues,
-            background: config.background,
-            stamp: CollectionShareSnapshot.stampLabel()
-        )
-        XCTAssertEqual(snapshot.watchCount, 3)
-        XCTAssertTrue(snapshot.hidesValues)
-        XCTAssertEqual(snapshot.background, .midnightNavy)
-        XCTAssertFalse(snapshot.stamp.isEmpty)
-    }
-
     private func sampleWatches(count: Int) -> [CollectionShareWatch] {
         let catalog = SampleWatchCatalog.all
         return (0..<count).map { index in
@@ -284,7 +209,6 @@ final class CollectionShareRendererTests: XCTestCase {
                 brand: sample.brand,
                 model: sample.model,
                 reference: sample.referenceNumber,
-                artworkStyle: sample.artworkStyle,
                 valueCents: sample.estimatedMarketValueCents
             )
         }

@@ -45,27 +45,28 @@ fi
 
 echo "==> 4. Syncing Edge Function secrets"
 SECRET_ARGS=(
-  "AI_DEFAULT_MODEL=${AI_DEFAULT_MODEL:-deepseek/deepseek-vl2}"
-  "AI_FALLBACK_MODEL=${AI_FALLBACK_MODEL:-gpt-4o-mini}"
+  "AI_SCAN_MODEL=${AI_SCAN_MODEL:-gpt-6.1-terra}"
+  "AI_SCAN_SECOND_MODEL=${AI_SCAN_SECOND_MODEL:-gpt-6-luna}"
   "AI_TIMEOUT_MS=${AI_TIMEOUT_MS:-15000}"
-  "AI_ALLOW_CATALOG_FALLBACK=${AI_ALLOW_CATALOG_FALLBACK:-false}"
-  "MARKET_PRICING_PROVIDER=${MARKET_PRICING_PROVIDER:-web_search}"
-  "MARKET_PRICING_ALLOW_SEED_FALLBACK=${MARKET_PRICING_ALLOW_SEED_FALLBACK:-true}"
-  "MARKET_PRICING_TIMEOUT_MS=${MARKET_PRICING_TIMEOUT_MS:-12000}"
+  "AI_ARTWORK_MODEL=${AI_ARTWORK_MODEL:-gpt-image-2.5-sunburst}"
+  "AI_ARTWORK_QUALITY=${AI_ARTWORK_QUALITY:-low}"
+  "AI_ARTWORK_DAILY_LIMIT=${AI_ARTWORK_DAILY_LIMIT:-5}"
+  "AI_PRICE_MODEL=${AI_PRICE_MODEL:-gpt-6-luna}"
+  "AI_PRICE_DAILY_LIMIT=${AI_PRICE_DAILY_LIMIT:-10}"
 )
-[[ -n "${OPENROUTER_API_KEY:-}" ]] && SECRET_ARGS+=("OPENROUTER_API_KEY=$OPENROUTER_API_KEY")
 [[ -n "${OPENAI_API_KEY:-}" ]] && SECRET_ARGS+=("OPENAI_API_KEY=$OPENAI_API_KEY")
 [[ -n "${SUPERWALL_WEBHOOK_SECRET:-}" ]] && SECRET_ARGS+=("SUPERWALL_WEBHOOK_SECRET=$SUPERWALL_WEBHOOK_SECRET")
 supabase secrets set "${SECRET_ARGS[@]}"
 
-echo "==> 5. Deploying all 7 Edge Functions"
+echo "==> 5. Deploying all 8 Edge Functions"
 supabase functions deploy health --no-verify-jwt
 supabase functions deploy superwall-webhook --no-verify-jwt
 supabase functions deploy me-entitlements
 supabase functions deploy create-upload-url
 supabase functions deploy identify-watch
+supabase functions deploy watch-artwork
 supabase functions deploy delete-account
-supabase functions deploy market-pricing
+supabase functions deploy watch-price
 
 echo "==> 6. Verifying live health endpoint"
 HEALTH_URL="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/health"

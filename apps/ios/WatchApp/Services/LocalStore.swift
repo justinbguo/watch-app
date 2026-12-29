@@ -352,7 +352,6 @@ enum LocalStoreMutations {
         let estimated = catalog?.estimatedMarketValueCents
             ?? item.estimatedPriceCents
             ?? confirmation.costCents
-            ?? 0
         let series: [PricePoint]
         if let catalog {
             series = catalog.identification(confidence: catalog.sampleConfidence, now: now).historicalSeries
@@ -417,6 +416,23 @@ enum LocalStoreMutations {
         )
         store.wearLogs.append(entry)
         return entry
+    }
+
+    static func setPrice(_ estimate: ScanEstimate, watchID: UUID, in store: inout LocalStore, now: Date = Date()) {
+        guard let index = store.watches.firstIndex(where: { $0.id == watchID }),
+              !store.valuations.contains(where: { $0.watchID == watchID }) else { return }
+        store.watches[index].price?.sources = estimate.sources ?? []
+        store.valuations.append(WatchValuation(
+            id: UUID(),
+            watchID: watchID,
+            valuedAt: now,
+            estimatedValueCents: estimate.valueCents,
+            currency: estimate.currencyCode,
+            // The insert policy accepts `sample`, `manual` and `catalog` only.
+            source: "catalog",
+            isSample: false,
+            createdAt: now
+        ))
     }
 
     static func deleteWatch(id: UUID, from store: inout LocalStore) {

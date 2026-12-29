@@ -1,5 +1,10 @@
 import Foundation
 
+enum WatchValueCopy {
+    static let none = "No estimate yet"
+    static let looking = "Looking for a price"
+}
+
 struct WatchValuation: Identifiable, Codable, Hashable {
     var id: UUID
     var watchID: UUID

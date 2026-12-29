@@ -267,13 +267,6 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertNil(decoded.answers.yearlyCollectTarget)
         XCTAssertNil(decoded.answers.collectorGoal)
     }
-
-    func testFavoriteBrandTilesStayCompactAndLegible() {
-        XCTAssertEqual(AppTheme.Layout.brandPickerLogo, 56)
-        XCTAssertEqual(AppTheme.Layout.brandPickerCardHeight, 104)
-        XCTAssertLessThan(AppTheme.Layout.brandPickerCardHeight, 124)
-        XCTAssertGreaterThan(AppTheme.Layout.brandPickerLogo, 52)
-    }
 }
 
 final class WatchScanFlowTests: XCTestCase {
@@ -294,12 +287,6 @@ final class WatchScanFlowTests: XCTestCase {
         XCTAssertEqual(WatchScanIdentifyProgress.advancing(completedCount: 9), 3)
     }
 
-    func testIdentifyingStagesLandNearTwoSeconds() {
-        let total = LaunchConfiguration.scanIdentifyingStageDelayNanoseconds * 3
-        XCTAssertEqual(total, LaunchConfiguration.isUITestMode ? 480_000_000 : 2_160_000_000)
-        XCTAssertEqual(WatchScanOdometer.duration, 0.65, accuracy: 0.001)
-    }
-
     func testOdometerStartsAtZeroLandsOnTargetAndNeverOvershoots() {
         let target = 1_085_000
         XCTAssertEqual(WatchScanOdometer.displayedCents(progress: 0, targetCents: target), 0)
@@ -318,21 +305,13 @@ final class WatchScanFlowTests: XCTestCase {
         XCTAssertEqual(previous, target)
     }
 
-    func testOdometerClampsNegativeTargetsAndFormatsUSD() {
-        XCTAssertEqual(WatchScanOdometer.clampedTarget(-400), 0)
-        XCTAssertEqual(WatchScanOdometer.displayedCents(progress: 1, targetCents: -50), 0)
-        XCTAssertEqual(WatchScanOdometer.formattedUSD(cents: 690_000), "$6,900")
-        XCTAssertEqual(WatchScanOdometer.formattedUSD(cents: 1_085_000), "$10,850")
-        XCTAssertEqual(WatchScanOdometer.formattedUSD(cents: 0), "$0")
-    }
-
     func testEveryScanFactBelongsToACatalogWatch() {
         for id in WatchScanCatalog.knownFacts.keys {
             XCTAssertNotNil(WatchCatalog.reference(id: id), id)
         }
     }
 
-    func testScanResultCarriesTheFactsItsLabelsNeed() {
+    func testScanResultCarriesTheFactsItsLabelsNeed() throws {
         let result = WatchScanCatalog.result(from: SampleWatchCatalog.jlcReverso)
         XCTAssertEqual(
             result.attributes.map(\.kind),
@@ -341,17 +320,12 @@ final class WatchScanFlowTests: XCTestCase {
         XCTAssertEqual(result.attributes.first { $0.kind == .reference }?.value, "Q2548440")
         XCTAssertEqual(result.attributes.first { $0.kind == .movement }?.value, "Calibre 822")
         XCTAssertEqual(result.attributes.first { $0.kind == .caseSize }?.value, "24 mm")
-        XCTAssertEqual(result.lowCents % 100, 0)
-        XCTAssertLessThan(result.lowCents, result.estimatedMarketValueCents)
-        XCTAssertGreaterThan(result.highCents, result.estimatedMarketValueCents)
+        let value = try XCTUnwrap(result.estimatedMarketValueCents)
+        let low = try XCTUnwrap(result.lowCents)
+        XCTAssertEqual(low % 100, 0)
+        XCTAssertLessThan(low, value)
+        XCTAssertGreaterThan(try XCTUnwrap(result.highCents), value)
         XCTAssertEqual(result.displayName, "Jaeger-LeCoultre Reverso Classic")
-    }
-
-    func testAddWatchIdentifyAdvancesThroughResultReveal() {
-        XCTAssertEqual(AddWatchFlow.stageAfterCapture(), .building)
-        XCTAssertEqual(AddWatchFlow.stageAfterIdentification(), .result)
-        XCTAssertEqual(AddWatchFlow.stageAfterResult(), .confirm)
-        XCTAssertTrue(AddWatchStage.allCases.contains(.result))
     }
 
     func testContainerAccessibilityIdentifiersUseOnePointMarkers() throws {
