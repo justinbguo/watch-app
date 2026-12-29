@@ -1,4 +1,4 @@
-// deno run --env-file=../../.env --allow-env --allow-read --allow-net=api.ebay.com price-check.ts
+// deno run --env-file=../../.env --allow-env --allow-read --allow-net=api.ebay.com price-check.ts [held]
 // Live eBay prices for the labeled watches: the typical range by name, then the price of the true reference. No paid search, nothing stored.
 import { findPrice, type PriceSubject } from "../../supabase/functions/_shared/scan/price.ts";
 
@@ -10,7 +10,7 @@ const lines = async (f: string) => (await Deno.readTextFile(DIR + f)).trim().spl
 
 const seen = new Set<string>();
 let typical = 0, exact = 0, both = 0, inside = 0, moved = 0;
-for (const [labels, saved] of [
+for (const [labels, saved] of Deno.args[0] === "held" ? [["held-versions.json", "phone-held-gpt-6.1-terra.jsonl"]] as const : [
   ["labels.json", "phone-all-gpt-6.1-terra.jsonl"],
   ["fresh.json", "phone-fresh-gpt-6.1-terra.jsonl"],
 ] as const) {

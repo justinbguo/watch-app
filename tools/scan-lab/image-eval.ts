@@ -1,4 +1,4 @@
-// deno run --env-file=../../.env --allow-env --allow-read --allow-write=data/eval --allow-net=api.ebay.com image-eval.ts [limit]
+// deno run --env-file=../../.env --allow-env --allow-read --allow-write=data/eval --allow-net=api.ebay.com image-eval.ts [held]
 // Asks eBay's image search which reference a labeled photo shows. Sends the photos to eBay. Rules are in data/eval/RULES.md.
 import { encodeBase64 } from "@std/encoding/base64";
 import { sameBrand } from "../../supabase/functions/_shared/scan/models.ts";
@@ -33,7 +33,8 @@ const json = async (f: string) => JSON.parse(await Deno.readTextFile(DIR + f));
 const readings = async (f: string) =>
   (await Deno.readTextFile(DIR + f)).trim().split("\n").map((l) => JSON.parse(l)).filter((r) => r.run === 1 && r.traits);
 const jobs = [];
-for (const [labels, folder, saved] of [
+const isHeld = Deno.args[0] === "held";
+for (const [labels, folder, saved] of isHeld ? [["held-versions.json", "phone-held/", "phone-held-gpt-6.1-terra.jsonl"]] as const : [
   ["labels.json", "phone-photos/", "phone-all-gpt-6.1-terra.jsonl"],
   ["fresh.json", "phone-fresh/", "phone-fresh-gpt-6.1-terra.jsonl"],
 ] as const) {
@@ -43,7 +44,6 @@ for (const [labels, folder, saved] of [
     if (!label.skip && label.reference && traits) jobs.push({ label, traits, path: DIR + folder + label.file });
   }
 }
-jobs.splice(Number(Deno.args[0] ?? jobs.length));
 
 interface Result {
   file: string;
@@ -111,9 +111,9 @@ for (const { label, traits, path } of jobs) {
     agree: Boolean(top[0] && guesses[0] && same(top[0].ref, guesses[0])),
   });
   const r = rows.at(-1)!;
-  console.log(`${r.inTop ? "yes" : "no "} ai:${r.aiInTop ? "yes" : "no "} ${label.file} ${label.brand} ${label.reference} | ${ours.length}/${items.length} | ${top.map((t) => `${t.ref}(${t.sellers})`).join(" ") || "none"} | ai ${guesses.join(" ")}`);
+  console.log(`${r.offered ? "OFFERED" : "missed "} [${versions.join(", ")}] ${r.inTop ? "yes" : "no "} ai:${r.aiInTop ? "yes" : "no "} ${label.file} ${label.brand} ${label.reference} | ${ours.length}/${items.length} | ${top.map((t) => `${t.ref}(${t.sellers})`).join(" ") || "none"} | ai ${guesses.join(" ")}`);
 }
-await Deno.writeTextFile(`${DIR}image-search.json`, JSON.stringify(rows, null, 1));
+await Deno.writeTextFile(`${DIR}image-search${isHeld ? "-held" : ""}.json`, JSON.stringify(rows, null, 1));
 const n = rows.length, count = (f: (r: typeof rows[number]) => unknown) => rows.filter(f).length;
 const share = (a: number, b: number) => `${a}/${b} (${b ? Math.round(100 * a / b) : 0}%)`;
 const agreed = rows.filter((r) => r.agree), ms = rows.map((r) => r.ms).sort((a, b) => a - b);
