@@ -76,7 +76,13 @@ struct AddWatchSheet: View {
                 )
                 .modifier(StageChrome(onClose: close))
             case .choose:
-                ScanChooseView(options: options, photoData: photoData, onPick: pick) {
+                ScanChooseView(
+                    options: options,
+                    brand: response?.traits.brand ?? "",
+                    traits: response?.traits ?? ScanTraits(),
+                    photoData: photoData,
+                    onPick: pick
+                ) {
                     appState.track("scan_options_rejected")
                     move(to: .search)
                 }
@@ -90,8 +96,8 @@ struct AddWatchSheet: View {
                     photoData: photoData,
                     picture: picture,
                     isPricing: isPricing,
-                    onVersion: setReference,
-                    onFix: identification?.scan?.modelID == nil ? nil : openReference,
+                    onReference: identification?.scan?.modelID == nil ? nil : openReference,
+                    onFix: identification?.scan?.modelID == nil ? nil : rejectAnswer,
                     onContinue: { move(to: AddWatchFlow.stageAfterResult()) }
                 )
                 .background { WatchDetailStage().ignoresSafeArea() }
@@ -131,14 +137,8 @@ struct AddWatchSheet: View {
             showsCloseButton: false
         ) {
             ReferenceTray(
-                options: identification?.scan?.closeMatches ?? [],
                 current: reference,
-                onPick: setReference,
-                onDifferentWatch: {
-                    appState.track("scan_answer_rejected")
-                    showsReference = false
-                    move(to: .search)
-                },
+                onSave: setReference,
                 onClose: { showsReference = false }
             )
         }
@@ -197,7 +197,7 @@ struct AddWatchSheet: View {
     // MARK: Photo scan
 
     private var options: [CloseMatch] {
-        guard case .choose(let options, _) = response?.match else { return [] }
+        guard case .choose(let options) = response?.match else { return [] }
         return Array(options.prefix(ScanAnswer.maxOptions))
     }
 
@@ -326,8 +326,13 @@ struct AddWatchSheet: View {
     }
 
     private func openReference() {
-        appState.track("scan_close_matches_opened")
+        appState.track("scan_reference_opened")
         showsReference = true
+    }
+
+    private func rejectAnswer() {
+        appState.track("scan_answer_rejected")
+        move(to: .search)
     }
 
     private func setReference(_ value: String) {

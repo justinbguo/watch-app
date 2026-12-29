@@ -12,9 +12,9 @@ struct WatchScanResultView: View {
     var picture: WatchPicture? = nil
     /// True while a price is being looked up. It can arrive while this screen is open.
     var isPricing = false
-    /// Sets the version. An empty reference means the person is not sure.
-    var onVersion: ((String) -> Void)? = nil
-    /// Opens the close matches. `nil` for a watch the person picked by name.
+    /// Asks for the reference. `nil` when no model was named.
+    var onReference: (() -> Void)? = nil
+    /// Opens Search. `nil` for a watch the person picked by name.
     var onFix: (() -> Void)? = nil
     var onContinue: () -> Void
 
@@ -26,7 +26,7 @@ struct WatchScanResultView: View {
 
     /// Labels need a cutout to point at, room to sit, and a reader who is not racing a timer.
     private var showsReveal: Bool {
-        artworkSample != nil && result.estimatedMarketValueCents != nil && !isVoiceOverOn && !typeSize.isAccessibilitySize
+        artworkSample != nil && result.estimatedMarketValueCents != nil && !isTypical && !isVoiceOverOn && !typeSize.isAccessibilitySize
     }
 
     private var artworkSample: SampleWatchReference? {
@@ -247,7 +247,7 @@ struct WatchScanResultView: View {
                 }
                 PrimaryButton(title: "Continue", accessibilityID: "scan-result-continue", action: onContinue)
                 if let onFix {
-                    TextLinkButton(title: versions.isEmpty ? "Not the right watch?" : "None of these?", accessibilityID: "scan-result-fix", action: onFix)
+                    TextLinkButton(title: "Not the right watch?", accessibilityID: "scan-result-fix", action: onFix)
                         .padding(.top, AppTheme.Space.xs)
                 }
             }
@@ -267,7 +267,7 @@ struct WatchScanResultView: View {
     private var details: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
             if let cents = result.estimatedMarketValueCents { worth(cents) } else { noEstimate }
-            versionPicker
+            referenceLine
             HStack(alignment: .top, spacing: AppTheme.Space.sm) {
                 ForEach(facts) { attribute in
                     VStack(spacing: 2) {
@@ -312,35 +312,31 @@ struct WatchScanResultView: View {
         }
     }
 
-    /// A typed reference joins the row, so the picked version always shows.
-    private var versions: [String] {
-        let offered = result.scan?.versions ?? []
-        let picked = result.scan?.reference
-        return picked.map { offered.contains($0) ? offered : [$0] + offered } ?? offered
-    }
-
+    /// One optional question. The price already stands without an answer.
     @ViewBuilder
-    private var versionPicker: some View {
-        if let onVersion, !versions.isEmpty {
-            let picked = result.scan?.reference
-            VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
-                TrayChipRow(title: "Which version is it?") {
-                    ForEach(versions, id: \.self) { reference in
-                        TrayChip(title: reference, isSelected: picked == reference, accessibilityID: "scan-version-\(reference)") {
-                            onVersion(reference)
-                        }
-                    }
-                    TrayChip(title: "Not sure", isSelected: picked == nil, accessibilityID: "scan-version-unsure") { onVersion("") }
-                }
-                if let picked, isPricing || result.scan?.isTypicalPrice == true {
-                    Text(isPricing ? "Looking for a price for \(picked)" : "No price for \(picked) yet. This is typical for the model.")
+    private var referenceLine: some View {
+        if let onReference {
+            VStack(alignment: .leading, spacing: 0) {
+                TextLinkButton(
+                    title: result.scan?.reference == nil ? "Know the reference?" : "Change the reference",
+                    accessibilityID: "scan-result-reference",
+                    action: onReference
+                )
+                if let reference = result.scan?.reference, isPricing || isTypical {
+                    Text(isPricing ? "Looking for a price for \(reference)" : "No price for \(reference) yet, so this one is from similar watches.")
                         .font(AppTheme.Typography.caption)
                         .foregroundStyle(AppTheme.Color.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("scan-version-note")
+                        .accessibilityIdentifier("scan-reference-note")
                 }
             }
         }
+    }
+
+    private var basis: String {
+        if isTypical { return "Estimated from similar watches" }
+        if let reference = result.scan?.reference { return "Estimate for \(reference)" }
+        return sources.isEmpty ? "Worth about" : "Estimate"
     }
 
     private var isTypical: Bool { result.scan?.isTypicalPrice == true }
@@ -351,12 +347,12 @@ struct WatchScanResultView: View {
         VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
             HStack(alignment: .bottom, spacing: AppTheme.Space.md) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(isTypical ? "Typical for this model" : sources.isEmpty ? "Worth about" : "Estimate")
+                    Text(basis)
                         .font(AppTheme.Typography.feedMeta)
                         .foregroundStyle(AppTheme.Color.textSecondary)
                         .accessibilityIdentifier("scan-result-basis")
-                    Text(CurrencyMath.formatUSD(cents: cents))
-                        .font(AppTheme.Typography.mono(size: 44, weight: .bold))
+                    Text(headline(cents))
+                        .font(AppTheme.Typography.mono(size: isTypical ? 34 : 44, weight: .bold))
                         .tracking(AppTheme.Tracking.hero)
                         .foregroundStyle(AppTheme.Color.textPrimary)
                         .lineLimit(1)
@@ -364,19 +360,27 @@ struct WatchScanResultView: View {
                         .accessibilityIdentifier("scan-result-value")
                 }
                 .layoutPriority(1)
-                ValueTrend(values: result.historicalValues)
-                    .frame(minWidth: 64, maxWidth: .infinity)
-                    .frame(height: 44)
-                    .padding(.bottom, AppTheme.Space.xs)
+                if !isTypical {
+                    ValueTrend(values: result.historicalValues)
+                        .frame(minWidth: 64, maxWidth: .infinity)
+                        .frame(height: 44)
+                        .padding(.bottom, AppTheme.Space.xs)
+                }
             }
             if let low = result.lowCents, let high = result.highCents, high > low {
-                range(low: low, high: high, at: CGFloat(cents - low) / CGFloat(high - low))
+                range(low: low, high: high, middle: cents, at: CGFloat(cents - low) / CGFloat(high - low))
             }
             PriceSourceLinks(sources: sources)
         }
     }
 
-    private func range(low: Int, high: Int, at share: CGFloat) -> some View {
+    /// Similar watches spread too widely for one number to stand alone.
+    private func headline(_ cents: Int) -> String {
+        guard isTypical, let low = result.lowCents, let high = result.highCents, high > low else { return CurrencyMath.formatUSD(cents: cents) }
+        return "\(CurrencyMath.formatUSD(cents: low)) to \(CurrencyMath.formatUSD(cents: high))"
+    }
+
+    private func range(low: Int, high: Int, middle: Int, at share: CGFloat) -> some View {
         VStack(spacing: AppTheme.Space.xs) {
             Capsule()
                 .fill(LinearGradient(
@@ -396,11 +400,17 @@ struct WatchScanResultView: View {
                 }
                 .padding(.vertical, 6)
             HStack {
-                Text(CurrencyMath.formatUSD(cents: low))
-                Spacer()
-                Text(isTypical ? "Typical range" : sources.isEmpty ? "Usual range" : "Asking prices").font(AppTheme.Typography.caption)
-                Spacer()
-                Text(CurrencyMath.formatUSD(cents: high))
+                if isTypical {
+                    Text("Typical asking price").font(AppTheme.Typography.caption)
+                    Spacer()
+                    Text(CurrencyMath.formatUSD(cents: middle))
+                } else {
+                    Text(CurrencyMath.formatUSD(cents: low))
+                    Spacer()
+                    Text(sources.isEmpty ? "Usual range" : "Asking prices").font(AppTheme.Typography.caption)
+                    Spacer()
+                    Text(CurrencyMath.formatUSD(cents: high))
+                }
             }
             .font(AppTheme.Typography.mono(size: 13, weight: .medium))
             .tracking(AppTheme.Tracking.numeric)

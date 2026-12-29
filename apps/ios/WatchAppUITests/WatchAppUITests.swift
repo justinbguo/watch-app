@@ -1319,48 +1319,54 @@ final class WatchAppUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["scan-result-value"].waitForExistence(timeout: 15))
             XCTAssertEqual(app.staticTexts["scan-result-name"].label, "Rolex Datejust 41")
             let value = app.staticTexts["scan-result-value"], basis = app.staticTexts["scan-result-basis"]
-            XCTAssertEqual(value.label, "$11,200")
-            XCTAssertEqual(basis.label, "Typical for this model")
-            XCTAssertTrue(app.buttons["scan-version-unsure"].isSelected)
+            XCTAssertEqual(value.label, "$9,800 to $13,400")
+            XCTAssertEqual(basis.label, "Estimated from similar watches")
             attachScreenshot(named: "scan-sure-\(look)")
-            app.buttons["scan-version-126300"].tap()
+            enterReference("126334")
+            XCTAssertTrue(app.staticTexts["scan-reference-note"].waitForExistence(timeout: 5))
+            XCTAssertEqual(value.label, "$9,800 to $13,400", "A reference with no price keeps the one from similar watches")
+            attachScreenshot(named: "scan-reference-no-price-\(look)")
+            enterReference("126300")
             expectation(for: NSPredicate(format: "label == %@", "$8,650"), evaluatedWith: value)
             waitForExpectations(timeout: 5)
-            XCTAssertEqual(basis.label, "Estimate")
-            attachScreenshot(named: "scan-version-picked-\(look)")
-            app.buttons["scan-version-126334"].tap()
-            XCTAssertTrue(app.staticTexts["scan-version-note"].waitForExistence(timeout: 5))
-            XCTAssertEqual(value.label, "$11,200", "A version with no price shows the typical one, not the last pick")
-            attachScreenshot(named: "scan-version-no-price-\(look)")
-            app.buttons["scan-version-unsure"].tap()
-            XCTAssertEqual(value.label, "$11,200")
-            app.buttons["scan-result-fix"].tap()
-            XCTAssertTrue(app.staticTexts["reference-title"].waitForExistence(timeout: 5))
-            XCTAssertEqual(app.staticTexts["reference-title"].label, "Close matches")
-            attachScreenshot(named: "scan-close-matches-\(look)")
-            app.buttons["reference-close"].tap()
-            XCTAssertTrue(app.staticTexts["reference-title"].waitForNonExistence(timeout: 5))
+            XCTAssertEqual(basis.label, "Estimate for 126300")
+            attachScreenshot(named: "scan-reference-price-\(look)")
+            if look == "light" { enterReference("") }
             app.buttons["scan-result-continue"].tap()
 
             let reference = app.buttons["aha-reference"]
             XCTAssertTrue(reference.waitForExistence(timeout: 8))
-            XCTAssertEqual(reference.value as? String, "Optional")
+            XCTAssertEqual(reference.value as? String, look == "dark" ? "126300" : "Optional")
+            XCTAssertEqual(app.staticTexts["aha-estimate"].label, look == "dark" ? "$8,200 to $9,100" : "$9,800 to $13,400")
             attachScreenshot(named: "scan-confirm-\(look)")
-            if look == "dark" {
-                reference.tap()
-                XCTAssertTrue(app.buttons["scan-option-b"].waitForExistence(timeout: 5))
-                app.buttons["scan-option-b"].tap()
-                XCTAssertTrue(app.staticTexts["reference-title"].waitForNonExistence(timeout: 5))
-                XCTAssertEqual(reference.value as? String, "126300")
-                XCTAssertEqual(app.staticTexts["aha-estimate"].label, "$8,200 to $9,100")
-                attachScreenshot(named: "scan-confirm-reference-\(look)")
-            }
             app.buttons["aha-save"].tap()
             openSavedWatch("Rolex", screenshot: "scan-saved-\(look)")
             XCTAssertTrue(app.staticTexts["watch-detail-value"].waitForExistence(timeout: 5))
             XCTAssertEqual(app.staticTexts["watch-detail-value"].label, look == "dark" ? "$8,650" : "$11,200")
             attachScreenshot(named: "scan-saved-detail-\(look)")
         }
+    }
+
+    func testScanWrongAnswerIsOneTapFromSearch() throws {
+        try eachAppearance("sure") { _ in
+            XCTAssertTrue(app.buttons["scan-result-fix"].waitForExistence(timeout: 15))
+            app.buttons["scan-result-fix"].tap()
+            XCTAssertTrue(app.textFields["add-watch-search"].waitForExistence(timeout: 5))
+        }
+    }
+
+    private func enterReference(_ text: String) {
+        app.buttons["scan-result-reference"].tap()
+        let field = app.textFields["reference-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        if let old = field.value as? String, old.range(of: #"\d"#, options: .regularExpression) != nil {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+        }
+        if !text.isEmpty { field.typeText(text) }
+        attachScreenshot(named: "scan-reference-tray")
+        app.buttons["reference-save"].tap()
+        XCTAssertTrue(app.staticTexts["reference-title"].waitForNonExistence(timeout: 5))
     }
 
     func testScanShowsOwnPhotoWhilePictureIsPending() throws {

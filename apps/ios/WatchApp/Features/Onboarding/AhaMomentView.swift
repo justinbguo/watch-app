@@ -38,7 +38,7 @@ struct AhaMomentView: View {
     /// `nil` when nothing in the collection has a value.
     let collectionTotalCents: Int?
     var errorMessage: String?
-    /// Opens the reference picker. `nil` unless a scan named the model.
+    /// Asks for the reference. `nil` unless a scan named the model.
     var onReference: (() -> Void)? = nil
     var onConfirm: () -> Void
 
@@ -205,7 +205,7 @@ struct AhaMomentView: View {
     private var scanAnswer: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
             VStack(spacing: 0) {
-                WatchDetailRow(title: identification?.scan?.isTypicalPrice == true ? "Typical range" : "Estimate", value: estimateText, usesMono: watchValueCents != nil, showsDivider: onReference != nil, accessibilityID: "aha-estimate")
+                WatchDetailRow(title: identification?.scan?.isTypicalPrice == true ? "From similar watches" : "Estimate", value: estimateText, usesMono: watchValueCents != nil, showsDivider: onReference != nil, accessibilityID: "aha-estimate")
                 if let onReference {
                     WatchDetailRow(
                         title: "Reference",
@@ -220,9 +220,6 @@ struct AhaMomentView: View {
             // The rows pad themselves to line up with a full-width page.
             .padding(.horizontal, -AppTheme.Space.md)
             PriceSourceLinks(sources: identification?.scan?.sources ?? [])
-            if reference.isEmpty, let onReference {
-                TextLinkButton(title: identification?.scan?.versions.isEmpty == false ? "Which version is it?" : "Not the right watch?", accessibilityID: "aha-fix", action: onReference)
-            }
         }
     }
 

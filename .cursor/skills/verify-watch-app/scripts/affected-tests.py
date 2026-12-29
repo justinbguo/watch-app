@@ -24,6 +24,7 @@ ONBOARDING = [
 TOUR = ["testTourLightsUpEachStopAndEndsOnCollection"]
 SCAN = [
     "testScanAnswersWithModelPictureAndSaves",
+    "testScanWrongAnswerIsOneTapFromSearch",
     "testScanShowsOwnPhotoWhilePictureIsPending",
     "testScanWithoutAnEstimateNeverShowsZero",
     "testScanOffersAChoiceBetweenModels",

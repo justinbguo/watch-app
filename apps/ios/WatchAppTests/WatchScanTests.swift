@@ -3,18 +3,17 @@ import XCTest
 @testable import WatchApp
 
 final class WatchScanDecodingTests: XCTestCase {
-    func testSureDecodesTheModelItsVersionsAndTheEstimate() throws {
+    func testSureDecodesTheModelAndTheEstimate() throws {
         let response = try ScanJSON.response(match: ScanJSON.sure)
-        guard case .sure(let model, let refine) = response.match else { return XCTFail("Expected sure") }
+        guard case .sure(let model) = response.match else { return XCTFail("Expected sure") }
         XCTAssertEqual(model.name, "Datejust 41")
-        XCTAssertEqual(refine.map(\.reference), ["126334", "126300"])
         XCTAssertEqual(response.estimate?.valueCents, 1_120_000)
         XCTAssertEqual(response.artwork, .pending(key: "look"))
 
         let result = try XCTUnwrap(ScanAnswer.identification(from: response))
         XCTAssertEqual(result.brand, "Rolex")
         XCTAssertEqual(result.model, "Datejust 41")
-        XCTAssertEqual(result.referenceNumber, "", "The reference stays open until the person picks one")
+        XCTAssertEqual(result.referenceNumber, "", "The reference stays open until the person types one")
         XCTAssertNil(result.catalogID)
         XCTAssertEqual(result.scan?.lowCents, 980_000)
         XCTAssertEqual(result.scan?.highCents, 1_340_000)
@@ -22,14 +21,14 @@ final class WatchScanDecodingTests: XCTestCase {
 
     func testChooseWaitsForThePersonAndDropsAPriceThatSpansModels() throws {
         let response = try ScanJSON.response(match: ScanJSON.choose)
-        guard case .choose(let options, _) = response.match else { return XCTFail("Expected choose") }
+        guard case .choose(let options) = response.match else { return XCTFail("Expected choose") }
         XCTAssertNil(ScanAnswer.identification(from: response))
         let picked = ScanAnswer.identification(picking: options[1], from: response)
         XCTAssertEqual(picked.model, "Sky-Dweller")
         XCTAssertNil(picked.estimatedMarketValueCents)
     }
 
-    func testAPickedVersionShowsItsOwnPriceAndNotSureRestoresTheTypicalOne() throws {
+    func testATypedReferenceShowsItsOwnPriceAndClearingItRestoresTheEstimate() throws {
         let response = try ScanJSON.response(match: ScanJSON.sure)
         let typical = try XCTUnwrap(ScanAnswer.identification(from: response))
         XCTAssertEqual(typical.scan?.isTypicalPrice, true)
@@ -44,13 +43,6 @@ final class WatchScanDecodingTests: XCTestCase {
         XCTAssertEqual(shown.estimatedMarketValueCents, exact.valueCents)
         XCTAssertEqual(shown.scan?.isTypicalPrice, false)
         XCTAssertEqual(shown.choosing(reference: "").scan?.price { $0.reference == nil ? nil : exact }, response.estimate)
-    }
-
-    func testAChosenModelOffersOnlyItsOwnVersions() throws {
-        let match = #"{"kind":"choose","options":[{"model_id":"a","model":"A","reference_id":null,"reference":null,"difference":""},{"model_id":"b","model":"B","reference_id":null,"reference":null,"difference":""}],"refine":[{"model_id":"a","model":"A","reference_id":null,"reference":"111A","difference":""},{"model_id":"b","model":"B","reference_id":null,"reference":"222B","difference":""}]}"#
-        let response = try ScanJSON.response(match: match)
-        guard case .choose(let options, _) = response.match else { return XCTFail("Expected choose") }
-        XCTAssertEqual(ScanAnswer.identification(picking: options[1], from: response).scan?.versions, ["222B"])
     }
 
     func testAWatchSavedBeforeVersionsStillDecodes() throws {
@@ -500,14 +492,12 @@ private enum ScanJSON {
     }
 
     static let sure = """
-    {"kind":"sure","model":{"id":"dj41","brand":"Rolex","name":"Datejust 41","aliases":["Datejust II"],"rank":1},"refine":[
-    {"model_id":"dj41","model":"Datejust 41","reference_id":"a","reference":"126334","difference":"Fluted bezel"},
-    {"model_id":"dj41","model":"Datejust 41","reference_id":"b","reference":"126300","difference":"Smooth bezel"}]}
+    {"kind":"sure","model":{"id":"dj41","brand":"Rolex","name":"Datejust 41","aliases":["Datejust II"],"rank":1}}
     """
     static let choose = """
     {"kind":"choose","options":[
-    {"model_id":"dj41","model":"Datejust 41","reference_id":null,"reference":null,"difference":"One time zone"},
-    {"model_id":"sky","model":"Sky-Dweller","reference_id":null,"reference":null,"difference":"Two time zones"}]}
+    {"model_id":"dj41","model":"Datejust 41","difference":"One time zone"},
+    {"model_id":"sky","model":"Sky-Dweller","difference":"Two time zones"}]}
     """
     static let session = Data("""
     {"access_token":"token","refresh_token":"refresh","expires_in":3600,"token_type":"bearer",

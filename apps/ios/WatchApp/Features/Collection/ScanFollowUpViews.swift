@@ -115,6 +115,8 @@ struct ScanPromptView: View {
 /// One to three likely watches. One tap answers.
 struct ScanChooseView: View {
     let options: [CloseMatch]
+    let brand: String
+    let traits: ScanTraits
     var photoData: Data?
     var onPick: (CloseMatch) -> Void
     var onNone: () -> Void
@@ -129,7 +131,18 @@ struct ScanChooseView: View {
                     .tracking(AppTheme.Tracking.stepTitle)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
-                CloseMatchList(options: options, onPick: onPick)
+                VStack(spacing: AppTheme.Space.xs) {
+                    ForEach(options) { option in
+                        Button {
+                            Haptics.selection()
+                            onPick(option)
+                        } label: {
+                            row(option)
+                        }
+                        .buttonStyle(QuietButtonStyle())
+                        .accessibilityIdentifier("scan-option-\(WatchArtworkAsset.normalizedSlug(option.id))")
+                    }
+                }
             }
         } footer: {
             SecondaryButton(
@@ -142,46 +155,14 @@ struct ScanChooseView: View {
             AccessibilityStageMarker(identifier: "scan-choose")
         }
     }
-}
-
-struct CloseMatchList: View {
-    let options: [CloseMatch]
-    var selected: String? = nil
-    var onPick: (CloseMatch) -> Void
-
-    /// Versions of one model differ by reference. Otherwise the model name tells them apart.
-    private var isOneModel: Bool { Set(options.map(\.modelID)).count == 1 }
-
-    var body: some View {
-        VStack(spacing: AppTheme.Space.xs) {
-            ForEach(options) { option in
-                Button {
-                    Haptics.selection()
-                    onPick(option)
-                } label: {
-                    row(option)
-                }
-                .buttonStyle(QuietButtonStyle())
-                .accessibilityAddTraits(isSelected(option) ? .isSelected : [])
-                .accessibilityIdentifier("scan-option-\(WatchArtworkAsset.normalizedSlug(option.id))")
-            }
-        }
-    }
-
-    private func isSelected(_ option: CloseMatch) -> Bool {
-        option.reference != nil && option.reference == selected
-    }
 
     private func row(_ option: CloseMatch) -> some View {
         HStack(spacing: AppTheme.Space.sm) {
+            picture(option)
+                .frame(width: 52, height: 52)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                if isOneModel, let reference = option.reference {
-                    Text(reference)
-                        .font(AppTheme.Typography.mono(size: 16, weight: .medium))
-                        .tracking(AppTheme.Tracking.numeric)
-                } else {
-                    Text(option.model).font(AppTheme.Typography.headline)
-                }
+                Text(option.model).font(AppTheme.Typography.headline)
                 if !option.difference.isEmpty {
                     Text(option.difference)
                         .font(AppTheme.Typography.feedMeta)
@@ -192,9 +173,9 @@ struct CloseMatchList: View {
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Image(systemName: isSelected(option) ? "checkmark" : "chevron.right")
+            Image(systemName: "chevron.right")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(isSelected(option) ? AppTheme.Color.accent : AppTheme.Color.textTertiary)
+                .foregroundStyle(AppTheme.Color.textTertiary)
                 .accessibilityHidden(true)
         }
         .padding(.horizontal, AppTheme.Space.md)
@@ -206,52 +187,47 @@ struct CloseMatchList: View {
         )
         .contentShape(Rectangle())
     }
+
+    /// Our own cutout when one matches the photo, or the maker's mark.
+    @ViewBuilder
+    private func picture(_ option: CloseMatch) -> some View {
+        if let id = BundledLook.id(brand: brand, names: [option.model], traits: traits, reference: nil),
+           let sample = WatchCatalog.reference(id: id) {
+            CatalogWatchArtwork(sample: sample, size: 52)
+        } else if let logo = WatchmakerBrand.logoAssetName(forWatchBrand: brand) {
+            BrandLogoView(assetName: logo, size: 40)
+        }
+    }
 }
 
-/// Picks the exact version. Every part of it is optional.
+/// Takes the exact version from a collector who knows it. Nobody has to.
 struct ReferenceTray: View {
-    let options: [CloseMatch]
-    let current: String
-    var onPick: (String) -> Void
-    var onDifferentWatch: () -> Void
+    var onSave: (String) -> Void
     var onClose: () -> Void
 
     @State private var typed: String
 
-    init(
-        options: [CloseMatch],
-        current: String,
-        onPick: @escaping (String) -> Void,
-        onDifferentWatch: @escaping () -> Void,
-        onClose: @escaping () -> Void
-    ) {
-        self.options = options.filter { $0.reference != nil }
-        self.current = current
-        self.onPick = onPick
-        self.onDifferentWatch = onDifferentWatch
+    init(current: String, onSave: @escaping (String) -> Void, onClose: @escaping () -> Void) {
+        self.onSave = onSave
         self.onClose = onClose
         _typed = State(initialValue: current)
     }
 
     var body: some View {
         EditTray(
-            title: options.isEmpty ? "Reference" : "Close matches",
+            title: "Know the reference?",
             saveTitle: "Save",
             titleID: "reference-title",
             closeID: "reference-close",
             saveID: "reference-save",
             onClose: onClose,
-            onSave: { onPick(String(typed.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))) }
+            onSave: { onSave(String(typed.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))) }
         ) {
-            CloseMatchList(options: options, selected: current) { onPick($0.reference ?? "") }
-            TrayField(
-                title: "Reference, if you know it",
-                text: $typed,
-                usesMono: true,
-                accessibilityID: "reference-field"
-            )
-            TextLinkButton(title: "It’s a different watch", accessibilityID: "reference-different", action: onDifferentWatch)
-                .frame(maxWidth: .infinity)
+            TrayField(title: "Reference", text: $typed, usesMono: true, accessibilityID: "reference-field")
+            Text("It’s on your papers, between the lugs, or on the caseback. The number on the movement is a different one.")
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(AppTheme.Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
