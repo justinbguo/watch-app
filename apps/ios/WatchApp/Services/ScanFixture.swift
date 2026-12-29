@@ -119,7 +119,7 @@ struct ScanFixture: WatchScanning {
             return #"{"kind":"unknown"}"#
         default:
             return """
-            {"kind":"sure","model":{"id":"rolex-datejust-41","brand":"Rolex","name":"Datejust 41","aliases":[],"rank":1},"refine":[
+            {"kind":"sure","model":{"id":"rolex-datejust-41","brand":"Rolex","name":"Datejust 41","aliases":[],"rank":1},"reference_id":"a","refine":[
             {"model_id":"rolex-datejust-41","model":"Datejust 41","reference_id":"a","reference":"126334","difference":"White gold fluted bezel"},
             {"model_id":"rolex-datejust-41","model":"Datejust 41","reference_id":"b","reference":"126300","difference":"Smooth steel bezel"},
             {"model_id":"rolex-datejust-41","model":"Datejust 41","reference_id":"c","reference":"116334","difference":"Fluted bezel, older movement"}]}

@@ -195,8 +195,14 @@ struct AddWatchSheet: View {
     // MARK: Photo scan
 
     private var options: [CloseMatch] {
-        guard case .choose(let options) = response?.match else { return [] }
-        return Array(options.prefix(ScanAnswer.maxOptions))
+        switch response?.match {
+        case .choose(let options):
+            return Array(options.prefix(ScanAnswer.maxOptions))
+        case .sure(_, let referenceID, let refine) where referenceID == nil && !refine.isEmpty:
+            return Array(refine.prefix(ScanAnswer.maxOptions))
+        default:
+            return []
+        }
     }
 
     /// What the collection is worth with this watch in it.
@@ -278,7 +284,9 @@ struct AddWatchSheet: View {
     private func requestExtras() {
         guard let scan = identification?.scan else { return }
         appState.requestPicture(scan.picture)
-        if identification?.estimatedMarketValueCents == nil { appState.requestPrice(scan.ticket) }
+        if scan.canRequestPrice, identification?.estimatedMarketValueCents == nil {
+            appState.requestPrice(scan.ticket)
+        }
     }
 
     private func rescan() {
@@ -330,9 +338,23 @@ struct AddWatchSheet: View {
 
     private func setReference(_ value: String) {
         appState.track("scan_reference_set", properties: ["is_empty": "\(value.isEmpty)"])
-        identification = identification?.choosing(reference: value)
+        let oldRefID = identification?.scan?.referenceID
+        let hadListingsPrice = !(identification?.scan?.sources.isEmpty ?? true)
+        if let match = identification?.scan?.closeMatches.first(where: { $0.reference == value }) {
+            var updated = identification?.choosing(match)
+            if match.referenceID != oldRefID, hadListingsPrice {
+                updated = updated?.withoutPrice()
+            }
+            identification = updated
+        } else {
+            identification = identification?.choosing(reference: value)
+        }
         reference = value
         showsReference = false
+        if identification?.scan?.referenceID != oldRefID {
+            if hadListingsPrice { estimatedValue = "" }
+            requestExtras()
+        }
     }
 
     private func openManualConfirm() {

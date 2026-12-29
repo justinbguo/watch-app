@@ -90,7 +90,7 @@ export interface CloseMatch {
  * unknown: no watch, or no brand could be read.
  */
 export type Match =
-  | { kind: "sure"; model: CanonicalModel; refine: CloseMatch[] }
+  | { kind: "sure"; model: CanonicalModel; reference_id?: string | null; refine: CloseMatch[] }
   | { kind: "choose"; options: CloseMatch[] }
   | { kind: "unlisted"; brand: string; name: string }
   | { kind: "unknown" };

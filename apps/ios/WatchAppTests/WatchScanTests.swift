@@ -5,7 +5,7 @@ import XCTest
 final class WatchScanDecodingTests: XCTestCase {
     func testSureDecodesTheModelItsVersionsAndTheEstimate() throws {
         let response = try ScanJSON.response(match: ScanJSON.sure)
-        guard case .sure(let model, let refine) = response.match else { return XCTFail("Expected sure") }
+        guard case .sure(let model, _, let refine) = response.match else { return XCTFail("Expected sure") }
         XCTAssertEqual(model.name, "Datejust 41")
         XCTAssertEqual(refine.map(\.reference), ["126334", "126300"])
         XCTAssertEqual(response.estimate?.valueCents, 1_120_000)

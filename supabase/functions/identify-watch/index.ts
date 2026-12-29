@@ -85,8 +85,9 @@ async function estimateFor(admin: Admin, match: Match, traits: Traits) {
   if (ids.length > 1) return null;
   const known = ids[0] ? await estimateValue(admin, ids[0], { traits }) : null;
   if (known) return known;
-  // A listed model waits for a reference, so the scan never prices a name alone.
-  const subject = await priceSubject(admin, match, traits, ids[0] ?? null, null);
+  // A listed model waits for a reference, unless it has only one.
+  const referenceId = match.kind === "sure" ? (match.reference_id ?? null) : null;
+  const subject = await priceSubject(admin, match, traits, ids[0] ?? null, referenceId);
   return subject && await loadFoundPrice(admin, subject);
 }
 
@@ -152,7 +153,7 @@ async function scanSample(admin: Admin, user: AuthenticatedContext, sampleId: st
     visible_dial_text: [],
     optional_candidate_refs: [reference.reference],
   };
-  const match: Match = { kind: "sure", model, refine: [] };
+  const match: Match = { kind: "sure", model, reference_id: reference.id, refine: [] };
   const modelUsed = "catalog-sample";
   const { data: summary } = await user.userClient.rpc("get_my_entitlement_summary");
   await admin.from("events").insert(identifiedEvent(user.userId, match, "sample"));
