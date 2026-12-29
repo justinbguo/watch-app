@@ -132,6 +132,9 @@ verify_jwt = false
 [functions.superwall-webhook]
 verify_jwt = false
 
+[functions.ebay-account-deletion]
+verify_jwt = false
+
 [functions.identify-watch]
 verify_jwt = true
 

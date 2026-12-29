@@ -56,11 +56,13 @@ SECRET_ARGS=(
 )
 [[ -n "${OPENAI_API_KEY:-}" ]] && SECRET_ARGS+=("OPENAI_API_KEY=$OPENAI_API_KEY")
 [[ -n "${SUPERWALL_WEBHOOK_SECRET:-}" ]] && SECRET_ARGS+=("SUPERWALL_WEBHOOK_SECRET=$SUPERWALL_WEBHOOK_SECRET")
+[[ -n "${EBAY_VERIFICATION_TOKEN:-}" ]] && SECRET_ARGS+=("EBAY_VERIFICATION_TOKEN=$EBAY_VERIFICATION_TOKEN")
 supabase secrets set "${SECRET_ARGS[@]}"
 
-echo "==> 5. Deploying all 8 Edge Functions"
+echo "==> 5. Deploying all Edge Functions"
 supabase functions deploy health --no-verify-jwt
 supabase functions deploy superwall-webhook --no-verify-jwt
+supabase functions deploy ebay-account-deletion --no-verify-jwt
 supabase functions deploy me-entitlements
 supabase functions deploy create-upload-url
 supabase functions deploy identify-watch
