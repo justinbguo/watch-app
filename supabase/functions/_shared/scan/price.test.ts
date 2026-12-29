@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import { MODELS } from "./models.ts";
-import { findPrice, isSoldAs, type Listing, priceFrom, priceKey, type PriceSubject } from "./price.ts";
+import { findPrice, isSoldAs, type Listing, priceFrom, priceKey, type PriceSubject, storable } from "./price.ts";
 
 const T80: PriceSubject = { brand: "Timex", name: "T80", case_material: "steel" };
 const l = (n: number, price: number, over: Partial<Listing> = {}): Listing => ({
@@ -86,6 +86,67 @@ Deno.test("searches again only when the first try finds too little, and blocks t
   assertEquals(found.estimate?.value_cents, 10000);
   assertEquals([bodies.length, found.usd], [2, 0.02]);
   assertEquals(JSON.stringify(bodies[0]!.tools).includes("chrono24.com"), true);
+});
+
+const ebayItem = (n: number, price: number, over: Record<string, unknown> = {}) => ({
+  itemWebUrl: `https://www.ebay.com/itm/${n}?hash=x`, title: "Timex T80 Digital Watch 34mm", conditionId: "3000",
+  price: { value: String(price), currency: "USD" }, seller: { username: `person${n}` }, ...over,
+});
+/** Fakes both services and counts the paid searches. */
+function market(items: unknown[], web: Listing[] = [], status = 200) {
+  const seen = { paid: 0, urls: [] as string[] };
+  const fetchFn = ((url: string) => {
+    seen.urls.push(url);
+    if (url.includes("/oauth2/token")) return Promise.resolve(Response.json({ access_token: "t", expires_in: 7200 }));
+    if (url.includes("/buy/browse/")) return Promise.resolve(Response.json({ itemSummaries: items }, { status }));
+    seen.paid++;
+    return Promise.resolve(Response.json(reply(web)));
+  }) as typeof fetch;
+  const ebay = { clientId: "id", clientSecret: "secret", fetchFn };
+  return { seen, find: () => findPrice(T80, { model: "gpt-6-luna", openaiKey: "k", fetchFn, ebay }) };
+}
+
+Deno.test("enough eBay sellers give a price with no paid search, and nothing from eBay is kept", async () => {
+  const { seen, find } = market([ebayItem(1, 90), ebayItem(2, 100), ebayItem(3, 120)]);
+  const found = await find();
+  assertEquals([found.estimate?.value_cents, found.usd, seen.paid], [10000, 0, 0]);
+  assertEquals(found.estimate?.sources, [{ site: "ebay.com", url: "https://www.ebay.com/sch/31387/i.html?_nkw=Timex+T80" }]);
+  assertEquals(storable(found.listings), []);
+  assertEquals(isSoldAs(T80, found.listings, []), true);
+});
+
+Deno.test("one eBay seller is not a market, and eBay and shops count together", async () => {
+  const same = { seller: { username: "one" } };
+  const alone = market([ebayItem(1, 90, same), ebayItem(2, 100, same), ebayItem(3, 120, same)]);
+  assertEquals((await alone.find()).estimate, null);
+  assertEquals(alone.seen.paid, 2);
+  const mixed = await market([ebayItem(1, 90), ebayItem(2, 100)], [l(3, 120)]).find();
+  assertEquals([mixed.estimate?.value_cents, mixed.estimate?.sources?.length], [10000, 2]);
+});
+
+Deno.test("eBay parts, other brands, other metals and other currencies do not count", async () => {
+  const found = await market([
+    ebayItem(1, 90, { conditionId: "7000" }), ebayItem(2, 95, { title: "Timex T80 box only" }),
+    ebayItem(3, 95, { title: "T80 watch by Casio" }), ebayItem(4, 95, { title: "Timex T80 14k gold" }),
+    ebayItem(5, 95, { price: { value: "95", currency: "GBP" } }), ebayItem(6, 100),
+  ]).find();
+  assertEquals(found.listings.map((x) => x.price), [100]);
+});
+
+Deno.test("in a crowd of eBay listings, a few odd prices do not hide the middle", async () => {
+  const crowd = [55, 90, 95, 98, 100, 102, 105, 110, 190].map((price, i) => ebayItem(i + 1, price));
+  const { estimate } = await market(crowd).find();
+  assertEquals([estimate?.low_cents, estimate?.value_cents, estimate?.high_cents], [9500, 10000, 10500]);
+});
+
+Deno.test("when eBay fails, the web search still answers", async () => {
+  const { seen, find } = market([], [l(1, 90), l(2, 100), l(3, 110)], 500);
+  assertEquals([(await find()).estimate?.value_cents, seen.paid], [10000, 1]);
+});
+
+Deno.test("the AI cannot pass off a blocked link by naming a seller", async () => {
+  const fake = [1, 2, 3].map((n) => l(n, 90 + n, { url: `https://www.ebay.com/itm/${n}`, seller: `s${n}` }));
+  assertEquals((await market([], fake).find()).estimate, null);
 });
 
 Deno.test("a missing key or an unreadable answer is an error, never a price", async () => {

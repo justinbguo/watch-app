@@ -58,7 +58,7 @@ To change the model list, edit `_shared/scan/models.ts`. Copy the two `GENERATED
 
 See `docs/decisions/0066-unlisted-watches-and-online-prices.md`.
 
-`watch-price` takes a scan id and returns `ready`, `pending` or `none`. It uses the known estimate first, then a price found in the last 30 days, then a web search. `AI_PRICE_MODEL` and `AI_PRICE_DAILY_LIMIT` change the model and the daily limit per person.
+`watch-price` takes a scan id and returns `ready`, `pending` or `none`. It uses the known estimate first, then a price found in the last 30 days, then eBay listings (when `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET` are set), then a web search. `AI_PRICE_MODEL` and `AI_PRICE_DAILY_LIMIT` change the model and the daily limit per person.
 
 All AI calls share one daily cap, $10 by default, in `private.ai_budget`. At the cap, scans answer 503 `scans_paused`, and new pictures and price searches wait for the next UTC day. See `docs/decisions/0067-ai-spending-cap.md`.
 

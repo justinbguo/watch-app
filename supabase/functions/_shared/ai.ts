@@ -1,3 +1,4 @@
+import type { EbayConfig } from "./scan/ebay.ts";
 import { AiError, readTraits } from "./scan/read.ts";
 import { Traits } from "./scan/types.ts";
 
@@ -127,13 +128,16 @@ export function artworkConfig(env: Env = fromDeno): ArtworkConfig {
 
 export interface PriceAiConfig {
   readonly openaiKey: string;
+  readonly ebay?: EbayConfig;
   readonly model: string;
   readonly dailyLimit: number;
   readonly fetchFn: typeof fetch;
 }
 
 export function priceAiConfig(env: Env = fromDeno): PriceAiConfig {
+  const clientId = env("EBAY_CLIENT_ID"), clientSecret = env("EBAY_CLIENT_SECRET");
   return {
+    ebay: clientId && clientSecret ? { clientId, clientSecret, fetchFn: aiFetch(env) } : undefined,
     openaiKey: env("OPENAI_API_KEY") ?? "",
     model: env("AI_PRICE_MODEL") ?? "gpt-6-luna",
     dailyLimit: number(env("AI_PRICE_DAILY_LIMIT"), 10),

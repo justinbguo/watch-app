@@ -18,7 +18,7 @@ Prices are shared by brand, name and case metal. A price lasts 30 days, "none" l
 
 The app saves the watch without waiting. A late price fills in only if the watch has no value and kept its name. The app links to the listings, because OpenAI's search terms ask for visible, clickable sources.
 
-Chrono24, WatchCharts, WatchBase, eBay and Reddit are blocked in the search and again in code.
+Chrono24, WatchCharts, WatchBase, eBay and Reddit are blocked in the search and again in code. eBay listings come only through its API: see 0070.
 
 ## Why
 

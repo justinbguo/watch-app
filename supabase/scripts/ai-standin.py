@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A fake OpenAI for local HTTP tests. It never runs in production.
+"""A fake OpenAI and eBay for local HTTP tests. It never runs in production.
 
 The test picks a reply by sending the phone text "standin:<name>" with a scan.
 GET /calls returns how many scans and pictures were asked for.
@@ -87,12 +87,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        self.reply(200, calls)
+        # eBay has nothing, so every price falls back to the web search.
+        self.reply(200, {"itemSummaries": []} if self.path.startswith("/buy/browse/") else calls)
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("content-length", 0)))
         kind = {"/v1/chat/completions": "scans", "/v1/images/edits": "images", "/v1/responses": "searches"}.get(self.path)
-        if kind:
+        if self.path == "/identity/v1/oauth2/token":
+            self.reply(200, {"access_token": "standin", "expires_in": 7200})
+        elif kind:
             with lock:
                 calls[kind] += 1
             self.reply(*{"scans": scan_reply, "images": image_reply, "searches": search_reply}[kind](body))

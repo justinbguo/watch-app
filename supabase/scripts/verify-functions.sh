@@ -40,6 +40,8 @@ cat >"$ENV_FILE" <<EOF
 SUPERWALL_WEBHOOK_SECRET=$TEST_WEBHOOK_SECRET
 LOCAL_AI_STANDIN_URL=http://host.docker.internal:$STANDIN_PORT
 OPENAI_API_KEY=local-standin
+EBAY_CLIENT_ID=local-standin
+EBAY_CLIENT_SECRET=local-standin
 EOF
 
 python3 supabase/scripts/ai-standin.py "$STANDIN_PORT" &

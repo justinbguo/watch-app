@@ -8,7 +8,7 @@ import {
   parseJsonBody,
 } from "../_shared/http.ts";
 import { sameBrand } from "../_shared/scan/models.ts";
-import { findPrice, isSoldAs, Listing, PriceSubject, priceKey } from "../_shared/scan/price.ts";
+import { findPrice, isSoldAs, Listing, PriceSubject, priceKey, storable } from "../_shared/scan/price.ts";
 import { Price, PriceResponse } from "../_shared/scan/types.ts";
 import {
   drawableModelIds,
@@ -71,7 +71,7 @@ async function search(
     const { error } = await finish({
       status: found.estimate ? "ready" : "none",
       estimate: found.estimate,
-      listings: found.listings,
+      listings: storable(found.listings),
       cost_usd: found.usd,
     });
     await closeCall({ status: "ok", cost_usd: found.usd });
@@ -85,6 +85,7 @@ async function search(
         model: subject.name,
         found: String(Boolean(found.estimate)),
         listings: String(found.listings.length),
+        ebay_listings: String(found.listings.length - storable(found.listings).length),
         cost_usd: found.usd.toFixed(6),
       },
     });
