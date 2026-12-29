@@ -11,6 +11,7 @@
 - `supabase/migrations/0006_model_first_scan.sql`: `watch_models`, `watch_scans`, `watch_artworks`, `scan_review_queue`, model facts on `watch_references`, `estimate_watch_value`, and AI costs in dollars.
 - `supabase/migrations/0007_unlisted_watches.sql`: `watch_online_prices`, private pictures in `watch_artworks`, `scan_review_open`, and `review_scanned_model`.
 - `supabase/migrations/0008_ai_spending_cap.sql`: one daily cap on AI spending, and WebP pictures.
+- `supabase/migrations/0009_picked_references.sql`: `watch_scans.chosen_reference` and `add_known_reference`.
 - `supabase/seed.sql`: idempotent seed for `watch_catalog`, 13-month `catalog_price_history`, and bundled market prices.
 - `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `watch-artwork`, `superwall-webhook`, `delete-account`, `watch-price`, `ebay-account-deletion`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.
@@ -58,7 +59,7 @@ To change the model list, edit `_shared/scan/models.ts`. Copy the two `GENERATED
 
 See `docs/decisions/0066-unlisted-watches-and-online-prices.md`.
 
-`watch-price` takes a scan id and returns `ready`, `pending` or `none`. It uses the known estimate first, then a price found in the last 30 days, then eBay listings (when `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET` are set), then a web search. A listed model is priced by the reference in `reference_id` only; no reference returns `none` with no search. `AI_PRICE_MODEL` and `AI_PRICE_DAILY_LIMIT` change the model and the daily limit per person.
+`watch-price` takes a scan id and returns `ready`, `pending` or `none`. With `reference`, it answers for that version: our own price, then one found in the last 30 days, then eBay listings (when `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET` are set), then a web search. With no `reference`, or no price for it, the answer is a typical range for the model, with basis `model`. That range comes from eBay, else our own estimate, else a web search. A pick is saved in `watch_scans.chosen_reference`, and `add_known_reference` puts it on the shared list once 3 sellers print it on that model. `EBAY_IMAGE_SEARCH=on` makes `identify-watch` send the photo to eBay for version suggestions; it is off by default. See `docs/decisions/0071-typical-price-then-version.md`. `AI_PRICE_MODEL` and `AI_PRICE_DAILY_LIMIT` change the model and the daily limit per person.
 
 All AI calls share one daily cap, $10 by default, in `private.ai_budget`. At the cap, scans answer 503 `scans_paused`, and new pictures and price searches wait for the next UTC day. See `docs/decisions/0067-ai-spending-cap.md`.
 

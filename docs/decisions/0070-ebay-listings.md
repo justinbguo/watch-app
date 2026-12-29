@@ -11,7 +11,7 @@ When both eBay keys are set, a price search asks eBay's Browse API before it pay
 - Parts, "box only", replicas and other brands are dropped. For a steel watch, so are titles that name solid gold or platinum.
 - eBay listings and seller names are used in memory and never stored. The app links to an eBay search page.
 - The same listings can put a new name on the shared list (0068).
-- A listed model is priced only by one reference number, named by `reference_id` on `watch-price`. A family name such as Eco-Drive or Tank blends many references, so it gets no price until the person picks one. Without a reference, `watch-price` returns `none` and runs no search. Unlisted watches still price by name.
+- A listed model gets a typical range until the person picks a version. See 0071.
 - `ebay-account-deletion` answers eBay's ownership check and accepts its account deletion notices, which eBay requires before it turns on the keys. It deletes nothing, because no eBay user data is stored.
 
 ## Risks
@@ -19,4 +19,4 @@ When both eBay keys are set, a price search asks eBay's Browse API before it pay
 - eBay's API terms restrict its data for price modeling, and limit how it is copied and shown beside other content. The owner chose to go ahead on December 29, 2026 without written permission. eBay can revoke the keys.
 - Do not train on eBay data. The terms forbid it.
 - These are asking prices. Sold prices need the Marketplace Insights API, which eBay opens only to approved partners.
-- The middle-half rule and the title filters are untested on real listings.
+- Title filters were checked on real listings for 78 watches on December 29, 2026. See 0071.
