@@ -77,6 +77,22 @@ def search_reply(body):
     }
 
 
+def ebay_items(path):
+    """eBay sells the PRX, one version of it for more. It has nothing else, so other prices use the web search."""
+    if "T137.407" in path:
+        title, prices = "Tissot PRX T137.407.11.041.00", (600, 620, 640)
+    elif "PRX" in path:
+        title, prices = "Tissot PRX", (200, 300, 400, 650)
+    else:
+        return []
+    return [{"title": title, "itemWebUrl": f"https://www.ebay.com/itm/{n}", "conditionId": "3000",
+             "seller": {"username": f"seller{n}"}, "price": {"value": str(price), "currency": "USD"}}
+            for n, price in enumerate(prices)]
+
+
+LOOKALIKES = [{"title": "Tissot PRX T137.407.11.041.00", "seller": {"username": f"seller{n}"}} for n in range(3)]
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     def reply(self, status, payload):
         data = json.dumps(payload).encode()
@@ -87,14 +103,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        # eBay has nothing, so every price falls back to the web search.
-        self.reply(200, {"itemSummaries": []} if self.path.startswith("/buy/browse/") else calls)
+        self.reply(200, {"itemSummaries": ebay_items(self.path)} if self.path.startswith("/buy/browse/") else calls)
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("content-length", 0)))
         kind = {"/v1/chat/completions": "scans", "/v1/images/edits": "images", "/v1/responses": "searches"}.get(self.path)
         if self.path == "/identity/v1/oauth2/token":
             self.reply(200, {"access_token": "standin", "expires_in": 7200})
+        elif self.path.startswith("/buy/browse/v1/item_summary/search_by_image"):
+            self.reply(200, {"itemSummaries": LOOKALIKES})
         elif kind:
             with lock:
                 calls[kind] += 1

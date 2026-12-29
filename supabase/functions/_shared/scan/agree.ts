@@ -14,7 +14,7 @@ const optionsOf = (m: Match): CloseMatch[] =>
   m.kind === "choose"
     ? m.options
     : m.kind === "sure"
-    ? [{ model_id: m.model.id, model: m.model.name, reference_id: m.reference_id ?? null, reference: null, difference: "" }]
+    ? [{ model_id: m.model.id, model: m.model.name, reference_id: null, reference: null, difference: "" }]
     : [];
 
 /** `second` is null when the other reader failed. One reader alone can suggest, never decide. */

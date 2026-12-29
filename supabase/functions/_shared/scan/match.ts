@@ -180,7 +180,7 @@ function differences(all: Facts[]): string[] {
   });
 }
 
-function closeReferences(model: CanonicalModel, t: Traits, voted: Set<string>, refs: References): CloseMatch[] {
+export function closeReferences(model: CanonicalModel, t: Traits, voted: Set<string>, refs: References): CloseMatch[] {
   const fit = (known: string, seen: string) =>
     [known, seen].some((x) => x === "unknown" || x === "other") ? 0 : known === seen ? 2 : -2;
   const score = (r: KnownReference) =>
@@ -202,26 +202,14 @@ function closeReferences(model: CanonicalModel, t: Traits, voted: Set<string>, r
   }));
 }
 
-function singleReference(model: CanonicalModel, refs: References): KnownReference | null {
-  const own = refs.filter((r) => r.model_id === model.id);
-  return own.length === 1 ? (own[0] ?? null) : null;
-}
-
 function choice(options: CanonicalModel[], refs: References): Match {
   const picked = [...new Set(options)].slice(0, 3);
   const text = differences(picked.map((m) => modelFacts(m, refs)));
   return {
     kind: "choose",
-    options: picked.map((m, i) => {
-      const single = singleReference(m, refs);
-      return {
-        model_id: m.id,
-        model: m.name,
-        reference_id: single?.id ?? null,
-        reference: single?.reference ?? null,
-        difference: text[i] ?? "",
-      };
-    }),
+    options: picked.map((m, i) => ({
+      model_id: m.id, model: m.name, reference_id: null, reference: null, difference: text[i] ?? "",
+    })),
   };
 }
 
@@ -244,15 +232,9 @@ export function matchModel(t: Traits, models: Models, refs: References): Match {
     for (const r of findReferences(t.brand, reference, models, refs)) voted.add(r.id);
     return [model];
   });
-  const sure = (model: CanonicalModel): Match => {
-    const single = singleReference(model, refs);
-    return {
-      kind: "sure",
-      model,
-      reference_id: single?.id ?? null,
-      refine: single ? [] : closeReferences(model, t, voted, refs),
-    };
-  };
+  const sure = (model: CanonicalModel): Match => ({
+    kind: "sure", model, refine: closeReferences(model, t, voted, refs),
+  });
 
   const name = modelFromName(t, models), dial = modelFromDial(t, models);
   let model = name ?? dial;

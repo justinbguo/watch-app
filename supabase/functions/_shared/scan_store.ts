@@ -1,6 +1,7 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { logStructured } from "./http.ts";
 import { PriceSubject, priceKey } from "./scan/price.ts";
+import { refKey } from "./scan/references.ts";
 import { Artwork, CanonicalModel, Estimate, KnownReference, Match, Traits } from "./scan/types.ts";
 import { extensionForMime, AllowedImageMime } from "./validation.ts";
 
@@ -104,24 +105,24 @@ export async function loadFoundPrice(admin: SupabaseClient, subject: PriceSubjec
   return data?.estimate ?? null;
 }
 
-/**
- * Null until the scan has one name to price. A listed model is priced by one reference only:
- * a name such as "Eco-Drive" covers many watches, so its listings would blend them.
- */
-export async function priceSubject(
-  admin: SupabaseClient,
-  match: Match,
-  traits: Traits,
-  modelId: string | null,
-  referenceId: string | null,
-): Promise<PriceSubject | null> {
+/** Null until the scan has one name to price. A listed name covers many versions until a reference is picked. */
+export function priceSubject(
+  match: Match, traits: Traits, model: CanonicalModel | null, reference: string | null,
+): PriceSubject | null {
   const { case_material } = traits;
   if (match.kind === "unlisted") return match.name ? { brand: match.brand, name: match.name, case_material } : null;
-  const model = match.kind === "sure" ? match.model : modelId && await loadModel(admin, modelId);
-  if (!model || !referenceId) return null;
-  const reference = await loadReference(admin, referenceId);
-  if (!reference || reference.model_id !== model.id) return null;
-  return { brand: model.brand, name: reference.reference, case_material };
+  if (!model) return null;
+  const { brand, name } = model;
+  return reference ? { brand, name, case_material, reference } : { brand, name, case_material, isBroad: true };
+}
+
+/** Our own price for one version, when it is on file for this model. */
+export async function estimateReference(admin: SupabaseClient, model: CanonicalModel, reference: string): Promise<Estimate | null> {
+  const { data, error } = await admin.from("watch_references").select(REFERENCE_COLUMNS)
+    .eq("model_id", model.id).returns<KnownReference[]>();
+  if (error) throw new Error(error.message);
+  const known = data.find((r) => refKey(r.reference) === refKey(reference));
+  return known ? await estimateValue(admin, model.id, { referenceId: known.id }) : null;
 }
 
 export async function loadArtwork(admin: SupabaseClient, key: string): Promise<ArtworkRow | null> {

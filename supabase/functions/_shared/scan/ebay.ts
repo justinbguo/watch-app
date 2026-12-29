@@ -1,10 +1,14 @@
 // Watches for sale on eBay now. These are asking prices: eBay gives sold prices only to partners it approves.
+import { encodeBase64 } from "@std/encoding/base64";
 import type { Listing, PriceSubject } from "./price.ts";
+import type { Lookalike } from "./references.ts";
 
 export interface EbayConfig {
   readonly clientId: string;
   readonly clientSecret: string;
   readonly timeoutMs?: number;
+  /** Sends the scan photo to eBay, so it has its own switch. */
+  readonly searchesByImage?: boolean;
   readonly fetchFn?: typeof fetch;
 }
 
@@ -44,6 +48,8 @@ async function accessToken(cfg: EbayConfig): Promise<string> {
 }
 
 function wordsFor(s: PriceSubject): string {
+  // A reference already fixes the metal.
+  if (s.reference) return `${s.brand} ${s.reference}`;
   const metal = s.case_material.includes("gold") ? " gold" : s.case_material === "platinum" ? " platinum" : "";
   return `${s.brand} ${s.name}${metal}`;
 }
@@ -63,7 +69,7 @@ export async function ebayListings(subject: PriceSubject, cfg: EbayConfig): Prom
     const title = String(item.title ?? ""), condition = Number(item.conditionId);
     if (!item.itemWebUrl || !item.seller?.username || !item.price) return [];
     if (condition === PARTS_CONDITION || NOT_A_WATCH.test(title)) return [];
-    if (subject.case_material === "steel" && PRECIOUS.test(title)) return [];
+    if (!subject.reference && subject.case_material === "steel" && PRECIOUS.test(title)) return [];
     return [{
       url: item.itemWebUrl,
       title,
@@ -73,4 +79,29 @@ export async function ebayListings(subject: PriceSubject, cfg: EbayConfig): Prom
       seller: `ebay:${item.seller.username}`,
     }];
   });
+}
+
+/** Watches for sale that look like the photo. Empty when it is off or fails, because a scan must not wait on it. */
+export async function ebayLookalikes(photo: Uint8Array, cfg: EbayConfig | undefined): Promise<Lookalike[]> {
+  if (!cfg?.searchesByImage) return [];
+  try {
+    const quick = { ...cfg, timeoutMs: 5_000 };
+    const query = new URLSearchParams({ category_ids: WRISTWATCHES, limit: "50" });
+    const r = await call(`${API}/buy/browse/v1/item_summary/search_by_image?${query}`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${await accessToken(quick)}`,
+        "content-type": "application/json",
+        "x-ebay-c-marketplace-id": "EBAY_US",
+      },
+      body: JSON.stringify({ image: encodeBase64(photo) }),
+    }, quick);
+    // deno-lint-ignore no-explicit-any
+    return (r.itemSummaries ?? []).flatMap((i: any) =>
+      i.title && i.seller?.username ? [{ title: String(i.title), seller: String(i.seller.username) }] : []
+    );
+  } catch (e) {
+    console.warn(JSON.stringify({ level: "warn", event: "ebay_image_failed", error: e instanceof Error ? e.message : "failed" }));
+    return [];
+  }
 }

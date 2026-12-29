@@ -1,4 +1,4 @@
-import { aiFailure, readTwice, scanAiConfig } from "../_shared/ai.ts";
+import { aiFailure, priceAiConfig, readTwice, scanAiConfig } from "../_shared/ai.ts";
 import {
   createRequestId,
   errorResponse,
@@ -9,7 +9,9 @@ import {
 } from "../_shared/http.ts";
 import { lookKey, lookOf } from "../_shared/scan/artwork.ts";
 import { settle } from "../_shared/scan/agree.ts";
+import { ebayLookalikes } from "../_shared/scan/ebay.ts";
 import { sameBrand } from "../_shared/scan/models.ts";
+import { withVersions } from "../_shared/scan/references.ts";
 import { Artwork, Match, ScanResponse, Traits } from "../_shared/scan/types.ts";
 import {
   artworkState,
@@ -83,12 +85,12 @@ async function artworkFor(
 async function estimateFor(admin: Admin, match: Match, traits: Traits) {
   const ids = drawableModelIds(match);
   if (ids.length > 1) return null;
-  const known = ids[0] ? await estimateValue(admin, ids[0], { traits }) : null;
-  if (known) return known;
-  // A listed model waits for a reference, unless it has only one.
-  const referenceId = match.kind === "sure" ? (match.reference_id ?? null) : null;
-  const subject = await priceSubject(admin, match, traits, ids[0] ?? null, referenceId);
-  return subject && await loadFoundPrice(admin, subject);
+  const model = match.kind === "sure" ? match.model : ids[0] ? await loadModel(admin, ids[0]) : null;
+  const subject = priceSubject(match, traits, model, null);
+  const found = subject && await loadFoundPrice(admin, subject);
+  // Our list holds one or two versions of a model, so with eBay on the app asks watch-price for the wider range.
+  if (found || !model || priceAiConfig().ebay) return found;
+  return await estimateValue(admin, model.id, { traits });
 }
 
 /** Saves the scan, and a copy of the photo only when a picture may still be drawn from it. */
@@ -153,7 +155,7 @@ async function scanSample(admin: Admin, user: AuthenticatedContext, sampleId: st
     visible_dial_text: [],
     optional_candidate_refs: [reference.reference],
   };
-  const match: Match = { kind: "sure", model, reference_id: reference.id, refine: [] };
+  const match: Match = { kind: "sure", model, refine: [] };
   const modelUsed = "catalog-sample";
   const { data: summary } = await user.userClient.rpc("get_my_entitlement_summary");
   await admin.from("events").insert(identifiedEvent(user.userId, match, "sample"));
@@ -208,6 +210,8 @@ async function scanPhoto(
   };
 
   let read;
+  // Runs beside the reading, so it adds no wait in the usual case.
+  const searching = ebayLookalikes(photo.bytes, priceAiConfig().ebay);
   try {
     read = await readTwice(photo, ocr, config);
   } catch (e) {
@@ -239,7 +243,9 @@ async function scanPhoto(
   try {
     const seenBrand = read.strong.brand || (read.second?.brand ?? "");
     const { models, references } = await loadBrand(admin, (brand) => sameBrand(brand, seenBrand));
-    const { match, traits } = settle(read.strong, read.second, models, references);
+    const { match: settled, traits } = settle(read.strong, read.second, models, references);
+    const lookalikes = await searching;
+    const match = withVersions(settled, traits, models, references, lookalikes);
     if (match.kind === "unlisted" && match.name) {
       const { error } = await admin.rpc("queue_unlisted_model", { p_brand: match.brand, p_name: match.name });
       if (error) logStructured("error", "review_queue_failed", { request_id: requestId, error: error.message });
@@ -276,6 +282,14 @@ async function scanPhoto(
         },
       },
       identifiedEvent(userId, match, "photo"),
+      {
+        user_id: userId,
+        name: "watch_versions_suggested",
+        properties: {
+          versions: String("refine" in match ? match.refine?.length ?? 0 : 0),
+          lookalikes: String(lookalikes.length),
+        },
+      },
     ]);
     return ok(response);
   } catch (e) {

@@ -8,12 +8,15 @@ import {
   parseJsonBody,
 } from "../_shared/http.ts";
 import { sameBrand } from "../_shared/scan/models.ts";
+import { cleanReference, isReferenceSold } from "../_shared/scan/references.ts";
 import { findPrice, isSoldAs, Listing, PriceSubject, priceKey, storable } from "../_shared/scan/price.ts";
-import { Price, PriceResponse } from "../_shared/scan/types.ts";
+import { CanonicalModel, Estimate, Price, PriceResponse } from "../_shared/scan/types.ts";
 import {
   drawableModelIds,
+  estimateReference,
   estimateValue,
   loadBrand,
+  loadModel,
   PRICE_MAX_AGE_DAYS,
   priceSubject,
   runInBackground,
@@ -48,6 +51,16 @@ async function addToList(admin: Admin, userId: string, subject: PriceSubject, li
   }
 }
 
+/** Puts a picked reference on the shared list once several sellers print it on this model. */
+async function addReference(admin: Admin, userId: string, modelId: string, reference: string): Promise<void> {
+  const { data: isNew, error } = await admin.rpc("add_known_reference", { p_model_id: modelId, p_reference: reference });
+  if (error) return logStructured("error", "watch_reference_add_failed", { error: error.message });
+  if (!isNew) return;
+  await admin.from("events").insert({
+    user_id: userId, name: "watch_reference_added", properties: { model_id: modelId, reference },
+  });
+}
+
 /** Searches, stores and records one claimed price. Never throws. */
 async function search(
   admin: Admin,
@@ -55,7 +68,8 @@ async function search(
   subject: PriceSubject,
   claim: { readonly started_at: string; readonly call_id: string },
   config: PriceAiConfig,
-  isUnlisted: boolean,
+  model: CanonicalModel | null,
+  maxSearches: number,
 ): Promise<Price> {
   const started = performance.now();
   // Matching the start time keeps a slow worker from overwriting the one that replaced it.
@@ -67,7 +81,7 @@ async function search(
       .update({ latency_ms: Math.round(performance.now() - started), ...fields })
       .eq("id", claim.call_id);
   try {
-    const found = await findPrice(subject, config);
+    const found = await findPrice(subject, config, maxSearches);
     const { error } = await finish({
       status: found.estimate ? "ready" : "none",
       estimate: found.estimate,
@@ -76,13 +90,18 @@ async function search(
     });
     await closeCall({ status: "ok", cost_usd: found.usd });
     if (error) throw new Error(error.message);
-    if (isUnlisted) await addToList(admin, userId, subject, found.listings);
+    if (!model) await addToList(admin, userId, subject, found.listings);
+    const { reference } = subject;
+    if (model && reference && isReferenceSold({ ...subject, reference }, found.listings)) {
+      await addReference(admin, userId, model.id, reference);
+    }
     await admin.from("events").insert({
       user_id: userId,
       name: "watch_price_searched",
       properties: {
         brand: subject.brand,
         model: subject.name,
+        reference: subject.reference ?? "",
         found: String(Boolean(found.estimate)),
         listings: String(found.listings.length),
         ebay_listings: String(found.listings.length - storable(found.listings).length),
@@ -104,18 +123,13 @@ async function search(
   }
 }
 
-async function priceForScan(
-  admin: Admin,
-  userId: string,
-  scan: ScanRow,
-  modelId: string | null,
-  referenceId: string | null,
+/** The shared price for one subject, looked up now when nobody has. `spare` is our own estimate, used when there is no better one. */
+async function sharedPrice(
+  admin: Admin, userId: string, subject: PriceSubject, model: CanonicalModel | null, spare: Estimate | null,
 ): Promise<Price> {
-  const known = modelId ? await estimateValue(admin, modelId, { traits: scan.traits }) : null;
-  if (known) return { status: "ready", estimate: known };
-  const subject = await priceSubject(admin, scan.match, scan.traits, modelId, referenceId);
   const config = priceAiConfig();
-  if (!subject || !config.openaiKey) return NONE;
+  const fallback: Price = spare ? { status: "ready", estimate: spare } : NONE;
+  if (!config.openaiKey || (spare && !config.ebay)) return fallback;
 
   const { data: claim, error } = await admin.rpc("claim_watch_price", {
     p_user_id: userId,
@@ -128,18 +142,40 @@ async function priceForScan(
   if (error) throw new Error(error.message);
   switch (claim.status) {
     case "claimed": {
-      const searching = search(admin, userId, subject, claim, config, scan.match.kind === "unlisted");
+      // eBay is free. A web search is not worth paying for when we already have an estimate.
+      const searching = search(admin, userId, subject, claim, config, model, spare ? 0 : 2);
       // The app may close before the search is done. It is already paid for, so finish it.
       runInBackground(searching);
-      return await searching;
+      const price = await searching;
+      return price.status === "ready" ? price : fallback;
     }
     case "ready":
       return { status: "ready", estimate: claim.estimate };
     case "pending":
       return { status: "pending" };
     default:
-      return NONE;
+      return fallback;
   }
+}
+
+/** The price of the picked version. Without one, or when it has no price, the typical range for the model. */
+async function priceForScan(
+  admin: Admin, userId: string, scan: ScanRow, modelId: string | null, reference: string | null,
+): Promise<Price> {
+  const model = scan.match.kind === "sure" ? scan.match.model : modelId ? await loadModel(admin, modelId) : null;
+  if (model && reference) {
+    const { error } = await admin.from("watch_scans")
+      .update({ chosen_model_id: model.id, chosen_reference: reference }).eq("id", scan.id);
+    if (error) throw new Error(error.message);
+    const known = await estimateReference(admin, model, reference);
+    if (known) return { status: "ready", estimate: known };
+    const exact = await sharedPrice(admin, userId, priceSubject(scan.match, scan.traits, model, reference)!, model, null);
+    if (exact.status !== "none") return exact;
+  }
+  const subject = priceSubject(scan.match, scan.traits, model, null);
+  if (!subject) return NONE;
+  const spare = model ? await estimateValue(admin, model.id, { traits: scan.traits }) : null;
+  return await sharedPrice(admin, userId, subject, model, spare);
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -176,9 +212,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
     const modelId = picked && allowed.includes(picked) ? picked : allowed.length === 1 ? allowed[0]! : null;
-    // The person's pick of one exact version. Checked against the model in priceSubject.
-    const referenceId = typeof body.reference_id === "string" && body.reference_id.length <= 120 ? body.reference_id : null;
-    const response: PriceResponse = { price: await priceForScan(admin, userId, scan, modelId, referenceId) };
+    // Text the person picked or typed. When it cannot be a reference, the answer is the typical range.
+    const reference = cleanReference(body.reference);
+    const response: PriceResponse = { price: await priceForScan(admin, userId, scan, modelId, reference) };
     return jsonResponse(response, 200, requestId);
   } catch (e) {
     logStructured("error", "watch_price_crashed", {

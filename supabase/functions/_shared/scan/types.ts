@@ -85,13 +85,14 @@ export interface CloseMatch {
 
 /**
  * sure: two readers named the same model.
+ * refine: up to three versions to pick from. A version may be missing from our list, so its reference_id can be null.
  * choose: one to three models fit, so the person picks. One means only one reader named it.
  * unlisted: the AI named a model we do not have yet. It is queued for review.
  * unknown: no watch, or no brand could be read.
  */
 export type Match =
-  | { kind: "sure"; model: CanonicalModel; reference_id?: string | null; refine: CloseMatch[] }
-  | { kind: "choose"; options: CloseMatch[] }
+  | { kind: "sure"; model: CanonicalModel; refine: CloseMatch[] }
+  | { kind: "choose"; options: CloseMatch[]; refine?: CloseMatch[] }
   | { kind: "unlisted"; brand: string; name: string }
   | { kind: "unknown" };
 
@@ -100,7 +101,7 @@ export interface Estimate {
   low_cents: number;
   high_cents: number;
   currency_code: "USD";
-  /** model: across the versions that fit the traits. reference: that exact version. listings: asking prices found online. */
+  /** model: a typical range across versions, never one version's price. reference: that exact version. listings: asking prices found online. */
   basis: "model" | "reference" | "listings";
   /** The pages a listings price came from. The app must link to them. */
   sources?: { site: string; url: string }[];

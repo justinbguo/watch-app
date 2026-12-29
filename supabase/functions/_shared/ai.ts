@@ -137,7 +137,7 @@ export interface PriceAiConfig {
 export function priceAiConfig(env: Env = fromDeno): PriceAiConfig {
   const clientId = env("EBAY_CLIENT_ID"), clientSecret = env("EBAY_CLIENT_SECRET");
   return {
-    ebay: clientId && clientSecret ? { clientId, clientSecret, fetchFn: aiFetch(env) } : undefined,
+    ebay: clientId && clientSecret ? { clientId, clientSecret, fetchFn: aiFetch(env), searchesByImage: env("EBAY_IMAGE_SEARCH") === "on" } : undefined,
     openaiKey: env("OPENAI_API_KEY") ?? "",
     model: env("AI_PRICE_MODEL") ?? "gpt-6-luna",
     dailyLimit: number(env("AI_PRICE_DAILY_LIMIT"), 10),
