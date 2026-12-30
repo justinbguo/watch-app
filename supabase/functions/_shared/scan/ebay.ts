@@ -56,11 +56,11 @@ async function requestToken(cfg: EbayConfig): Promise<string> {
   return r.access_token;
 }
 
-function wordsFor(s: PriceSubject): string {
+export function wordsFor(s: PriceSubject): string {
   // A reference already fixes the metal.
   if (s.reference) return `${s.brand} ${s.reference}`;
   const metal = s.case_material.includes("gold") ? " gold" : s.case_material === "platinum" ? " platinum" : "";
-  return `${s.brand} ${s.name}${metal}`;
+  return `${s.brand} ${s.name}${metal}${s.edition ? ` ${s.edition}` : ""}`;
 }
 
 /** A search page stays good after the listings behind a price are sold. */
@@ -79,7 +79,7 @@ const DIAL: Partial<Record<DialColor, string>> = {
 };
 
 /** Keeps listings whose own fields match what the photo shows. */
-function aspectsOf(s: PriceSubject): string[] {
+export function aspectsOf(s: PriceSubject): string[] {
   const metal = CASE[s.case_material], dial = s.dial_color && DIAL[s.dial_color];
   return [...(metal ? [`Case Material:{${metal}}`] : []), ...(dial ? [`Dial Color:{${dial}}`] : [])];
 }
@@ -97,8 +97,11 @@ export async function ebayListings(subject: PriceSubject, cfg: EbayConfig, isFil
   return (r.itemSummaries ?? []).flatMap((item: any): Listing[] => {
     const title = String(item.title ?? ""), condition = Number(item.conditionId);
     if (!item.itemWebUrl || !item.seller?.username || !item.price) return [];
-    if (condition === PARTS_CONDITION || NOT_A_WATCH.test(title)) return [];
-    if (!subject.reference && subject.case_material === "steel" && PRECIOUS.test(title)) return [];
+    const drop = condition === PARTS_CONDITION || NOT_A_WATCH.test(title)
+      ? "not_a_watch"
+      : !subject.reference && subject.case_material === "steel" && PRECIOUS.test(title)
+      ? "other_metal"
+      : undefined;
     return [{
       url: item.itemWebUrl,
       title,
@@ -106,6 +109,7 @@ export async function ebayListings(subject: PriceSubject, cfg: EbayConfig, isFil
       currency: String(item.price.currency),
       condition: !condition ? "unknown" : condition < 2000 ? "new" : "used",
       seller: `ebay:${item.seller.username}`,
+      ...(drop && { drop }),
     }];
   });
 }

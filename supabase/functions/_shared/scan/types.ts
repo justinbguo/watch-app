@@ -103,6 +103,8 @@ export interface Estimate {
   sources?: { site: string; url: string }[];
   /** The day a listings price was found, as YYYY-MM-DD in UTC. The app shows it once the price is old. */
   priced_on?: string;
+  /** True when too few listings had this color, so the price also uses other colors of the model. */
+  has_other_colors?: boolean;
 }
 
 /** One generated picture per look, shared by everyone whose watch looks like this.
@@ -141,7 +143,44 @@ export type Price =
   | { status: "pending" }
   | { status: "none" };
 
+/** Why a listing did not count. */
+export type DropReason =
+  | "not_opened" | "blocked_site" | "currency" | "not_a_watch" | "other_metal" | "part" | "other_model" | "other_color"
+  | "special_edition" | "duplicate" | "far_price" | "new_stock";
+export interface PriceSearch {
+  site: "ebay" | "web";
+  /** What was asked, in words a person can read. */
+  query: string;
+  /** The version came from the AI's guess, so the app must not present it as the answer. */
+  is_guess: boolean;
+  found: number;
+  used: number;
+  dropped: Partial<Record<DropReason, number>>;
+  /** saved: an earlier answer for this version was used, so nothing was asked. other_color: this version comes in another color. */
+  result: "priced" | "too_few" | "other_color" | "saved" | "failed";
+}
+export interface ReportListing {
+  title: string;
+  price_cents: number;
+  site: string;
+  url: string;
+  /** Null when the listing counted. */
+  dropped: DropReason | null;
+}
+/** How one price was found. */
+export interface PriceReport {
+  read: { brand: string; name: string; reference: string | null; dial_color: DialColor; case_material: CaseMaterial; is_listed: boolean };
+  searches: PriceSearch[];
+  /** eBay's listings are here only in the answer to the scan that searched. They may not be stored. */
+  listings: ReportListing[];
+  /** True when the search ran earlier, so eBay's listings are gone. */
+  is_saved: boolean;
+  /** True when the price comes from our own records, not from these searches. */
+  is_own_price: boolean;
+}
+
 /** POST /functions/v1/watch-price. Call when a scan has a name but no estimate. Repeat until it is not pending. */
 export interface PriceResponse {
   price: Price;
+  report: PriceReport | null;
 }

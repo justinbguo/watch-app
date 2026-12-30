@@ -1,6 +1,7 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import { MODELS } from "./models.ts";
-import { findPrice, isSoldAs, type Listing, priceFrom, priceKey, type PriceSubject, storable, type VersionPrice, type VersionPrices } from "./price.ts";
+import { colorsIn, isOtherColor, isOtherEdition } from "./looks.ts";
+import { findPrice, isSoldAs, type Listing, priceFrom, priceKey, type PriceSubject, reportListings, storable, type VersionPrice, type VersionPrices } from "./price.ts";
 
 const T80: PriceSubject = { brand: "Timex", name: "T80", case_material: "steel" };
 const l = (n: number, price: number, over: Partial<Listing> = {}): Listing => ({
@@ -250,4 +251,80 @@ Deno.test("with no calls left, the search stops at once and is marked incomplete
   const refused = await limit.ask({ guesses: [REF] }), stopped = await ours.ask({ guesses: [REF] }, undefined, () => Promise.resolve(false));
   assertEquals([refused.estimate, refused.isIncomplete, limit.seen.searches.length], [null, true, 1]);
   assertEquals([stopped.estimate, stopped.isIncomplete, ours.seen.searches.length], [null, true, 0]);
+});
+
+const SILVER: PriceSubject = { brand: "Timex", name: "T80", case_material: "unknown", dial_color: "silver", isBroad: true };
+
+Deno.test("a title counts against a watch only when it names another color of it", () => {
+  const steel = { ...SILVER, case_material: "steel" as const };
+  assertEquals(colorsIn("Seiko 5 Black Dial Silver Case Blue Strap"), ["black"]);
+  assertEquals(isOtherColor(SILVER, "TIMEX T80 TW2R67000 INDIGLO BLACK DIGITAL WATCH"), true);
+  assertEquals(isOtherColor(SILVER, "Timex T80 Gold Tone"), true);
+  assertEquals(["Timex T80 Silver", "Timex T80 34mm", "Timex T80 on a black leather strap"].map((t) => isOtherColor(SILVER, t)), [false, false, false]);
+  // The seller may mean the case, and a photo that shows no color rules nothing out.
+  assertEquals(isOtherColor({ ...steel, dial_color: "black" }, "Seiko silver watch"), false);
+  assertEquals(isOtherColor({ ...steel, dial_color: "unknown" }, "Seiko red watch"), false);
+});
+
+Deno.test("special editions and Minis count only when the photo shows one", () => {
+  const titles = ["Timex T80 Space Invaders", "Timex T80 x Coca-Cola", "Timex Mini T80", "Timex T80 Limited Edition"];
+  assertEquals(titles.map((t) => isOtherEdition(SILVER, t)), [true, true, true, true]);
+  assertEquals(isOtherEdition(SILVER, "Timex T80 34 x 40 mm"), false);
+  assertEquals(isOtherEdition({ name: "T80 Mini" }, "Timex Mini T80"), false);
+  assertEquals(["Timex T80 Space Invaders", "Timex T80"].map((t) => isOtherEdition({ ...SILVER, edition: "space invaders" }, t)), [false, true]);
+  assertEquals(priceKey({ ...SILVER, edition: "space invaders" }) === priceKey(SILVER), false);
+});
+
+Deno.test("one watch on Mercari and Poshmark counts once, and the T80 that started this gets no price", () => {
+  const title = "TIMEX T80 TW2R67000 INDIGLO BLACK DIGITAL ALARM CHRONOGRAPH 34MM MEN'S WATCH";
+  const found = [
+    l(1, 102.77, { title, url: "https://www.mercari.com/us/item/m1/" }), l(2, 100, { title, url: "https://poshmark.com/listing/a" }),
+    l(3, 125, { title: "Timex T80 Mens Watch 35mm Green Digital Black Resin Indiglo", url: "https://poshmark.com/listing/b" }),
+  ];
+  const look = (s: PriceSubject, anyColor = false) => priceFrom(s, found, found.map((x) => x.url), anyColor);
+  assertEquals(look(SILVER).checked.map((c) => c.dropped), ["other_color", "other_color", "other_color"]);
+  assertEquals([look(SILVER, true).estimate, look(SILVER, true).checked[1]!.dropped], [null, "duplicate"]);
+  assertEquals(look({ ...SILVER, dial_color: "black" }).estimate, null);
+});
+
+/** eBay with set titles for each search. */
+function titled(answers: (q: URLSearchParams) => [string, number][]) {
+  const searches: string[] = [];
+  const fetchFn = ((url: string) => {
+    if (url.includes("/oauth2/token")) return Promise.resolve(Response.json({ access_token: "t", expires_in: 7200 }));
+    const q = new URL(url).searchParams;
+    searches.push(`${q.get("q")}${q.get("aspect_filter")?.includes("Dial") ? " +dial" : ""}`);
+    return Promise.resolve(Response.json({ itemSummaries: answers(q).map(([title, price], i) => ebayItem(i, price, { title })) }));
+  }) as typeof fetch;
+  return { searches, ask: (s: PriceSubject, versions?: VersionPrices) =>
+    findPrice(s, { model: "none", openaiKey: "", versions, ebay: { clientId: crypto.randomUUID(), clientSecret: "s", fetchFn } }, 0) };
+}
+
+Deno.test("the price uses this color when it can, and says so when it had to use others", async () => {
+  const own = titled((q) => q.has("aspect_filter") ? [["Timex T80 Silver", 60], ["Timex T80", 70], ["Timex T80 Silver Digital", 80], ["Timex T80 Space Invaders", 290]] : []);
+  const silver = await own.ask(SILVER);
+  assertEquals([silver.estimate?.value_cents, silver.estimate?.has_other_colors], [7000, undefined]);
+  assertEquals(silver.searches, [{ site: "ebay", query: "Timex T80, silver dial", is_guess: false, found: 4, used: 3, dropped: { special_edition: 1 }, result: "priced" }]);
+  const mixed = titled((q) => q.has("aspect_filter") ? [] : [["Timex T80 Black", 50], ["Timex T80 Gold", 55], ["Timex T80", 60]]);
+  const other = await mixed.ask(SILVER);
+  assertEquals([other.estimate?.value_cents, other.estimate?.has_other_colors, other.estimate?.basis], [5500, true, "model"]);
+  // With no metal to filter by, a third search would repeat the one by name.
+  assertEquals(mixed.searches, ["Timex T80 +dial", "Timex T80"]);
+});
+
+Deno.test("a guessed version in another color does not set the price, now or from the shelf", async () => {
+  const { versions } = shelf(), black: [string, number][] = [1, 2, 3].map((n) => [`Timex T80 Black TW2R67000 no ${n}`, 100 + n]);
+  const { searches, ask } = titled((q) => q.get("q")!.includes("TW2R67000") ? black : [["Timex T80", 50], ["Timex T80 Silver", 55], ["Timex T80", 60]]);
+  const guess = { ...SILVER, guesses: ["TW2R67000"] };
+  const first = await ask(guess, versions), again = await ask(guess, versions), owner = await ask({ ...guess, dial_color: "black" }, versions);
+  assertEquals([first, again, owner].map((f) => f.estimate?.value_cents), [5500, 5500, 10000]);
+  assertEquals([first, again].map((f) => f.searches.map((x) => [x.result, x.is_guess])[0]), [["other_color", true], ["other_color", true]]);
+  assertEquals(searches.filter((q) => q.includes("TW2R67000")).length, 1);
+});
+
+Deno.test("the report lists what counted first, with a reason for the rest, and eBay's can be left out", async () => {
+  const found = await market([ebayItem(1, 90), ebayItem(2, 95, { title: "Timex T80 box only" })], [l(3, 100), l(4, 110)]).find();
+  assertEquals(reportListings(found.checked).map((x) => [x.site, x.dropped]), [["ebay.com", null], ["shop3.com", null], ["shop4.com", null], ["ebay.com", "not_a_watch"]]);
+  assertEquals(reportListings(found.checked.filter((c) => !c.listing.seller)).length, 2);
+  assertEquals(found.searches.map((x) => [x.site, x.result]), [["ebay", "too_few"], ["web", "priced"]]);
 });

@@ -311,9 +311,12 @@ sleep 0.3
 assert_json "$(expect 200 "$(price "$TOKI_TOKEN" "$OTHER_TOKI")")" 'd["price"]["status"] == "pending"'
 wait "$FIRST_PID"
 TOKI_PRICE="$(expect 200 "$(cat "$FIRST_FILE")")"; rm -f "$FIRST_FILE"
-assert_json "$TOKI_PRICE" 'd["price"]["estimate"]["value_cents"] == 100000 and d["price"]["estimate"]["basis"] == "listings"'
+assert_json "$TOKI_PRICE" 'd["price"]["estimate"]["value_cents"] == 100000 and d["price"]["estimate"]["basis"] == "model"'
 assert_json "$TOKI_PRICE" 'len(d["price"]["estimate"]["sources"]) == 3'
-assert_json "$(expect 200 "$(price "$TOKI_TOKEN" "$OTHER_TOKI")")" 'd["price"]["status"] == "ready"'
+assert_json "$TOKI_PRICE" 'd["report"]["read"]["name"] == "Toki" and not d["report"]["read"]["is_listed"] and not d["report"]["is_saved"]'
+assert_json "$TOKI_PRICE" '[s["site"] for s in d["report"]["searches"]][-1] == "web" and len([l for l in d["report"]["listings"] if not l["dropped"]]) == 3'
+LATER="$(expect 200 "$(price "$TOKI_TOKEN" "$OTHER_TOKI")")"
+assert_json "$LATER" 'd["price"]["status"] == "ready" and d["report"]["is_saved"] and len(d["report"]["searches"]) > 0'
 [[ "$(( $(search_calls) - BEFORE_SEARCHES ))" == "1" ]] || { echo "one price was searched more than once" >&2; exit 1; }
 # Once listed, it keeps the price found under its name.
 assert_json "$(expect 200 "$(scan "$TOKI_TOKEN" unlisted)")" 'd["match"]["kind"] == "sure" and d["match"]["model"]["id"] == "kurono-toki" and d["estimate"]["value_cents"] == 100000'
@@ -335,6 +338,10 @@ PRX_ID="$(field "$PRX_SCAN" '["scan_id"]')"
 assert_json "$PRX_SCAN" "'$PRX_REF' not in str(d['match'])"
 TYPICAL="$(expect 200 "$(price "$TOKI_TOKEN" "$PRX_ID")")"
 assert_json "$TYPICAL" 'd["price"]["estimate"]["basis"] == "model" and d["price"]["estimate"]["value_cents"] == 62000 and d["price"]["estimate"]["low_cents"] <= 49600 and d["price"]["estimate"]["high_cents"] >= 77500'
+assert_json "$TYPICAL" 'd["report"]["searches"][0]["is_guess"] and any(l["site"] == "ebay.com" for l in d["report"]["listings"])'
+# eBay's listings are shown once and never stored.
+assert_json "$(admin_get "watch_online_prices?select=report,listings")" '"ebay.com/itm" not in str(d)'
+assert_json "$(expect 200 "$(price "$TOKI_TOKEN" "$PRX_ID")")" 'd["report"]["is_saved"] and d["report"]["listings"] == []'
 EXACT="$(expect 200 "$(price_ref "$TOKI_TOKEN" "$PRX_ID" "$PRX_REF")")"
 assert_json "$EXACT" 'd["price"]["estimate"]["basis"] == "listings" and d["price"]["estimate"]["value_cents"] == 62000'
 assert_json "$(admin_get "watch_scans?id=eq.$PRX_ID&select=chosen_reference,chosen_model_id")" \

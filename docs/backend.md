@@ -13,6 +13,7 @@
 - `supabase/migrations/0008_ai_spending_cap.sql`: one daily cap on AI spending, and WebP pictures.
 - `supabase/migrations/0009_picked_references.sql`: `watch_scans.chosen_reference` and `add_known_reference`.
 - `supabase/migrations/0010_ebay_call_budget.sql`: `take_ebay_call`, `ebay_version_prices`, and old prices from `claim_watch_price`.
+- `supabase/migrations/0011_price_reports.sql`: `watch_online_prices.report` and `ebay_version_prices.dial_color`.
 - `supabase/seed.sql`: idempotent seed for `watch_catalog`, 13-month `catalog_price_history`, and bundled market prices.
 - `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `watch-artwork`, `superwall-webhook`, `delete-account`, `watch-price`, `ebay-account-deletion`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.
@@ -65,6 +66,8 @@ See `docs/decisions/0066-unlisted-watches-and-online-prices.md`.
 All AI calls share one daily cap, $10 by default, in `private.ai_budget`. At the cap, scans answer 503 `scans_paused`, and new pictures and price searches wait for the next UTC day. See `docs/decisions/0067-ai-spending-cap.md`.
 
 eBay allows 5,000 searches a day. `take_ebay_call` counts each one before it is sent and stops at 4,900. Past 4,000, only watches with no price are searched. Both numbers are in `private.ebay_budget`, the count is in `private.ebay_calls`, and the day starts at midnight Pacific time. `ebay_calls_low` and `ebay_calls_spent` events mark the two limits. `ebay_version_prices` shares one version's price between scans. A price eBay cannot refresh is still served for 180 days, with `priced_on`. See `docs/decisions/0073-fewer-ebay-calls.md`.
+
+`watch-price` also returns `report`: what the photo said, each search, and each listing with the reason it was left out. The dial color is part of the search and of the saved price. `has_other_colors` marks a price that needed other colors. The saved report never holds eBay listings, so they come back only from the search that found them. See `docs/decisions/0074-color-in-prices-and-a-price-report.md`.
 
 To review names that scans could not place, run this in the SQL editor:
 

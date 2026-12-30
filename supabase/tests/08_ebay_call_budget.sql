@@ -1,5 +1,5 @@
 begin;
-select plan(21);
+select plan(24);
 
 insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
 values ('99999999-9999-9999-9999-999999999991', 'authenticated', 'authenticated', 'kim@example.com', '{"display_name":"Kim"}'::jsonb, now(), now());
@@ -42,7 +42,10 @@ update public.watch_online_prices set checked_at = now() - interval '181 days' w
 select is(pg_temp.price() ->> 'old_estimate', null, 'after half a year it is dropped');
 
 -- Access
+select has_column('public', 'ebay_version_prices', 'dial_color', 'a version keeps the color its sellers name');
 set local role authenticated;
+select throws_ok('select report from public.watch_online_prices', '42501', null, 'clients read a report only through watch-price');
+select throws_ok($$update public.watch_online_prices set report = '{}'$$, '42501', null, 'clients cannot change a report');
 select throws_ok('select public.take_ebay_call(false)', '42501', null, 'clients cannot use up calls');
 select throws_ok('select * from public.ebay_version_prices', '42501', null, 'clients cannot read version prices');
 select throws_ok('select * from private.ebay_calls', '42501', null, 'clients cannot read the count');

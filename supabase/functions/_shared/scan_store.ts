@@ -1,8 +1,9 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { logStructured } from "./http.ts";
+import { editionIn } from "./scan/looks.ts";
 import { PriceSubject, priceKey, VersionPrice, VersionPrices } from "./scan/price.ts";
 import { refKey } from "./scan/references.ts";
-import { Artwork, CanonicalModel, Estimate, KnownReference, Match, Traits } from "./scan/types.ts";
+import { Artwork, CanonicalModel, Estimate, KnownReference, Match, PriceReport, Traits } from "./scan/types.ts";
 import { extensionForMime, AllowedImageMime } from "./validation.ts";
 
 const PHOTO_BUCKET = "watch-photos";
@@ -22,6 +23,8 @@ export interface ScanRow {
   readonly photo_path: string | null;
   readonly photo_sha256: string | null;
 }
+
+export type StoredReport = Pick<PriceReport, "searches" | "listings">;
 
 export interface ArtworkRow {
   readonly key: string;
@@ -88,14 +91,12 @@ export function drawableModelIds(match: Match): string[] {
 
 /** The shared price found online, or null when nobody has found one in time. */
 export async function loadFoundPrice(admin: SupabaseClient, subject: PriceSubject): Promise<Estimate | null> {
-  // A watch that just joined our list still has the price found under its name alone.
-  const keys = [priceKey(subject), priceKey({ ...subject, isBroad: false })];
-  const { data, error } = await admin.from("watch_online_prices").select("key, estimate")
-    .in("key", keys).eq("status", "ready")
+  const { data, error } = await admin.from("watch_online_prices").select("estimate")
+    .eq("key", priceKey(subject)).eq("status", "ready")
     .gte("checked_at", new Date(Date.now() - PRICE_MAX_AGE_DAYS * 86_400_000).toISOString())
-    .returns<{ key: string; estimate: Estimate }[]>();
+    .maybeSingle<{ estimate: Estimate }>();
   if (error) throw new Error(error.message);
-  return (data.find((row) => row.key === keys[0]) ?? data[0])?.estimate ?? null;
+  return data?.estimate ?? null;
 }
 
 /** eBay's answers for single versions, shared by everyone. */
@@ -105,12 +106,12 @@ export function versionPrices(admin: SupabaseClient): VersionPrices {
   };
   return {
     async load(subject) {
-      const { data, error } = await admin.from("ebay_version_prices").select("name, estimate, is_sold")
+      const { data, error } = await admin.from("ebay_version_prices").select("name, estimate, is_sold, dial_color")
         .eq("key", priceKey(subject))
         .gte("checked_at", new Date(Date.now() - PRICE_MAX_AGE_DAYS * 86_400_000).toISOString())
         .maybeSingle<VersionPrice & { name: string }>();
       failed("load", error);
-      return data && { estimate: data.estimate, is_sold: data.is_sold && data.name === subject.name };
+      return data && { estimate: data.estimate, is_sold: data.is_sold && data.name === subject.name, dial_color: data.dial_color };
     },
     async save(subject, price) {
       const { error } = await admin.from("ebay_version_prices")
@@ -127,17 +128,28 @@ export async function takeEbayCall(admin: SupabaseClient, isRefresh: boolean): P
   return data === true;
 }
 
-/** Null until the scan has one name to price. A listed name covers many versions until a reference is picked. */
+/** Null until the scan has one name to price. A name covers many versions until a reference is picked. */
 export function priceSubject(
   match: Match, traits: Traits, model: CanonicalModel | null, reference: string | null,
 ): PriceSubject | null {
-  const { case_material } = traits;
-  if (match.kind === "unlisted") return match.name ? { brand: match.brand, name: match.name, case_material } : null;
-  if (!model) return null;
-  const { brand, name } = model;
-  return reference ? { brand, name, case_material, reference } : {
-    brand, name, case_material, isBroad: true, dial_color: traits.dial_color, guesses: traits.optional_candidate_refs.slice(0, 3),
+  const { case_material, dial_color } = traits;
+  const named = match.kind === "unlisted" ? match.name ? match : null : model;
+  if (!named) return null;
+  const { brand, name } = named;
+  if (reference && model) return { brand, name, case_material, reference };
+  const edition = editionIn([traits.variant, traits.model_family, ...traits.visible_dial_text]);
+  return {
+    brand, name, case_material, isBroad: true, dial_color, guesses: traits.optional_candidate_refs.slice(0, 3),
+    ...(edition && { edition }),
   };
+}
+
+/** How the shared price was found. eBay's own listings were never kept. */
+export async function loadReport(admin: SupabaseClient, subject: PriceSubject): Promise<StoredReport | null> {
+  const { data, error } = await admin.from("watch_online_prices").select("report").eq("key", priceKey(subject))
+    .maybeSingle<{ report: StoredReport | null }>();
+  if (error) throw new Error(error.message);
+  return data?.report ?? null;
 }
 
 /** Our own price for one version, when it is on file for this model. */
