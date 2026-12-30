@@ -51,7 +51,7 @@ struct FeedView: View {
                 }
             }
             .onChange(of: isTabActive) { _, active in
-                if !active { router.showsInvite = false }
+                if active { appState.feedOpened() } else { router.showsInvite = false }
             }
             .onChange(of: router.showsInvite) { _, presented in
                 if !presented { wall.dismiss() }

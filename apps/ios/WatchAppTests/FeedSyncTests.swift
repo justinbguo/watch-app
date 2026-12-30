@@ -23,6 +23,40 @@ final class FeedSyncTests: XCTestCase {
         XCTAssertTrue(phone.store.feedPosts.contains(where: { $0.id == post.id }))
     }
 
+    func testAnIdleAppSyncsOnceAndAnEditSyncsOnceMore() async throws {
+        let server = FakeFeedServer()
+        let phone = makeDevice(server, debounce: 0.1)
+        phone.sync.onEvent = { [service = phone.service] name, properties in
+            service.track(AnalyticsEvent(name: name, properties: properties))
+        }
+        phone.sync.start()
+        try await Task.sleep(for: .seconds(3))
+        let idle = await server.gateRequests
+        XCTAssertEqual(idle, 1)
+
+        phone.service.setShowsCollectionValue(false)
+        try await Task.sleep(for: .seconds(3))
+        let afterEdit = await server.gateRequests
+        XCTAssertEqual(afterEdit, 2)
+    }
+
+    func testAnEditDuringASyncStillReachesTheServer() async throws {
+        let server = FakeFeedServer()
+        let phone = makeDevice(server, debounce: 0.1)
+        await server.setGate(accepted: 3, unlocked: true, code: "minecode1234")
+        try await expectSynced(phone)
+        phone.sync.start()
+        try await Task.sleep(for: .seconds(1))
+        await server.setGateDelay(.seconds(1))
+        async let running = phone.sync.sync()
+        try await Task.sleep(for: .milliseconds(300))
+        let post = try phone.service.createFeedPost(FeedPostDraft(caption: "Mid-sync", ratingTenths: 80))
+        _ = await running
+        try await Task.sleep(for: .seconds(2))
+        let uploaded = await server.post(id: post.id)
+        XCTAssertEqual(uploaded?.description, "Mid-sync")
+    }
+
     func testUnlockFollowsTheServerInviteGate() async throws {
         let server = FakeFeedServer()
         let phone = makeDevice(server)
@@ -139,12 +173,12 @@ final class FeedSyncTests: XCTestCase {
         XCTAssertEqual(outcome, .synced)
     }
 
-    private func makeDevice(_ server: FakeFeedServer) -> Device {
+    private func makeDevice(_ server: FakeFeedServer, debounce: TimeInterval = 60) -> Device {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         directories.append(directory)
         let service = LocalWatchAppService(directory: directory, resetOnLaunch: true)
         service.setTesterPlan(.premiumAnnual, offer: .listPrice)
-        let sync = FeedSync(cache: service, remote: server, debounce: 60) {
+        let sync = FeedSync(cache: service, remote: server, debounce: debounce) {
             CloudSyncAccount(userID: server.userID, isAnonymous: true)
         }
         return Device(service: service, sync: sync)
@@ -160,6 +194,8 @@ final class FeedSyncTests: XCTestCase {
 private actor FakeFeedServer: FeedSyncRemote {
     let userID = UUID()
     private var offline = false
+    private(set) var gateRequests = 0
+    private var gateDelay: Duration = .zero
     private var gate = RemoteInviteGate(
         inviteCode: "localcode",
         acceptedCount: 0,
@@ -176,6 +212,7 @@ private actor FakeFeedServer: FeedSyncRemote {
     private var photos: [String: Data] = [:]
 
     func setOffline(_ value: Bool) { offline = value }
+    func setGateDelay(_ delay: Duration) { gateDelay = delay }
     func setGate(accepted: Int, unlocked: Bool, code: String) {
         gate = RemoteInviteGate(
             inviteCode: code,
@@ -200,6 +237,8 @@ private actor FakeFeedServer: FeedSyncRemote {
 
     func fetchInviteGate() async throws -> RemoteInviteGate {
         try checkOnline()
+        gateRequests += 1
+        try await Task.sleep(for: gateDelay)
         return gate
     }
 

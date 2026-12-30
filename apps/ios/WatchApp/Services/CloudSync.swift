@@ -47,6 +47,7 @@ final class CloudSync {
     private let debounce: TimeInterval
     /// Runs after a sync changes local data.
     var onChange: (() -> Void)?
+    var onPhotosDownloaded: (() -> Void)?
     var onEvent: ((String, [String: String]) -> Void)?
 
     private var running: Task<Outcome, Never>?
@@ -459,7 +460,7 @@ final class CloudSync {
             guard cache.syncStore.sync.generation == session.generation else { return }
             if (try? cache.storeSyncedPhoto(data, path: photo.name)) != nil { added = true }
         }
-        if added { onChange?() }
+        if added { onPhotosDownloaded?() }
     }
 }
 

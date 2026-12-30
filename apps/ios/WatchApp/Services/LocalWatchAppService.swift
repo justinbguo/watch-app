@@ -121,14 +121,15 @@ final class LocalWatchAppService: SupabaseService {
     /// Every write encodes the whole store, so a burst of events shares one write.
     private func scheduleEventFlush() {
         guard pendingEventFlush == nil else { return }
-        let flush = DispatchWorkItem { [weak self] in self?.persist() }
+        // Events are not synced data. A sync records one, so telling the syncs about it would start the next sync.
+        let flush = DispatchWorkItem { [weak self] in self?.writeStore() }
         pendingEventFlush = flush
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.eventFlushDelay, execute: flush)
     }
 
     /// Returns once everything is on disk. iOS can end the app right after it resigns active.
     func flushPendingEvents() {
-        if pendingEventFlush != nil { persist() }
+        if pendingEventFlush != nil { writeStore() }
         Self.writeQueue.sync {}
     }
 

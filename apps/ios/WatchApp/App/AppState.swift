@@ -37,6 +37,9 @@ final class AppState: ObservableObject {
         var series: [PortfolioRange: (day: Date, points: [PortfolioPoint])] = [:]
     }
 
+    /// Reads a saved photo. Every watch picture redraws when this closure is replaced, so only new photo files replace it.
+    @Published private(set) var watchPhoto: (String) -> Data?
+
     let service: SupabaseService
     let messaging: MessagingServing
     let authManager: AuthManager
@@ -62,6 +65,7 @@ final class AppState: ObservableObject {
         polling: ScanPolling = ScanPolling()
     ) {
         self.service = service
+        self.watchPhoto = { service.photoData(path: $0) }
         let authManager = authManager ?? AuthManager.makeDefault()
         self.authManager = authManager
         self.scanner = scanner ?? Self.makeScanner(authManager)
@@ -189,11 +193,8 @@ final class AppState: ObservableObject {
             case .authenticated(let id, _): return CloudSyncAccount(userID: id, isAnonymous: false)
             }
         }
-        sync.onChange = { [weak self] in
-            // Photo files are not published values, so views need a push to read them again.
-            self?.objectWillChange.send()
-            self?.refresh()
-        }
+        sync.onChange = { [weak self] in self?.refresh() }
+        sync.onPhotosDownloaded = { [weak self] in self?.renewWatchPhoto() }
         sync.onEvent = { [weak self] name, properties in self?.track(name, properties: properties) }
         cloudSync = sync
         sync.start()
@@ -209,10 +210,8 @@ final class AppState: ObservableObject {
             case .authenticated(let id, _): return CloudSyncAccount(userID: id, isAnonymous: false)
             }
         }
-        sync.onChange = { [weak self] in
-            self?.objectWillChange.send()
-            self?.refresh()
-        }
+        sync.onChange = { [weak self] in self?.refresh() }
+        sync.onPhotosDownloaded = { [weak self] in self?.renewWatchPhoto() }
         sync.onEvent = { [weak self] name, properties in self?.track(name, properties: properties) }
         feedSync = sync
         sync.start()
@@ -342,6 +341,15 @@ final class AppState: ObservableObject {
         wearLogs
             .filter { $0.watchID == watchID }
             .sorted { $0.wornOn > $1.wornOn }
+    }
+
+    private func renewWatchPhoto() {
+        watchPhoto = { [service] in service.photoData(path: $0) }
+    }
+
+    /// New posts and joined friends arrive on launch, on return to the app, and here.
+    func feedOpened() {
+        Task { await feedSync?.syncIfStale() }
     }
 
     func photoData(for path: String) -> Data? {
