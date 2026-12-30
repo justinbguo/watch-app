@@ -28,7 +28,7 @@ Annual: $119.88/year, shown as $9.99/mo with "Billed $119.88/year" and a Save 50
 | Stop local Supabase | `supabase stop` |
 | New migration | `supabase migration new <name>` |
 | Reset local DB (applies migrations) | `supabase db reset` |
-| Push migrations (staging) | `supabase db push` |
+| Push migrations (staging) | `supabase db push --remote=<staging ref>` |
 | Serve Edge Functions | `supabase functions serve` |
 | Postgres RLS + RPC tests | `./supabase/scripts/verify-db.sh` |
 | Edge Function unit tests | `(cd supabase/functions && deno check */index.ts _shared/*.ts && deno test --allow-env _shared/*.test.ts)` |

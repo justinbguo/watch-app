@@ -33,7 +33,9 @@ else
   supabase link --project-ref "$SUPABASE_PROJECT_REF"
 fi
 
-STORED="$(supabase secrets list)"
+# Without --remote, `db push` changes the local database.
+REMOTE="--remote=$SUPABASE_PROJECT_REF"
+STORED="$(supabase secrets list "$REMOTE")"
 is_stored() { grep -qw -- "$1" <<<"$STORED"; }
 is_known() { [[ -n "${!1:-}" ]] || is_stored "$1"; }
 
@@ -45,13 +47,13 @@ for name in "${KEYS[@]}"; do
 done
 
 echo "==> 2. Pushing SQL migrations"
-supabase db push
+supabase db push "$REMOTE" --yes
 
 echo "==> 3. Seeding watch_catalog, catalog_price_history, and bundled market prices (idempotent)"
 if [[ -n "${SUPABASE_DB_URL:-}" ]]; then
   psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql
 else
-  supabase db query --linked -f supabase/seed.sql
+  supabase db query "$REMOTE" --yes -f supabase/seed.sql
 fi
 
 echo "==> 4. Syncing Edge Function secrets"
@@ -70,19 +72,19 @@ for name in AI_SCAN_MODEL AI_SCAN_FALLBACK_MODEL AI_TIMEOUT_MS AI_ARTWORK_MODEL 
   fi
 done
 if is_stored AI_SCAN_SECOND_MODEL; then OLD_SETTINGS+=(AI_SCAN_SECOND_MODEL); fi
-if (( ${#SECRET_ARGS[@]} )); then supabase secrets set "${SECRET_ARGS[@]}"; fi
-if (( ${#OLD_SETTINGS[@]} )); then supabase secrets unset --yes "${OLD_SETTINGS[@]}"; fi
+if (( ${#SECRET_ARGS[@]} )); then supabase secrets set "$REMOTE" --yes "${SECRET_ARGS[@]}"; fi
+if (( ${#OLD_SETTINGS[@]} )); then supabase secrets unset "$REMOTE" --yes "${OLD_SETTINGS[@]}"; fi
 
 echo "==> 5. Deploying all Edge Functions"
-supabase functions deploy health --no-verify-jwt
-supabase functions deploy superwall-webhook --no-verify-jwt
-supabase functions deploy ebay-account-deletion --no-verify-jwt
-supabase functions deploy me-entitlements
-supabase functions deploy create-upload-url
-supabase functions deploy identify-watch
-supabase functions deploy watch-artwork
-supabase functions deploy delete-account
-supabase functions deploy watch-price
+supabase functions deploy health "$REMOTE" --yes --no-verify-jwt
+supabase functions deploy superwall-webhook "$REMOTE" --yes --no-verify-jwt
+supabase functions deploy ebay-account-deletion "$REMOTE" --yes --no-verify-jwt
+supabase functions deploy me-entitlements "$REMOTE" --yes
+supabase functions deploy create-upload-url "$REMOTE" --yes
+supabase functions deploy identify-watch "$REMOTE" --yes
+supabase functions deploy watch-artwork "$REMOTE" --yes
+supabase functions deploy delete-account "$REMOTE" --yes
+supabase functions deploy watch-price "$REMOTE" --yes
 
 echo "==> 6. Verifying live health endpoint"
 HEALTH_URL="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/health"
