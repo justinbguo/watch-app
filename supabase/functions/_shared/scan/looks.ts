@@ -60,7 +60,7 @@ export const isOtherVersionColor = (watch: Watch, version: DialColor | null) => 
 const PARTNERS =
   /\b(space invaders|coca[\s-]?cola|peanuts|snoopy|pac[\s-]?man|star wars|disney|mickey|hello kitty|pok[eé]mon|marvel|james bond|stranger things|nasa|supreme|bape|hodinkee|todd snyder)\b/i;
 const SPECIAL = /\b(limited|special edition|collab(?:oration)?)\b/i;
-const SMALL = /\bmini\b/i;
+const SMALL = /\b(mini|teeny)\b/i;
 /** "Timex T80 x Coca-Cola", but not "34 x 40 mm". */
 const CROSSED = /[a-z][\w.]*\s+[x×]\s+[a-z]/i;
 

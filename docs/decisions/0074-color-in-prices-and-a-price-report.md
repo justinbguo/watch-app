@@ -7,7 +7,7 @@ A silver Timex T80 was priced from three web listings, none of them described as
 ## Decision
 
 - **Color is part of the search.** The dial color goes into the eBay and web searches and the saved price's key. A listing that names only another color is left out. A listing that names no color still counts.
-- **Special editions are left out** unless the photo shows one. This covers collaborations and smaller versions such as Mini.
+- **Special editions are left out** unless the photo shows one. This covers collaborations and smaller versions such as Mini and Teeny Tiny.
 - **One watch counts once.** Two used listings are the same watch when their titles match, have 6 or more words, and their prices are within 10%.
 - **Too few in your color.** The search runs again over all colors, and the app says "Too few match your color, so other colors count too." With too few of any color, there is no price.
 - **A guessed version is checked against the photo.** `ebay_version_prices.dial_color` holds the color most of its sellers name. If that is another color, the guess is skipped.

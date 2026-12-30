@@ -381,7 +381,12 @@ function searchLog() {
     }
     searches.push({ site, query, is_guess: isGuess, found: checked.length, used: checked.filter((c) => !c.dropped).length, dropped, result });
   };
-  return { log, searches, checked: () => [...all.values()] };
+  /** The last search set the price. What an earlier one kept did not count, so only what it left out is listed. */
+  const checked = (last: readonly Checked[]) => {
+    const urls = new Set(last.map((c) => c.listing.url));
+    return [...last, ...[...all.values()].filter((c) => c.dropped && !urls.has(c.listing.url))];
+  };
+  return { log, searches, checked };
 }
 const MAX_SHOWN = 60;
 /** The listings a person can read, the ones that counted first. */
@@ -470,7 +475,7 @@ export async function findPrice(subject: PriceSubject, cfg: PriceConfig, maxSear
   const { log, searches, checked } = searchLog();
   const ebay = cfg.ebay && await ebayPrice(subject, cfg.ebay, cfg.versions, log);
   const isIncomplete = ebay?.isIncomplete ?? false, isVersionSold = ebay?.isVersionSold ?? false;
-  if (ebay?.price) return { ...ebay.price, usd: 0, isIncomplete, isVersionSold, searches, checked: checked() };
+  if (ebay?.price) return { ...ebay.price, usd: 0, isIncomplete, isVersionSold, searches, checked: checked(ebay.price.checked) };
   const found = ebay?.found ?? [], sources = found.map((l) => l.url);
   const name = [subject.brand, subject.name, subject.edition, subject.reference].filter(Boolean).join(" ");
   let usd = 0, result = priceInColor(subject, found, sources);
@@ -489,11 +494,9 @@ Do not use Chrono24, WatchCharts, WatchBase, eBay or Reddit.${tried.length ? ` A
     result = priceInColor(subject, found, sources);
     log("web", [name, ...look].join(", "), result.checked.filter((c) => r.listings.includes(c.listing)), result.estimate ? "priced" : "too_few");
   }
-  // The last check saw every listing, so its reasons replace the earlier ones.
-  const last = new Map(result.checked.map((c) => [c.listing.url, c]));
   return {
     ...result, usd, isIncomplete, searches,
-    checked: [...last.values(), ...checked().filter((c) => !last.has(c.listing.url))],
+    checked: checked(result.checked),
     isVersionSold: isVersionSold || (subject.reference !== undefined && isReferenceSold({ ...subject, reference: subject.reference }, result.listings)),
   };
 }

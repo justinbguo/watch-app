@@ -267,8 +267,8 @@ Deno.test("a title counts against a watch only when it names another color of it
 });
 
 Deno.test("special editions and Minis count only when the photo shows one", () => {
-  const titles = ["Timex T80 Space Invaders", "Timex T80 x Coca-Cola", "Timex Mini T80", "Timex T80 Limited Edition"];
-  assertEquals(titles.map((t) => isOtherEdition(SILVER, t)), [true, true, true, true]);
+  const titles = ["Timex T80 Space Invaders", "Timex T80 x Coca-Cola", "Timex Mini T80", "Timex T80 Limited Edition", "TIMEX T80 TEENY TINY TW2Y46500"];
+  assertEquals(titles.map((t) => isOtherEdition(SILVER, t)), [true, true, true, true, true]);
   assertEquals(isOtherEdition(SILVER, "Timex T80 34 x 40 mm"), false);
   assertEquals(isOtherEdition({ name: "T80 Mini" }, "Timex Mini T80"), false);
   assertEquals(["Timex T80 Space Invaders", "Timex T80"].map((t) => isOtherEdition({ ...SILVER, edition: "space invaders" }, t)), [false, true]);
@@ -327,4 +327,15 @@ Deno.test("the report lists what counted first, with a reason for the rest, and 
   assertEquals(reportListings(found.checked).map((x) => [x.site, x.dropped]), [["ebay.com", null], ["shop3.com", null], ["shop4.com", null], ["ebay.com", "not_a_watch"]]);
   assertEquals(reportListings(found.checked.filter((c) => !c.listing.seller)).length, 2);
   assertEquals(found.searches.map((x) => [x.site, x.result]), [["ebay", "too_few"], ["web", "priced"]]);
+});
+
+Deno.test("a listing an earlier search kept did not set the price, so the report leaves it out", async () => {
+  const { ask } = titled((q) => q.get("q")!.includes("TW2V74200")
+    ? [["Timex T80 TW2V74200", 115], ["Timex Marlin TW2V74200X", 118]]
+    : [["Timex T80 Silver", 60], ["Timex T80 Silver Digital", 70], ["Timex T80 34mm", 80], ["Timex T80 Space Invaders", 290]]);
+  const found = await ask({ ...SILVER, guesses: ["TW2V74200"] });
+  assertEquals(found.searches.map((x) => [x.is_guess, x.result]), [[true, "too_few"], [false, "priced"]]);
+  const shown = reportListings(found.checked);
+  assertEquals(shown.filter((x) => !x.dropped).map((x) => x.price_cents), [6000, 7000, 8000]);
+  assertEquals(shown.some((x) => x.title === "Timex T80 TW2V74200"), false);
 });
