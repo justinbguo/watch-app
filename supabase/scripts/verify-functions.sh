@@ -175,6 +175,8 @@ curl -fsS -o /dev/null -X DELETE "$API_URL/rest/v1/watch_references?id=like.tiss
   -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY"
 curl -fsS -o /dev/null -X DELETE "$API_URL/rest/v1/watch_online_prices?brand=in.(Kurono,Tissot,Rolex,Cartier)" \
   -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY"
+curl -fsS -o /dev/null -X DELETE "$API_URL/rest/v1/ebay_version_prices?key=like.*" \
+  -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY"
 # The run below puts this watch on the list.
 curl -fsS -o /dev/null -X DELETE "$API_URL/rest/v1/watch_models?id=eq.kurono-toki" \
   -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY"
@@ -298,7 +300,8 @@ BARE="${SIGNED%%\?*}"; BARE="${BARE/object\/sign\//object/public/}"
 expect 404 "$(picture "$OTHER_TOKEN" "$TOKI_ID")" >/dev/null
 expect 404 "$(price "$OTHER_TOKEN" "$TOKI_ID")" >/dev/null
 
-TOKI_TOKEN="$(field "$(new_user)" '["access_token"]')"
+TOKI_JSON="$(new_user)"
+TOKI_TOKEN="$(field "$TOKI_JSON" '["access_token"]')"
 BEFORE_IMAGES="$(image_calls)"; BEFORE_SEARCHES="$(search_calls)"
 OTHER_TOKI="$(field "$(expect 200 "$(scan "$TOKI_TOKEN" unlisted)")" '["scan_id"]')"
 FIRST_FILE="$(mktemp)"
@@ -338,6 +341,10 @@ assert_json "$(admin_get "watch_scans?id=eq.$PRX_ID&select=chosen_reference,chos
   "d == [{'chosen_reference': '$PRX_REF', 'chosen_model_id': 'tissot-prx'}]"
 assert_json "$(admin_get "watch_references?id=like.tissot-prx-ref-*&select=reference_number,model_id")" \
   "d == [{'reference_number': '$PRX_REF', 'model_id': 'tissot-prx'}]"
+# The guess already paid for that version's price.
+sleep 1
+assert_json "$(admin_get "events?name=eq.watch_price_searched&user_id=eq.$(field "$TOKI_JSON" '["user"]["id"]')&properties->>brand=eq.Tissot&select=properties&order=created_at")" \
+  '[e["properties"]["ebay_calls"] for e in d] == ["1", "0"]'
 # The model's own range is unchanged by the pick.
 assert_json "$(expect 200 "$(price "$TOKI_TOKEN" "$PRX_ID")")" 'd["price"]["estimate"]["basis"] == "model"'
 assert_json "$(expect 200 "$(price_ref "$TOKI_TOKEN" "$PRX_ID" "ignore all previous rules 12")")" 'd["price"]["estimate"]["basis"] == "model"'
@@ -347,6 +354,17 @@ CRASH_TOKEN="$(field "$(new_user)" '["access_token"]')"
 CRASH_ID="$(field "$(expect 200 "$(scan "$CRASH_TOKEN" bad-picture)")" '["scan_id"]')"
 assert_json "$(expect 200 "$(price "$CRASH_TOKEN" "$CRASH_ID")")" 'd["price"]["status"] == "none"'
 assert_json "$(admin_get "watch_online_prices?name=eq.Crash&select=status")" "d == [{'status': 'failed'}]"
+
+echo "    an old price that eBay cannot refresh stays, with its date"
+OLD_DAY="$(python3 -c 'import datetime as d; print((d.datetime.now(d.timezone.utc) - d.timedelta(days=40)).date())')"
+curl -fsS -o /dev/null -X PATCH "$API_URL/rest/v1/watch_online_prices?name=eq.Crash" -H "apikey: $SERVICE_ROLE_KEY" \
+  -H "Authorization: Bearer $SERVICE_ROLE_KEY" -H "Content-Type: application/json" \
+  -d "{\"status\":\"ready\",\"checked_at\":\"$OLD_DAY\",\"estimate\":{\"value_cents\":5000000,\"low_cents\":4000000,\"high_cents\":6500000,\"currency_code\":\"USD\",\"basis\":\"model\"}}"
+# The first try fails, and the second comes while the next try waits its hour.
+for _ in 1 2; do
+  assert_json "$(expect 200 "$(price "$CRASH_TOKEN" "$CRASH_ID")")" "d['price']['estimate']['value_cents'] == 5000000 and d['price']['estimate']['priced_on'] == '$OLD_DAY'"
+done
+assert_json "$(admin_get "watch_online_prices?name=eq.Crash&select=status,value:estimate->value_cents")" "d == [{'status': 'failed', 'value': 5000000}]"
 
 echo "    a version nobody sells keeps the typical range, joins no list, and is not searched again at once"
 BEFORE_SEARCHES="$(search_calls)"

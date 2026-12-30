@@ -11,6 +11,7 @@ struct ScanFixture: WatchScanning {
         case pricing
         case choose
         case unlisted
+        case oldPrice = "old-price"
         case unknown
         case glare
         case blur
@@ -54,6 +55,12 @@ struct ScanFixture: WatchScanning {
         case .sure:
             return .ready(ScanEstimate(
                 valueCents: 1_120_000, lowCents: 980_000, highCents: 1_340_000, currencyCode: "USD", basis: "model"
+            ))
+        case .oldPrice:
+            return .ready(ScanEstimate(
+                valueCents: 865_000, lowCents: 690_000, highCents: 1_080_000, currencyCode: "USD", basis: "model",
+                sources: [PriceSource(site: "ebay.com", url: "https://www.ebay.com/sch/i.html?_nkw=Rolex+126334")],
+                pricedOn: "2026-03-05"
             ))
         case .unlisted:
             return .ready(ScanEstimate(

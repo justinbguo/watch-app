@@ -150,6 +150,8 @@ struct ScanEstimate: Codable, Hashable, Sendable {
     var basis: String
     /// The pages a `listings` price came from. The screen that shows the price must link to them.
     var sources: [PriceSource]? = nil
+    /// The day an online price was found, as `YYYY-MM-DD` in UTC.
+    var pricedOn: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case valueCents = "value_cents"
@@ -158,6 +160,22 @@ struct ScanEstimate: Codable, Hashable, Sendable {
         case currencyCode = "currency_code"
         case basis
         case sources
+        case pricedOn = "priced_on"
+    }
+}
+
+/// The server keeps an old price when eBay cannot refresh it, so the screen has to say how old it is.
+enum PriceAge {
+    static let freshDays = 30
+
+    /// `nil` while the price is recent.
+    static func label(_ pricedOn: String?, now: Date = Date()) -> String? {
+        let style = Date.ISO8601FormatStyle(timeZone: .gmt).year().month().day()
+        guard let pricedOn, let day = try? style.parse(pricedOn),
+              now.timeIntervalSince(day) > Double(freshDays + 1) * 86_400 else { return nil }
+        var format = Date.FormatStyle.dateTime.month(.abbreviated).day().year()
+        format.timeZone = .gmt
+        return day.formatted(format)
     }
 }
 
@@ -203,6 +221,7 @@ struct WatchPrice: Codable, Hashable, Sendable {
     var ticket: PriceTicket
     /// Empty until a price is found online.
     var sources: [PriceSource] = []
+    var pricedOn: String?
 }
 
 enum ScanArtwork: Decodable, Equatable, Sendable {
@@ -299,6 +318,7 @@ struct ScanDetails: Codable, Hashable, Sendable {
     var lowCents: Int?
     var highCents: Int?
     var sources: [PriceSource] = []
+    var pricedOn: String?
     var picture: WatchPicture
     /// The reference the person typed.
     var reference: String?
@@ -429,6 +449,7 @@ extension WatchIdentificationResult {
         copy.scan?.lowCents = min(estimate.lowCents, estimate.valueCents)
         copy.scan?.highCents = max(estimate.highCents, estimate.valueCents)
         copy.scan?.sources = estimate.sources ?? []
+        copy.scan?.pricedOn = estimate.pricedOn
         copy.scan?.isTypicalPrice = estimate.basis == "model"
         return copy
     }
@@ -445,6 +466,7 @@ extension WatchIdentificationResult {
         copy.scan?.lowCents = nil
         copy.scan?.highCents = nil
         copy.scan?.sources = []
+        copy.scan?.pricedOn = nil
         copy.scan?.isTypicalPrice = nil
         return copy
     }

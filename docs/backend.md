@@ -12,6 +12,7 @@
 - `supabase/migrations/0007_unlisted_watches.sql`: `watch_online_prices`, private pictures in `watch_artworks`, `scan_review_open`, and `review_scanned_model`.
 - `supabase/migrations/0008_ai_spending_cap.sql`: one daily cap on AI spending, and WebP pictures.
 - `supabase/migrations/0009_picked_references.sql`: `watch_scans.chosen_reference` and `add_known_reference`.
+- `supabase/migrations/0010_ebay_call_budget.sql`: `take_ebay_call`, `ebay_version_prices`, and old prices from `claim_watch_price`.
 - `supabase/seed.sql`: idempotent seed for `watch_catalog`, 13-month `catalog_price_history`, and bundled market prices.
 - `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `watch-artwork`, `superwall-webhook`, `delete-account`, `watch-price`, `ebay-account-deletion`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.
@@ -63,6 +64,8 @@ See `docs/decisions/0066-unlisted-watches-and-online-prices.md`.
 
 All AI calls share one daily cap, $10 by default, in `private.ai_budget`. At the cap, scans answer 503 `scans_paused`, and new pictures and price searches wait for the next UTC day. See `docs/decisions/0067-ai-spending-cap.md`.
 
+eBay allows 5,000 searches a day. `take_ebay_call` counts each one before it is sent and stops at 4,900. Past 4,000, only watches with no price are searched. Both numbers are in `private.ebay_budget`, the count is in `private.ebay_calls`, and the day starts at midnight Pacific time. `ebay_calls_low` and `ebay_calls_spent` events mark the two limits. `ebay_version_prices` shares one version's price between scans. A price eBay cannot refresh is still served for 180 days, with `priced_on`. See `docs/decisions/0073-fewer-ebay-calls.md`.
+
 To review names that scans could not place, run this in the SQL editor:
 
 ```sql
@@ -102,7 +105,7 @@ xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp \
 - `entitlements`, `ai_calls`, `webhook_events`, and `private.collection_summaries` cannot be written by `anon` or `authenticated`.
 - `watch_references` and `watch_price_daily` are read-only for `anon` and `authenticated`. `watch_price_comps` stays `service_role` only.
 - `watch_scans` is owner-only. The owner can change `chosen_model_id` and `chosen_reference_id` and nothing else. Account deletion removes the rows and the photos.
-- `watch_artworks`, `watch_online_prices`, `scan_review_queue` and `scan_review_open` are `service_role` only. The `watch-artwork` bucket is public to read, and only `service_role` can write it. Shared pictures have no owner and survive account deletion. Private ones are in `watch-photos` under their owner and do not.
+- `watch_artworks`, `watch_online_prices`, `ebay_version_prices`, `scan_review_queue` and `scan_review_open` are `service_role` only. The `watch-artwork` bucket is public to read, and only `service_role` can write it. Shared pictures have no owner and survive account deletion. Private ones are in `watch-photos` under their owner and do not.
 - A price search takes its name from a stored scan, never from the request, and quotes it as data.
 - `SupabaseConfiguration` refuses `service_role` JWTs and `sb_secret_` keys on iOS.
 

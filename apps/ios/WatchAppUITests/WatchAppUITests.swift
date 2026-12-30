@@ -1423,6 +1423,23 @@ final class WatchAppUITests: XCTestCase {
         }
     }
 
+    func testScanDatesAnOldPrice() throws {
+        try eachAppearance("old-price") { look in
+            let sources = app.descendants(matching: .any)["price-sources"]
+            XCTAssertTrue(sources.waitForExistence(timeout: 15))
+            XCTAssertEqual(sources.label, "Based on asking prices at ebay.com on Mar 5, 2026.")
+            attachScreenshot(named: "scan-old-price-\(look)")
+            app.buttons["scan-result-continue"].tap()
+            XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 8))
+            XCTAssertEqual(sources.label, "Based on asking prices at ebay.com on Mar 5, 2026.")
+            app.buttons["aha-save"].tap()
+            openSavedWatch("Rolex", screenshot: "scan-old-price-saved-\(look)")
+            XCTAssertTrue(sources.waitForExistence(timeout: 5))
+            XCTAssertEqual(sources.label, "Based on asking prices at ebay.com on Mar 5, 2026.")
+            attachScreenshot(named: "scan-old-price-detail-\(look)")
+        }
+    }
+
     func testScanSaysWhenItIsStillLookingForAPrice() throws {
         try eachAppearance("pricing") { look in
             XCTAssertTrue(app.staticTexts["scan-result-value"].waitForExistence(timeout: 15))

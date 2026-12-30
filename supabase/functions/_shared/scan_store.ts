@@ -1,6 +1,6 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { logStructured } from "./http.ts";
-import { PriceSubject, priceKey } from "./scan/price.ts";
+import { PriceSubject, priceKey, VersionPrice, VersionPrices } from "./scan/price.ts";
 import { refKey } from "./scan/references.ts";
 import { Artwork, CanonicalModel, Estimate, KnownReference, Match, Traits } from "./scan/types.ts";
 import { extensionForMime, AllowedImageMime } from "./validation.ts";
@@ -96,6 +96,35 @@ export async function loadFoundPrice(admin: SupabaseClient, subject: PriceSubjec
     .returns<{ key: string; estimate: Estimate }[]>();
   if (error) throw new Error(error.message);
   return (data.find((row) => row.key === keys[0]) ?? data[0])?.estimate ?? null;
+}
+
+/** eBay's answers for single versions, shared by everyone. */
+export function versionPrices(admin: SupabaseClient): VersionPrices {
+  const failed = (step: string, error: { message: string } | null) => {
+    if (error) logStructured("warn", "version_price_failed", { step, error: error.message });
+  };
+  return {
+    async load(subject) {
+      const { data, error } = await admin.from("ebay_version_prices").select("name, estimate, is_sold")
+        .eq("key", priceKey(subject))
+        .gte("checked_at", new Date(Date.now() - PRICE_MAX_AGE_DAYS * 86_400_000).toISOString())
+        .maybeSingle<VersionPrice & { name: string }>();
+      failed("load", error);
+      return data && { estimate: data.estimate, is_sold: data.is_sold && data.name === subject.name };
+    },
+    async save(subject, price) {
+      const { error } = await admin.from("ebay_version_prices")
+        .upsert({ key: priceKey(subject), name: subject.name, ...price, checked_at: new Date().toISOString() });
+      failed("save", error);
+    },
+  };
+}
+
+/** Counts one eBay search against today's budget. When the count fails, no call is sent. */
+export async function takeEbayCall(admin: SupabaseClient, isRefresh: boolean): Promise<boolean> {
+  const { data, error } = await admin.rpc("take_ebay_call", { p_is_refresh: isRefresh });
+  if (error) throw new Error(error.message);
+  return data === true;
 }
 
 /** Null until the scan has one name to price. A listed name covers many versions until a reference is picked. */

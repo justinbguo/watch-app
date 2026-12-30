@@ -6,7 +6,7 @@ Status: proposed December 29, 2026. Changes 0065 and 0071. Not deployed.
 
 - **One reader.** `gpt-6.2-sol` reads the photo. `gpt-6.1-terra` steps in when it fails. A scan is sure when one model on our list fits. The code for a second reader is removed.
 - **The guess stays hidden.** The AI's guesses at the version choose which eBay listings set the price. The scan never shows them. The price is labelled `Estimated from similar watches`, and its range is at least 1.25x either way.
-- **Order of price searches.** First guess, the same without its strap code (`CV2010.BA0794` is a `CV2010`), the other guesses, then the model filtered by metal and dial, then the model. The first guess is asked alone, because it often answers. The other guesses go together, then the three model searches, so seven searches take three waits instead of seven.
+- **Order of price searches.** First guess, the same without its strap code (`CV2010.BA0794` is a `CV2010`), the other guesses, then the model filtered by metal and dial, then the model. They run one at a time. See 0073.
 - **An eBay outage is not "no price".** Our answer of "none" is kept for 30 days. When eBay did not answer, the search is marked failed and tried again after an hour.
 - **OpenRouter.** A model id with a `/`, such as `openai/gpt-6.2-sol`, goes to OpenRouter with `OPENROUTER_API_KEY`. It must have a price in `read.ts`, so every call counts toward the daily cap. Pictures and web price searches still use OpenAI.
 - **One optional question.** `Know the reference?` replaces the three suggested versions. A typed reference is priced from its own listings.

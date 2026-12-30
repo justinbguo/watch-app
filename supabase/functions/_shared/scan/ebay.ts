@@ -7,7 +7,12 @@ export interface EbayConfig {
   readonly clientSecret: string;
   readonly timeoutMs?: number;
   readonly fetchFn?: typeof fetch;
+  /** Counts one search. False when today's share is used up. */
+  readonly takeCall?: () => Promise<boolean>;
 }
+
+/** No more searches today, so asking again would fail too. */
+export class NoCallsLeft extends Error {}
 
 const API = "https://api.ebay.com";
 const WRISTWATCHES = "31387";
@@ -26,6 +31,7 @@ async function call(url: string, init: RequestInit, cfg: EbayConfig): Promise<an
   if (!res.ok) {
     await res.body?.cancel();
     if (res.status === 401) token = null;
+    if (res.status === 429) throw new NoCallsLeft("eBay answered 429");
     throw new Error(`eBay answered ${res.status}`);
   }
   return await res.json();
@@ -82,8 +88,10 @@ function aspectsOf(s: PriceSubject): string[] {
 export async function ebayListings(subject: PriceSubject, cfg: EbayConfig, isFiltered = false): Promise<Listing[]> {
   const query = new URLSearchParams({ q: wordsFor(subject), category_ids: WRISTWATCHES, limit: "50" });
   if (isFiltered) query.set("aspect_filter", [`categoryId:${WRISTWATCHES}`, ...aspectsOf(subject)].join(","));
+  const bearer = await accessToken(cfg);
+  if (cfg.takeCall && !await cfg.takeCall()) throw new NoCallsLeft("Today's eBay calls are used up");
   const r = await call(`${API}/buy/browse/v1/item_summary/search?${query}`, {
-    headers: { authorization: `Bearer ${await accessToken(cfg)}`, "x-ebay-c-marketplace-id": "EBAY_US" },
+    headers: { authorization: `Bearer ${bearer}`, "x-ebay-c-marketplace-id": "EBAY_US" },
   }, cfg);
   // deno-lint-ignore no-explicit-any
   return (r.itemSummaries ?? []).flatMap((item: any): Listing[] => {

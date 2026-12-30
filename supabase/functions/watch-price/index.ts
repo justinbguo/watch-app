@@ -7,7 +7,7 @@ import {
   logStructured,
   parseJsonBody,
 } from "../_shared/http.ts";
-import { cleanReference, isReferenceSold } from "../_shared/scan/references.ts";
+import { cleanReference } from "../_shared/scan/references.ts";
 import { findPrice, isSoldAs, Listing, PriceSubject, priceKey, storable } from "../_shared/scan/price.ts";
 import { CanonicalModel, Estimate, Price, PriceResponse } from "../_shared/scan/types.ts";
 import {
@@ -20,6 +20,8 @@ import {
   priceSubject,
   runInBackground,
   ScanRow,
+  takeEbayCall,
+  versionPrices,
 } from "../_shared/scan_store.ts";
 import { createAdminClient, requireUser } from "../_shared/supabase.ts";
 import { isUuid } from "../_shared/validation.ts";
@@ -64,7 +66,7 @@ async function search(
   admin: Admin,
   userId: string,
   subject: PriceSubject,
-  claim: { readonly started_at: string; readonly call_id: string },
+  claim: { readonly started_at: string; readonly call_id: string; readonly old_estimate: Estimate | null },
   config: PriceAiConfig,
   model: CanonicalModel | null,
   maxSearches: number,
@@ -72,26 +74,37 @@ async function search(
   const started = performance.now();
   // Matching the start time keeps a slow worker from overwriting the one that replaced it.
   const finish = (fields: Record<string, unknown>) =>
-    admin.from("watch_online_prices").update({ checked_at: new Date().toISOString(), ...fields })
+    admin.from("watch_online_prices").update(fields)
       .eq("key", priceKey(subject)).eq("started_at", claim.started_at).eq("status", "pending");
   const closeCall = (fields: Record<string, unknown>) =>
     admin.from("ai_calls")
       .update({ latency_ms: Math.round(performance.now() - started), ...fields })
       .eq("id", claim.call_id);
+  let ebayCalls = 0;
+  const takeCall = async () => {
+    const isTaken = await takeEbayCall(admin, claim.old_estimate !== null);
+    if (isTaken) ebayCalls++;
+    return isTaken;
+  };
   try {
-    const found = await findPrice(subject, config, maxSearches);
-    const { error } = await finish({
-      // "none" is kept for 30 days and "failed" for an hour. A price eBay could not answer for must not wait a month.
-      status: found.estimate ? "ready" : found.isIncomplete ? "failed" : "none",
+    const found = await findPrice(subject, {
+      ...config, ebay: config.ebay && { ...config.ebay, takeCall }, versions: versionPrices(admin),
+    }, maxSearches);
+    // "none" is kept for 30 days and "failed" for an hour. A price eBay could not answer for must not wait a month,
+    // and must not erase the one we have.
+    const { error } = await finish(!found.estimate && found.isIncomplete ? { status: "failed", cost_usd: found.usd } : {
+      status: found.estimate ? "ready" : "none",
       estimate: found.estimate,
       listings: storable(found.listings),
       cost_usd: found.usd,
+      // A shared version price can be days old already.
+      checked_at: found.estimate?.priced_on ?? new Date().toISOString(),
     });
     await closeCall({ status: "ok", cost_usd: found.usd });
     if (error) throw new Error(error.message);
     if (!model) await addToList(admin, userId, subject, found.listings);
     const { reference } = subject;
-    if (model && reference && isReferenceSold({ ...subject, reference }, found.listings)) {
+    if (model && reference && found.isVersionSold) {
       await addReference(admin, userId, model.id, reference);
     }
     await admin.from("events").insert({
@@ -104,6 +117,7 @@ async function search(
         found: String(Boolean(found.estimate)),
         listings: String(found.listings.length),
         ebay_listings: String(found.listings.length - storable(found.listings).length),
+        ebay_calls: String(ebayCalls),
         cost_usd: found.usd.toFixed(6),
       },
     });
@@ -141,20 +155,21 @@ async function sharedPrice(
     p_max_age: `${PRICE_MAX_AGE_DAYS} days`,
   });
   if (error) throw new Error(error.message);
+  const old: Price | null = claim.old_estimate && { status: "ready", estimate: claim.old_estimate };
   switch (claim.status) {
     case "claimed": {
       const searching = search(admin, userId, subject, claim, config, model, maxSearches);
       // The app may close before the search is done. It is already paid for, so finish it.
       runInBackground(searching);
       const price = await searching;
-      return price.status === "ready" ? price : fallback;
+      return price.status === "ready" ? price : old ?? fallback;
     }
     case "ready":
       return { status: "ready", estimate: claim.estimate };
     case "pending":
-      return { status: "pending" };
+      return old ?? { status: "pending" };
     default:
-      return fallback;
+      return old ?? fallback;
   }
 }
 

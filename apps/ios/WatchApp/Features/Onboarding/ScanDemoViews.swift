@@ -370,7 +370,7 @@ struct WatchScanResultView: View {
             if let low = result.lowCents, let high = result.highCents, high > low {
                 range(low: low, high: high, middle: cents, at: CGFloat(cents - low) / CGFloat(high - low))
             }
-            PriceSourceLinks(sources: sources)
+            PriceSourceLinks(sources: sources, pricedOn: result.scan?.pricedOn)
         }
     }
 

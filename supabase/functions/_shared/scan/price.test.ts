@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import { MODELS } from "./models.ts";
-import { findPrice, isSoldAs, type Listing, priceFrom, priceKey, type PriceSubject, storable } from "./price.ts";
+import { findPrice, isSoldAs, type Listing, priceFrom, priceKey, type PriceSubject, storable, type VersionPrice, type VersionPrices } from "./price.ts";
 
 const T80: PriceSubject = { brand: "Timex", name: "T80", case_material: "steel" };
 const l = (n: number, price: number, over: Partial<Listing> = {}): Listing => ({
@@ -158,7 +158,7 @@ Deno.test("a missing key or an unreadable answer is an error, never a price", as
 
 const PRX: PriceSubject = { brand: "Tissot", name: "PRX", case_material: "steel", dial_color: "blue", isBroad: true };
 /** eBay with a price for some searches. `most` is how many searches were open at once. */
-function ebayWith(answers: (query: URLSearchParams) => number[] | "down") {
+function ebayWith(answers: (query: URLSearchParams) => number[] | "down" | "limit") {
   const seen = { searches: [] as string[], tokens: 0, open: 0, most: 0 };
   const fetchFn = (async (url: string) => {
     if (url.includes("/oauth2/token")) {
@@ -172,11 +172,11 @@ function ebayWith(answers: (query: URLSearchParams) => number[] | "down") {
     await new Promise((r) => setTimeout(r, 1));
     seen.open--;
     const prices = answers(query);
-    if (prices === "down") return new Response("", { status: 429 });
+    if (prices === "down" || prices === "limit") return new Response("", { status: prices === "down" ? 500 : 429 });
     return Response.json({ itemSummaries: prices.map((p, i) => ebayItem(i, p, { title: query.get("q") })) });
   }) as typeof fetch;
-  const ask = (over: Partial<PriceSubject> = {}) =>
-    findPrice({ ...PRX, ...over }, { model: "none", openaiKey: "", ebay: { clientId: crypto.randomUUID(), clientSecret: "s", fetchFn } }, 0);
+  const ask = (over: Partial<PriceSubject> = {}, versions?: VersionPrices, takeCall?: () => Promise<boolean>) =>
+    findPrice({ ...PRX, ...over }, { model: "none", openaiKey: "", versions, ebay: { clientId: crypto.randomUUID(), clientSecret: "s", fetchFn, takeCall } }, 0);
   return { seen, ask };
 }
 
@@ -188,10 +188,10 @@ Deno.test("the likeliest version alone is searched when it has a price", async (
   assertEquals([estimate?.basis, estimate!.low_cents <= 49600, estimate!.high_cents >= 77500], ["model", true, true]);
 });
 
-Deno.test("searches that do not depend on each other run together, and the closest match still wins", async () => {
+Deno.test("searches run one at a time and stop at the closest match", async () => {
   const { seen, ask } = ebayWith((q) => q.has("aspect_filter") ? q.get("aspect_filter")!.includes("Dial") ? [500, 510, 520] : [300, 310, 320] : []);
   assertEquals((await ask()).estimate?.value_cents, 51000);
-  assertEquals([seen.searches.length, seen.most, seen.tokens], [3, 3, 1]);
+  assertEquals([seen.searches, seen.most], [["Tissot PRX +dial"], 1]);
 });
 
 Deno.test("no search is made twice", async () => {
@@ -206,4 +206,48 @@ Deno.test("one refused eBay search does not lose the others, and no price is the
   assertEquals((await some.ask()).estimate?.value_cents, 62000);
   const found = await ebayWith(() => "down").ask();
   assertEquals([found.estimate, found.isIncomplete], [null, true]);
+});
+
+/** Shared version prices, kept in memory. */
+function shelf() {
+  const kept = new Map<string, VersionPrice>();
+  const versions: VersionPrices = {
+    load: (s) => Promise.resolve(kept.get(priceKey(s)) ?? null),
+    save: (s, price) => Promise.resolve(void kept.set(priceKey(s), price)),
+  };
+  return { kept, versions };
+}
+const REF = "T137.407.11.041.00";
+
+Deno.test("one search prices a version for every dial that points to it and for the person who types it", async () => {
+  const { seen, ask } = ebayWith(() => [600, 620, 640]), { versions } = shelf();
+  const blue = await ask({ guesses: [REF] }, versions), black = await ask({ guesses: [REF], dial_color: "black" }, versions);
+  const typed = await ask({ isBroad: false, reference: "T137 407 11 041 00" }, versions);
+  assertEquals(seen.searches.length, 1);
+  assertEquals([blue, black, typed].map((f) => f.estimate?.value_cents), [62000, 62000, 62000]);
+  // Sharing never turns a guess into an exact price, or the other way round.
+  assertEquals([blue, black, typed].map((f) => f.estimate?.basis), ["model", "model", "listings"]);
+});
+
+Deno.test("a guess nobody sells is not searched again, but a typed one is", async () => {
+  const { seen, ask } = ebayWith((q) => q.get("q")!.includes("T137") ? [] : [500, 510, 520]), { versions } = shelf();
+  await ask({ guesses: [REF] }, versions);
+  const before = seen.searches.length;
+  await ask({ guesses: [REF] }, versions);
+  assertEquals(seen.searches.slice(before), ["Tissot PRX +dial"]);
+  await ask({ isBroad: false, reference: REF }, versions);
+  assertEquals(seen.searches.at(-1), `Tissot ${REF}`);
+});
+
+Deno.test("an outage is never kept as a version nobody sells", async () => {
+  const { kept, versions } = shelf();
+  await ebayWith(() => "down").ask({ guesses: [REF] }, versions);
+  assertEquals(kept.size, 0);
+});
+
+Deno.test("with no calls left, the search stops at once and is marked incomplete", async () => {
+  const limit = ebayWith(() => "limit"), ours = ebayWith(() => [600, 620, 640]);
+  const refused = await limit.ask({ guesses: [REF] }), stopped = await ours.ask({ guesses: [REF] }, undefined, () => Promise.resolve(false));
+  assertEquals([refused.estimate, refused.isIncomplete, limit.seen.searches.length], [null, true, 1]);
+  assertEquals([stopped.estimate, stopped.isIncomplete, ours.seen.searches.length], [null, true, 0]);
 });

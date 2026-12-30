@@ -224,7 +224,7 @@ struct AddWatchSheet: View {
     private var priceToSave: WatchPrice? {
         guard !isRenamed, let scan = identification?.scan else { return nil }
         if identification?.estimatedMarketValueCents == nil, CurrencyMath.cents(fromDollarString: estimatedValue) != nil { return nil }
-        return WatchPrice(ticket: scan.ticket, sources: scan.sources)
+        return WatchPrice(ticket: scan.ticket, sources: scan.sources, pricedOn: scan.pricedOn)
     }
 
     private var picture: WatchPicture? { identification?.scan.map { appState.picture(for: $0) } }

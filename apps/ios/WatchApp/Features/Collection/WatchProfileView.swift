@@ -102,7 +102,7 @@ struct WatchProfileView: View {
     private var details: some View {
         VStack(spacing: 0) {
             if let sources = current.price?.sources, !sources.isEmpty {
-                PriceSourceLinks(sources: sources)
+                PriceSourceLinks(sources: sources, pricedOn: current.price?.pricedOn)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, AppTheme.Space.md)
                     .padding(.bottom, AppTheme.Space.sm)

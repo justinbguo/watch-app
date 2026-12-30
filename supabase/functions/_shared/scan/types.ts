@@ -101,6 +101,8 @@ export interface Estimate {
   basis: "model" | "reference" | "listings";
   /** The pages a listings price came from. The app must link to them. */
   sources?: { site: string; url: string }[];
+  /** The day a listings price was found, as YYYY-MM-DD in UTC. The app shows it once the price is old. */
+  priced_on?: string;
 }
 
 /** One generated picture per look, shared by everyone whose watch looks like this.

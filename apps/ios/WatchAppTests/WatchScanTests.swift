@@ -348,6 +348,15 @@ final class WatchScanAppTests: XCTestCase {
         XCTAssertEqual(LocalWatchAppService(directory: directory).loadSnapshot().watches.first?.price, watch.price)
     }
 
+    func testOnlyAnOldPriceShowsItsDate() throws {
+        let now = try Date("2026-12-30T12:00:00Z", strategy: .iso8601)
+        XCTAssertNil(PriceAge.label("2026-12-29", now: now))
+        XCTAssertNil(PriceAge.label("2026-11-30", now: now))
+        XCTAssertEqual(PriceAge.label("2026-11-03", now: now), "Nov 3, 2026")
+        XCTAssertNil(PriceAge.label(nil, now: now))
+        XCTAssertNil(PriceAge.label("not a day", now: now))
+    }
+
     func testAFoundPriceNeverReplacesAValue() throws {
         let service = LocalWatchAppService(directory: directory)
         let price = WatchPrice(ticket: PriceTicket(scanID: "scan", modelID: nil))

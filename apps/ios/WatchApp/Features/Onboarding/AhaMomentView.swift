@@ -219,7 +219,7 @@ struct AhaMomentView: View {
             }
             // The rows pad themselves to line up with a full-width page.
             .padding(.horizontal, -AppTheme.Space.md)
-            PriceSourceLinks(sources: identification?.scan?.sources ?? [])
+            PriceSourceLinks(sources: identification?.scan?.sources ?? [], pricedOn: identification?.scan?.pricedOn)
         }
     }
 

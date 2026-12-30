@@ -422,6 +422,7 @@ enum LocalStoreMutations {
         guard let index = store.watches.firstIndex(where: { $0.id == watchID }),
               !store.valuations.contains(where: { $0.watchID == watchID }) else { return }
         store.watches[index].price?.sources = estimate.sources ?? []
+        store.watches[index].price?.pricedOn = estimate.pricedOn
         store.valuations.append(WatchValuation(
             id: UUID(),
             watchID: watchID,

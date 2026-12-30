@@ -248,6 +248,7 @@ struct WatchDetailRow: View {
 /// Links to the listings behind an online price. OpenAI's search terms ask for visible, clickable sources.
 struct PriceSourceLinks: View {
     let sources: [PriceSource]
+    var pricedOn: String?
 
     var body: some View {
         if !links.isEmpty {
@@ -279,7 +280,7 @@ struct PriceSourceLinks: View {
             site.underlineStyle = .single
             text += site
         }
-        return text + AttributedString(".")
+        return text + AttributedString(PriceAge.label(pricedOn).map { " on \($0)." } ?? ".")
     }
 }
 

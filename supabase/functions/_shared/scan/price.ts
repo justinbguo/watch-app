@@ -1,8 +1,8 @@
 // Finds a price for a watch we have none for. The AI only collects listings from a web search.
 // This file checks them and works out the price, so the AI's own idea of a value is never used.
-import { type EbayConfig, ebayListings, ebaySearchPage } from "./ebay.ts";
+import { type EbayConfig, ebayListings, ebaySearchPage, NoCallsLeft } from "./ebay.ts";
 import { GENERIC, nameModel } from "./match.ts";
-import { cleanReference, isCalibreIn, isMovementNumber, namesReference, refKey } from "./references.ts";
+import { cleanReference, isCalibreIn, isMovementNumber, isReferenceSold, namesReference, refKey } from "./references.ts";
 import { AiError, callProvider, textCost } from "./read.ts";
 import type { CanonicalModel, CaseMaterial, DialColor, Estimate } from "./types.ts";
 
@@ -35,6 +35,18 @@ export interface FoundPrice {
   usd: number;
   /** True when eBay did not answer. No price then says nothing about whether the watch is for sale. */
   isIncomplete: boolean;
+  /** True when several sellers print the asked reference on this model. */
+  isVersionSold: boolean;
+}
+/** eBay's answer for one version. Every scan that points to the version shares it. */
+export interface VersionPrice {
+  estimate: Estimate | null;
+  is_sold: boolean;
+}
+/** Neither call may throw: a lost answer costs one more search, not the price. */
+export interface VersionPrices {
+  load(subject: PriceSubject): Promise<VersionPrice | null>;
+  save(subject: PriceSubject, price: VersionPrice): Promise<void>;
 }
 type Look = Pick<FoundPrice, "estimate" | "listings" | "rejected">;
 export interface PriceConfig {
@@ -42,6 +54,7 @@ export interface PriceConfig {
   readonly openaiKey: string;
   /** Off when missing. */
   readonly ebay?: EbayConfig;
+  readonly versions?: VersionPrices;
   readonly timeoutMs?: number;
   readonly fetchFn?: typeof fetch;
 }
@@ -166,6 +179,7 @@ export function priceFrom(
         ...(ok.some((l) => l.seller) ? [{ site: "ebay.com", url: ebaySearchPage(subject) }] : []),
         ...storable(ok).map((l) => ({ site: siteOf(l.url), url: l.url })),
       ],
+      priced_on: new Date().toISOString().slice(0, 10),
     },
     listings: ok,
     rejected,
@@ -300,35 +314,51 @@ function asSimilar(found: Look): Look {
  * eBay's price, from the closest listings that give one. For a name that covers many versions, listings for the
  * version the AI guesses come first: they were within 25% of the true version's price for 67 of 83 watches,
  * against 41 by name alone. Then the metal and dial the photo shows, then the name.
- * Each step asks its searches at once, and later steps run only when no earlier one gives a price.
+ * One search at a time: asking the later ones together gave the same prices for 1.93 calls a watch, not 1.51.
  * `found` is every listing from the last search, for the web search to add to.
  */
-async function ebayPrice(subject: PriceSubject, ebay: EbayConfig): Promise<{ price: Look | null; found: Listing[]; isIncomplete: boolean }> {
+async function ebayPrice(
+  subject: PriceSubject, ebay: EbayConfig, versions?: VersionPrices,
+): Promise<{ price: Look | null; found: Listing[]; isIncomplete: boolean; isVersionSold: boolean }> {
   const look = async (s: PriceSubject, isFiltered = false) => {
     const found = await ebayListings(s, ebay, isFiltered);
-    return { found, price: priceFrom(s, found, found.map((l) => l.url)) };
+    return { found, price: priceFrom(s, found, found.map((l) => l.url)), isSold: false };
   };
-  const byName = () => look(subject);
+  const version = async (s: PriceSubject & { reference: string }, isGuess: boolean) => {
+    const kept = await versions?.load(s);
+    // A person who typed the reference gets a new search after a miss. A guess does not.
+    if (kept && (kept.estimate || isGuess)) {
+      return { found: [], price: { estimate: kept.estimate, listings: [], rejected: 0 }, isSold: kept.is_sold };
+    }
+    const answer = await look(s), isSold = isReferenceSold(s, answer.price.listings);
+    await versions?.save(s, { estimate: answer.price.estimate, is_sold: isSold });
+    return { ...answer, isSold };
+  };
   const guess = (reference: string) => async () => {
-    const { found, price } = await look({ ...subject, reference, isBroad: false });
-    return { found, price: asSimilar(price) };
+    const answer = await version({ ...subject, reference, isBroad: false }, true);
+    return { ...answer, price: asSimilar(answer.price) };
   };
-  const [first, ...rest] = guessesFor(subject).map(guess);
-  const steps = subject.isBroad
-    ? [first ? [first] : [], rest, [() => look(subject, true), () => look({ ...subject, dial_color: undefined }, true), byName]]
-    : [[byName]];
+  const { reference } = subject;
+  const steps = reference
+    ? [() => version({ ...subject, reference }, false)]
+    : subject.isBroad
+    ? [...guessesFor(subject).map(guess), () => look(subject, true), () => look({ ...subject, dial_color: undefined }, true), () => look(subject)]
+    : [() => look(subject)];
 
-  let found: Listing[] = [], isIncomplete = false;
+  let found: Listing[] = [], isIncomplete = false, isVersionSold = false;
   for (const step of steps) {
-    for (const answer of await Promise.allSettled(step.map((ask) => ask()))) {
-      if (answer.status === "rejected") {
-        isIncomplete = true;
-        console.warn(JSON.stringify({ level: "warn", event: "ebay_failed", error: answer.reason instanceof Error ? answer.reason.message : "failed" }));
-      } else if (answer.value.price.estimate) return { ...answer.value, isIncomplete };
-      else found = answer.value.found;
+    try {
+      const answer = await step();
+      isVersionSold = answer.isSold;
+      if (answer.price.estimate) return { price: answer.price, found: answer.found, isIncomplete, isVersionSold };
+      found = answer.found;
+    } catch (e) {
+      isIncomplete = true;
+      console.warn(JSON.stringify({ level: "warn", event: "ebay_failed", error: e instanceof Error ? e.message : "failed" }));
+      if (e instanceof NoCallsLeft) break;
     }
   }
-  return { price: null, found, isIncomplete };
+  return { price: null, found, isIncomplete, isVersionSold };
 }
 
 /** Asks eBay first, which is free. Then searches the web up to twice, only while there is too little. */
@@ -337,8 +367,9 @@ export async function findPrice(subject: PriceSubject, cfg: PriceConfig, maxSear
   const metal = subject.reference || ["unknown", "other"].includes(subject.case_material)
     ? ""
     : ` with a ${subject.case_material.replaceAll("_", " ")} case`;
-  const ebay = cfg.ebay && await ebayPrice(subject, cfg.ebay), isIncomplete = ebay?.isIncomplete ?? false;
-  if (ebay?.price) return { ...ebay.price, usd: 0, isIncomplete };
+  const ebay = cfg.ebay && await ebayPrice(subject, cfg.ebay, cfg.versions);
+  const isIncomplete = ebay?.isIncomplete ?? false, isVersionSold = ebay?.isVersionSold ?? false;
+  if (ebay?.price) return { ...ebay.price, usd: 0, isIncomplete, isVersionSold };
   const found = ebay?.found ?? [], sources = found.map((l) => l.url);
   let usd = 0, result = priceFrom(subject, found, sources);
   for (let search = 0; search < maxSearches && !result.estimate; search++) {
@@ -355,5 +386,8 @@ Do not use Chrono24, WatchCharts, WatchBase, eBay or Reddit.${tried.length ? ` A
     usd += r.usd;
     result = priceFrom(subject, found, sources);
   }
-  return { ...result, usd, isIncomplete };
+  return {
+    ...result, usd, isIncomplete,
+    isVersionSold: isVersionSold || (subject.reference !== undefined && isReferenceSold({ ...subject, reference: subject.reference }, result.listings)),
+  };
 }
