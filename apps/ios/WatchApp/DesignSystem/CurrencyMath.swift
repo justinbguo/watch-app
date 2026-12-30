@@ -96,13 +96,17 @@ enum CurrencyMath {
         return "\(dollars.isEmpty ? "0" : dollars).\(parts[1].filter(\.isNumber).prefix(2))"
     }
 
-    private static func groupedDollars(_ dollars: Int) -> String {
+    private static let dollarsFormatter: NumberFormatter = {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.maximumFractionDigits = 0
         formatter.groupingSeparator = ","
         formatter.usesGroupingSeparator = true
-        return formatter.string(from: NSNumber(value: dollars)) ?? "\(dollars)"
+        return formatter
+    }()
+
+    private static func groupedDollars(_ dollars: Int) -> String {
+        dollarsFormatter.string(from: NSNumber(value: dollars)) ?? "\(dollars)"
     }
 }
 

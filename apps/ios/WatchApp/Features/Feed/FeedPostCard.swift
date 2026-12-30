@@ -180,11 +180,15 @@ struct FeedPostCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func relativeTime(_ date: Date) -> String {
-        if Date().timeIntervalSince(date) < 60 { return "Just now" }
+    private static let ageFormatter: RelativeDateTimeFormatter = {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .short
-        return formatter.localizedString(for: date, relativeTo: Date())
+        return formatter
+    }()
+
+    private func relativeTime(_ date: Date) -> String {
+        if Date().timeIntervalSince(date) < 60 { return "Just now" }
+        return Self.ageFormatter.localizedString(for: date, relativeTo: Date())
     }
 }
 
