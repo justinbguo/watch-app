@@ -151,6 +151,59 @@ Deno.test("the AI cannot pass off a blocked link by naming a seller", async () =
 
 Deno.test("a missing key or an unreadable answer is an error, never a price", async () => {
   await assertRejects(() => findPrice(T80, { model: "gpt-6-luna", openaiKey: "" }));
+  assertEquals((await findPrice(T80, { model: "gpt-6-luna", openaiKey: "" }, 0)).estimate, null);
   const fetchFn = (() => Promise.resolve(Response.json({ output: [], usage: {} }))) as typeof fetch;
   await assertRejects(() => findPrice(T80, { model: "gpt-6-luna", openaiKey: "k", fetchFn }));
+});
+
+const PRX: PriceSubject = { brand: "Tissot", name: "PRX", case_material: "steel", dial_color: "blue", isBroad: true };
+/** eBay with a price for some searches. `most` is how many searches were open at once. */
+function ebayWith(answers: (query: URLSearchParams) => number[] | "down") {
+  const seen = { searches: [] as string[], tokens: 0, open: 0, most: 0 };
+  const fetchFn = (async (url: string) => {
+    if (url.includes("/oauth2/token")) {
+      seen.tokens++;
+      await new Promise((r) => setTimeout(r, 1));
+      return Response.json({ access_token: "t", expires_in: 7200 });
+    }
+    const query = new URL(url).searchParams, name = `${query.get("q")}${query.get("aspect_filter")?.includes("Dial") ? " +dial" : query.has("aspect_filter") ? " +metal" : ""}`;
+    seen.searches.push(name);
+    seen.most = Math.max(seen.most, ++seen.open);
+    await new Promise((r) => setTimeout(r, 1));
+    seen.open--;
+    const prices = answers(query);
+    if (prices === "down") return new Response("", { status: 429 });
+    return Response.json({ itemSummaries: prices.map((p, i) => ebayItem(i, p, { title: query.get("q") })) });
+  }) as typeof fetch;
+  const ask = (over: Partial<PriceSubject> = {}) =>
+    findPrice({ ...PRX, ...over }, { model: "none", openaiKey: "", ebay: { clientId: crypto.randomUUID(), clientSecret: "s", fetchFn } }, 0);
+  return { seen, ask };
+}
+
+Deno.test("the likeliest version alone is searched when it has a price", async () => {
+  const { seen, ask } = ebayWith(() => [600, 620, 640]);
+  const { estimate } = await ask({ guesses: ["T137.407.11.041.00", "T137.410.11.041.00"] });
+  assertEquals(seen.searches, ["Tissot T137.407.11.041.00"]);
+  // The guess is never passed off as exact: the basis is the model and the range is at least 1.25x either way.
+  assertEquals([estimate?.basis, estimate!.low_cents <= 49600, estimate!.high_cents >= 77500], ["model", true, true]);
+});
+
+Deno.test("searches that do not depend on each other run together, and the closest match still wins", async () => {
+  const { seen, ask } = ebayWith((q) => q.has("aspect_filter") ? q.get("aspect_filter")!.includes("Dial") ? [500, 510, 520] : [300, 310, 320] : []);
+  assertEquals((await ask()).estimate?.value_cents, 51000);
+  assertEquals([seen.searches.length, seen.most, seen.tokens], [3, 3, 1]);
+});
+
+Deno.test("no search is made twice", async () => {
+  const { seen, ask } = ebayWith(() => []);
+  const found = await ask({ guesses: ["T137.407.11.041.00"] });
+  assertEquals([found.estimate, found.isIncomplete], [null, false]);
+  assertEquals(new Set(seen.searches).size, seen.searches.length);
+});
+
+Deno.test("one refused eBay search does not lose the others, and no price is then marked incomplete", async () => {
+  const some = ebayWith((q) => q.has("aspect_filter") ? "down" : [600, 620, 640]);
+  assertEquals((await some.ask()).estimate?.value_cents, 62000);
+  const found = await ebayWith(() => "down").ask();
+  assertEquals([found.estimate, found.isIncomplete], [null, true]);
 });

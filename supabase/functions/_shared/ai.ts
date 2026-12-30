@@ -1,6 +1,5 @@
 import type { EbayConfig } from "./scan/ebay.ts";
 import { AiError, type Reading, readTraits } from "./scan/read.ts";
-import { Traits } from "./scan/types.ts";
 
 type Env = (name: string) => string | undefined;
 const fromDeno: Env = (name) => Deno.env.get(name)?.trim() || undefined;
@@ -13,8 +12,6 @@ export interface ScanAiConfig {
   readonly model: string;
   /** Reads the photo when `model` fails. */
   readonly fallbackModel: string;
-  /** Reads every photo beside `model`. A scan is then sure only when both name the same watch. */
-  readonly checkModel?: string;
   readonly openaiKey?: string;
   readonly openrouterKey?: string;
   readonly timeoutMs: number;
@@ -22,17 +19,9 @@ export interface ScanAiConfig {
 }
 
 /** What the AI read from one photo. */
-export interface ScanReading {
-  readonly strong: Traits;
-  /** The check model's answer. Null when it failed, undefined when none is set. */
-  readonly second?: Traits | null;
+export interface ScanReading extends Reading {
   readonly provider: "openai" | "openrouter";
-  /** Every model that answered, joined with "+". */
-  readonly model: string;
-  readonly usd: number;
-  readonly input_tokens: number;
-  readonly output_tokens: number;
-  /** True when a model failed and another one's answer was used. */
+  /** True when the first model failed and the fallback answered. */
   readonly fallbackUsed: boolean;
 }
 
@@ -53,7 +42,6 @@ export function scanAiConfig(env: Env = fromDeno): ScanAiConfig {
   return {
     model: env("AI_SCAN_MODEL") ?? "gpt-6.2-sol",
     fallbackModel: env("AI_SCAN_FALLBACK_MODEL") ?? "gpt-6.1-terra",
-    checkModel: env("AI_SCAN_CHECK_MODEL"),
     openaiKey: env("OPENAI_API_KEY"),
     openrouterKey: env("OPENROUTER_API_KEY"),
     timeoutMs: Math.max(1000, number(env("AI_TIMEOUT_MS"), 15_000)),
@@ -61,43 +49,25 @@ export function scanAiConfig(env: Env = fromDeno): ScanAiConfig {
   };
 }
 
-const answerOf = (reads: readonly Reading[]) => ({
-  provider: reads.some((r) => r.model.includes("/")) ? "openrouter" as const : "openai" as const,
-  model: reads.map((r) => r.model).join("+"),
-  usd: reads.reduce((t, r) => t + r.usd, 0),
-  input_tokens: reads.reduce((t, r) => t + r.input_tokens, 0),
-  output_tokens: reads.reduce((t, r) => t + r.output_tokens, 0),
-});
-const warnOneReader = (answered: string, e: unknown) =>
-  console.warn(JSON.stringify({ level: "warn", event: "ai_scan_one_reader", answered, reason: e instanceof AiError ? e.code : "failed" }));
-
 export async function readPhoto(
   photo: { readonly mime: string; readonly bytes: Uint8Array },
   ocr: readonly string[],
   config: ScanAiConfig,
 ): Promise<ScanReading> {
-  const read = (model: string) => readTraits(photo, ocr, { ...config, model });
-  // A model that agrees with itself proves nothing.
-  if (!config.checkModel || config.checkModel === config.model) {
-    try {
-      const only = await read(config.model);
-      return { ...answerOf([only]), strong: only.traits, fallbackUsed: false };
-    } catch (e) {
-      // Another model meets the same refusal when the key or the credits are the problem.
-      if (e instanceof AiError && ["no_key", "bad_key", "no_credits"].includes(e.code)) throw e;
-      const spare = await read(config.fallbackModel);
-      warnOneReader(spare.model, e);
-      return { ...answerOf([spare]), strong: spare.traits, fallbackUsed: true };
-    }
+  const read = async (model: string, fallbackUsed: boolean): Promise<ScanReading> => ({
+    ...await readTraits(photo, ocr, { ...config, model }),
+    provider: model.includes("/") ? "openrouter" : "openai",
+    fallbackUsed,
+  });
+  try {
+    return await read(config.model, false);
+  } catch (e) {
+    // Another model meets the same refusal when the key or the credits are the problem.
+    if (e instanceof AiError && ["no_key", "bad_key", "no_credits"].includes(e.code)) throw e;
+    const spare = await read(config.fallbackModel, true);
+    console.warn(JSON.stringify({ level: "warn", event: "ai_scan_fallback", answered: spare.model, reason: e instanceof AiError ? e.code : "failed" }));
+    return spare;
   }
-  const [main, check] = await Promise.allSettled([read(config.model), read(config.checkModel)]);
-  if (main.status === "fulfilled" && check.status === "fulfilled") {
-    return { ...answerOf([main.value, check.value]), strong: main.value.traits, second: check.value.traits, fallbackUsed: false };
-  }
-  const only = main.status === "fulfilled" ? main.value : check.status === "fulfilled" ? check.value : null;
-  if (!only) throw (main as PromiseRejectedResult).reason;
-  warnOneReader(only.model, main.status === "rejected" ? main.reason : (check as PromiseRejectedResult).reason);
-  return { ...answerOf([only]), strong: only.traits, second: null, fallbackUsed: true };
 }
 
 export interface AiFailure {

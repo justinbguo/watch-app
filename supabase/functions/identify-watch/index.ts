@@ -8,8 +8,7 @@ import {
   parseJsonBody,
 } from "../_shared/http.ts";
 import { lookKey, lookOf } from "../_shared/scan/artwork.ts";
-import { settle } from "../_shared/scan/agree.ts";
-import { sameBrand } from "../_shared/scan/models.ts";
+import { matchModel } from "../_shared/scan/match.ts";
 import { Artwork, Match, ScanResponse, Traits } from "../_shared/scan/types.ts";
 import {
   artworkState,
@@ -17,10 +16,9 @@ import {
   drawableModelIds,
   estimateValue,
   loadArtwork,
-  loadBrand,
+  loadCatalog,
   loadFoundPrice,
   loadModel,
-  loadReference,
   priceSubject,
   privateArtworkKey,
   runInBackground,
@@ -29,13 +27,12 @@ import {
   sha256Hex,
   sweepOldScanPhotos,
 } from "../_shared/scan_store.ts";
-import { AuthenticatedContext, createAdminClient, requireUser } from "../_shared/supabase.ts";
+import { createAdminClient, requireUser } from "../_shared/supabase.ts";
 import { ApiError, err, ok, Result } from "../_shared/types.ts";
 import {
   AllowedImageMime,
   BUCKET_LIMITS,
   decodeValidatedBase64Image,
-  detectImageMimeFromBytes,
   isDrawableMime,
   parseOcrText,
 } from "../_shared/validation.ts";
@@ -50,25 +47,6 @@ interface Photo {
 
 const fail = (code: ApiError["code"], message: string, status: number): Result<never> =>
   err({ code, message, status });
-
-async function loadPhoto(admin: Admin, userId: string, body: Record<string, unknown>): Promise<Result<Photo>> {
-  const maxBytes = BUCKET_LIMITS["watch-photos"];
-  if (typeof body.image_base64 === "string" && body.image_base64.length > 0) {
-    return decodeValidatedBase64Image(body.image_base64, maxBytes);
-  }
-  const path = typeof body.storage_path === "string" ? body.storage_path.trim() : "";
-  if (!path) return fail("bad_request", "Provide sample_id, image_base64, or storage_path.", 400);
-  if (!path.startsWith(`${userId}/`)) {
-    return fail("forbidden", "storage_path must belong to the authenticated user.", 403);
-  }
-  const { data: blob } = await admin.storage.from("watch-photos").download(path);
-  if (!blob) return fail("not_found", "Watch photo not found in storage.", 404);
-  if (blob.size > maxBytes) return fail("payload_too_large", "Photo exceeds 10 MiB limit.", 413);
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  const mime = detectImageMimeFromBytes(bytes);
-  if (!mime) return fail("bad_request", "Stored file is not a valid supported image.", 400);
-  return ok({ bytes, mime });
-}
 
 async function artworkFor(
   admin: Admin, scanId: string, match: Match, traits: Traits, canDraw: boolean,
@@ -120,7 +98,7 @@ async function saveScan(
   }
 }
 
-function identifiedEvent(userId: string, match: Match, source: string) {
+function identifiedEvent(userId: string, match: Match) {
   const named = match.kind === "sure"
     ? { brand: match.model.brand, model: match.model.name }
     : match.kind === "unlisted"
@@ -129,47 +107,11 @@ function identifiedEvent(userId: string, match: Match, source: string) {
   return {
     user_id: userId,
     name: "watch_identified",
-    properties: { match: match.kind, source, ...named },
+    properties: { match: match.kind, source: "photo", ...named },
   };
 }
 
 /** The app's demo watches. No AI call and no quota. */
-async function scanSample(admin: Admin, user: AuthenticatedContext, sampleId: string): Promise<Result<ScanResponse>> {
-  const reference = await loadReference(admin, sampleId);
-  const model = reference && await loadModel(admin, reference.model_id);
-  if (!reference || !model) return fail("not_found", "Unknown sample_id.", 404);
-
-  const traits: Traits = {
-    brand: model.brand,
-    model_family: model.name,
-    variant: "",
-    dial_color: reference.dial_color,
-    bezel_type: "unknown",
-    bezel_color: "unknown",
-    complications: [],
-    case_shape: "unknown",
-    case_material: reference.case_material,
-    strap_type: "unknown",
-    visible_dial_text: [],
-    optional_candidate_refs: [reference.reference],
-  };
-  const match: Match = { kind: "sure", model };
-  const modelUsed = "catalog-sample";
-  const { data: summary } = await user.userClient.rpc("get_my_entitlement_summary");
-  await admin.from("events").insert(identifiedEvent(user.userId, match, "sample"));
-  const scanId = crypto.randomUUID();
-  await saveScan(admin, user.userId, { id: scanId, traits, match, modelUsed, photo: null });
-  return ok({
-    scan_id: scanId,
-    match,
-    traits,
-    estimate: await estimateValue(admin, model.id, { referenceId: reference.id }),
-    artwork: await artworkFor(admin, scanId, match, traits, false),
-    model_used: modelUsed,
-    quota_remaining_24h: Number(summary?.ai_scans_remaining_24h ?? 0),
-  });
-}
-
 async function scanPhoto(
   admin: Admin,
   userId: string,
@@ -207,6 +149,9 @@ async function scanPhoto(
     if (error) logStructured("error", "ai_call_update_failed", { request_id: requestId, error: error.message });
   };
 
+  const catalogLoad = loadCatalog(admin);
+  // A failed load is reported where it is awaited. Until then it must not stop the worker.
+  catalogLoad.catch(() => {});
   let read;
   try {
     read = await readPhoto(photo, ocr, config);
@@ -237,46 +182,48 @@ async function scanPhoto(
     cost_usd: read.usd,
   };
   try {
-    const seenBrand = read.strong.brand || (read.second?.brand ?? "");
-    const { models, references } = await loadBrand(admin, (brand) => sameBrand(brand, seenBrand));
-    const { match, traits } = settle(read.strong, read.second, models, references);
+    const { traits } = read, { models, references } = await catalogLoad;
+    const match = matchModel(traits, models, references);
     if (match.kind === "unlisted" && match.name) {
-      const { error } = await admin.rpc("queue_unlisted_model", { p_brand: match.brand, p_name: match.name });
-      if (error) logStructured("error", "review_queue_failed", { request_id: requestId, error: error.message });
+      runInBackground((async () => {
+        const { error } = await admin.rpc("queue_unlisted_model", { p_brand: match.brand, p_name: match.name });
+        if (error) logStructured("error", "review_queue_failed", { request_id: requestId, error: error.message });
+      })());
     }
 
     const canDraw = Boolean(config.openaiKey) && isDrawableMime(photo.mime);
     const scanId = crypto.randomUUID();
-    const artwork = await artworkFor(admin, scanId, match, traits, canDraw);
-    const keepPhoto = canDraw && (match.kind === "choose" || artwork.status === "pending");
-    await saveScan(admin, userId, {
-      id: scanId, traits, match, modelUsed: read.model, photo: keepPhoto ? photo : null,
-    });
+    const save = async () => {
+      const artwork = await artworkFor(admin, scanId, match, traits, canDraw);
+      const keepPhoto = canDraw && (match.kind === "choose" || artwork.status === "pending");
+      await saveScan(admin, userId, { id: scanId, traits, match, modelUsed: read.model, photo: keepPhoto ? photo : null });
+      return artwork;
+    };
+    const [artwork, estimate] = await Promise.all([save(), estimateFor(admin, match, traits)]);
     const response: ScanResponse = {
-      scan_id: scanId,
-      match,
-      traits,
-      estimate: await estimateFor(admin, match, traits),
-      artwork,
+      scan_id: scanId, match, traits, estimate, artwork,
       model_used: read.model,
       quota_remaining_24h: Number(slot.remaining_24h ?? 0),
     };
 
-    await closeCall({ ...cost, status: "ok" });
-    await admin.from("events").insert([
-      {
-        user_id: userId,
-        name: "ai_call",
-        properties: {
-          provider: read.provider,
-          model: read.model,
-          fallback_used: String(read.fallbackUsed),
-          latency_ms: String(Math.round(performance.now() - started)),
-          cost_usd: read.usd.toFixed(6),
+    // The person does not wait for our own records.
+    runInBackground(Promise.all([
+      closeCall({ ...cost, status: "ok" }),
+      admin.from("events").insert([
+        {
+          user_id: userId,
+          name: "ai_call",
+          properties: {
+            provider: read.provider,
+            model: read.model,
+            fallback_used: String(read.fallbackUsed),
+            latency_ms: String(Math.round(performance.now() - started)),
+            cost_usd: read.usd.toFixed(6),
+          },
         },
-      },
-      identifiedEvent(userId, match, "photo"),
-    ]);
+        identifiedEvent(userId, match),
+      ]),
+    ]));
     return ok(response);
   } catch (e) {
     await closeCall({ ...cost, status: "error", error_code: "save_failed" });
@@ -304,17 +251,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
   runInBackground(sweepOldScanPhotos(admin, 20));
 
   try {
-    const sampleId = typeof body.sample_id === "string" ? body.sample_id.trim() : "";
-    let result: Result<ScanResponse>;
-    if (sampleId) {
-      result = await scanSample(admin, auth.value, sampleId);
-    } else {
-      // Image checks come before the quota, so a bad file never costs a scan.
-      const photo = await loadPhoto(admin, userId, body);
-      result = photo.ok
-        ? await scanPhoto(admin, userId, photo.value, parseOcrText(body.ocr_text), requestId)
-        : photo;
+    if (typeof body.image_base64 !== "string" || !body.image_base64) {
+      return errorResponse({ code: "bad_request", message: "Provide image_base64.", status: 400 }, requestId);
     }
+    // Image checks come before the quota, so a bad file never costs a scan.
+    const photo = decodeValidatedBase64Image(body.image_base64, BUCKET_LIMITS["watch-photos"]);
+    if (!photo.ok) return errorResponse(photo.error, requestId);
+    const result = await scanPhoto(admin, userId, photo.value, parseOcrText(body.ocr_text), requestId);
     return result.ok ? jsonResponse(result.value, 200, requestId) : errorResponse(result.error, requestId);
   } catch (e) {
     logStructured("error", "identify_watch_crashed", {

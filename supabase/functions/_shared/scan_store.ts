@@ -39,37 +39,28 @@ function must<T>(result: { data: T | null; error: { message: string } | null }):
   return result.data;
 }
 
-export async function loadBrand(
-  admin: SupabaseClient,
-  isBrand: (brand: string) => boolean,
-): Promise<{ models: CanonicalModel[]; references: KnownReference[] }> {
-  const models: CanonicalModel[] = [];
-  // PostgREST stops at 1,000 rows without an error.
-  for (let from = 0;; from += 1000) {
-    const page = must(
-      await admin.from("watch_models").select(MODEL_COLUMNS).order("id").range(from, from + 999)
-        .returns<CanonicalModel[]>(),
-    );
-    models.push(...page.filter((m) => isBrand(m.brand)));
-    if (page.length < 1000) break;
+/** PostgREST stops at 1,000 rows without an error, so this asks page by page. */
+async function everyRow<T>(admin: SupabaseClient, table: string, columns: string): Promise<T[]> {
+  const rows: T[] = [];
+  for (;;) {
+    const page = must(await admin.from(table).select(columns).order("id").range(rows.length, rows.length + 999).returns<T[]>());
+    rows.push(...page);
+    if (page.length < 1000) return rows;
   }
-  if (models.length === 0) return { models, references: [] };
-  const references = must(
-    await admin.from("watch_references").select(REFERENCE_COLUMNS)
-      .in("model_id", models.map((m) => m.id)).order("id").returns<KnownReference[]>(),
-  );
+}
+export const loadModels = (admin: SupabaseClient) => everyRow<CanonicalModel>(admin, "watch_models", MODEL_COLUMNS);
+
+/** Every model and version we know. Start it before the AI call, which takes far longer. */
+export async function loadCatalog(admin: SupabaseClient): Promise<{ models: CanonicalModel[]; references: KnownReference[] }> {
+  const [models, references] = await Promise.all([
+    loadModels(admin), everyRow<KnownReference>(admin, "watch_references", REFERENCE_COLUMNS),
+  ]);
   return { models, references };
 }
 
 export async function loadModel(admin: SupabaseClient, id: string): Promise<CanonicalModel | null> {
   const { data } = await admin.from("watch_models").select(MODEL_COLUMNS).eq("id", id)
     .maybeSingle<CanonicalModel>();
-  return data;
-}
-
-export async function loadReference(admin: SupabaseClient, id: string): Promise<KnownReference | null> {
-  const { data } = await admin.from("watch_references").select(REFERENCE_COLUMNS).eq("id", id)
-    .not("model_id", "is", null).maybeSingle<KnownReference>();
   return data;
 }
 

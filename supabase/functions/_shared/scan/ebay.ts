@@ -17,6 +17,8 @@ const NOT_A_WATCH =
 const PRECIOUS = /\b(9|10|14|18)\s?(k|kt|ct)\b|\bsolid gold\b|\bplatinum\b/i;
 
 let token: { readonly id: string; readonly value: string; readonly until: number } | null = null;
+// Searches that start together share one request for a token. eBay limits those too.
+let tokenRequest: Promise<string> | null = null;
 
 // deno-lint-ignore no-explicit-any
 async function call(url: string, init: RequestInit, cfg: EbayConfig): Promise<any> {
@@ -31,6 +33,10 @@ async function call(url: string, init: RequestInit, cfg: EbayConfig): Promise<an
 
 async function accessToken(cfg: EbayConfig): Promise<string> {
   if (token?.id === cfg.clientId && token.until > Date.now()) return token.value;
+  return await (tokenRequest ??= requestToken(cfg).finally(() => tokenRequest = null));
+}
+
+async function requestToken(cfg: EbayConfig): Promise<string> {
   const r = await call(`${API}/identity/v1/oauth2/token`, {
     method: "POST",
     headers: {

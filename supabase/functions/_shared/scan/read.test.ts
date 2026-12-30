@@ -84,3 +84,20 @@ Deno.test("a missing key is its own error", async () => {
   const e = await assertRejects(() => readTraits(photo, [], { model: "gpt-6-luna" }), AiError);
   assertEquals(e.code, "no_key");
 });
+
+Deno.test("a model with a slash goes to OpenRouter with its own key, at the cost it reports", async () => {
+  let asked = "", auth = "";
+  const answer = (usage: object) => ((url: string, init: RequestInit) => {
+    asked = url;
+    auth = new Headers(init.headers).get("authorization")!;
+    return Promise.resolve(Response.json({ ...chat(good), usage }));
+  }) as typeof fetch;
+  const ask = (usage: object) =>
+    readTraits(photo, [], { model: "openai/gpt-6.2-sol", openaiKey: KEY, openrouterKey: "or-key", fetchFn: answer(usage) });
+  assertEquals((await ask({ prompt_tokens: 1000, completion_tokens: 200, cost: 0.0071 })).usd, 0.0071);
+  assertEquals([asked, auth], ["https://openrouter.ai/api/v1/chat/completions", "Bearer or-key"]);
+  // Without a reported cost, the list price counts, so money that was spent is never lost.
+  assertEquals((await ask({ prompt_tokens: 1000, completion_tokens: 200 })).usd, 0.004);
+  const e = await assertRejects(() => readTraits(photo, [], { model: "openai/gpt-6.2-sol", openaiKey: KEY }), AiError);
+  assertEquals(e.code, "no_key");
+});

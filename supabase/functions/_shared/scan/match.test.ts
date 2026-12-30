@@ -76,3 +76,16 @@ Deno.test("never more than three options", () => {
   assert(m.kind === "choose");
   assertEquals(m.options.length, 3);
 });
+
+Deno.test("a Grand Seiko filed under Seiko is matched and named as a Grand Seiko", () => {
+  const snowflake = { id: "grand-seiko-snowflake", brand: "Grand Seiko", name: "Snowflake", aliases: [], rank: 1 as const };
+  const read = (model_family: string) => matchModel(traits({ brand: "Seiko", model_family }), [...MODELS, snowflake], []);
+  assertEquals(answer(read("Grand Seiko Snowflake")), "grand-seiko-snowflake");
+  const other = read("Grand Seiko Automatic");
+  assertEquals(other.kind === "unlisted" && other.brand, "Grand Seiko");
+});
+
+Deno.test("one clear name is sure, and nothing read stays unknown", () => {
+  assertEquals(answer(run({ model_family: "Submariner" })), "rolex-submariner");
+  assertEquals(run({ brand: "" }).kind, "unknown");
+});

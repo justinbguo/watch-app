@@ -76,15 +76,12 @@ export interface KnownReference {
 export interface CloseMatch {
   model_id: string;
   model: string;
-  /** Null when the choice is between models. */
-  reference_id: string | null;
-  reference: string | null;
   /** One plain sentence on how to tell this one from the others. */
   difference: string;
 }
 
 /**
- * sure: one model fits, and a second reader, when one is set, named it too.
+ * sure: one model fits.
  * choose: one to three models fit, so the person picks.
  * unlisted: the AI named a model we do not have yet. It is queued for review.
  * unknown: no watch, or no brand could be read.
@@ -121,14 +118,6 @@ export type Artwork =
   | { status: "pending"; key: string }
   | { status: "none" };
 
-/** Body of POST /functions/v1/identify-watch. Send a tight crop of the watch. */
-export interface ScanRequest {
-  image_base64?: string;
-  storage_path?: string;
-  sample_id?: string;
-  /** Text read on the phone. */
-  ocr_text?: string[];
-}
 export interface ScanResponse {
   scan_id: string;
   match: Match;
@@ -141,11 +130,6 @@ export interface ScanResponse {
 }
 
 /** POST /functions/v1/watch-artwork. Starts or checks a picture. Repeat until it is not pending. */
-export interface ArtworkRequest {
-  scan_id: string;
-  /** Set after the person picks from `choose`. */
-  model_id?: string;
-}
 export interface ArtworkResponse {
   artwork: Artwork;
 }
@@ -156,11 +140,6 @@ export type Price =
   | { status: "none" };
 
 /** POST /functions/v1/watch-price. Call when a scan has a name but no estimate. Repeat until it is not pending. */
-export interface PriceRequest {
-  scan_id: string;
-  /** Set after the person picks from `choose`. */
-  model_id?: string;
-}
 export interface PriceResponse {
   price: Price;
 }

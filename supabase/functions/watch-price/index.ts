@@ -7,7 +7,6 @@ import {
   logStructured,
   parseJsonBody,
 } from "../_shared/http.ts";
-import { sameBrand } from "../_shared/scan/models.ts";
 import { cleanReference, isReferenceSold } from "../_shared/scan/references.ts";
 import { findPrice, isSoldAs, Listing, PriceSubject, priceKey, storable } from "../_shared/scan/price.ts";
 import { CanonicalModel, Estimate, Price, PriceResponse } from "../_shared/scan/types.ts";
@@ -15,8 +14,8 @@ import {
   drawableModelIds,
   estimateReference,
   estimateValue,
-  loadBrand,
   loadModel,
+  loadModels,
   PRICE_MAX_AGE_DAYS,
   priceSubject,
   runInBackground,
@@ -31,8 +30,7 @@ const NONE: Price = { status: "none" };
 /** Puts an unlisted watch on the shared list once sellers confirm its name. Other names wait for a person. */
 async function addToList(admin: Admin, userId: string, subject: PriceSubject, listings: Listing[]): Promise<void> {
   try {
-    const { models } = await loadBrand(admin, (brand) => sameBrand(brand, subject.brand));
-    if (!isSoldAs(subject, listings, models)) return;
+    if (!isSoldAs(subject, listings, await loadModels(admin))) return;
     const { data: modelId, error } = await admin.rpc("review_scanned_model", {
       p_brand: subject.brand,
       p_name: subject.name,
@@ -83,7 +81,8 @@ async function search(
   try {
     const found = await findPrice(subject, config, maxSearches);
     const { error } = await finish({
-      status: found.estimate ? "ready" : "none",
+      // "none" is kept for 30 days and "failed" for an hour. A price eBay could not answer for must not wait a month.
+      status: found.estimate ? "ready" : found.isIncomplete ? "failed" : "none",
       estimate: found.estimate,
       listings: storable(found.listings),
       cost_usd: found.usd,
@@ -129,7 +128,9 @@ async function sharedPrice(
 ): Promise<Price> {
   const config = priceAiConfig();
   const fallback: Price = spare ? { status: "ready", estimate: spare } : NONE;
-  if (!config.openaiKey || (spare && !config.ebay)) return fallback;
+  // A web search costs money, so it only runs when we have no estimate of our own.
+  const maxSearches = spare || !config.openaiKey ? 0 : 2;
+  if (!config.ebay && !maxSearches) return fallback;
 
   const { data: claim, error } = await admin.rpc("claim_watch_price", {
     p_user_id: userId,
@@ -142,8 +143,7 @@ async function sharedPrice(
   if (error) throw new Error(error.message);
   switch (claim.status) {
     case "claimed": {
-      // eBay is free. A web search is not worth paying for when we already have an estimate.
-      const searching = search(admin, userId, subject, claim, config, model, spare ? 0 : 2);
+      const searching = search(admin, userId, subject, claim, config, model, maxSearches);
       // The app may close before the search is done. It is already paid for, so finish it.
       runInBackground(searching);
       const price = await searching;

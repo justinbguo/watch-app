@@ -33,7 +33,10 @@ export interface FoundPrice {
   listings: Listing[];
   rejected: number;
   usd: number;
+  /** True when eBay did not answer. No price then says nothing about whether the watch is for sale. */
+  isIncomplete: boolean;
 }
+type Look = Pick<FoundPrice, "estimate" | "listings" | "rejected">;
 export interface PriceConfig {
   readonly model: string;
   readonly openaiKey: string;
@@ -114,7 +117,7 @@ export function priceFrom(
   subject: PriceSubject,
   found: readonly Listing[],
   sources: readonly string[],
-): Omit<FoundPrice, "usd"> {
+): Look {
   if (subject.reference && isMovementNumber(subject.brand, subject.reference)) return { estimate: null, listings: [], rejected: found.length };
   const opened = new Set(sources.map(pageKey).filter(Boolean));
   const seen = new Set<string>();
@@ -279,53 +282,64 @@ export function guessesFor(subject: PriceSubject): string[] {
 /** The guess can be wrong, so its range is never tighter than this either way. */
 const GUESS_MARGIN = 1.25;
 
-/**
- * A price from eBay for a name that covers many versions. Listings for the version the AI guesses come first:
- * they were within 25% of the true version's price for 67 of 83 watches, against 41 by name alone.
- * Then the metal and dial the photo shows, then the name.
- */
-async function similarPrice(subject: PriceSubject, ebay: EbayConfig): Promise<Omit<FoundPrice, "usd">> {
-  const look = async (s: PriceSubject, isFiltered: boolean) => {
-    const found = await ebayListings(s, ebay, isFiltered);
-    return priceFrom(s, found, found.map((l) => l.url));
+/** The guess can be wrong, so its range is widened to say so. */
+function asSimilar(found: Look): Look {
+  const e = found.estimate;
+  if (!e) return found;
+  return {
+    ...found,
+    estimate: {
+      ...e, basis: "model",
+      low_cents: Math.min(e.low_cents, cents(e.value_cents / 100 / GUESS_MARGIN)),
+      high_cents: Math.max(e.high_cents, cents(e.value_cents / 100 * GUESS_MARGIN)),
+    },
   };
-  for (const reference of guessesFor(subject)) {
-    const found = await look({ ...subject, reference, isBroad: false }, false), e = found.estimate;
-    if (e) {
-      const estimate: Estimate = {
-        ...e, basis: "model",
-        low_cents: Math.min(e.low_cents, cents(e.value_cents / 100 / GUESS_MARGIN)),
-        high_cents: Math.max(e.high_cents, cents(e.value_cents / 100 * GUESS_MARGIN)),
-      };
-      return { ...found, estimate };
+}
+
+/**
+ * eBay's price, from the closest listings that give one. For a name that covers many versions, listings for the
+ * version the AI guesses come first: they were within 25% of the true version's price for 67 of 83 watches,
+ * against 41 by name alone. Then the metal and dial the photo shows, then the name.
+ * Each step asks its searches at once, and later steps run only when no earlier one gives a price.
+ * `found` is every listing from the last search, for the web search to add to.
+ */
+async function ebayPrice(subject: PriceSubject, ebay: EbayConfig): Promise<{ price: Look | null; found: Listing[]; isIncomplete: boolean }> {
+  const look = async (s: PriceSubject, isFiltered = false) => {
+    const found = await ebayListings(s, ebay, isFiltered);
+    return { found, price: priceFrom(s, found, found.map((l) => l.url)) };
+  };
+  const byName = () => look(subject);
+  const guess = (reference: string) => async () => {
+    const { found, price } = await look({ ...subject, reference, isBroad: false });
+    return { found, price: asSimilar(price) };
+  };
+  const [first, ...rest] = guessesFor(subject).map(guess);
+  const steps = subject.isBroad
+    ? [first ? [first] : [], rest, [() => look(subject, true), () => look({ ...subject, dial_color: undefined }, true), byName]]
+    : [[byName]];
+
+  let found: Listing[] = [], isIncomplete = false;
+  for (const step of steps) {
+    for (const answer of await Promise.allSettled(step.map((ask) => ask()))) {
+      if (answer.status === "rejected") {
+        isIncomplete = true;
+        console.warn(JSON.stringify({ level: "warn", event: "ebay_failed", error: answer.reason instanceof Error ? answer.reason.message : "failed" }));
+      } else if (answer.value.price.estimate) return { ...answer.value, isIncomplete };
+      else found = answer.value.found;
     }
   }
-  for (const s of [subject, { ...subject, dial_color: undefined }]) {
-    const found = await look(s, true);
-    if (found.estimate) return found;
-  }
-  return await look(subject, false);
+  return { price: null, found, isIncomplete };
 }
 
 /** Asks eBay first, which is free. Then searches the web up to twice, only while there is too little. */
 export async function findPrice(subject: PriceSubject, cfg: PriceConfig, maxSearches = 2): Promise<FoundPrice> {
-  if (!cfg.openaiKey) throw new AiError("no_key", "Price lookups need an OpenAI key.");
+  if (!cfg.openaiKey && maxSearches > 0) throw new AiError("no_key", "Web price searches need an OpenAI key.");
   const metal = subject.reference || ["unknown", "other"].includes(subject.case_material)
     ? ""
     : ` with a ${subject.case_material.replaceAll("_", " ")} case`;
-  const found: Listing[] = [], sources: string[] = [];
-  if (cfg.ebay) {
-    try {
-      if (subject.isBroad) {
-        const similar = await similarPrice(subject, cfg.ebay);
-        if (similar.estimate) return { ...similar, usd: 0 };
-      }
-      found.push(...await ebayListings(subject, cfg.ebay));
-      sources.push(...found.map((l) => l.url));
-    } catch (e) {
-      console.warn(JSON.stringify({ level: "warn", event: "ebay_failed", error: e instanceof Error ? e.message : "failed" }));
-    }
-  }
+  const ebay = cfg.ebay && await ebayPrice(subject, cfg.ebay), isIncomplete = ebay?.isIncomplete ?? false;
+  if (ebay?.price) return { ...ebay.price, usd: 0, isIncomplete };
+  const found = ebay?.found ?? [], sources = found.map((l) => l.url);
   let usd = 0, result = priceFrom(subject, found, sources);
   for (let search = 0; search < maxSearches && !result.estimate; search++) {
     const tried = [...new Set(storable(found).map((l) => siteOf(l.url)).filter(Boolean))];
@@ -341,5 +355,5 @@ Do not use Chrono24, WatchCharts, WatchBase, eBay or Reddit.${tried.length ? ` A
     usd += r.usd;
     result = priceFrom(subject, found, sources);
   }
-  return { ...result, usd };
+  return { ...result, usd, isIncomplete };
 }

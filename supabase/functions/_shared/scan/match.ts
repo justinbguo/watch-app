@@ -171,7 +171,7 @@ function choice(options: CanonicalModel[], refs: References): Match {
   return {
     kind: "choose",
     options: picked.map((m, i) => ({
-      model_id: m.id, model: m.name, reference_id: null, reference: null, difference: text[i] ?? "",
+      model_id: m.id, model: m.name, difference: text[i] ?? "",
     })),
   };
 }
@@ -185,7 +185,13 @@ export const GENERIC = new Set(
 /** Two references that agree carry a model when no clear name does. One could be a slip. */
 const ENOUGH_VOTES = 2;
 
-export function matchModel(t: Traits, models: Models, refs: References): Match {
+/** Grand Seiko is a brand of its own on our list, and readers often file it under Seiko. */
+const placed = (t: Traits): Traits =>
+  sameBrand(t.brand, "Seiko") && /\bgrand seiko\b/i.test(`${t.model_family} ${t.variant}`) ? { ...t, brand: "Grand Seiko" } : t;
+
+/** `models` may hold every brand. Only the watch's own brand is ever matched. */
+export function matchModel(read: Traits, models: Models, refs: References): Match {
+  const t = placed(read);
   if (!t.brand.trim()) return { kind: "unknown" };
 
   const votes = [...new Set(t.optional_candidate_refs)].flatMap((reference) => {

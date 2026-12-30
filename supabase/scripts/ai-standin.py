@@ -79,7 +79,9 @@ def search_reply(body):
 
 
 def ebay_items(path):
-    """eBay sells the PRX, one version of it for more. It has nothing else, so other prices use the web search."""
+    """eBay sells the PRX, one version of it for more. It is down for the Crash, and has nothing else."""
+    if "Crash" in path:
+        return None
     if "T137.407" in path:
         title, prices = "Tissot PRX T137.407.11.041.00", (600, 620, 640)
     elif "PRX" in path:
@@ -101,11 +103,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        self.reply(200, {"itemSummaries": ebay_items(self.path)} if self.path.startswith("/buy/browse/") else calls)
+        if not self.path.startswith("/buy/browse/"):
+            return self.reply(200, calls)
+        items = ebay_items(self.path)
+        self.reply(*(429, {}) if items is None else (200, {"itemSummaries": items}))
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("content-length", 0)))
-        kind = {"/v1/chat/completions": "scans", "/v1/images/edits": "images", "/v1/responses": "searches"}.get(self.path)
+        kind = {"/v1/chat/completions": "scans", "/api/v1/chat/completions": "scans", "/v1/images/edits": "images", "/v1/responses": "searches"}.get(self.path)
         if self.path == "/identity/v1/oauth2/token":
             self.reply(200, {"access_token": "standin", "expires_in": 7200})
         elif kind:

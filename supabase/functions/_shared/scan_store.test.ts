@@ -39,8 +39,6 @@ Deno.test("a scan may only draw a model it matched", () => {
   const option = (model_id: string): CloseMatch => ({
     model_id,
     model: model_id,
-    reference_id: null,
-    reference: null,
     difference: "",
   });
   assertEquals(drawableModelIds({ kind: "sure", model }), ["a"]);

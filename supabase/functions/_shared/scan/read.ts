@@ -36,11 +36,10 @@ const USD_PER_M: Record<string, readonly [number, number]> = {
   "gpt-6.1-terra": [1, 5],
   "gpt-6.2-sol": [2, 10],
 };
-export const PRICED_MODELS = Object.keys(USD_PER_M);
 
 /** Throws for a model with no known price, so a cost is never reported as $0 by mistake. */
 export function textCost(model: string, input: number, output: number): number {
-  const price = USD_PER_M[model];
+  const price = USD_PER_M[model.replace(/^openai\//, "")];
   if (!price) throw new AiError("no_price", `No price is set for ${model}, so its cost can't be counted.`);
   return (input * price[0] + output * price[1]) / 1e6;
 }
@@ -166,8 +165,6 @@ interface Reply {
   cost?: number;
 }
 
-const isOpenRouterModel = (model: string) => model.includes("/");
-
 async function askChat(
   provider: "OpenAI" | "OpenRouter", url: string, photo: Photo, words: string, key: string, cfg: ReaderConfig, timeoutMs: number,
 ): Promise<Reply> {
@@ -204,8 +201,8 @@ async function askChat(
 export async function readTraits(
   photo: Photo, ocr: readonly string[], cfg: ReaderConfig,
 ): Promise<Reading> {
-  const viaRouter = isOpenRouterModel(cfg.model);
-  if (!viaRouter) textCost(cfg.model, 0, 0); // Refuses an unpriced OpenAI model before it spends anything.
+  const viaRouter = cfg.model.includes("/");
+  textCost(cfg.model, 0, 0); // Refuses an unpriced model before it spends anything.
   const key = viaRouter ? cfg.openrouterKey : cfg.openaiKey;
   if (!key) throw new AiError("no_key", `${cfg.model} needs an ${viaRouter ? "OpenRouter" : "OpenAI"} key.`);
   const url = viaRouter ? "https://openrouter.ai/api/v1/chat/completions" : "https://api.openai.com/v1/chat/completions";

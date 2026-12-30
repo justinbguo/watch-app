@@ -11,13 +11,13 @@ A scan answers with brand and model. The reference is an optional refinement, an
 1. On the phone, for free: crop to the reticle, read dial text, and stop blurry or glary photos before a paid call.
 2. Two AI models read the same photo at the same time, each as strict JSON. Neither returns a price or sees the other's answer.
 3. Code maps each reading to one canonical model. The AI's reference guesses are votes for a model, not answers.
-4. The result is `sure`, `choose`, `unlisted` or `unknown`. Code decides which (`_shared/scan/agree.ts`). It is `sure` only when both readings name the same model. If they differ, or only one names a model, the person picks. The AI's own confidence is not used, because in our tests it was wrong too often.
+4. The result is `sure`, `choose`, `unlisted` or `unknown`. Code decides which (`_shared/scan/match.ts`). It is `sure` only when both readings name the same model. If they differ, or only one names a model, the person picks. The AI's own confidence is not used, because in our tests it was wrong too often.
 5. The estimate comes from `watch_price_daily`, narrowed by case metal and dial color. No price is shown when none is known.
 6. One picture is generated per look (model, dial, metal, bezel type, bezel color, strap) and reused. It is a separate request, so the answer never waits for it. Bezel color is in the key because a blue-and-red GMT and a blue-and-black GMT otherwise share one picture: black with one other color is stored as the other color, and any other mix as `multicolor`.
 
-The contract is `supabase/functions/_shared/scan/types.ts`. The server and the scan lab run the same code in that folder.
+The contract is `supabase/functions/_shared/scan/types.ts`. The server and the measuring tools in `tools/scan-lab` run the same code in that folder.
 
-One reader replaced the two in 0072. This describes the scan with `AI_SCAN_CHECK_MODEL` set: when one reader fails, the other's answer is offered as a question, never as `sure`.
+One reader replaced the two in 0072, and the code for a second reader is gone. Steps 2 to 4 describe the old scan.
 
 ## Why
 
