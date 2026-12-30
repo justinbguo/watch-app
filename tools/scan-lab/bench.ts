@@ -1,4 +1,4 @@
-// deno run --env-file=../../.env --allow-env --allow-read --allow-write=data --allow-net=api.openai.com bench.ts read <practice|held|labels|fresh|sealed> <model> [note]
+// deno run --env-file=../../.env --allow-env --allow-read --allow-write=data --allow-net=api.openai.com bench.ts read <practice|held|labels|fresh|pairs|nowatch|unlisted> <model> [note]
 //   Reads the app's own crops once and saves each answer. Costs money. Saved answers are never read again.
 // deno run --allow-read --allow-write=data bench.ts score <set> <model> [note] [--quiet]
 //   Scores brand, model, dial and metal through the server's own rules. No network.
@@ -38,7 +38,7 @@ export async function labelsOf(set: string, known: Known): Promise<BenchLabel[]>
     return { file: l.file, brand: l.brand, models: m ? [m.name] : [], reference: l.reference, dial: "", metal: "" };
   });
 }
-const FOLDER: Record<string, string> = { labels: "phone-photos/", fresh: "phone-fresh/", held: "phone-held/", practice: "phone-practice/", pairs: "phone-pairs/", sealed: "phone-sealed/" };
+const FOLDER: Record<string, string> = { labels: "phone-photos/", fresh: "phone-fresh/", held: "phone-held/", practice: "phone-practice/", pairs: "phone-pairs/", nowatch: "phone-nowatch/", unlisted: "phone-unlisted/", sealed: "phone-sealed/" };
 const OLD: Record<string, string> = { labels: "phone-all", fresh: "phone-fresh", held: "phone-held" };
 export const savedPath = (set: string, model: string, note = "") => `${DIR}${OLD[set] ?? `bench-${set}`}-${model.replaceAll("/", "__")}${note && `-${note}`}.jsonl`;
 export const savedAnswers = async (path: string): Promise<Saved[]> =>

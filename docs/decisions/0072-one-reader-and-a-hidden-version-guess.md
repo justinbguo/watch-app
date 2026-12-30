@@ -40,6 +40,14 @@ Low thinking is the only change found that makes a scan much faster. It is not u
 
 A photo of at most 1,024 px was no faster. With two watches in one photo, the larger one was named 12 times out of 12, on test photos joined from two single ones. Our own server code takes about 30 ms on a local stack, so the AI call is nearly the whole wait.
 
+Hard photos, read once each. These are small sets:
+
+| Photos | Result |
+|---|---|
+| No watch, 11 (1 clock photo, 9 app drawings, 1 near-black) | 11 ended as no watch |
+| Watches we do not list, 11 (8 Raketa, 3 pocket watches) | 0 sure answers. The app asks the person to check the name |
+| Nomos, 6, 4 from the back | 6 sure and right |
+
 ## Tried and dropped
 
 - Lookalikes on top of the guess, or to check it: no real change.
@@ -51,5 +59,6 @@ A photo of at most 1,024 px was no faster. With two watches in one photo, the la
 - Two of the 203 were Grand Seikos filed under Seiko. Code now moves them to their own brand.
 - One reader is wrong while sure on 5 of 203, against 3 of 203 for two.
 - The guess names the right version for about half of these watches. When it is wrong the price can be too, inside a range that looks reasonable.
+- The scan does not notice modified watches. A custom dial on a Raketa case was read as a Raketa Polar.
 - The sealed photos have not been scored. Do not ship before they are.
 - A cold price takes 1 to 7 of the 5,000 eBay calls we get each day.
