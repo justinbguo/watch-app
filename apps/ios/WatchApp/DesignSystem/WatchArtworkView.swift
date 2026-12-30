@@ -81,6 +81,20 @@ struct WatchArtworkView: View {
         return WatchPictureStore.shared.cached(key)
     }
 
+    func sized(_ size: CGFloat) -> WatchArtworkView {
+        var copy = self
+        copy.size = size
+        return copy
+    }
+
+    /// The same choice as `body`, for a caller that draws the picture itself. `nil` means the placeholder.
+    var stillImage: UIImage? {
+        if let bundledImageName { return UIImage(named: bundledImageName) }
+        return generated ?? ownPhoto.flatMap(PhotoCache.image)
+    }
+
+    var showsOwnPhoto: Bool { bundledImageName == nil && generated == nil && ownPhoto != nil }
+
     private func loadGenerated() async {
         guard bundledImageName == nil, let key = picture?.key, let url = picture?.url, loaded?.key != key,
               let image = await WatchPictureStore.shared.load(key: key, url: url) else { return }

@@ -425,6 +425,9 @@ enum AppTheme {
         /// Gentle sheet and card reveal.
         static let reveal = Animation.spring(response: 0.46, dampingFraction: 0.92)
 
+        /// Fast at first, so the last digits settle.
+        static let priceRoll = Animation.easeOut(duration: 0.9)
+
         static func resolved(_ animation: Animation, reduceMotion: Bool) -> Animation? {
             reduceMotion ? .easeOut(duration: 0.12) : animation
         }
@@ -461,7 +464,7 @@ enum AppTheme {
         static let tabSelectedHeight: CGFloat = 44
         static let watchRowArtwork: CGFloat = 84
         static let watchRowVerticalPadding: CGFloat = 10
-        static let confirmWatchArtwork: CGFloat = 156
+        static let confirmWatchArtwork: CGFloat = 72
         static let watchDetailHero: CGFloat = 280
         static let watchDetailChartHeight: CGFloat = 120
         static let watchDetailBrandLogo: CGFloat = 60
@@ -571,8 +574,11 @@ enum AppTheme {
         static let onboardingStageWatchMinimum: CGFloat = 170
         static let brandPickerLogo: CGFloat = 56
         static let brandPickerCardHeight: CGFloat = 104
-        /// Least height the watch keeps above the result sheet.
-        static let scanResultStageMinimum: CGFloat = 180
+        /// Room the watch keeps on the scan result when the text needs the rest.
+        static let scanResultStageMinimum: CGFloat = 260
+        static let scanReelSlot: CGFloat = 104
+        static let scanReelWatch: CGFloat = 88
+        static let scanReelPitch: CGFloat = 92
         /// Square photo frame on the identifying stage.
         static let scanIdentifyFrame: CGFloat = 288
         static let inviteTrayApexLift: CGFloat = InviteTray.apexLift

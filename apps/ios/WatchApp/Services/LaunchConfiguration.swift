@@ -9,6 +9,11 @@ enum LaunchConfiguration {
         arguments.contains("-UITestMode")
     }
 
+    /// UI tests shorten the scan animations unless they pass `-UITestRealTime` to measure them.
+    static var shortensScan: Bool {
+        isUITestMode && !arguments.contains("-UITestRealTime")
+    }
+
     static var skipOnboarding: Bool {
         arguments.contains("-UITestSkipOnboarding")
     }
@@ -54,16 +59,16 @@ enum LaunchConfiguration {
 
     /// One of three identifying steps. Normal runs land near 2.2 s in total.
     static var scanIdentifyingStageDelayNanoseconds: UInt64 {
-        isUITestMode ? 160_000_000 : 720_000_000
+        shortensScan ? 160_000_000 : 720_000_000
     }
 
     /// How long the onboarding scan rests on its match.
     static var scanMatchHoldNanoseconds: UInt64 {
-        isUITestMode ? 120_000_000 : 800_000_000
+        shortensScan ? 120_000_000 : 800_000_000
     }
 
     /// Gap between labels on the result reveal. The whole reveal takes 8 beats, near 3.6 s.
     static var scanRevealBeatNanoseconds: UInt64 {
-        isUITestMode ? 60_000_000 : 450_000_000
+        shortensScan ? 60_000_000 : 450_000_000
     }
 }

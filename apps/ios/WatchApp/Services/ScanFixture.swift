@@ -6,6 +6,8 @@ import UIKit
 struct ScanFixture: WatchScanning {
     enum Name: String, CaseIterable {
         case sure
+        /// `sure` after a wait as long as a real scan.
+        case slow
         case pending
         case noEstimate = "no-estimate"
         case pricing
@@ -33,7 +35,9 @@ struct ScanFixture: WatchScanning {
         switch name {
         case .offline: throw ScanFailure.offline
         case .dailyLimit: throw ScanFailure.dailyLimit
-        default: return try JSONDecoder().decode(ScanResponse.self, from: Data(json.utf8))
+        default:
+            if name == .slow { try await Task.sleep(for: .seconds(9)) }
+            return try JSONDecoder().decode(ScanResponse.self, from: Data(json.utf8))
         }
     }
 
@@ -172,7 +176,7 @@ struct ScanFixture: WatchScanning {
     }
 
     private var estimate: String {
-        guard [.sure, .pending, .glare, .blur].contains(name) else { return "null" }
+        guard [.sure, .slow, .pending, .glare, .blur].contains(name) else { return "null" }
         return #"{"value_cents":1120000,"low_cents":980000,"high_cents":1340000,"currency_code":"USD","basis":"model"}"#
     }
 }
