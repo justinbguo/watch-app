@@ -4,9 +4,9 @@ import { brandKey, MODELS, slug } from "../../supabase/functions/_shared/scan/mo
 import {
   type CanonicalModel, type CaseMaterial, DIAL_COLORS, type DialColor, type KnownReference,
 } from "../../supabase/functions/_shared/scan/types.ts";
-import type { Watch } from "./db.ts";
+import { DatabaseSync } from "node:sqlite";
 
-export type StoredWatch = Pick<Watch, "id" | "brand" | "model" | "reference" | "dial" | "name" | "material" | "size" | "year">;
+export type StoredWatch = Record<"id" | "brand" | "model" | "reference" | "dial" | "name" | "material" | "size" | "year", string>;
 export interface Known {
   models: CanonicalModel[];
   refs: KnownReference[];
@@ -39,6 +39,14 @@ export function caseMaterial(listed: string): CaseMaterial {
   if (has(/carbo/i)) return "carbon";
   if (has(/^(resin|plastic)/i)) return "resin";
   return "unknown";
+}
+
+/** Every watch in the lab's database file. */
+export function storedWatches(path: string): StoredWatch[] {
+  const db = new DatabaseSync(path, { readOnly: true });
+  const rows = db.prepare("select id, brand, model, reference, dial, name, material, size, year from watches order by id").all();
+  db.close();
+  return rows as StoredWatch[];
 }
 
 export function buildKnown(watches: readonly StoredWatch[]): Known {

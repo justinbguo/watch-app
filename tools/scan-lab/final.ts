@@ -1,12 +1,15 @@
 // deno run --env-file=../../.env --allow-env --allow-read --allow-write=data --allow-net=openrouter.ai,api.openai.com,api.ebay.com final.ts --open-the-sealed-set
 // Scores the finished scan and price on the sealed photos, once. The marks are in data/eval/RULES.md.
 import { readPhoto, scanAiConfig } from "../../supabase/functions/_shared/ai.ts";
-import { settle } from "../../supabase/functions/_shared/scan/agree.ts";
+import { matchModel } from "../../supabase/functions/_shared/scan/match.ts";
 import { findPrice, type FoundPrice } from "../../supabase/functions/_shared/scan/price.ts";
+import { AiError } from "../../supabase/functions/_shared/scan/read.ts";
 import { namesReference } from "../../supabase/functions/_shared/scan/references.ts";
 import { type BenchLabel, knownList, labelsOf, type Result, scoreRead, summary } from "./bench.ts";
 
-const OUT = "data/eval/final.json";
+const OUT = "data/eval/final.json", PARTIAL = "data/eval/final-partial.json";
+/** What the app allows. A slower answer is a failed scan there, even when OpenRouter does give one. */
+const APP_LIMIT_MS = 15_000;
 if (Deno.args[0] !== "--open-the-sealed-set") throw new Error("This opens the sealed photos, which can be done once. Pass --open-the-sealed-set when the rules are final.");
 if (await Deno.stat(OUT).then(() => true, () => false)) throw new Error("The sealed photos were already scored. A second score would not be blind.");
 const id = Deno.env.get("EBAY_CLIENT_ID")!, secret = Deno.env.get("EBAY_CLIENT_SECRET")!;
@@ -35,28 +38,49 @@ await ready();
 const known = knownList(), labels = await labelsOf("sealed", known), dir = "data/eval/phone-sealed/";
 const text = JSON.parse(await Deno.readTextFile(`${dir}text.json`));
 const price = { model: "none", openaiKey: "unused", ebay: { clientId: id, clientSecret: secret } };
-interface Row { label: BenchLabel; result: Result | null; error?: string; guessRight: boolean | null; priceMs: number; shown: FoundPrice["estimate"]; truth: FoundPrice["estimate"] }
-const rows: Row[] = [];
-for (const label of labels) {
-  const start = performance.now();
-  try {
-    const read = await readPhoto({ mime: "image/jpeg", bytes: await Deno.readFile(dir + label.file) }, text[label.file] ?? [], config);
-    const ms = Math.round(performance.now() - start), { match, traits } = settle(read.strong, read.second, known.models, known.refs);
-    const result = scoreRead(label, match, traits, ms, read.usd);
-    const name = match.kind === "sure" ? match.model.name : match.kind === "choose" ? match.options[0]!.model : match.kind === "unlisted" ? match.name : "";
-    const { case_material, dial_color, optional_candidate_refs: guesses } = traits, subject = { brand: traits.brand, name, case_material };
-    const shown = name ? (await findPrice({ ...subject, dial_color, isBroad: true, guesses: guesses.slice(0, 3) }, price, 0)).estimate : null;
-    const priceMs = Math.round(performance.now() - start);
-    const truth = label.reference ? (await findPrice({ brand: label.brand, name: label.models[0] ?? name, case_material, reference: label.reference }, price, 0)).estimate : null;
-    rows.push({ label, result, priceMs, shown, truth, guessRight: label.reference ? Boolean(guesses[0] && (namesReference(label.reference, guesses[0]) || namesReference(guesses[0], label.reference))) : null });
-  } catch (e) {
-    // A failed scan is a miss for the person holding the phone, so it stays in the count.
-    rows.push({ label, result: null, error: e instanceof Error ? e.message : "failed", guessRight: null, priceMs: 0, shown: null, truth: null });
+interface Row { label: BenchLabel; result: Result; guessRight: boolean | null; priceMs: number; shown: FoundPrice["estimate"]; truth: FoundPrice["estimate"] }
+
+/** Null when a provider was down. That says nothing about the scan, so the photo is asked again on the next run. */
+async function score(label: BenchLabel): Promise<Row | null> {
+  const photo = { mime: "image/jpeg", bytes: await Deno.readFile(dir + label.file) };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const start = performance.now();
+    try {
+      const read = await readPhoto(photo, text[label.file] ?? [], config), ms = Math.round(performance.now() - start);
+      const { traits } = read, match = matchModel(traits, known.models, known.refs), result = scoreRead(label, match, traits, ms, read.usd);
+      const [brand, name] = match.kind === "sure" ? [match.model.brand, match.model.name] : match.kind === "choose" ? [traits.brand, match.options[0]!.model] : match.kind === "unlisted" ? [match.brand, match.name] : ["", ""];
+      const { case_material, dial_color, optional_candidate_refs: guesses } = traits;
+      const shown = name ? await findPrice({ brand, name, case_material, dial_color, isBroad: true, guesses: guesses.slice(0, 3) }, price, 0) : null;
+      const priceMs = Math.round(performance.now() - start);
+      const truth = label.reference ? await findPrice({ brand: label.brand, name: label.models[0] ?? name, case_material, reference: label.reference }, price, 0) : null;
+      if (shown?.isIncomplete || truth?.isIncomplete) return null;
+      return {
+        label, result, priceMs, shown: shown?.estimate ?? null, truth: truth?.estimate ?? null,
+        guessRight: label.reference ? Boolean(guesses[0] && (namesReference(label.reference, guesses[0]) || namesReference(guesses[0], label.reference))) : null,
+      };
+    } catch (e) {
+      if (!(e instanceof AiError)) throw e;
+      await new Promise((r) => setTimeout(r, (attempt + 1) * 4000));
+    }
   }
+  return null;
 }
-await Deno.writeTextFile(OUT, JSON.stringify(rows, null, 1));
-const done = rows.flatMap((r) => r.result ?? []), both = rows.filter((r) => r.shown && r.truth);
-console.log(`failed scans ${rows.length - done.length} of ${rows.length}\n${summary(done)}`);
+
+// No score is shown until every photo has an answer, so a stopped run gives nothing away.
+const rows: Row[] = JSON.parse(await Deno.readTextFile(PARTIAL).catch(() => "[]"));
+for (const label of labels.filter((l) => !rows.some((r) => r.label.file === l.file))) {
+  const row = await score(label);
+  if (!row) continue;
+  rows.push(row);
+  await Deno.writeTextFile(PARTIAL, JSON.stringify(rows));
+}
+if (rows.length < labels.length) {
+  console.log(`${labels.length - rows.length} of ${labels.length} photos got no answer from the AI or eBay. Nothing is scored yet. Run this again to ask only those.`);
+  Deno.exit(1);
+}
+await Deno.rename(PARTIAL, OUT);
+const done = rows.map((r) => r.result), both = rows.filter((r) => r.shown && r.truth);
+console.log(`slower than the app allows ${done.filter((r) => r.ms > APP_LIMIT_MS).length} of ${rows.length}\n${summary(done)}`);
 console.log(`confident and wrong name: ${done.filter((r) => r.sure && !r.right).map((r) => r.file).join(", ") || "none"}`);
 console.log(`hidden version guess right ${rows.filter((r) => r.guessRight).length}/${rows.filter((r) => r.guessRight !== null).length}`);
 const off = (r: Row) => r.shown!.value_cents / r.truth!.value_cents - 1, inside = (r: Row) => r.truth!.value_cents >= r.shown!.low_cents && r.truth!.value_cents <= r.shown!.high_cents;

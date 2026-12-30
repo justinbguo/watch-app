@@ -1,4 +1,6 @@
 import { buildKnown, caseMaterial, type StoredWatch } from "./known.ts";
+import { scoreOne } from "./bench.ts";
+import { truthOf } from "./score.ts";
 
 function eq(actual: unknown, expected: unknown) {
   if (actual !== expected) throw new Error(`expected ${expected}, got ${actual}`);
@@ -36,4 +38,22 @@ Deno.test("case metal comes from the listed materials", () => {
       ["Mother of Pearl", "unknown"], ["", "unknown"],
     ]
   ) eq(`${listed}: ${caseMaterial(listed)}`, `${listed}: ${metal}`);
+});
+
+Deno.test("the right answer comes from the label's reference before its name", () => {
+  const known = buildKnown([watch("Rolex", "Submariner", "124060"), watch("Rolex", "Daytona", "126500LN")]);
+  const label = { file: "f", brand: "Rolex", model: "Oyster Perpetual", reference: "124060" };
+  eq(truthOf(label, known)?.id, "rolex-submariner");
+  eq(truthOf({ ...label, reference: "9999" }, known)?.id, "rolex-oyster-perpetual");
+  const score = (model_family: string, guesses: string[] = []) => {
+    const traits = {
+      brand: "Rolex", model_family, variant: "", dial_color: "black", bezel_type: "dive", bezel_color: "black", complications: [], case_shape: "round",
+      case_material: "steel", strap_type: "metal_bracelet", visible_dial_text: [], optional_candidate_refs: guesses,
+    } as const;
+    const r = scoreOne({ file: "f", brand: "Rolex", models: ["Submariner"], reference: "124060", dial: "", metal: "" }, { file: "f", traits: { ...traits, complications: [], visible_dial_text: [] }, usd: 0, ms: 0 }, known);
+    return r.right ? "right" : r.offered ? "offered" : "wrong";
+  };
+  eq(score("Submariner"), "right");
+  eq(score("Submariner", ["126500LN"]), "offered");
+  eq(score("Daytona"), "wrong");
 });

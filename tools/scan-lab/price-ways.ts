@@ -3,7 +3,7 @@ import { findPrice, type Listing, priceFrom, type PriceSubject } from "../../sup
 import { namesReference } from "../../supabase/functions/_shared/scan/references.ts";
 import type { Case, Item } from "./price-lab.ts";
 
-export interface Guess { value: number; low: number; high: number }
+interface Guess { value: number; low: number; high: number }
 const BAD = /\b(for parts|parts only|not working|for repair|(box|dial|case|strap|band|bracelet|movement|manual) only|homage|replica)\b/i;
 const PRECIOUS = /\b(9|10|14|18)\s?(k|kt|ct)\b|\bsolid gold\b|\bplatinum\b/i;
 export const listings = (c: Case, items: Item[]): Listing[] => items.filter((i) => i.condition !== 7000 && !BAD.test(i.title) && !(c.traits.case_material === "steel" && PRECIOUS.test(i.title)))

@@ -11,7 +11,7 @@ for (const set of ["labels", "fresh", "held", "practice"]) {
   for (const l of await labelsOf(set, known)) {
     const s = saved.find((r) => r.file === l.file);
     if (!s) { console.log(`no answer: ${set} ${l.file}`); continue; }
-    const r = scoreOne(l, s, null, known, false), t = r.traits, m = r.match;
+    const r = scoreOne(l, s, known), t = r.traits, m = r.match;
     const got = m.kind === "sure" ? m.model.name : m.kind === "choose" ? m.options.map((o) => o.model).join(" or ") : m.kind === "unlisted" ? m.name : "";
     if (!r.right) console.log(`NAME ${set} ${l.file}: ${l.brand} ${l.models.join("/")} -> ${m.kind} ${got}${r.offered ? " (offered)" : ""} [read ${t.brand} ${t.model_family} ${t.variant}]`);
     if (r.dial === false) count("dial", l.dial, t.dial_color);

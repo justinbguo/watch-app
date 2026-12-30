@@ -1,16 +1,14 @@
 // deno run --env-file=../../.env --allow-env --allow-read --allow-write=data --allow-net=api.openai.com bench.ts read <practice|held|labels|fresh|sealed> <model> [note]
 //   Reads the app's own crops once and saves each answer. Costs money. Saved answers are never read again.
-// deno run --allow-read --allow-write=data bench.ts score <set> <strong model> <second model|none> [--quiet]
+// deno run --allow-read --allow-write=data bench.ts score <set> <model> [note] [--quiet]
 //   Scores brand, model, dial and metal through the server's own rules. No network.
 import { encodeBase64 } from "@std/encoding/base64";
-import { settle } from "../../supabase/functions/_shared/scan/agree.ts";
-import { nameModel } from "../../supabase/functions/_shared/scan/match.ts";
+import { matchModel, nameModel } from "../../supabase/functions/_shared/scan/match.ts";
 import { sameBrand } from "../../supabase/functions/_shared/scan/models.ts";
 import { AiError, readTraits } from "../../supabase/functions/_shared/scan/read.ts";
 import { namesReference } from "../../supabase/functions/_shared/scan/references.ts";
 import type { Match, Traits } from "../../supabase/functions/_shared/scan/types.ts";
-import { Database } from "./db.ts";
-import { buildKnown, type Known } from "./known.ts";
+import { buildKnown, type Known, storedWatches } from "./known.ts";
 import { heldLabels, type Label, said, truthOf } from "./score.ts";
 
 const DIR = "data/eval/";
@@ -23,14 +21,9 @@ export interface BenchLabel {
   dial: string;
   metal: string;
 }
-export interface Saved { file: string; traits: Traits; usd: number; ms: number }
+interface Saved { file: string; traits: Traits; usd: number; ms: number }
 
-export const knownList = (): Known => {
-  const db = new Database(`${DIR}scan-lab.db`, true);
-  const known = buildKnown(db.everyWatch());
-  db.close();
-  return known;
-};
+export const knownList = (): Known => buildKnown(storedWatches(`${DIR}scan-lab.db`));
 const json = async (f: string) => JSON.parse(await Deno.readTextFile(DIR + f));
 
 /** The older sets in this shape, so every studied photo can be scored by one tool. */
@@ -45,16 +38,22 @@ export async function labelsOf(set: string, known: Known): Promise<BenchLabel[]>
     return { file: l.file, brand: l.brand, models: m ? [m.name] : [], reference: l.reference, dial: "", metal: "" };
   });
 }
-const FOLDER: Record<string, string> = { labels: "phone-photos/", fresh: "phone-fresh/", held: "phone-held/", practice: "phone-practice/", sealed: "phone-sealed/" };
+const FOLDER: Record<string, string> = { labels: "phone-photos/", fresh: "phone-fresh/", held: "phone-held/", practice: "phone-practice/", pairs: "phone-pairs/", sealed: "phone-sealed/" };
 const OLD: Record<string, string> = { labels: "phone-all", fresh: "phone-fresh", held: "phone-held" };
 export const savedPath = (set: string, model: string, note = "") => `${DIR}${OLD[set] ?? `bench-${set}`}-${model.replaceAll("/", "__")}${note && `-${note}`}.jsonl`;
 export const savedAnswers = async (path: string): Promise<Saved[]> =>
   (await Deno.readTextFile(path).catch(() => "")).trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((r) => !r.run || r.run === 1);
 
+const picture = async (path: string) => `data:image/jpeg;base64,${encodeBase64(await Deno.readFile(DIR + path))}`;
 /** Changes to one request, so an idea can be tested before the server's code changes. */
 // deno-lint-ignore no-explicit-any
-const IDEAS: Record<string, (body: any, zoom: () => Promise<string>) => Promise<void> | void> = {
+const IDEAS: Record<string, (body: any, zoom: () => Promise<string>, small: () => Promise<string>) => Promise<void> | void> = {
   again: () => {},
+  small: async (b, _, small) => { b.messages[0].content[1].image_url.url = await small(); },
+  largest: (b) => {
+    const t = b.messages[0].content[0];
+    t.text = t.text.replace("If there is no watch,", "If there is more than one watch, read only the one that fills most of the photo. Never mix details from two.\nIf there is no watch,");
+  },
   zoom: async (b, zoom) => {
     b.messages[0].content.push({ type: "text", text: "The same photo, closer in on the dial:" }, { type: "image_url", image_url: { url: await zoom() } });
   },
@@ -64,15 +63,15 @@ const IDEAS: Record<string, (body: any, zoom: () => Promise<string>) => Promise<
     s.properties = Object.fromEntries(s.required.map((k: string) => [k, s.properties[k]]));
   },
   think: (b) => { b.reasoning_effort = "medium"; },
-  quick: (b) => { b.reasoning_effort = "none"; },
+  quick: (b) => { b.reasoning_effort = "low"; },
   refs: (b) => {
     b.messages[0].content[0].text = b.messages[0].content[0].text.replace("optional_candidate_refs: up to 4 real reference numbers it could be, likeliest first.",
       "optional_candidate_refs: up to 4 real reference numbers it could be, likeliest first. Compare the dial layout, markers, hands, bezel, date window, case metal, bracelet and age with each version you know, and leave out any that does not fit. Give the maker's number without a strap or bracelet code. Never give a movement number.");
   },
 };
-const ideaFetch = (idea: string, zoomPath: string): typeof fetch => async (url, init) => {
+const ideaFetch = (idea: string, file: string): typeof fetch => async (url, init) => {
   const body = JSON.parse(String(init!.body));
-  for (const name of idea.split("+")) await IDEAS[name]!(body, async () => `data:image/jpeg;base64,${encodeBase64(await Deno.readFile(zoomPath))}`);
+  for (const name of idea.split("+")) await IDEAS[name]!(body, () => picture(`zoom/${file}`), () => picture(`small/${file}`));
   return await fetch(url, { ...init, body: JSON.stringify(body) });
 };
 
@@ -85,17 +84,18 @@ async function read(set: string, model: string, note = "") {
   let usd = 0, failed = 0;
   await Promise.all(Array.from({ length: 2 }, async () => {
     for (let j = jobs.shift(); j; j = jobs.shift()) {
-      const start = performance.now();
       for (let attempt = 0; attempt < 3; attempt++) {
+        // Per try, so waiting for a busy provider is not counted as reading time.
+        const start = performance.now();
         try {
           const bytes = await Deno.readFile(photos + j.file);
-          const r = await readTraits({ mime: "image/jpeg", bytes }, text[j.file] ?? [], { model, openaiKey: Deno.env.get("OPENAI_API_KEY"), openrouterKey: Deno.env.get("OPENROUTER_API_KEY"), ...(note && { fetchFn: ideaFetch(note, `${DIR}zoom/${j.file}`) }) });
+          const r = await readTraits({ mime: "image/jpeg", bytes }, text[j.file] ?? [], { model, openaiKey: Deno.env.get("OPENAI_API_KEY"), openrouterKey: Deno.env.get("OPENROUTER_API_KEY"), ...(note && { fetchFn: ideaFetch(note, j.file) }) });
           usd += r.usd;
           await Deno.writeTextFile(path, JSON.stringify({ file: j.file, traits: r.traits, usd: r.usd, ms: Math.round(performance.now() - start) }) + "\n", { append: true });
           break;
         } catch (e) {
           if (!(e instanceof AiError)) throw e;
-          if (e.code === "rate_limited" && attempt < 2) {
+          if (["rate_limited", "timeout"].includes(e.code) && attempt < 2) {
             await new Promise((r) => setTimeout(r, (attempt + 1) * 4000));
             continue;
           }
@@ -112,9 +112,8 @@ async function read(set: string, model: string, note = "") {
 const SHADES: Record<string, string[]> = { champagne: ["champagne", "yellow", "cream"], silver: ["silver", "white", "grey"], white: ["white", "silver", "cream"], grey: ["grey", "silver", "black"], rose: ["rose", "pink", "champagne", "salmon"], cream: ["cream", "white"] };
 export interface Result { file: string; brand: boolean; sure: boolean; right: boolean; offered: boolean; dial: boolean | null; metal: boolean | null; ms: number; usd: number; match: Match; traits: Traits; label: BenchLabel }
 
-export function scoreOne(label: BenchLabel, strong: Saved, second: Saved | null, known: Known, useSecond: boolean): Result {
-  const { match, traits } = settle(strong.traits, useSecond ? second?.traits ?? null : undefined, known.models, known.refs);
-  return scoreRead(label, match, traits, Math.max(strong.ms, second?.ms ?? 0), strong.usd + (second?.usd ?? 0));
+export function scoreOne(label: BenchLabel, { traits, ms, usd }: Saved, known: Known): Result {
+  return scoreRead(label, matchModel(traits, known.models, known.refs), traits, ms, usd);
 }
 
 export function scoreRead(label: BenchLabel, match: Match, traits: Traits, ms: number, usd: number): Result {
@@ -141,13 +140,21 @@ async function compare(sets: string, names: string[]) {
   const known = knownList(), rows: Record<string, { near: number[]; model: number[]; tap: number[]; sure: number; ms: number[]; usd: number }> = {};
   const { boot } = await import("./price-ways.ts");
   const versions = new Map((await json("held-versions.json") as BenchLabel[]).map((l) => [l.file, l.reference]));
+  // A photo one reader never answered says nothing about which is better, so only shared photos count.
+  const answered = new Map<string, number>();
+  for (const n of names) for (const set of sets.split(",")) {
+    const [model, idea = ""] = n.split(":");
+    for (const file of new Set((await savedAnswers(savedPath(set, model!, idea))).map((r) => `${set}/${r.file}`))) answered.set(file, (answered.get(file) ?? 0) + 1);
+  }
+  let left = 0;
   for (const n of names) {
     const [model, idea = ""] = n.split(":"), row = rows[n] = { near: [] as number[], model: [] as number[], tap: [] as number[], sure: 0, ms: [] as number[], usd: 0 };
     for (const set of sets.split(",")) {
       const saved = await savedAnswers(savedPath(set, model!, idea));
       for (const l of await labelsOf(set, known)) {
+        if (answered.get(`${set}/${l.file}`) !== names.length) { left++; continue; }
         const s = saved.find((r) => r.file === l.file), reference = set === "held" ? versions.get(l.file) ?? "" : l.reference;
-        const r = s && scoreOne(l, s, null, known, false);
+        const r = s && scoreOne(l, s, known);
         row.model.push(r?.right ? 1 : 0); row.tap.push(r?.right || r?.offered ? 1 : 0); row.sure += r?.sure ? 1 : 0;
         if (s) { row.ms.push(s.ms); row.usd += s.usd; }
         const guess = s?.traits.optional_candidate_refs[0] ?? "";
@@ -155,6 +162,7 @@ async function compare(sets: string, names: string[]) {
       }
     }
   }
+  if (left) console.log(`left out ${left / names.length} photos that not every reader answered`);
   const sum = (x: number[]) => x.reduce((a, b) => a + b, 0), base = rows[names[0]!]!;
   for (const [n, r] of Object.entries(rows)) {
     const ms = r.ms.sort((a, b) => a - b), gain = (a: number[], b: number[]) => boot(a.map((x, i) => x - b[i]!));
@@ -163,22 +171,22 @@ async function compare(sets: string, names: string[]) {
 }
 
 if (import.meta.main) {
-  const [verb, set, strong, second, ...rest] = Deno.args, idea = rest.find((r) => r !== "--quiet") ?? "";
-  if (verb === "read") await read(set!, strong!, second);
-  else if (verb === "compare") await compare(set!, [strong!, second!, ...rest].filter(Boolean));
+  const isQuiet = Deno.args.includes("--quiet"), [verb, set, model, ...rest] = Deno.args.filter((a) => a !== "--quiet");
+  if (verb === "read") await read(set!, model!, rest[0]);
+  else if (verb === "compare") await compare(set!, [model!, ...rest]);
   else {
     const known = knownList(), labels = await labelsOf(set!, known);
-    const a = await savedAnswers(savedPath(set!, strong!, idea)), b = second === "none" ? [] : await savedAnswers(savedPath(set!, second!));
+    const saved = await savedAnswers(savedPath(set!, model!, rest[0]));
     const rs = labels.flatMap((l) => {
-      const s = a.find((r) => r.file === l.file);
-      return s ? [scoreOne(l, s, b.find((r) => r.file === l.file) ?? null, known, second !== "none")] : [];
+      const s = saved.find((r) => r.file === l.file);
+      return s ? [scoreOne(l, s, known)] : [];
     });
-    if (!rest.includes("--quiet")) {
+    if (!isQuiet) {
       for (const r of rs) {
         if (!r.right) console.log(`${r.offered ? "ASKED" : r.sure ? "WRONG" : "MISS "} ${r.file} ${r.label.brand} ${r.label.models.join("/")} | ${said(r.match)} | read ${r.traits.brand} ${r.traits.model_family} ${r.traits.variant}`);
         if (r.dial === false || r.metal === false) console.log(`   look ${r.file} dial ${r.label.dial}→${r.traits.dial_color} metal ${r.label.metal}→${r.traits.case_material}`);
       }
     }
-    console.log(`${set} ${strong} + ${second}\n${summary(rs)}`);
+    console.log(`${set} ${model} ${rest[0] ?? ""}\n${summary(rs)}`);
   }
 }

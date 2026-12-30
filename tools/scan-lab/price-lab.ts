@@ -7,7 +7,7 @@ import type { Traits } from "../../supabase/functions/_shared/scan/types.ts";
 import { type BenchLabel, knownList, labelsOf, savedAnswers, savedPath, scoreOne } from "./bench.ts";
 
 export interface Item { id: string; title: string; price: number; currency: string; condition: number; seller: string; url: string }
-export interface Aspects { [name: string]: { value: string; count: number }[] }
+interface Aspects { [name: string]: { value: string; count: number }[] }
 export interface Case {
   group: string; label: BenchLabel; traits: Traits; name: string; isSure: boolean; truth: FoundPrice;
   /** What sellers of the true version say it is. Used only to act out a person's answer. */
@@ -58,7 +58,7 @@ for (const set of ["labels", "fresh", "held", "practice"]) {
     if (!label.reference || !read || seen.has(key)) continue;
     seen.add(key);
     jobs.push(async () => {
-      const r = scoreOne(label, read, null, known, false), m = r.match, t = r.traits;
+      const r = scoreOne(label, read, known), m = r.match, t = r.traits;
       const name = m.kind === "sure" ? m.model.name : m.kind === "choose" ? m.options[0]!.model : m.kind === "unlisted" ? m.name : "";
       if (!name) { noModel++; return; }
       const truth = await findPrice({ brand: label.brand, name, reference: label.reference, case_material: t.case_material }, { model: "none", openaiKey: "unused", ebay: { clientId: id, clientSecret: secret } }, 0);
