@@ -202,7 +202,7 @@ Add (Playbook):
 - Playbook build rules: core loop end to end on day 1; ship to TestFlight daily; park non-launch ideas in a later list; staging first; keys never in the app.
 - AI rules: calls only from the server; timeout and fallback model; log cost per call; per-user quotas; validate model output.
 - This repo starts on Supabase (Postgres, Auth, Storage, Edge Functions) and SwiftUI for iOS. See `docs/decisions/0001-supabase-backend.md`.
-- Collection, Wishlist, and Profile sync to Supabase in the background. Edits show at once and work offline; two devices that edit different fields of one watch both keep their edits. See `docs/decisions/0061-offline-first-cloud-sync.md`.
+- Collection, Wishlist, and Profile sync to Supabase in the background. Edits show at once and work offline; two devices that edit different fields of one watch both keep their edits. See `docs/decisions/0061-offline-first-cloud-sync.md`. An app nobody touches sends nothing, and opening the Feed asks for new posts. See `docs/decisions/0075-an-idle-app-does-nothing.md`.
 - The iOS Xcode project is generated from `apps/ios/project.yml` so parallel work does not collide on `project.pbxproj`. See `docs/decisions/0002-xcode-project-structure.md`.
 - `SchemaContractTests` keep Swift models aligned with all ordered `supabase/migrations/*.sql` files. GitHub Actions runs `WatchAppTests` and Supabase backend verification on pull requests. See `docs/backend.md` and `docs/decisions/0059-supabase-backend-infrastructure.md`.
 
