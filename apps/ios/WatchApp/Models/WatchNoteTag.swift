@@ -2,12 +2,14 @@ import Foundation
 
 /// One-tap notes. They live in the note text, separated by commas, so collectors can edit them by hand.
 enum WatchNoteTag {
-    static let all = [
-        "Bought new", "Pre-owned", "Gift", "Inherited", "First owner",
-        "Daily wear", "Special occasions", "Grail", "Limited edition", "Vintage",
-        "Just serviced", "Needs service", "Under warranty", "Never polished",
-        "Extra straps", "Spare links", "Keeping forever", "Might sell"
+    /// Each group sits under the question it answers on Confirm Watch.
+    static let condition = ["Never polished", "Just serviced", "Needs service", "Under warranty"]
+    static let extras = ["Extra straps", "Spare links"]
+    static let origin = ["Bought new", "Pre-owned", "Gift", "Inherited", "First owner"]
+    static let personal = [
+        "Daily wear", "Special occasions", "Grail", "Limited edition", "Vintage", "Keeping forever", "Might sell"
     ]
+    static let all = condition + extras + origin + personal
 
     struct Marketplace: Identifiable {
         let name: String

@@ -253,33 +253,6 @@ enum WatchScanIdentifyProgress {
     }
 }
 
-/// Slot-machine price roll-up. Values stay integer cents and never overshoot.
-enum WatchScanOdometer {
-    static let duration: TimeInterval = 0.65
-    static let startCents = 0
-
-    static func clampedTarget(_ cents: Int) -> Int {
-        max(0, cents)
-    }
-
-    /// Ease-out cubic so the last digits settle instead of slamming.
-    static func displayedCents(progress: Double, targetCents: Int, startCents: Int = startCents) -> Int {
-        let target = clampedTarget(targetCents)
-        let start = max(0, min(startCents, target))
-        let t = min(max(progress, 0), 1)
-        if t <= 0 { return start }
-        if t >= 1 { return target }
-        let eased = 1 - pow(1 - t, 3)
-        let value = Double(start) + (Double(target - start) * eased)
-        // Whole dollars only, so cents never flicker while the number rolls.
-        return min(target, max(start, Int(value / 100) * 100))
-    }
-
-    static func formattedUSD(cents: Int) -> String {
-        CurrencyMath.formatUSD(cents: clampedTarget(cents))
-    }
-}
-
 enum WatchScanAttributeKind: String, Equatable {
     case reference
     case movement
@@ -309,7 +282,6 @@ struct WatchScanResultModel: Equatable {
     var referenceNumber: String
     /// `nil` when no price is known.
     var estimatedMarketValueCents: Int?
-    var historicalValues: [Int]
     var attributes: [WatchScanAttribute]
     var artworkStyle: WatchArtworkStyle
     var catalogID: String?
@@ -349,14 +321,11 @@ enum WatchScanCatalog {
                     && $0.referenceNumber == identification.referenceNumber
             }
         let facts = facts(for: resolvedSample, identification: identification)
-        let series = identification.historicalSeries.map(\.valueCents)
-        let values = series.isEmpty ? [identification.estimatedMarketValueCents].compactMap { $0 } : series
         return WatchScanResultModel(
             brand: identification.brand,
             model: identification.model,
             referenceNumber: identification.referenceNumber,
             estimatedMarketValueCents: identification.estimatedMarketValueCents,
-            historicalValues: values,
             attributes: attributes(
                 reference: identification.referenceNumber,
                 movement: resolvedSample?.movement ?? "Automatic",
@@ -382,7 +351,6 @@ enum WatchScanCatalog {
             model: identification.model,
             referenceNumber: identification.referenceNumber,
             estimatedMarketValueCents: identification.estimatedMarketValueCents,
-            historicalValues: [],
             attributes: traits.compactMap { kind, label, raw in
                 ScanTraits.label(raw).map { WatchScanAttribute(kind: kind, label: label, value: $0) }
             },

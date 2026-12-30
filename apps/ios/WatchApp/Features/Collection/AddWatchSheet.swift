@@ -30,6 +30,7 @@ struct AddWatchSheet: View {
     @State private var purchasePrice = ""
     @State private var estimatedValue = ""
     @State private var notes = ""
+    @State private var condition: String?
     @State private var hasBox: Bool?
     @State private var hasPapers: Bool?
     @State private var identifyingFinished = false
@@ -120,11 +121,10 @@ struct AddWatchSheet: View {
                     purchasePrice: $purchasePrice,
                     estimatedValue: $estimatedValue,
                     notes: $notes,
+                    condition: $condition,
                     hasBox: $hasBox,
                     hasPapers: $hasPapers,
-                    collectionTotalCents: collectionTotalCents,
                     errorMessage: errorMessage,
-                    onReference: identification?.scan?.modelID == nil ? nil : openReference,
                     onReport: identification?.scan == nil || isRenamed ? nil : { showsReport = true },
                     onConfirm: save
                 )
@@ -194,6 +194,7 @@ struct AddWatchSheet: View {
         // A scan's price can still change with the version, so it is never copied into the typed value.
         estimatedValue = result.scan != nil ? "" : result.estimatedMarketValueCents.map { String($0 / 100) } ?? ""
         notes = ""
+        condition = nil
         hasBox = nil
         hasPapers = nil
     }
@@ -203,13 +204,6 @@ struct AddWatchSheet: View {
     private var options: [CloseMatch] {
         guard case .choose(let options) = response?.match else { return [] }
         return Array(options.prefix(ScanAnswer.maxOptions))
-    }
-
-    /// What the collection is worth with this watch in it.
-    private var collectionTotalCents: Int? {
-        let value = ConfirmWatchPresentation.watchValueCents(estimatedValue: estimatedValue, identification: confirmed)
-        guard value != nil || appState.collectionValueCents > 0 else { return nil }
-        return appState.collectionValueCents + (value ?? 0)
     }
 
     private var foundPrice: ScanEstimate? { identification?.scan.flatMap { $0.price(appState.price) } }
@@ -397,6 +391,7 @@ struct AddWatchSheet: View {
             historicalSeries: identification?.historicalSeries ?? [],
             hasBox: hasBox,
             hasPapers: hasPapers,
+            condition: condition,
             personalNotes: notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? nil
                 : notes.trimmingCharacters(in: .whitespacesAndNewlines),

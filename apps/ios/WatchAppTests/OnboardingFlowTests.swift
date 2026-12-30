@@ -287,22 +287,26 @@ final class WatchScanFlowTests: XCTestCase {
         XCTAssertEqual(WatchScanIdentifyProgress.advancing(completedCount: 9), 3)
     }
 
-    func testOdometerStartsAtZeroLandsOnTargetAndNeverOvershoots() {
-        let target = 1_085_000
-        XCTAssertEqual(WatchScanOdometer.displayedCents(progress: 0, targetCents: target), 0)
-        XCTAssertEqual(WatchScanOdometer.displayedCents(progress: 1, targetCents: target), target)
-        XCTAssertEqual(WatchScanOdometer.displayedCents(progress: 1.4, targetCents: target), target)
-        XCTAssertEqual(WatchScanOdometer.displayedCents(progress: -0.2, targetCents: target), 0)
-
-        var previous = 0
-        for step in 0...20 {
-            let value = WatchScanOdometer.displayedCents(progress: Double(step) / 20, targetCents: target)
-            XCTAssertEqual(value % 100, 0, "Cents never show while the number rolls")
-            XCTAssertGreaterThanOrEqual(value, previous)
-            XCTAssertLessThanOrEqual(value, target)
-            previous = value
+    func testReelKeepsOneSpeedThenStopsOnTheAnswer() {
+        var motion = ReelMotion()
+        XCTAssertEqual(motion.position(at: 7.3), 7.3 * ReelMotion.speed, accuracy: 0.001, "A slow scan never changes the speed")
+        motion.land(at: 7.3)
+        let frame = 1.0 / 60
+        var last = motion.position(at: 7.3), step = ReelMotion.speed * frame, time = 7.3
+        while !motion.hasStopped(at: time) {
+            time += frame
+            let next = motion.position(at: time)
+            XCTAssertGreaterThanOrEqual(next, last)
+            XCTAssertLessThanOrEqual(next - last, step + 0.001, "It only slows down, with no jump where the slowdown starts")
+            (step, last) = (next - last, next)
         }
-        XCTAssertEqual(previous, target)
+        XCTAssertEqual(last, Double(motion.landingSlot ?? 0))
+        XCTAssertGreaterThan(motion.landingSlot ?? 0, Int(7.3 * ReelMotion.speed) + 3, "The answer is set while it is off screen")
+    }
+
+    func testEveryNoteTagSitsInOneSection() {
+        XCTAssertEqual(Set(WatchNoteTag.all).count, WatchNoteTag.all.count)
+        XCTAssertTrue(Set(WatchNoteTag.all).isDisjoint(with: WatchCondition.standard))
     }
 
     func testEveryScanFactBelongsToACatalogWatch() {

@@ -20,6 +20,7 @@ enum ConfirmWatchPresentation {
     }
 }
 
+/// Confirm Watch. The page before it covered the watch and its price, so this one only asks what the owner knows.
 struct AhaMomentView: View {
     let identification: WatchIdentificationResult?
     var photoData: Data?
@@ -33,13 +34,10 @@ struct AhaMomentView: View {
     @Binding var purchasePrice: String
     @Binding var estimatedValue: String
     @Binding var notes: String
+    @Binding var condition: String?
     @Binding var hasBox: Bool?
     @Binding var hasPapers: Bool?
-    /// `nil` when nothing in the collection has a value.
-    let collectionTotalCents: Int?
     var errorMessage: String?
-    /// Asks for the reference. `nil` unless a scan named the model.
-    var onReference: (() -> Void)? = nil
     /// Shows the steps behind the price. `nil` without a scan.
     var onReport: (() -> Void)? = nil
     var onConfirm: () -> Void
@@ -55,56 +53,65 @@ struct AhaMomentView: View {
         )
     }
 
-    /// The keyboard leaves half the screen, so the watch and the total make room for the field.
     @State private var isKeyboardUp = false
 
     var body: some View {
-        OnboardingStagePage(stageMinimum: isKeyboardUp ? 0 : AppTheme.Layout.onboardingStageWatchMinimum, footerPadding: AppTheme.Space.md) {
+        OnboardingStagePage(stageMinimum: 0, footerPadding: AppTheme.Space.md) {
             identity
         } sheet: {
             VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-                if onReference != nil || onReport != nil || hasScanEstimate { scanAnswer }
-                if allowsIdentityEditing { identityFields }
+                // A listed watch had its price on the page before.
+                if allowsIdentityEditing {
+                    if onReport != nil || hasScanEstimate { scanAnswer }
+                    identityFields
+                }
                 section("What did you pay?") {
                     PriceEntry(
                         text: $purchasePrice,
                         worthCents: watchValueCents.flatMap { $0 > 0 ? $0 : nil },
+                        isTypical: identification?.scan?.isTypicalPrice == true,
+                        emptyHint: emptyPriceHint,
                         fieldID: "field-cost",
                         gainID: "aha-watch-value"
                     )
+                }
+                section("Condition") {
+                    WrappingRows(spacing: AppTheme.Space.xs) {
+                        ForEach(WatchCondition.standard, id: \.self) { option in
+                            TrayChip(title: option, isSelected: condition == option, accessibilityID: "condition-\(option.lowercased())") {
+                                condition = condition == option ? nil : option
+                            }
+                        }
+                    }
+                    WatchNoteTagRow(tags: WatchNoteTag.condition, notes: $notes)
                 }
                 section("What came with it?") {
                     HStack(spacing: AppTheme.Space.sm) {
                         inclusion("Box", $hasBox, id: "field-box")
                         inclusion("Papers", $hasPapers, id: "field-papers")
                     }
+                    WatchNoteTagRow(tags: WatchNoteTag.extras, notes: $notes)
                 }
+                section("Where did you get it?") {
+                    WatchNoteTagRow(tags: WatchNoteTag.origin, notes: $notes)
+                    WrappingRows(spacing: AppTheme.Space.xs) {
+                        ForEach(WatchNoteTag.marketplaces) { WatchNoteTagChip(tag: $0.name, logo: $0.logo, notes: $notes) }
+                    }
+                }
+                section("What is it to you?") { PersonalTagPicker(notes: $notes) }
                 section("Notes") {
                     TrayField(
-                        title: "Where it came from, service history, serial",
+                        title: "Service history, serial, the story",
                         text: $notes,
                         lines: 1...6,
                         accessibilityID: "field-notes"
                     )
-                    WatchNoteTagPicker(notes: $notes)
                 }
                 if let errorMessage {
                     TrayError(message: errorMessage, accessibilityID: "aha-error")
                 }
             }
         } footer: {
-            if !isKeyboardUp, let collectionTotalCents {
-                HStack {
-                    Text("Your collection")
-                        .font(AppTheme.Typography.feedMeta)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
-                    Spacer()
-                    MoneyText(cents: collectionTotalCents, font: AppTheme.Typography.moneyCaption)
-                        .contentTransition(.numericText())
-                        .accessibilityIdentifier("aha-collection-total")
-                }
-                .padding(.bottom, AppTheme.Space.xs)
-            }
             PrimaryButton(title: "Save to collection", accessibilityID: "aha-save", action: onConfirm)
         }
         .scrollDismissesKeyboard(.immediately)
@@ -116,10 +123,10 @@ struct AhaMomentView: View {
             }
         )
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-            withAnimation(AppTheme.Motion.quick) { isKeyboardUp = true }
+            isKeyboardUp = true
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            withAnimation(AppTheme.Motion.quick) { isKeyboardUp = false }
+            isKeyboardUp = false
         }
         .background(alignment: .topLeading) {
             AccessibilityStageMarker(identifier: "aha-result")
@@ -129,50 +136,47 @@ struct AhaMomentView: View {
     // MARK: Stage
 
     private var identity: some View {
-        VStack(spacing: AppTheme.Space.md) {
-            if !isKeyboardUp {
-                WatchArtworkView(
-                    brand: brand,
-                    reference: reference,
-                    slug: identification?.catalogID,
-                    isOwned: identification?.catalogID == nil,
-                    picture: picture,
-                    ownPhoto: photoData,
-                    size: AppTheme.Layout.confirmWatchArtwork,
-                    presentation: .plain
-                )
-                .environment(\.colorScheme, .dark)
-            }
-            VStack(spacing: AppTheme.Space.xxs) {
+        HStack(spacing: AppTheme.Space.md) {
+            WatchArtworkView(
+                brand: brand,
+                reference: reference,
+                slug: identification?.catalogID,
+                isOwned: identification?.catalogID == nil,
+                picture: picture,
+                ownPhoto: photoData,
+                size: AppTheme.Layout.confirmWatchArtwork,
+                presentation: .plain
+            )
+            .environment(\.colorScheme, .dark)
+            VStack(alignment: .leading, spacing: 2) {
                 if allowsIdentityEditing {
                     Text(displayName)
-                        .font(AppTheme.Typography.title)
+                        .font(AppTheme.Typography.title3)
                         .tracking(AppTheme.Tracking.title)
                         .accessibilityIdentifier("aha-title")
                 } else {
                     Text(brand)
-                        .font(AppTheme.Typography.callout)
+                        .font(AppTheme.Typography.feedMeta)
                         .opacity(0.75)
                         .accessibilityIdentifier("field-brand")
                     Text(WatchNameFormatting.displayModel(brand: brand, model: model))
-                        .font(AppTheme.Typography.title)
+                        .font(AppTheme.Typography.title3)
                         .tracking(AppTheme.Tracking.title)
                         .accessibilityIdentifier("field-model")
                 }
                 if !reference.isEmpty {
                     Text(reference)
-                        .font(AppTheme.Typography.mono(size: 14, weight: .medium))
+                        .font(AppTheme.Typography.mono(size: 13, weight: .medium))
                         .tracking(AppTheme.Tracking.numeric)
                         .opacity(0.75)
                         .accessibilityIdentifier("field-reference")
                 }
             }
-            .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(AppTheme.WatchStage.ink)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, AppTheme.Space.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, AppTheme.Space.lg)
     }
 
     // MARK: Sheet
@@ -203,23 +207,11 @@ struct AhaMomentView: View {
         }
     }
 
-    /// What the scan found, then the one detail it leaves open.
+    /// The price of a watch we do not list. It skips the result page, so it is shown here.
     private var scanAnswer: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-            VStack(spacing: 0) {
-                WatchDetailRow(title: identification?.scan?.isTypicalPrice == true ? "From similar watches" : "Estimate", value: estimateText, usesMono: watchValueCents != nil, showsDivider: onReference != nil, accessibilityID: "aha-estimate")
-                if let onReference {
-                    WatchDetailRow(
-                        title: "Reference",
-                        value: reference.isEmpty ? "Optional" : reference,
-                        usesMono: !reference.isEmpty,
-                        showsDivider: false,
-                        accessibilityID: "aha-reference",
-                        onEdit: onReference
-                    )
-                }
-            }
-            // The rows pad themselves to line up with a full-width page.
+            WatchDetailRow(title: "Estimate", value: estimateText, usesMono: watchValueCents != nil, showsDivider: false, accessibilityID: "aha-estimate")
+            // The row pads itself to line up with a full-width page.
             .padding(.horizontal, -AppTheme.Space.md)
             PriceSourceLinks(
                 sources: identification?.scan?.sources ?? [],
@@ -235,6 +227,11 @@ struct AhaMomentView: View {
     /// The scan has a price or is getting one, so there is nothing to type.
     private var hasScanEstimate: Bool {
         identification?.scan != nil && (isPricing || identification?.estimatedMarketValueCents != nil)
+    }
+
+    private var emptyPriceHint: String? {
+        if isPricing { return "Still looking for its price. It will fill in by itself." }
+        return watchValueCents == nil ? nil : "Add it to see your gain or loss."
     }
 
     private var estimateText: String {
@@ -280,6 +277,10 @@ struct AhaMomentView: View {
 struct PriceEntry: View {
     @Binding var text: String
     var worthCents: Int?
+    /// The worth comes from similar watches, so the line says "about".
+    var isTypical = false
+    /// Shown until a price is typed, in place of the worth.
+    var emptyHint: String?
     var startsFocused = false
     let fieldID: String
     let gainID: String
@@ -304,8 +305,8 @@ struct PriceEntry: View {
             }
             .font(AppTheme.Typography.mono(size: 40, weight: .bold))
             .tracking(AppTheme.Tracking.hero)
-            if let worthCents {
-                note(worthCents)
+            if let note {
+                note
                     .font(AppTheme.Typography.feedMeta)
                     .foregroundStyle(AppTheme.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -324,10 +325,13 @@ struct PriceEntry: View {
         }
     }
 
-    private func note(_ worth: Int) -> Text {
-        let value = Text("Worth \(CurrencyMath.formatUSD(cents: worth)) now")
-        guard let costCents, costCents > 0 else { return value + Text(".") }
-        let gain = worth - costCents
+    private var note: Text? {
+        let cost = costCents.flatMap { $0 > 0 ? $0 : nil }
+        if let emptyHint, cost == nil || worthCents == nil { return Text(emptyHint) }
+        guard let worthCents else { return nil }
+        let value = Text("Worth \(isTypical ? "about " : "")\(CurrencyMath.formatUSD(cents: worthCents)) now")
+        guard let cost else { return value + Text(".") }
+        let gain = worthCents - cost
         return value + Text(", ")
             + Text(CurrencyMath.formatSignedUSD(cents: gain))
                 .foregroundStyle(gain < 0 ? AppTheme.Color.negative : AppTheme.Color.positive)
