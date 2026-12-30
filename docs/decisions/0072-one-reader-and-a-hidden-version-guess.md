@@ -48,6 +48,28 @@ Hard photos, read once each. These are small sets:
 | Watches we do not list, 11 (8 Raketa, 3 pocket watches) | 0 sure answers. The app asks the person to check the name |
 | Nomos, 6, 4 from the back | 6 sure and right |
 
+## Sealed run (December 30, 2026)
+
+90 new photos, opened once at `432c497`. Asking prices are not sold prices.
+
+| Level | Sealed (90 photos) | Mark | Result |
+|---|---|---|---|
+| Brand | 90/90 (100%) | 97% | Pass |
+| Sure | 81/90 (90%) | 65% | Pass |
+| Right when sure | 79/81 (98%) | 95% | Pass |
+| At most one tap | 82/90 (91%) | 92% | Fail by 1 watch (accepted for V1) |
+| Dial color | 78/84 (93%) | 85% | Pass |
+| Metal | 76/87 (87%) | 85% | Pass |
+| Known reference accepted as typed | 27/27 (100%) | 95% | Pass |
+| Price within 25% of version's asking price | 13/15 (87%) | 55% | Pass (small sample) |
+| Price inside shown range (asking, not sold) | 13/15 (87%) | 70% | Pass (small sample) |
+| Median time to model | 4.0 s (slowest 5%: 7.2 s) | 5 s | Pass |
+| Median time to price | 5.0 s (slowest 5%: 8.7 s) | 10 s | Pass |
+
+- Confident wrong answers: 2 of 81 for identity (`e084.jpg`, `e198.jpg`); 2 of 15 for price (`e052.jpg` +58%, `e072.jpg` +62%).
+- Of the 8 one-tap misses, 6 were `unlisted` (routed to editable check) and 2 were confident wrong answers.
+- Live studied price check (`final.ts --studied`, 126 watches, 82 with a version price): 71/82 (87%) within 25%, 72/82 (88%) inside range, 5.7 s median to price (asking prices, not sold prices).
+
 ## Tried and dropped
 
 - Lookalikes on top of the guess, or to check it: no real change.
@@ -60,5 +82,5 @@ Hard photos, read once each. These are small sets:
 - One reader is wrong while sure on 5 of 203, against 3 of 203 for two.
 - The guess names the right version for about half of these watches. When it is wrong the price can be too, inside a range that looks reasonable.
 - The scan does not notice modified watches. A custom dial on a Raketa case was read as a Raketa Polar.
-- The sealed photos have not been scored. Do not ship before they are.
+- The sealed price score rests on 15 watches with a known version's eBay asking price, which is a small sample and not an independent sold-price source.
 - A cold price takes 1 to 7 of the 5,000 eBay calls we get each day.
