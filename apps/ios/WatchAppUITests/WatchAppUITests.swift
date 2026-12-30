@@ -8,6 +8,31 @@ final class WatchAppUITests: XCTestCase {
         app = XCUIApplication()
     }
 
+    /// Drives every tab against a real server for `perf-drive.sh`, which samples the main thread meanwhile.
+    func testSpeedDrive() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let url = environment["PERF_SUPABASE_URL"], let key = environment["PERF_SUPABASE_ANON_KEY"] else {
+            throw XCTSkip("Only perf-drive.sh runs this")
+        }
+        app.launchArguments = ["-UITestMode", "-UITestSkipOnboarding", "-UITestCollectionCount", "12"]
+        app.launch()
+        XCTAssertTrue(collectionLanding().waitForExistence(timeout: 8))
+        app.terminate()
+
+        app.launchArguments = ["-UITestSkipOnboarding"]
+        app.launchEnvironment = ["SUPABASE_URL": url, "SUPABASE_ANON_KEY": key]
+        app.launch()
+        XCTAssertTrue(tabButton("Wishlist").waitForExistence(timeout: 15))
+        sleep(12)
+        for _ in 0..<3 {
+            for tab in ["Wishlist", "Feed", "Leaderboard", "Profile", "Collection"] {
+                tapTab(tab)
+                app.swipeUp()
+                app.swipeDown()
+            }
+        }
+    }
+
     func testOnboardingHookQuestionsAhaPaywallAndCollection() throws {
         app.launchArguments = ["-UITestMode"]
         app.launch()

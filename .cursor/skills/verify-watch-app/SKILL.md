@@ -129,6 +129,14 @@ After a Share Collection change, render the posters and read the contact sheet:
 
 `--open` resets the app's local data in that simulator.
 
+UI journeys run without a server, so they cannot show lag that sync causes. After a change to sync, `AppState` publishing, or the tab shell, measure both against a local Supabase:
+
+```bash
+.cursor/skills/verify-watch-app/scripts/perf-idle.sh <WatchApp.app> <supabase folder>        # syncs, requests, and CPU while idle; all should be near 0
+.cursor/skills/verify-watch-app/scripts/perf-drive.sh <derived data folder> <supabase folder> # main-thread load while a test taps and scrolls every tab
+.cursor/skills/verify-watch-app/scripts/perf-busy.py <sample file> --top 40                   # which app functions used it
+```
+
 Set `WATCH_SIM` to pick a device and `WATCH_VERIFY_OUT` to change the evidence folder. The script exits non-zero when the tests fail.
 
 ## Gotchas
