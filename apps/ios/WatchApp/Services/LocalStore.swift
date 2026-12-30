@@ -423,6 +423,7 @@ enum LocalStoreMutations {
               !store.valuations.contains(where: { $0.watchID == watchID }) else { return }
         store.watches[index].price?.sources = estimate.sources ?? []
         store.watches[index].price?.pricedOn = estimate.pricedOn
+        store.watches[index].price?.hasOtherColors = estimate.hasOtherColors
         store.valuations.append(WatchValuation(
             id: UUID(),
             watchID: watchID,

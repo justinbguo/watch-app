@@ -40,6 +40,8 @@ struct AhaMomentView: View {
     var errorMessage: String?
     /// Asks for the reference. `nil` unless a scan named the model.
     var onReference: (() -> Void)? = nil
+    /// Shows the steps behind the price. `nil` without a scan.
+    var onReport: (() -> Void)? = nil
     var onConfirm: () -> Void
 
     private var allowsIdentityEditing: Bool {
@@ -61,8 +63,8 @@ struct AhaMomentView: View {
             identity
         } sheet: {
             VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+                if onReference != nil || onReport != nil || hasScanEstimate { scanAnswer }
                 if allowsIdentityEditing { identityFields }
-                if onReference != nil || hasScanEstimate { scanAnswer }
                 section("What did you pay?") {
                     PriceEntry(
                         text: $purchasePrice,
@@ -219,7 +221,14 @@ struct AhaMomentView: View {
             }
             // The rows pad themselves to line up with a full-width page.
             .padding(.horizontal, -AppTheme.Space.md)
-            PriceSourceLinks(sources: identification?.scan?.sources ?? [], pricedOn: identification?.scan?.pricedOn)
+            PriceSourceLinks(
+                sources: identification?.scan?.sources ?? [],
+                pricedOn: identification?.scan?.pricedOn,
+                hasOtherColors: identification?.scan?.hasOtherColors == true
+            )
+            if let onReport, !isPricing {
+                TextLinkButton(title: PriceReportCopy.link(hasPrice: watchValueCents != nil), accessibilityID: "price-report-open", action: onReport)
+            }
         }
     }
 

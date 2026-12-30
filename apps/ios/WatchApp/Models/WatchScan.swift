@@ -152,6 +152,8 @@ struct ScanEstimate: Codable, Hashable, Sendable {
     var sources: [PriceSource]? = nil
     /// The day an online price was found, as `YYYY-MM-DD` in UTC.
     var pricedOn: String? = nil
+    /// True when too few listings had this watch's color, so other colors of the model count too.
+    var hasOtherColors: Bool? = nil
 
     enum CodingKeys: String, CodingKey {
         case valueCents = "value_cents"
@@ -161,6 +163,7 @@ struct ScanEstimate: Codable, Hashable, Sendable {
         case basis
         case sources
         case pricedOn = "priced_on"
+        case hasOtherColors = "has_other_colors"
     }
 }
 
@@ -222,6 +225,7 @@ struct WatchPrice: Codable, Hashable, Sendable {
     /// Empty until a price is found online.
     var sources: [PriceSource] = []
     var pricedOn: String?
+    var hasOtherColors: Bool?
 }
 
 enum ScanArtwork: Decodable, Equatable, Sendable {
@@ -319,6 +323,7 @@ struct ScanDetails: Codable, Hashable, Sendable {
     var highCents: Int?
     var sources: [PriceSource] = []
     var pricedOn: String?
+    var hasOtherColors: Bool?
     var picture: WatchPicture
     /// The reference the person typed.
     var reference: String?
@@ -450,6 +455,7 @@ extension WatchIdentificationResult {
         copy.scan?.highCents = max(estimate.highCents, estimate.valueCents)
         copy.scan?.sources = estimate.sources ?? []
         copy.scan?.pricedOn = estimate.pricedOn
+        copy.scan?.hasOtherColors = estimate.hasOtherColors
         copy.scan?.isTypicalPrice = estimate.basis == "model"
         return copy
     }
@@ -467,6 +473,7 @@ extension WatchIdentificationResult {
         copy.scan?.highCents = nil
         copy.scan?.sources = []
         copy.scan?.pricedOn = nil
+        copy.scan?.hasOtherColors = nil
         copy.scan?.isTypicalPrice = nil
         return copy
     }

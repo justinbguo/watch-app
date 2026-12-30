@@ -5,6 +5,10 @@ enum WatchValueCopy {
     static let looking = "Looking for a price"
 }
 
+enum PriceReportCopy {
+    static func link(hasPrice: Bool) -> String { hasPrice ? "How we got this price" : "Why is there no price?" }
+}
+
 struct WatchValuation: Identifiable, Codable, Hashable {
     var id: UUID
     var watchID: UUID

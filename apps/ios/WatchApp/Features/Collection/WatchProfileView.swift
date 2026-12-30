@@ -8,6 +8,7 @@ struct WatchProfileView: View {
 
     @State private var showEdit = false
     @State private var showCost = false
+    @State private var showReport = false
     @State private var showDeleteConfirm = false
 
     var body: some View {
@@ -91,6 +92,7 @@ struct WatchProfileView: View {
         ) {
             CostBasisTray(watch: current)
         }
+        .priceReport(current.price?.ticket, isPresented: $showReport)
     }
 
     private var current: Watch {
@@ -101,8 +103,16 @@ struct WatchProfileView: View {
 
     private var details: some View {
         VStack(spacing: 0) {
-            if let sources = current.price?.sources, !sources.isEmpty {
-                PriceSourceLinks(sources: sources, pricedOn: current.price?.pricedOn)
+            if let price = current.price {
+                VStack(alignment: .leading, spacing: 0) {
+                    PriceSourceLinks(sources: price.sources, pricedOn: price.pricedOn, hasOtherColors: price.hasOtherColors == true)
+                    if !isPricing {
+                        TextLinkButton(
+                            title: PriceReportCopy.link(hasPrice: appState.latestValuation(for: current.id) != nil),
+                            accessibilityID: "price-report-open"
+                        ) { showReport = true }
+                    }
+                }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, AppTheme.Space.md)
                     .padding(.bottom, AppTheme.Space.sm)

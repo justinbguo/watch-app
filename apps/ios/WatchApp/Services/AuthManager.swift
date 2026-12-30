@@ -64,8 +64,12 @@ final class AuthManager: ObservableObject {
         guard let config = SupabaseConfiguration.current() else {
             return AuthManager(client: nil, sessionStore: store)
         }
-        let client = SupabaseHTTPClient(configuration: config, initialSession: store.load())
-        return AuthManager(client: client, sessionStore: store)
+        // One server's sign-in means nothing to another, so each keeps its own and switching loses neither.
+        let own = store.load().map { $0.isIssued(by: config.url) } == false
+            ? KeychainSessionStore(account: "supabase.session.\(config.url.host ?? "")")
+            : store
+        let client = SupabaseHTTPClient(configuration: config, initialSession: own.load())
+        return AuthManager(client: client, sessionStore: own)
     }
 
     /// Restores a Keychain session (refreshing if expiring) or starts an anonymous Supabase session.

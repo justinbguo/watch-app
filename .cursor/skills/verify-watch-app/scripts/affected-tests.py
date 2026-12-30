@@ -74,6 +74,7 @@ SMOKE = CORE_SCREENS + ["testScanAnswersWithModelPictureAndSaves", "testWatchDet
 SCREENS = {
     "Features/Collection/AddWatchSheet.swift": ADD_WATCH,
     "Features/Collection/ScanFollowUpViews.swift": SCAN,
+    "Features/Collection/PriceReportTray.swift": ["testScanAnswersWithModelPictureAndSaves", "testScanOfAnUnlistedWatchSavesItsNameAndPrice"],
     "Features/Collection/EmptyCollectionGuide.swift": ["testEmptyCollectionAndWishlistShowPrompts"] + ONBOARDING + TOUR,
     "Features/Collection/CollectionShareCardView.swift": SHARE,
     "Features/Collection/CollectionShareRenderer.swift": SHARE,

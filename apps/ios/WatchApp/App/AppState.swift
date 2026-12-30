@@ -46,6 +46,8 @@ final class AppState: ObservableObject {
     @Published private var scanPictures: [String: WatchPicture] = [:]
     private var pictureRequests: [String: Task<Void, Never>] = [:]
     @Published private var scanPrices: [PriceTicket: ScanEstimate] = [:]
+    /// Kept in memory only, because eBay's listings may not be saved.
+    @Published private var priceReports: [PriceTicket: PriceReport] = [:]
     @Published private var priceRequests: Set<PriceTicket> = []
     @Published var lastPurchaseError: String?
     private var cloudSync: CloudSync?
@@ -535,15 +537,27 @@ final class AppState: ObservableObject {
 
     func isPricing(_ ticket: PriceTicket) -> Bool { priceRequests.contains(ticket) }
 
+    func priceReport(for ticket: PriceTicket) -> PriceReport? { priceReports[ticket] }
+
+    /// The server answers from its last search when there is one, so this rarely starts a new one.
+    func loadPriceReport(_ ticket: PriceTicket) {
+        if priceReports[ticket] == nil { startPriceRequest(ticket) }
+    }
+
     /// Looks for a price online. It outlives the Add Watch screens, so nobody waits for it to save.
     func requestPrice(_ ticket: PriceTicket) {
-        guard scanPrices[ticket] == nil, priceRequests.insert(ticket).inserted else { return }
+        if scanPrices[ticket] == nil { startPriceRequest(ticket) }
+    }
+
+    private func startPriceRequest(_ ticket: PriceTicket) {
+        guard priceRequests.insert(ticket).inserted else { return }
         let start = ContinuousClock.now
         Task { [weak self, scanner, polling] in
-            let price = await polling.price(ticket, scanner: scanner)
+            let answer = await polling.price(ticket, scanner: scanner)
             guard let self else { return }
             priceRequests.remove(ticket)
-            guard case .ready(let estimate) = price, estimate.valueCents > 0 else {
+            if let report = answer?.report { priceReports[ticket] = report }
+            guard case .ready(let estimate) = answer?.price, estimate.valueCents > 0 else {
                 track("watch_price_resolved", properties: ["result": "none", "duration_ms": Self.milliseconds(since: start)])
                 return
             }

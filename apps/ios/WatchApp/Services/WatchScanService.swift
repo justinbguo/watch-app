@@ -6,7 +6,7 @@ protocol WatchScanning: Sendable {
     /// Starts a picture, or checks on one.
     func artwork(scanID: String, modelID: String?) async throws -> ScanArtwork
     /// Starts a price search, or checks on one. A search can take over a minute.
-    func price(_ ticket: PriceTicket) async throws -> ScanPrice
+    func price(_ ticket: PriceTicket) async throws -> PriceAnswer
 }
 
 struct RemoteWatchScanner: WatchScanning {
@@ -23,7 +23,7 @@ struct RemoteWatchScanner: WatchScanning {
         try await client.watchArtwork(scanID: scanID, modelID: modelID)
     }
 
-    func price(_ ticket: PriceTicket) async throws -> ScanPrice {
+    func price(_ ticket: PriceTicket) async throws -> PriceAnswer {
         try await client.watchPrice(ticket)
     }
 }
@@ -37,7 +37,7 @@ struct DisconnectedWatchScanner: WatchScanning {
     func artwork(scanID: String, modelID: String?) async throws -> ScanArtwork {
         throw ScanFailure.notConnected
     }
-    func price(_ ticket: PriceTicket) async throws -> ScanPrice {
+    func price(_ ticket: PriceTicket) async throws -> PriceAnswer {
         throw ScanFailure.notConnected
     }
 }
@@ -56,10 +56,10 @@ struct ScanPolling: Sendable {
         }
     }
 
-    func price(_ ticket: PriceTicket, scanner: WatchScanning) async -> ScanPrice? {
-        await poll(refused: ScanPrice.none) {
-            let price = try await scanner.price(ticket)
-            return price == .pending ? nil : price
+    func price(_ ticket: PriceTicket, scanner: WatchScanning) async -> PriceAnswer? {
+        await poll(refused: PriceAnswer(price: .none)) {
+            let answer = try await scanner.price(ticket)
+            return answer.price == .pending ? nil : answer
         }
     }
 

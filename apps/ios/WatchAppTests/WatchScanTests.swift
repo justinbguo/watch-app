@@ -248,10 +248,32 @@ final class WatchScanClientTests: XCTestCase {
         ] {
             reply = json
             let price = try await client.watchPrice(ticket)
-            XCTAssertEqual(price, expected)
+            XCTAssertEqual(price, PriceAnswer(price: expected), "An older server sends no report")
         }
         let body = try XCTUnwrap(ScanURLProtocol.lastBody)
         XCTAssertEqual(String(decoding: body, as: UTF8.self), #"{"scan_id":"s"}"#)
+    }
+
+    func testPriceReportExplainsEachSearchAndSurvivesNewReasons() throws {
+        let report = try JSONDecoder().decode(PriceReport.self, from: Data(ScanJSON.report.utf8))
+        XCTAssertEqual(report.searches[0].outcome, "8 found, 0 matched, which is too few.")
+        XCTAssertEqual(report.searches[0].leftOut, "Left out: another color (6), not a match (2)")
+        XCTAssertEqual(report.searches[1].outcome, "This version is sold in another color, so it was skipped.")
+        XCTAssertEqual([report.counted.count, report.leftOut.count], [1, 1])
+        XCTAssertNil(report.leftOut[0].link, "Only web links open")
+        XCTAssertEqual(report.note, "This search ran earlier. eBay listings are shown only right after a search.")
+    }
+
+    func testASessionFromAnotherProjectIsNotReused() throws {
+        func session(_ issuer: String) -> SupabaseSession {
+            let payload = Data(#"{"iss":"\#(issuer)"}"#.utf8).base64EncodedString().replacingOccurrences(of: "=", with: "")
+            return SupabaseSession(accessToken: "h.\(payload).s", refreshToken: "r", userID: UUID(), expiresAt: nil)
+        }
+        let staging = try XCTUnwrap(URL(string: "https://staging.supabase.co")), local = try XCTUnwrap(URL(string: "http://127.0.0.1:54321"))
+        XCTAssertFalse(session("https://old.supabase.co/auth/v1").isIssued(by: staging))
+        XCTAssertTrue(session("https://staging.supabase.co/auth/v1").isIssued(by: staging))
+        XCTAssertTrue(session("http://localhost:54321/auth/v1").isIssued(by: local))
+        XCTAssertTrue(SupabaseSession(accessToken: "opaque", refreshToken: "r", userID: UUID(), expiresAt: nil).isIssued(by: staging))
     }
 
     private func makeClient(_ handler: @escaping (URLRequest) throws -> (Int, Data)) throws -> SupabaseHTTPClient {
@@ -467,6 +489,8 @@ private actor StubScanner: WatchScanning {
     private(set) var artworkCalls = 0
     private(set) var priceCalls = 0
 
+    var report: PriceReport?
+
     init(response: ScanResponse, artwork: [ScanArtwork] = [], prices: [ScanPrice] = [], failure: ScanFailure? = nil) {
         self.response = response
         self.prices = prices
@@ -482,10 +506,10 @@ private actor StubScanner: WatchScanning {
         return queue.isEmpty ? .none : queue.removeFirst()
     }
 
-    func price(_ ticket: PriceTicket) async throws -> ScanPrice {
+    func price(_ ticket: PriceTicket) async throws -> PriceAnswer {
         priceCalls += 1
         if let failure { throw failure }
-        return prices.isEmpty ? .none : prices.removeFirst()
+        return PriceAnswer(price: prices.isEmpty ? .none : prices.removeFirst(), report: report)
     }
 }
 
@@ -507,6 +531,16 @@ private enum ScanJSON {
     {"kind":"choose","options":[
     {"model_id":"dj41","model":"Datejust 41","difference":"One time zone"},
     {"model_id":"sky","model":"Sky-Dweller","difference":"Two time zones"}]}
+    """
+    static let report = """
+    {"read":{"brand":"Timex","name":"T80","reference":null,"dial_color":"silver","case_material":"unknown","is_listed":false},
+    "searches":[
+    {"site":"ebay","query":"Timex T80, silver dial","is_guess":false,"found":8,"used":0,"dropped":{"other_color":6,"brand_new_reason":2},"result":"too_few"},
+    {"site":"ebay","query":"Timex TW2R67000","is_guess":true,"found":8,"used":8,"dropped":{},"result":"other_color"}],
+    "listings":[
+    {"title":"Timex T80","price_cents":6000,"site":"shop.com","url":"https://shop.com/a","dropped":null},
+    {"title":"Timex T80 Black","price_cents":9000,"site":"shop.com","url":"javascript:alert(1)","dropped":"other_color"}],
+    "is_saved":true,"is_own_price":false}
     """
     static let session = Data("""
     {"access_token":"token","refresh_token":"refresh","expires_in":3600,"token_type":"bearer",

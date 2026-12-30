@@ -357,15 +357,13 @@ actor SupabaseHTTPClient {
         return response.artwork
     }
 
-    func watchPrice(_ ticket: PriceTicket) async throws -> ScanPrice {
-        struct Response: Decodable { let price: ScanPrice }
-        let response: Response = try await send(
+    func watchPrice(_ ticket: PriceTicket) async throws -> PriceAnswer {
+        try await send(
             path: "/functions/v1/watch-price",
             method: "POST",
             body: try encoder.encode(ticket),
             requiresAuth: true
         )
-        return response.price
     }
 
     func deleteAccount() async throws {

@@ -43,7 +43,12 @@ struct ScanFixture: WatchScanning {
         return .ready(key: Self.key, url: "https://example.invalid/\(Self.key).png")
     }
 
-    func price(_ ticket: PriceTicket) async throws -> ScanPrice {
+    func price(_ ticket: PriceTicket) async throws -> PriceAnswer {
+        let price = scanPrice(ticket)
+        return PriceAnswer(price: price, report: price == .pending ? nil : try JSONDecoder().decode(PriceReport.self, from: Data(report.utf8)))
+    }
+
+    private func scanPrice(_ ticket: PriceTicket) -> ScanPrice {
         switch name {
         case .pricing: return .pending
         // One version has its own listings. The server prices any other from similar watches.
@@ -67,7 +72,8 @@ struct ScanFixture: WatchScanning {
                 valueCents: 62_500, lowCents: 55_000, highCents: 72_500, currencyCode: "USD", basis: "listings",
                 sources: ["hodinkee.com", "analogshift.com", "bobswatches.com"].map {
                     PriceSource(site: $0, url: "https://\($0)/baltic-aquascaphe")
-                }
+                },
+                hasOtherColors: true
             ))
         default: return .none
         }
@@ -145,6 +151,23 @@ struct ScanFixture: WatchScanning {
         """
         {"brand":"Rolex","model_family":"Datejust","variant":"","dial_color":"green","bezel_type":"fluted","bezel_color":"silver","complications":["date"],
         "case_shape":"round","case_material":"steel","strap_type":"metal_bracelet","visible_dial_text":[],"optional_candidate_refs":[]}
+        """
+    }
+
+    private var report: String {
+        let isUnlisted = name == .unlisted
+        return """
+        {"read":{"brand":"\(isUnlisted ? "Baltic" : "Rolex")","name":"\(isUnlisted ? "Aquascaphe" : "Datejust 41")","reference":null,
+        "dial_color":"green","case_material":"steel","is_listed":\(!isUnlisted)},
+        "searches":[
+        {"site":"ebay","query":"Baltic Aquascaphe, green dial, steel case","is_guess":false,"found":14,"used":1,"dropped":{"other_color":9,"special_edition":3,"duplicate":1},"result":"too_few"},
+        {"site":"web","query":"Baltic Aquascaphe, steel case, green dial","is_guess":false,"found":4,"used":3,"dropped":{"other_model":1},"result":"priced"}],
+        "listings":[
+        {"title":"Baltic Aquascaphe Green 39mm, full set","price_cents":62500,"site":"hodinkee.com","url":"https://hodinkee.com/baltic-aquascaphe","dropped":null},
+        {"title":"Baltic Aquascaphe 39mm on steel bracelet","price_cents":72500,"site":"windvintage.com","url":"https://windvintage.com/baltic-aquascaphe","dropped":null},
+        {"title":"Baltic Aquascaphe Classic Blue Gilt","price_cents":55000,"site":"analogshift.com","url":"https://analogshift.com/baltic-aquascaphe","dropped":null},
+        {"title":"Baltic Aquascaphe Bronze Limited Edition","price_cents":98000,"site":"ebay.com","url":"https://www.ebay.com/itm/1","dropped":"special_edition"}],
+        "is_saved":false,"is_own_price":false}
         """
     }
 

@@ -8,6 +8,10 @@ struct TesterControls: View {
     var body: some View {
         GroupedSection(title: "Tester controls") {
             VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+                #if DEBUG
+                caption("Server: \(SupabaseConfiguration.current()?.serverName ?? "none")")
+                    .accessibilityIdentifier("tester-server")
+                #endif
                 caption("Feed lock")
                 HStack(spacing: AppTheme.Space.xs) {
                     chip("0/3 Locked", id: "tester-feed-0") { appState.setTesterFeedProgress(0) }

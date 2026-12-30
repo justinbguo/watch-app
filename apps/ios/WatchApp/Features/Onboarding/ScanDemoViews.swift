@@ -14,6 +14,8 @@ struct WatchScanResultView: View {
     var isPricing = false
     /// Asks for the reference. `nil` when no model was named.
     var onReference: (() -> Void)? = nil
+    /// Shows the steps behind the price. `nil` for a sample.
+    var onReport: (() -> Void)? = nil
     /// Opens Search. `nil` for a watch the person picked by name.
     var onFix: (() -> Void)? = nil
     var onContinue: () -> Void
@@ -267,7 +269,14 @@ struct WatchScanResultView: View {
     private var details: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
             if let cents = result.estimatedMarketValueCents { worth(cents) } else { noEstimate }
-            referenceLine
+            if onReference != nil || onReport != nil {
+                VStack(alignment: .leading, spacing: 0) {
+                    referenceLine
+                    if let onReport, !isPricing {
+                        TextLinkButton(title: PriceReportCopy.link(hasPrice: result.estimatedMarketValueCents != nil), accessibilityID: "price-report-open", action: onReport)
+                    }
+                }
+            }
             HStack(alignment: .top, spacing: AppTheme.Space.sm) {
                 ForEach(facts) { attribute in
                     VStack(spacing: 2) {
@@ -370,7 +379,7 @@ struct WatchScanResultView: View {
             if let low = result.lowCents, let high = result.highCents, high > low {
                 range(low: low, high: high, middle: cents, at: CGFloat(cents - low) / CGFloat(high - low))
             }
-            PriceSourceLinks(sources: sources, pricedOn: result.scan?.pricedOn)
+            PriceSourceLinks(sources: sources, pricedOn: result.scan?.pricedOn, hasOtherColors: result.scan?.hasOtherColors == true)
         }
     }
 

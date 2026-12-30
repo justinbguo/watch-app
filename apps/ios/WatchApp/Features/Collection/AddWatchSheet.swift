@@ -19,6 +19,7 @@ struct AddWatchSheet: View {
     @State private var response: ScanResponse?
     @State private var prompt: ScanPrompt?
     @State private var showsReference = false
+    @State private var showsReport = false
     /// Leaving a scan must also drop its answer.
     @State private var work: Task<Void, Never>?
     @State private var sampleID: String?
@@ -97,6 +98,7 @@ struct AddWatchSheet: View {
                     picture: picture,
                     isPricing: isPricing,
                     onReference: identification?.scan?.modelID == nil ? nil : openReference,
+                    onReport: identification?.scan == nil ? nil : { showsReport = true },
                     onFix: identification?.scan?.modelID == nil ? nil : rejectAnswer,
                     onContinue: { move(to: AddWatchFlow.stageAfterResult()) }
                 )
@@ -123,6 +125,7 @@ struct AddWatchSheet: View {
                     collectionTotalCents: collectionTotalCents,
                     errorMessage: errorMessage,
                     onReference: identification?.scan?.modelID == nil ? nil : openReference,
+                    onReport: identification?.scan == nil || isRenamed ? nil : { showsReport = true },
                     onConfirm: save
                 )
                 .modifier(StageChrome(onClose: close))
@@ -142,6 +145,7 @@ struct AddWatchSheet: View {
                 onClose: { showsReference = false }
             )
         }
+        .priceReport(identification?.scan?.ticket, isPresented: $showsReport)
         .onAppear { onStageChange(stage) }
         .onDisappear { work?.cancel() }
         .onChange(of: foundPrice) { _, price in
@@ -224,7 +228,7 @@ struct AddWatchSheet: View {
     private var priceToSave: WatchPrice? {
         guard !isRenamed, let scan = identification?.scan else { return nil }
         if identification?.estimatedMarketValueCents == nil, CurrencyMath.cents(fromDollarString: estimatedValue) != nil { return nil }
-        return WatchPrice(ticket: scan.ticket, sources: scan.sources, pricedOn: scan.pricedOn)
+        return WatchPrice(ticket: scan.ticket, sources: scan.sources, pricedOn: scan.pricedOn, hasOtherColors: scan.hasOtherColors)
     }
 
     private var picture: WatchPicture? { identification?.scan.map { appState.picture(for: $0) } }

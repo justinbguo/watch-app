@@ -1322,6 +1322,7 @@ final class WatchAppUITests: XCTestCase {
             XCTAssertEqual(value.label, "$9,800 to $13,400")
             XCTAssertEqual(basis.label, "Estimated from similar watches")
             attachScreenshot(named: "scan-sure-\(look)")
+            openPriceReport(screenshot: "price-report-sure-\(look)")
             enterReference("126334")
             XCTAssertTrue(app.staticTexts["scan-reference-note"].waitForExistence(timeout: 5))
             XCTAssertEqual(value.label, "$9,800 to $13,400", "A reference with no price keeps the one from similar watches")
@@ -1414,7 +1415,9 @@ final class WatchAppUITests: XCTestCase {
             XCTAssertEqual(app.textFields["field-model"].value as? String, "Aquascaphe")
             XCTAssertEqual(app.staticTexts["aha-estimate"].label, "$550 to $725")
             XCTAssertTrue(app.descendants(matching: .any)["price-sources"].exists)
+            XCTAssertTrue(app.descendants(matching: .any)["price-sources"].label.contains("other colors count too"))
             attachScreenshot(named: "scan-unlisted-\(look)")
+            openPriceReport(screenshot: "price-report-\(look)")
             app.buttons["aha-save"].tap()
             openSavedWatch("Baltic", screenshot: "scan-unlisted-saved-\(look)")
             XCTAssertTrue(app.staticTexts["watch-detail-value"].waitForExistence(timeout: 5))
@@ -1846,6 +1849,21 @@ final class WatchAppUITests: XCTestCase {
             app.buttons["add-watch-shutter"].tap()
             try body(look)
         }
+    }
+
+    private func openPriceReport(screenshot: String) {
+        let link = app.buttons["price-report-open"]
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
+        if !link.isHittable { app.swipeUp() }
+        link.tap()
+        XCTAssertTrue(app.staticTexts["price-report-title"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["price-report-dial"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["price-report-dial"].label, "Green")
+        attachScreenshot(named: screenshot)
+        app.swipeUp()
+        attachScreenshot(named: "\(screenshot)-listings")
+        app.buttons["price-report-close"].tap()
+        XCTAssertTrue(app.staticTexts["price-report-title"].waitForNonExistence(timeout: 5))
     }
 
     private func openSavedWatch(_ brand: String, screenshot: String) {

@@ -249,6 +249,7 @@ struct WatchDetailRow: View {
 struct PriceSourceLinks: View {
     let sources: [PriceSource]
     var pricedOn: String?
+    var hasOtherColors = false
 
     var body: some View {
         if !links.isEmpty {
@@ -280,7 +281,8 @@ struct PriceSourceLinks: View {
             site.underlineStyle = .single
             text += site
         }
-        return text + AttributedString(PriceAge.label(pricedOn).map { " on \($0)." } ?? ".")
+        text += AttributedString(PriceAge.label(pricedOn).map { " on \($0)." } ?? ".")
+        return hasOtherColors ? text + AttributedString(" Too few match your color, so other colors count too.") : text
     }
 }
 
