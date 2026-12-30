@@ -31,6 +31,15 @@ Studied photos only. These shaped the rules, so expect lower numbers on new ones
 
 The right answer is that version's own eBay asking price, not a sold price.
 
+Low thinking is the only change found that makes a scan much faster. It is not used, because it was right less often. Same 191 studied photos:
+
+| Thinking | Median | Slowest 5% | Sure and right | Sure and wrong | First version guess right | Cost |
+|---|---|---|---|---|---|---|
+| Default (now) | 4.5 s | 8.1 s | 178 | 5 | 59 of 120 | $0.0061 |
+| Low | 2.6 s | 3.5 s | 174 | 8 | 52 of 120 | $0.0057 |
+
+A photo of at most 1,024 px was no faster. With two watches in one photo, the larger one was named 12 times out of 12, on test photos joined from two single ones. Our own server code takes about 30 ms on a local stack, so the AI call is nearly the whole wait.
+
 ## Tried and dropped
 
 - Lookalikes on top of the guess, or to check it: no real change.
