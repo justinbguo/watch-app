@@ -111,8 +111,8 @@ xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp \
 
 ## Staging deployment checklist
 
-1. Create `.env.staging` (gitignored) with `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD` (optional if saved in CLI), `OPENAI_API_KEY` (scans, pictures and prices), and `SUPERWALL_WEBHOOK_SECRET`.
-2. Run `./supabase/scripts/deploy-staging.sh` (links project, pushes migrations, seeds catalog idempotently, sets secrets, deploys all 8 functions, and verifies `/functions/v1/health`).
+1. Create `.env.staging` (gitignored) with `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD` (optional if saved in CLI), `OPENAI_API_KEY` (scans, pictures and prices), `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET` (listings), `EBAY_VERIFICATION_TOKEN`, `OPENROUTER_API_KEY` (only when a scan model has a `/`), and `SUPERWALL_WEBHOOK_SECRET`.
+2. Run `./supabase/scripts/deploy-staging.sh` (links project, pushes migrations, seeds catalog idempotently, checks for the OpenAI and eBay keys, sets secrets, removes AI settings that are not in the env file so the server defaults apply, deploys all 9 functions, and verifies `/functions/v1/health`).
 3. Schedule the daily photo sweep described under Watch scan.
 4. Configure Superwall webhook URL to `https://<project-ref>.supabase.co/functions/v1/superwall-webhook`.
 5. Enable Sign in with Apple in Supabase Auth dashboard.

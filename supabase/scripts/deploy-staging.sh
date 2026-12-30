@@ -33,6 +33,17 @@ else
   supabase link --project-ref "$SUPABASE_PROJECT_REF"
 fi
 
+STORED="$(supabase secrets list)"
+is_stored() { grep -qw -- "$1" <<<"$STORED"; }
+is_known() { [[ -n "${!1:-}" ]] || is_stored "$1"; }
+
+# Checked before anything changes. A missing key would not stop the deploy, only the scans.
+KEYS=(OPENAI_API_KEY EBAY_CLIENT_ID EBAY_CLIENT_SECRET)
+[[ "${AI_SCAN_MODEL:-}${AI_SCAN_FALLBACK_MODEL:-}" == */* ]] && KEYS+=(OPENROUTER_API_KEY)
+for name in "${KEYS[@]}"; do
+  is_known "$name" || { echo "error: $name is not in $ENV_FILE and not on the project" >&2; exit 1; }
+done
+
 echo "==> 2. Pushing SQL migrations"
 supabase db push
 
@@ -44,20 +55,23 @@ else
 fi
 
 echo "==> 4. Syncing Edge Function secrets"
-SECRET_ARGS=(
-  "AI_SCAN_MODEL=${AI_SCAN_MODEL:-gpt-6.1-terra}"
-  "AI_SCAN_SECOND_MODEL=${AI_SCAN_SECOND_MODEL:-gpt-6-luna}"
-  "AI_TIMEOUT_MS=${AI_TIMEOUT_MS:-15000}"
-  "AI_ARTWORK_MODEL=${AI_ARTWORK_MODEL:-gpt-image-2.5-sunburst}"
-  "AI_ARTWORK_QUALITY=${AI_ARTWORK_QUALITY:-low}"
-  "AI_ARTWORK_DAILY_LIMIT=${AI_ARTWORK_DAILY_LIMIT:-5}"
-  "AI_PRICE_MODEL=${AI_PRICE_MODEL:-gpt-6-luna}"
-  "AI_PRICE_DAILY_LIMIT=${AI_PRICE_DAILY_LIMIT:-10}"
-)
-[[ -n "${OPENAI_API_KEY:-}" ]] && SECRET_ARGS+=("OPENAI_API_KEY=$OPENAI_API_KEY")
-[[ -n "${SUPERWALL_WEBHOOK_SECRET:-}" ]] && SECRET_ARGS+=("SUPERWALL_WEBHOOK_SECRET=$SUPERWALL_WEBHOOK_SECRET")
-[[ -n "${EBAY_VERIFICATION_TOKEN:-}" ]] && SECRET_ARGS+=("EBAY_VERIFICATION_TOKEN=$EBAY_VERIFICATION_TOKEN")
-supabase secrets set "${SECRET_ARGS[@]}"
+SECRET_ARGS=()
+for name in OPENAI_API_KEY OPENROUTER_API_KEY EBAY_CLIENT_ID EBAY_CLIENT_SECRET EBAY_VERIFICATION_TOKEN SUPERWALL_WEBHOOK_SECRET; do
+  if [[ -n "${!name:-}" ]]; then SECRET_ARGS+=("$name=${!name}"); fi
+done
+# The defaults live in _shared/ai.ts. A setting left empty here is removed, so an old value cannot override them.
+OLD_SETTINGS=()
+for name in AI_SCAN_MODEL AI_SCAN_FALLBACK_MODEL AI_TIMEOUT_MS AI_ARTWORK_MODEL AI_ARTWORK_QUALITY AI_ARTWORK_DAILY_LIMIT AI_PRICE_MODEL AI_PRICE_DAILY_LIMIT; do
+  if [[ -n "${!name:-}" ]]; then
+    SECRET_ARGS+=("$name=${!name}")
+    echo "    $name=${!name} replaces the default"
+  elif is_stored "$name"; then
+    OLD_SETTINGS+=("$name")
+  fi
+done
+if is_stored AI_SCAN_SECOND_MODEL; then OLD_SETTINGS+=(AI_SCAN_SECOND_MODEL); fi
+if (( ${#SECRET_ARGS[@]} )); then supabase secrets set "${SECRET_ARGS[@]}"; fi
+if (( ${#OLD_SETTINGS[@]} )); then supabase secrets unset --yes "${OLD_SETTINGS[@]}"; fi
 
 echo "==> 5. Deploying all Edge Functions"
 supabase functions deploy health --no-verify-jwt
