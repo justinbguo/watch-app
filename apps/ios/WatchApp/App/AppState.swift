@@ -469,20 +469,26 @@ final class AppState: ObservableObject {
     /// Throws `ScanFailure`. It never answers with a watch the server did not name.
     func scan(_ photo: PreparedWatchPhoto) async throws -> ScanResponse {
         track("scan_started", properties: ["source": photo.source.rawValue, "dial_text_count": "\(photo.dialText.count)"])
+        let start = ContinuousClock.now
         do {
             let response = try await scanner.scan(jpeg: photo.jpeg, dialText: photo.dialText)
             track("watch_identified", properties: [
                 "source": "photo",
                 "match": response.match.kindName,
                 "has_estimate": "\(response.estimate != nil)",
+                "duration_ms": Self.milliseconds(since: start),
                 "quota_remaining": "\(response.quotaRemaining24h)"
             ])
             return response
         } catch {
             let failure = ScanFailure(error)
-            track("scan_failed", properties: ["reason": failure.rawValue])
+            track("scan_failed", properties: ["reason": failure.rawValue, "duration_ms": Self.milliseconds(since: start)])
             throw failure
         }
+    }
+
+    private static func milliseconds(since start: ContinuousClock.Instant) -> String {
+        "\(Int((ContinuousClock.now - start) / .milliseconds(1)))"
     }
 
     /// The newest picture for a scan. Saved watches carry their own copy.
@@ -532,15 +538,16 @@ final class AppState: ObservableObject {
     /// Looks for a price online. It outlives the Add Watch screens, so nobody waits for it to save.
     func requestPrice(_ ticket: PriceTicket) {
         guard scanPrices[ticket] == nil, priceRequests.insert(ticket).inserted else { return }
+        let start = ContinuousClock.now
         Task { [weak self, scanner, polling] in
             let price = await polling.price(ticket, scanner: scanner)
             guard let self else { return }
             priceRequests.remove(ticket)
             guard case .ready(let estimate) = price, estimate.valueCents > 0 else {
-                track("watch_price_resolved", properties: ["result": "none"])
+                track("watch_price_resolved", properties: ["result": "none", "duration_ms": Self.milliseconds(since: start)])
                 return
             }
-            track("watch_price_resolved", properties: ["result": "ready"])
+            track("watch_price_resolved", properties: ["result": "ready", "duration_ms": Self.milliseconds(since: start)])
             scanPrices[ticket] = estimate
             for watch in watches where watch.price?.ticket == ticket { service.setPrice(estimate, watchID: watch.id) }
             refresh()
