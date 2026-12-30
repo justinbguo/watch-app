@@ -59,6 +59,8 @@ struct OnboardingFlowView: View {
             ) {
                 finish(choice: "continue")
             }
+            // Onboarding is always dark.
+            .environment(\.colorScheme, .dark)
             .onAppear { recordFirstValue(scannedSample, source: "sample_scan") }
         case .collectionYears:
             ChoiceQuestionView(

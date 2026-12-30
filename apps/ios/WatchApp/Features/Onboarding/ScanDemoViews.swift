@@ -1,6 +1,23 @@
 import SwiftUI
 import UIKit
 
+/// The ground behind the scan flow: Daylight stone in Light mode, the Evening green stage in Dark mode.
+struct ScanPageBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        if colorScheme == .dark {
+            WatchDetailStage()
+        } else {
+            LinearGradient(
+                colors: [AppTheme.ScanPage.stoneTop, AppTheme.ScanPage.stoneMiddle, AppTheme.ScanPage.stoneBottom],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+    }
+}
+
 /// The payoff after a scan: the watch as large as the screen allows, and what it is worth under it.
 struct WatchScanResultView: View {
     let result: WatchScanResultModel
@@ -21,6 +38,7 @@ struct WatchScanResultView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var colorScheme
     @State private var labelCount = 0
     @State private var isShown = false
 
@@ -46,14 +64,14 @@ struct WatchScanResultView: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            OnboardingFooter(background: AppTheme.WatchStage.edge, bottomPadding: onFix == nil ? AppTheme.Space.lg : 0) {
+            OnboardingFooter(background: AppTheme.ScanPage.ground, bottomPadding: onFix == nil ? AppTheme.Space.lg : 0) {
                 PrimaryButton(title: "Continue", accessibilityID: "scan-result-continue", action: onContinue)
                 if let onFix { link("Not the right watch?", id: "scan-result-fix", action: onFix) }
             }
         }
-        // The page is green in Light and Dark, so its text and button are always the light ones.
-        .environment(\.colorScheme, .dark)
-        .environment(\.primaryButtonKind, .white)
+        // Daylight uses an emerald button; Evening, on the green stage, uses a white one.
+        .environment(\.primaryButtonKind, colorScheme == .dark ? .white : .emerald)
+        .background { ScanPageBackground().ignoresSafeArea() }
         .task { await reveal() }
     }
 
@@ -184,7 +202,7 @@ struct WatchScanResultView: View {
                 Text(result.displayName)
                     .font(AppTheme.Typography.title3)
                     .tracking(AppTheme.Tracking.title)
-                    .foregroundStyle(AppTheme.WatchStage.ink)
+                    .foregroundStyle(AppTheme.ScanPage.ink)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("scan-result-name")
                 // The labels already say this on a watch with a cutout.
@@ -222,13 +240,13 @@ struct WatchScanResultView: View {
     }
 
     private func link(_ title: String, id: String, action: @escaping () -> Void) -> some View {
-        TextLinkButton(title: title, tint: AppTheme.WatchStage.ink.opacity(0.8), accessibilityID: id, action: action)
+        TextLinkButton(title: title, tint: AppTheme.ScanPage.ink.opacity(0.8), accessibilityID: id, action: action)
     }
 
     private func caption(_ text: String) -> some View {
         Text(text)
             .font(AppTheme.Typography.feedMeta)
-            .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.75))
+            .foregroundStyle(AppTheme.ScanPage.ink.opacity(0.75))
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -237,7 +255,7 @@ struct WatchScanResultView: View {
             Text(isPricing ? WatchValueCopy.looking : WatchValueCopy.none)
                 .font(AppTheme.Typography.stepTitle)
                 .tracking(AppTheme.Tracking.stepTitle)
-                .foregroundStyle(AppTheme.WatchStage.ink)
+                .foregroundStyle(AppTheme.ScanPage.ink)
                 .accessibilityIdentifier("scan-result-value")
             caption(isPricing
                 ? "This can take a minute. Save the watch now and the price will fill in by itself."
@@ -293,12 +311,12 @@ struct WatchScanResultView: View {
         let share = min(max(CGFloat(middle - low) / CGFloat(high - low), 0), 1)
         return VStack(spacing: AppTheme.Space.xs) {
             Capsule()
-                .fill(AppTheme.WatchStage.ink.opacity(0.22))
+                .fill(AppTheme.ScanPage.ink.opacity(0.22))
                 .frame(height: 4)
                 .overlay {
                     GeometryReader { proxy in
                         Circle()
-                            .fill(AppTheme.WatchStage.ink)
+                            .fill(AppTheme.ScanPage.ink)
                             .frame(width: 14, height: 14)
                             .position(x: 7 + (proxy.size.width - 14) * share, y: proxy.size.height / 2)
                     }
@@ -318,7 +336,7 @@ struct WatchScanResultView: View {
             }
             .font(AppTheme.Typography.mono(size: 13, weight: .medium))
             .tracking(AppTheme.Tracking.numeric)
-            .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.75))
+            .foregroundStyle(AppTheme.ScanPage.ink.opacity(0.75))
         }
         .padding(.horizontal, AppTheme.Space.md)
         .accessibilityElement(children: .combine)
@@ -424,7 +442,7 @@ private struct RollingPriceText: View, Animatable {
         text
             .font(AppTheme.Typography.mono(size: size, weight: .bold))
             .tracking(AppTheme.Tracking.hero)
-            .foregroundStyle(AppTheme.WatchStage.ink)
+            .foregroundStyle(AppTheme.ScanPage.ink)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
     }

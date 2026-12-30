@@ -190,6 +190,19 @@ enum AppTheme {
         static let sheetOverrun: CGFloat = 600
     }
 
+    /// The scan flow's page. Daylight in Light mode (warm stone, the watch on it), Evening in Dark mode (the green stage).
+    /// Colors resolve from the environment's color scheme, so one view serves both.
+    enum ScanPage {
+        static let ink = FlatButton.adaptive(light: 0x1B2620, dark: 0xF2F7F4)
+        static let dim = FlatButton.adaptive(light: 0x5D625A, dark: 0xB3C2BA)
+        static let accent = FlatButton.adaptive(light: 0x006039, dark: 0x9FF0C6)
+        /// The page edge under the footer, matching the bottom of the background.
+        static let ground = FlatButton.adaptive(light: 0xDDD4C5, dark: 0x061C14)
+        static let stoneTop = SwiftUI.Color(uiColor: UIColor(hex: 0xF3EEE5))
+        static let stoneMiddle = SwiftUI.Color(uiColor: UIColor(hex: 0xE9E2D6))
+        static let stoneBottom = SwiftUI.Color(uiColor: UIColor(hex: 0xDDD4C5))
+    }
+
     /// Tags that float over the green stage. Fixed colors, so they stand out in Light and Dark.
     enum StageTag {
         static let fill = SwiftUI.Color.white
@@ -576,11 +589,12 @@ enum AppTheme {
         static let brandPickerCardHeight: CGFloat = 104
         /// Room the watch keeps on the scan result when the text needs the rest.
         static let scanResultStageMinimum: CGFloat = 260
-        static let scanReelSlot: CGFloat = 104
-        static let scanReelWatch: CGFloat = 88
-        static let scanReelPitch: CGFloat = 92
-        /// Square photo frame on the identifying stage.
-        static let scanIdentifyFrame: CGFloat = 288
+        /// The spin is the main event: big watches pass a center slot, with neighbors fading at the edges.
+        static let scanReelSlot: CGFloat = 230
+        static let scanReelWatch: CGFloat = 210
+        static let scanReelPitch: CGFloat = 150
+        /// The collector's photo sits small above the spin, as in the Daylight mockup.
+        static let scanIdentifyFrame: CGFloat = 112
         static let inviteTrayApexLift: CGFloat = InviteTray.apexLift
         static let inviteTrayShareHeight: CGFloat = InviteTray.shareHeight
     }

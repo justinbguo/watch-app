@@ -65,7 +65,6 @@ struct AddWatchSheet: View {
                 )
                 .overlay(alignment: .topTrailing) {
                     CloseIconButton(accessibilityID: "add-watch-close", action: close)
-                        .environment(\.colorScheme, .dark)
                         .padding(AppTheme.Space.md)
                 }
             case .prompt:
@@ -103,10 +102,8 @@ struct AddWatchSheet: View {
                     onFix: identification?.scan?.modelID == nil ? nil : rejectAnswer,
                     onContinue: { move(to: AddWatchFlow.stageAfterResult()) }
                 )
-                .background { WatchDetailStage().ignoresSafeArea() }
                 .overlay(alignment: .topTrailing) {
                     CloseIconButton(accessibilityID: "add-watch-close", action: close)
-                        .environment(\.colorScheme, .dark)
                         .padding(AppTheme.Space.md)
                 }
             case .confirm:

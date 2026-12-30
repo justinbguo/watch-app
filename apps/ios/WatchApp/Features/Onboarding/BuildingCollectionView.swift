@@ -32,16 +32,11 @@ struct BuildingCollectionView: View {
             frame
             WatchReel(images: reel, landing: landing, isMatched: isLanded, isStill: reduceMotion || LaunchConfiguration.shortensScan, onStop: land)
                 .frame(height: AppTheme.Layout.scanReelSlot)
-                .background {
-                    RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous)
-                        .fill(AppTheme.WatchStage.ink.opacity(isLanded ? 0.2 : 0.1))
-                        .frame(width: AppTheme.Layout.scanReelSlot)
-                }
             VStack(spacing: AppTheme.Space.md) {
                 Text(headline)
                     .font(AppTheme.Typography.stepTitle)
                     .tracking(AppTheme.Tracking.stepTitle)
-                    .foregroundStyle(AppTheme.WatchStage.ink)
+                    .foregroundStyle(AppTheme.ScanPage.ink)
                     .multilineTextAlignment(.center)
                     .contentTransition(.opacity)
                     .accessibilityAddTraits([.isHeader, .updatesFrequently])
@@ -52,8 +47,7 @@ struct BuildingCollectionView: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { WatchDetailStage().ignoresSafeArea() }
-        .environment(\.colorScheme, .dark)
+        .background { ScanPageBackground().ignoresSafeArea() }
         .background(alignment: .topLeading) {
             AccessibilityStageMarker(identifier: "building-collection")
         }
@@ -76,7 +70,7 @@ struct BuildingCollectionView: View {
             .overlay {
                 ViewfinderCorners()
                     .stroke(
-                        isLanded ? AppTheme.Color.emerald : AppTheme.WatchStage.ink,
+                        isLanded ? AppTheme.Color.emerald : AppTheme.ScanPage.ink,
                         style: StrokeStyle(lineWidth: isLanded ? 4 : 3, lineCap: .round, lineJoin: .round)
                     )
                     .padding(isLanded ? -6 : -12)
@@ -88,7 +82,7 @@ struct BuildingCollectionView: View {
             ForEach(steps, id: \.rawValue) { step in
                 let isStarted = WatchScanIdentifyProgress.phase(for: step, completedCount: completedCount) != .pending
                 Capsule()
-                    .fill(AppTheme.WatchStage.ink.opacity(0.2))
+                    .fill(AppTheme.ScanPage.ink.opacity(0.2))
                     .overlay {
                         Capsule()
                             .fill(AppTheme.Color.emerald)
