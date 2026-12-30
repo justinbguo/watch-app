@@ -7,7 +7,8 @@ Tools that measure the watch scan on labeled photos. They run the server's own c
 - `bench.ts compare labels,fresh,held,practice <model> <model>:<idea>` scores readers side by side, on the photos they all answered.
 - `misses.ts [model]` lists every wrong name, version guess, dial color and metal.
 - `price-lab.ts` loads eBay listings for every studied watch into memory and compares the rules in `price-ways.ts`. Nothing is stored. One load takes about 900 of our 5,000 daily eBay calls, which production shares.
-- `final.ts` scores the sealed photos once, against the marks in `data/eval/RULES.md`. It shows nothing until every photo has an answer. If the AI or eBay goes down, run it again to ask only the photos that are left.
+- `final.ts --studied` prices the studied photos with the finished code, from saved AI answers. It costs eBay calls and no AI money. Run it before the sealed photos.
+- `final.ts --open-the-sealed-set` scores the sealed photos once, against the marks in `data/eval/RULES.md`. It shows nothing until every photo has an answer. If the AI or eBay goes down, run it again to ask only the photos that are left.
 
 The command for each tool is at the top of its file. Keys come from `.env` at the root of the repo. `deno task test` checks the scoring rules, not accuracy.
 
