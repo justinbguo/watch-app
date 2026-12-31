@@ -34,13 +34,17 @@ struct CollectionViewModeSwitcher: View {
 /// The watch sits in a studio tile; the caption floats on the canvas below.
 struct CollectionWatchCard: View {
     let watch: Watch
-    var valueCents: Int
+    var valueCents: Int?
     var gainCents: Int?
     var tenthsOfPercent: Int?
     var mode: CollectionViewMode
 
     private var deltaText: String {
         gainCents.map { PortfolioChartFormatting.deltaLine(cents: $0, tenthsOfPercent: tenthsOfPercent) } ?? ""
+    }
+
+    private var priceText: String {
+        valueCents.map { CurrencyMath.formatUSD(cents: $0) } ?? WatchValueCopy.none
     }
 
     var body: some View {
@@ -55,7 +59,7 @@ struct CollectionWatchCard: View {
 
             EditorialFloatingCaption(
                 title: title,
-                priceText: CurrencyMath.formatUSD(cents: valueCents),
+                priceText: priceText,
                 deltaText: deltaText,
                 deltaCents: gainCents,
                 compact: isThreeColumn
@@ -63,7 +67,7 @@ struct CollectionWatchCard: View {
         }
         .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .top)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(watch.displayName), \(CurrencyMath.formatUSD(cents: valueCents)), \(deltaText)")
+        .accessibilityLabel("\(watch.displayName), \(priceText), \(deltaText)")
         .accessibilityIdentifier(accessibilityID)
     }
 

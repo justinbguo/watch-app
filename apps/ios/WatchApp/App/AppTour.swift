@@ -42,11 +42,13 @@ final class AppTour: ObservableObject {
     }
 
     @Published private(set) var stop: Stop?
-    /// Frames in screen coordinates, reported by `tourTarget`.
-    @Published private(set) var frames: [Stop: CGRect] = [:]
+    /// Frames in screen coordinates, reported by `tourTarget` on every scroll frame. Not published, because `RootTabView` observes the tour.
+    private(set) var frames: [Stop: CGRect] = [:]
 
     func report(_ frame: CGRect, for target: Stop) {
-        if frames[target] != frame { frames[target] = frame }
+        guard frames[target] != frame else { return }
+        if stop != nil { objectWillChange.send() }
+        frames[target] = frame
     }
 
     func start() { stop = Stop.allCases.first }

@@ -17,6 +17,8 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
     var reference: String?
     /// `nil` hides the price, chart, and timeframes.
     var valueCents: Int?
+    /// Says that a price is missing, rather than hidden.
+    var missingValueText: String? = nil
     var points: (PortfolioRange) -> [PortfolioPoint]
     var change: ([PortfolioPoint]) -> WatchDetailChange
     @ViewBuilder var artwork: Artwork
@@ -83,6 +85,13 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
                 .padding(.horizontal, AppTheme.Space.md)
             if let valueCents {
                 valuation(latestCents: valueCents, points: points(range))
+            } else if let missingValueText {
+                Text(missingValueText)
+                    .font(AppTheme.Typography.callout)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .padding(.horizontal, AppTheme.Space.md)
+                    .padding(.top, AppTheme.Space.sm)
+                    .accessibilityIdentifier("watch-detail-no-value")
             }
             content
                 .padding(.top, AppTheme.Space.sm)
@@ -195,6 +204,8 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
 struct WatchDetailRow: View {
     let title: String
     let value: String
+    /// Off for words, which use Inter.
+    var usesMono: Bool = true
     var showsDivider: Bool = true
     var accessibilityID: String? = nil
     /// Makes the whole row a button with a pencil after its value.
@@ -218,10 +229,10 @@ struct WatchDetailRow: View {
     private var row: some View {
         GroupedRow(title: title, showsDivider: showsDivider) {
             Text(value)
-                .font(AppTheme.Typography.mono(size: 16, weight: .medium))
+                .font(usesMono ? AppTheme.Typography.mono(size: 16, weight: .medium) : AppTheme.Typography.callout)
                 .monospacedDigit()
-                .tracking(AppTheme.Tracking.numeric)
-                .foregroundStyle(AppTheme.Color.textPrimary)
+                .tracking(usesMono ? AppTheme.Tracking.numeric : 0)
+                .foregroundStyle(usesMono ? AppTheme.Color.textPrimary : AppTheme.Color.textSecondary)
                 .multilineTextAlignment(.trailing)
                 .accessibilityIdentifier(accessibilityID ?? "")
             if onEdit != nil {
@@ -231,6 +242,47 @@ struct WatchDetailRow: View {
                     .accessibilityHidden(true)
             }
         }
+    }
+}
+
+/// Links to the listings behind an online price. OpenAI's search terms ask for visible, clickable sources.
+struct PriceSourceLinks: View {
+    let sources: [PriceSource]
+    var pricedOn: String?
+    var hasOtherColors = false
+
+    var body: some View {
+        if !links.isEmpty {
+            Text(sentence)
+                .font(AppTheme.Typography.caption)
+                .foregroundStyle(AppTheme.Color.textSecondary)
+                .tint(AppTheme.Color.accent)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("price-sources")
+        }
+    }
+
+    /// One link per site.
+    private var links: [(site: String, url: URL)] {
+        var seen = Set<String>()
+        return sources.compactMap { source in
+            guard let url = URL(string: source.url), ["https", "http"].contains(url.scheme),
+                  seen.insert(source.site).inserted else { return nil }
+            return (source.site, url)
+        }
+    }
+
+    private var sentence: AttributedString {
+        var text = AttributedString("Based on asking prices at ")
+        for (index, link) in links.enumerated() {
+            if index > 0 { text += AttributedString(index == links.count - 1 ? " and " : ", ") }
+            var site = AttributedString(link.site)
+            site.link = link.url
+            site.underlineStyle = .single
+            text += site
+        }
+        text += AttributedString(PriceAge.label(pricedOn).map { " on \($0)." } ?? ".")
+        return hasOtherColors ? text + AttributedString(" Too few match your color, so other colors count too.") : text
     }
 }
 

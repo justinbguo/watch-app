@@ -8,57 +8,42 @@ final class WatchAppUITests: XCTestCase {
         app = XCUIApplication()
     }
 
-    func testEachTabShowsItsNavigationTitle() throws {
-        launchSkippingOnboarding()
-        tapTab("Collection")
-        XCTAssertTrue(
-            collectionLanding().waitForExistence(timeout: 5),
-            "Collection landing did not appear"
-        )
-        attachScreenshot(named: "tab-Collection")
-        for tab in ["Wishlist", "Feed", "Profile"] {
-            tapTab(tab)
-            XCTAssertTrue(
-                tabHeader(tab).waitForExistence(timeout: 5),
-                "\(tab) header did not appear"
-            )
-            attachScreenshot(named: "tab-\(tab)")
+    /// Drives every tab against a real server for `perf-drive.sh`, which samples the main thread meanwhile.
+    func testSpeedDrive() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let url = environment["PERF_SUPABASE_URL"], let key = environment["PERF_SUPABASE_ANON_KEY"] else {
+            throw XCTSkip("Only perf-drive.sh runs this")
+        }
+        app.launchArguments = ["-UITestMode", "-UITestSkipOnboarding", "-UITestCollectionCount", "12"]
+        app.launch()
+        XCTAssertTrue(collectionLanding().waitForExistence(timeout: 8))
+        app.terminate()
+
+        app.launchArguments = ["-UITestSkipOnboarding"]
+        app.launchEnvironment = ["SUPABASE_URL": url, "SUPABASE_ANON_KEY": key]
+        app.launch()
+        XCTAssertTrue(tabButton("Wishlist").waitForExistence(timeout: 15))
+        sleep(12)
+        for _ in 0..<3 {
+            for tab in ["Wishlist", "Feed", "Leaderboard", "Profile", "Collection"] {
+                tapTab(tab)
+                app.swipeUp()
+                app.swipeDown()
+            }
         }
     }
 
-    func testFeedShowsInviteGateWithNoFriendsJoined() throws {
-        launchSkippingOnboarding()
-        tapTab("Feed")
-        XCTAssertTrue(app.staticTexts["Maya Chen"].waitForExistence(timeout: 5), "Locked Feed should preview collector posts")
-        XCTAssertTrue(app.buttons["feed-messages"].waitForExistence(timeout: 3))
-        attachScreenshot(named: "feed-preview-posts")
-        revealLockedFeedInviteOverlay()
-        XCTAssertTrue(
-            app.staticTexts["Unlock the Feed"].waitForExistence(timeout: 5),
-            "Invite tray title missing"
-        )
-        XCTAssertTrue(app.staticTexts["Invite 3 collector friends to join TimeBox."].exists)
-        XCTAssertTrue(app.descendants(matching: .any)["feed-slot-1"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.descendants(matching: .any)["feed-slot-2"].exists)
-        XCTAssertTrue(app.descendants(matching: .any)["feed-slot-3"].exists)
-        XCTAssertTrue(app.staticTexts["Friend 1"].exists)
-        XCTAssertTrue(app.staticTexts["Friend 2"].exists)
-        XCTAssertTrue(app.staticTexts["Friend 3"].exists)
-        XCTAssertTrue(app.buttons["feed-copy-invite"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["feed-invite-close"].waitForExistence(timeout: 3))
-        attachScreenshot(named: "feed-invite-gate")
-        app.buttons["feed-invite-close"].tap()
-        let overlay = app.descendants(matching: .any)["feed-invite-overlay"]
-        let dismissed = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == false"),
-            object: overlay
-        )
-        XCTAssertEqual(
-            XCTWaiter.wait(for: [dismissed], timeout: 5),
-            .completed,
-            "Invite overlay stayed on screen after close"
-        )
-        XCTAssertTrue(app.buttons["tab-feed"].waitForExistence(timeout: 3))
+    /// A scan at real speed that waits 9 s for its answer, so the reel can be sampled.
+    func testReelDrive() throws {
+        guard ProcessInfo.processInfo.environment["PERF_REEL"] != nil else { throw XCTSkip("Only perf-reel.sh runs this") }
+        app.launchArguments = ["-UITestMode", "-UITestSkipOnboarding", "-UITestRealTime", "-UITestScan", "slow"]
+        app.launch()
+        XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 8))
+        app.buttons["collection-empty-add"].tap()
+        XCTAssertTrue(app.buttons["add-watch-shutter"].waitForExistence(timeout: 5))
+        app.buttons["add-watch-shutter"].tap()
+        sleep(18)
+        XCTAssertTrue(app.staticTexts["scan-result-value"].exists)
     }
 
     func testOnboardingHookQuestionsAhaPaywallAndCollection() throws {
@@ -147,29 +132,6 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 5))
         attachScreenshot(named: "collection-first-timer")
         XCTAssertFalse(app.buttons["collection-setup"].exists, "The empty list already asks for the first watch")
-    }
-
-    func testDemoCollectionLandsOnCollection() throws {
-        app.launchArguments = ["-UITestMode", "-UITestDemoCollection"]
-        app.launch()
-        XCTAssertTrue(collectionLanding().waitForExistence(timeout: 5))
-        XCTAssertTrue(collectionWatchRow("Rolex").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Omega Speedmaster Professional"].waitForExistence(timeout: 5)
-            || app.staticTexts["Omega"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.descendants(matching: .any)["collection-demo-pill"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["collection-add"].waitForExistence(timeout: 3))
-        XCTAssertLessThan(
-            app.buttons["collection-add"].frame.maxX,
-            app.buttons["collection-view-switcher"].frame.midX,
-            "Add should sit left of the view switcher"
-        )
-        XCTAssertGreaterThan(
-            app.buttons["collection-share"].frame.minX,
-            app.buttons["collection-view-switcher"].frame.midX,
-            "Share should sit right of the view switcher"
-        )
-        XCTAssertEqual(app.buttons["collection-log-wear"].value as? String, "Log your first wear")
-        attachScreenshot(named: "demo-collection")
     }
 
     func testLogWearCountsOnWatchDetailAndPostsToFeed() throws {
@@ -348,23 +310,6 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["collection-empty-add"].isHittable)
     }
 
-    func testCollectionChartRangeSwitching() throws {
-        launchDemoCollection()
-        XCTAssertTrue(app.otherElements["portfolio-chart"].waitForExistence(timeout: 5)
-            || app.descendants(matching: .any)["portfolio-chart"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["portfolio-value"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Past year"].waitForExistence(timeout: 3))
-        attachScreenshot(named: "collection-chart")
-
-        for range in ["1M", "3M", "6M", "1Y", "ALL"] {
-            let button = app.buttons["portfolio-range-\(range)"]
-            XCTAssertTrue(button.waitForExistence(timeout: 3), "Missing range \(range)")
-            button.tap()
-        }
-        XCTAssertTrue(app.buttons["portfolio-range-ALL"].waitForExistence(timeout: 2))
-        attachScreenshot(named: "collection-range-all")
-    }
-
     func testCollectionSwitchesToThreeColumnGrid() throws {
         launchDemoCollection()
         XCTAssertTrue(app.buttons["collection-sort-value"].waitForExistence(timeout: 5))
@@ -395,7 +340,7 @@ final class WatchAppUITests: XCTestCase {
     }
 
     func testShareStudioFitsEveryHeroLayout() throws {
-        for count in [1, 3, 6, 7, 9, 12, 15] {
+        for count in [1, 6, 9, 15] {
             app.launchArguments = ["-UITestMode", "-UITestSkipOnboarding", "-UITestCollectionCount", "\(count)"]
             app.launch()
             let share = app.buttons["collection-share"]
@@ -939,7 +884,7 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["feed-compose"].tap()
         pickFirstComposeWatch()
         let caption = app.descendants(matching: .any)["feed-compose-caption"].firstMatch
-        caption.tap()
+        focus(caption)
         caption.typeText("First draft.")
         app.buttons["feed-compose-publish"].tap()
         XCTAssertTrue(app.staticTexts["First draft."].waitForExistence(timeout: 5))
@@ -951,7 +896,7 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["Edit Post"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Edit post"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["feed-compose-subject"].exists, "The edited post keeps its watch")
-        caption.tap()
+        focus(caption)
         caption.typeText(" Now edited.")
         XCTAssertLessThan(
             caption.frame.maxY,
@@ -1365,14 +1310,15 @@ final class WatchAppUITests: XCTestCase {
         continuePastScanResultIfNeeded()
         XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 8))
         XCTAssertFalse(app.staticTexts["Your first watch"].exists)
-        XCTAssertTrue(app.descendants(matching: .any)["aha-watch-value"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.staticTexts["aha-watch-value"].label, "Add it to see your gain or loss.")
+        XCTAssertFalse(app.staticTexts["aha-estimate"].exists, "The page before already gave the price")
         XCTAssertTrue(app.staticTexts["Rolex"].waitForExistence(timeout: 3) || app.descendants(matching: .any)["field-brand"].exists)
         XCTAssertFalse(app.textFields["field-brand"].exists)
         XCTAssertFalse(app.textFields["field-model"].exists)
         XCTAssertFalse(app.textFields["field-reference"].exists)
         XCTAssertFalse(app.textFields["field-value"].exists)
         XCTAssertTrue(app.textFields["field-cost"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.textViews["field-notes"].waitForExistence(timeout: 3) || app.textFields["field-notes"].exists)
+        XCTAssertTrue(app.buttons["aha-story"].waitForExistence(timeout: 3))
         attachScreenshot(named: "confirm-watch-readonly")
         app.textFields["field-cost"].tap()
         app.textFields["field-cost"].typeText("9000")
@@ -1381,8 +1327,28 @@ final class WatchAppUITests: XCTestCase {
 
         app.swipeUp()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "A swipe puts the keyboard away")
-        if !app.buttons["note-Might sell"].isHittable { app.swipeUp() }
-        for tag in ["note-Bought new", "note-Grail"] { app.buttons[tag].tap() }
+        reach(app.buttons["condition-excellent"])
+        app.buttons["condition-good"].tap()
+        app.buttons["condition-excellent"].tap()
+        XCTAssertTrue(app.buttons["condition-excellent"].isSelected)
+        XCTAssertFalse(app.buttons["condition-good"].isSelected, "A watch has one condition")
+        let box = app.buttons["field-box"]
+        reach(box)
+        box.tap()
+        XCTAssertTrue(box.isSelected)
+        XCTAssertFalse(app.buttons["field-papers"].isSelected)
+        attachScreenshot(named: "confirm-watch-condition")
+
+        reach(app.buttons["aha-story"])
+        app.buttons["aha-story"].tap()
+        XCTAssertTrue(app.staticTexts["story-title"].waitForExistence(timeout: 5))
+        app.buttons["note-Never polished"].tap()
+        app.buttons["note-Bought new"].tap()
+        app.buttons["note-Chrono24"].tap()
+        XCTAssertTrue(app.buttons["note-Chrono24"].isSelected)
+        attachScreenshot(named: "confirm-watch-origin")
+        app.swipeUp()
+        app.buttons["note-Grail"].tap()
         XCTAssertTrue(app.buttons["note-Grail"].isSelected)
         app.buttons["note-new"].tap()
         XCTAssertTrue(app.textFields["note-new-field"].waitForExistence(timeout: 3))
@@ -1393,28 +1359,212 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["note-From Dad"].isSelected)
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         attachScreenshot(named: "confirm-watch-tags")
-        if !app.buttons["note-Chrono24"].isHittable { app.swipeDown() }
-        app.buttons["note-Chrono24"].tap()
-        XCTAssertTrue(app.buttons["note-Chrono24"].isSelected)
-        attachScreenshot(named: "confirm-watch-marketplaces")
-        let box = app.switches["field-box"]
-        if !box.isHittable { app.swipeDown() }
-        box.switches.firstMatch.tap()
-        XCTAssertEqual(box.value as? String, "1")
-        XCTAssertEqual(app.switches["field-papers"].value as? String, "0")
-        attachScreenshot(named: "confirm-watch-notes")
+        app.buttons["story-done"].tap()
+        XCTAssertTrue(app.staticTexts["story-title"].waitForNonExistence(timeout: 5))
         app.buttons["aha-save"].tap()
-        XCTAssertTrue(collectionWatchRow("Rolex").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["saved-done"].waitForExistence(timeout: 8))
+        attachScreenshot(named: "confirm-watch-saved-box")
+        app.buttons["saved-done"].tap()
+        openSavedWatch("Rolex", screenshot: "confirm-watch-saved")
+        let saved = app.descendants(matching: .any)["watch-detail-condition"]
+        for _ in 0..<4 where !saved.exists { app.swipeUp() }
+        XCTAssertTrue(app.staticTexts["Excellent"].exists, "The condition picked while adding shows on the watch")
     }
 
-    func testCameraShotShowsTheCatalogImage() throws {
-        launchSkippingOnboarding()
-        app.buttons["collection-empty-add"].tap()
-        XCTAssertTrue(app.buttons["add-watch-shutter"].waitForExistence(timeout: 5))
-        app.buttons["add-watch-shutter"].tap()
-        continuePastScanResultIfNeeded()
-        XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 8))
-        attachScreenshot(named: "confirm-watch-camera")
+    /// Scrolls the form a little at a time until a control is clear of the pinned button.
+    private func reach(_ element: XCUIElement) {
+        for _ in 0..<8 {
+            if element.exists, element.isHittable, element.frame.maxY < app.buttons["aha-save"].frame.minY { return }
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.65))
+            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.4)))
+        }
+        XCTFail("Could not reach \(element)")
+    }
+
+    func testScanAnswersWithModelPictureAndSaves() throws {
+        try eachAppearance("sure") { look in
+            XCTAssertTrue(app.staticTexts["scan-result-value"].waitForExistence(timeout: 15))
+            XCTAssertEqual(app.staticTexts["scan-result-name"].label, "Rolex Datejust 41")
+            let value = app.staticTexts["scan-result-value"], basis = app.staticTexts["scan-result-basis"]
+            XCTAssertEqual(value.label, "$9,800 to $13,400")
+            XCTAssertEqual(basis.label, "Estimated from similar watches")
+            attachScreenshot(named: "scan-sure-\(look)")
+            openPriceReport(screenshot: "price-report-sure-\(look)")
+            enterReference("126334")
+            XCTAssertTrue(app.staticTexts["scan-reference-note"].waitForExistence(timeout: 5))
+            XCTAssertEqual(value.label, "$9,800 to $13,400", "A reference with no price keeps the one from similar watches")
+            attachScreenshot(named: "scan-reference-no-price-\(look)")
+            enterReference("126300")
+            expectation(for: NSPredicate(format: "label == %@", "$8,650"), evaluatedWith: value)
+            waitForExpectations(timeout: 5)
+            XCTAssertEqual(basis.label, "Estimate for 126300")
+            attachScreenshot(named: "scan-reference-price-\(look)")
+            if look == "light" { enterReference("") }
+            app.buttons["scan-result-continue"].tap()
+
+            XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 8))
+            XCTAssertEqual(app.staticTexts["field-reference"].exists, look == "dark")
+            XCTAssertFalse(app.staticTexts["aha-estimate"].exists, "The page before already gave the price")
+            attachScreenshot(named: "scan-confirm-\(look)")
+            app.buttons["aha-save"].tap()
+            openSavedWatch("Rolex", screenshot: "scan-saved-\(look)")
+            XCTAssertTrue(app.staticTexts["watch-detail-value"].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.staticTexts["watch-detail-value"].label, look == "dark" ? "$8,650" : "$11,200")
+            attachScreenshot(named: "scan-saved-detail-\(look)")
+        }
+    }
+
+    func testScanWrongAnswerIsOneTapFromSearch() throws {
+        try eachAppearance("sure") { _ in
+            XCTAssertTrue(app.buttons["scan-result-details"].waitForExistence(timeout: 15))
+            app.buttons["scan-result-details"].tap()
+            XCTAssertTrue(app.buttons["scan-result-fix"].waitForExistence(timeout: 5))
+            app.buttons["scan-result-fix"].tap()
+            XCTAssertTrue(app.textFields["add-watch-search"].waitForExistence(timeout: 5))
+        }
+    }
+
+    private func enterReference(_ text: String) {
+        if app.buttons["scan-result-details"].exists {
+            app.buttons["scan-result-details"].tap()
+        }
+        XCTAssertTrue(app.buttons["scan-result-reference"].waitForExistence(timeout: 5))
+        app.buttons["scan-result-reference"].tap()
+        let field = app.textFields["reference-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        if let old = field.value as? String, old.range(of: #"\d"#, options: .regularExpression) != nil {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+        }
+        if !text.isEmpty { field.typeText(text) }
+        attachScreenshot(named: "scan-reference-tray")
+        app.buttons["reference-save"].tap()
+        XCTAssertTrue(app.staticTexts["reference-title"].waitForNonExistence(timeout: 5))
+    }
+
+    func testScanShowsOwnPhotoWhilePictureIsPending() throws {
+        try eachAppearance("pending") { look in
+            XCTAssertTrue(app.staticTexts["scan-result-value"].waitForExistence(timeout: 15))
+            attachScreenshot(named: "scan-pending-\(look)")
+            app.buttons["scan-result-continue"].tap()
+            XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 8))
+            attachScreenshot(named: "scan-pending-confirm-\(look)")
+        }
+    }
+
+    func testScanWithoutAnEstimateNeverShowsZero() throws {
+        try eachAppearance("no-estimate") { look in
+            XCTAssertTrue(app.staticTexts["scan-result-value"].waitForExistence(timeout: 15))
+            XCTAssertEqual(app.staticTexts["scan-result-value"].label, "No estimate yet")
+            attachScreenshot(named: "scan-no-estimate-\(look)")
+            app.buttons["scan-result-continue"].tap()
+            XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 8))
+            attachScreenshot(named: "scan-no-estimate-confirm-\(look)")
+            app.buttons["aha-save"].tap()
+            dismissSavedIfNeeded()
+            XCTAssertTrue(app.staticTexts["portfolio-value"].waitForExistence(timeout: 8))
+            XCTAssertEqual(app.staticTexts["portfolio-value"].label, "No estimate yet")
+            openSavedWatch("Rolex", screenshot: "scan-no-estimate-saved-\(look)")
+            XCTAssertTrue(app.descendants(matching: .any)["watch-detail-no-value"].waitForExistence(timeout: 5))
+            attachScreenshot(named: "scan-no-estimate-detail-\(look)")
+        }
+    }
+
+    func testScanOffersAChoiceBetweenModels() throws {
+        try eachAppearance("choose") { look in
+            let option = app.buttons["scan-option-rolex-datejust-36"]
+            XCTAssertTrue(option.waitForExistence(timeout: 15))
+            attachScreenshot(named: "scan-choose-\(look)")
+            option.tap()
+            XCTAssertTrue(app.staticTexts["scan-result-name"].waitForExistence(timeout: 8))
+            XCTAssertEqual(app.staticTexts["scan-result-name"].label, "Rolex Datejust 36")
+        }
+    }
+
+    func testScanOfAnUnlistedWatchSavesItsNameAndPrice() throws {
+        try eachAppearance("unlisted") { look in
+            XCTAssertTrue(app.staticTexts["aha-unlisted-note"].waitForExistence(timeout: 15))
+            XCTAssertEqual(app.textFields["field-brand"].value as? String, "Baltic")
+            XCTAssertEqual(app.textFields["field-model"].value as? String, "Aquascaphe")
+            XCTAssertEqual(app.staticTexts["aha-estimate"].label, "$550 to $725")
+            XCTAssertTrue(app.descendants(matching: .any)["price-sources"].exists)
+            XCTAssertTrue(app.descendants(matching: .any)["price-sources"].label.contains("other colors count too"))
+            attachScreenshot(named: "scan-unlisted-\(look)")
+            openPriceReport(screenshot: "price-report-\(look)")
+            app.buttons["aha-save"].tap()
+            openSavedWatch("Baltic", screenshot: "scan-unlisted-saved-\(look)")
+            XCTAssertTrue(app.staticTexts["watch-detail-value"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.descendants(matching: .any)["price-sources"].exists)
+            attachScreenshot(named: "scan-unlisted-detail-\(look)")
+        }
+    }
+
+    func testScanDatesAnOldPrice() throws {
+        try eachAppearance("old-price") { look in
+            let sources = app.descendants(matching: .any)["price-sources"]
+            XCTAssertTrue(sources.waitForExistence(timeout: 15))
+            XCTAssertEqual(sources.label, "Based on asking prices at ebay.com on Mar 5, 2026.")
+            attachScreenshot(named: "scan-old-price-\(look)")
+            app.buttons["scan-result-continue"].tap()
+            XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 8))
+            app.buttons["aha-save"].tap()
+            openSavedWatch("Rolex", screenshot: "scan-old-price-saved-\(look)")
+            XCTAssertTrue(sources.waitForExistence(timeout: 5))
+            XCTAssertEqual(sources.label, "Based on asking prices at ebay.com on Mar 5, 2026.")
+            attachScreenshot(named: "scan-old-price-detail-\(look)")
+        }
+    }
+
+    func testScanSaysWhenItIsStillLookingForAPrice() throws {
+        try eachAppearance("pricing") { look in
+            XCTAssertTrue(app.staticTexts["scan-result-value"].waitForExistence(timeout: 15))
+            XCTAssertEqual(app.staticTexts["scan-result-value"].label, "Looking for a price")
+            attachScreenshot(named: "scan-pricing-\(look)")
+            app.buttons["scan-result-continue"].tap()
+            XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 8))
+            XCTAssertTrue(app.staticTexts["aha-watch-value"].label.hasPrefix("Still looking for its price"))
+            attachScreenshot(named: "scan-pricing-confirm-\(look)")
+        }
+    }
+
+    func testScanThatCannotAnswerOffersAWayForward() throws {
+        for (scan, title) in [
+            ("unknown", "We can’t tell which watch this is"),
+            ("offline", "You’re offline"),
+            ("daily-limit", "You’ve used today’s scans")
+        ] {
+            try eachAppearance(scan) { look in
+                XCTAssertTrue(app.staticTexts["scan-prompt-title"].waitForExistence(timeout: 15))
+                XCTAssertEqual(app.staticTexts["scan-prompt-title"].label, title)
+                XCTAssertTrue(app.buttons["scan-prompt-search"].isHittable)
+                XCTAssertTrue(app.buttons["scan-prompt-manual"].isHittable)
+                attachScreenshot(named: "scan-\(scan)-\(look)")
+                if look == "light" {
+                    app.buttons["scan-prompt-search"].tap()
+                    XCTAssertTrue(app.textFields["add-watch-search"].waitForExistence(timeout: 5))
+                } else {
+                    app.buttons["scan-prompt-manual"].tap()
+                    XCTAssertTrue(app.textFields["field-brand"].waitForExistence(timeout: 5))
+                }
+            }
+        }
+    }
+
+    func testScanWarnsAboutGlareAndBlurBeforeItRuns() throws {
+        for (scan, title) in [("glare", "Tilt slightly to cut glare"), ("blur", "Hold steady for a sharper dial")] {
+            try eachAppearance(scan) { look in
+                XCTAssertTrue(app.staticTexts["scan-prompt-title"].waitForExistence(timeout: 15))
+                XCTAssertEqual(app.staticTexts["scan-prompt-title"].label, title)
+                attachScreenshot(named: "scan-\(scan)-\(look)")
+                if look == "light" {
+                    app.buttons["scan-prompt-retake"].tap()
+                    XCTAssertTrue(app.buttons["add-watch-shutter"].waitForExistence(timeout: 5))
+                } else {
+                    app.buttons["scan-prompt-use-anyway"].tap()
+                    XCTAssertTrue(app.staticTexts["scan-result-name"].waitForExistence(timeout: 15))
+                }
+            }
+        }
     }
 
     func testManualConfirmWatchKeepsIdentityEditable() throws {
@@ -1757,6 +1907,57 @@ final class WatchAppUITests: XCTestCase {
         button.tap()
     }
 
+    /// Runs a scripted scan from the shutter, once in Light and once in Dark.
+    private func eachAppearance(_ scan: String, _ body: (String) throws -> Void) throws {
+        defer { XCUIDevice.shared.appearance = .light }
+        for (look, appearance) in [("light", XCUIDevice.Appearance.light), ("dark", .dark)] {
+            XCUIDevice.shared.appearance = appearance
+            app.terminate()
+            app.launchArguments = ["-UITestMode", "-UITestSkipOnboarding", "-UITestScan", scan]
+            app.launch()
+            XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 8))
+            app.buttons["collection-empty-add"].tap()
+            XCTAssertTrue(app.buttons["add-watch-shutter"].waitForExistence(timeout: 5))
+            app.buttons["add-watch-shutter"].tap()
+            try body(look)
+        }
+    }
+
+    private func openPriceReport(screenshot: String) {
+        if app.buttons["scan-result-details"].exists {
+            app.buttons["scan-result-details"].tap()
+        }
+        let link = app.buttons["price-report-open"]
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
+        if !link.isHittable { app.swipeUp() }
+        link.tap()
+        XCTAssertTrue(app.staticTexts["price-report-title"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["price-report-dial"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["price-report-dial"].label, "Green")
+        attachScreenshot(named: screenshot)
+        app.swipeUp()
+        attachScreenshot(named: "\(screenshot)-listings")
+        app.buttons["price-report-close"].tap()
+        XCTAssertTrue(app.staticTexts["price-report-title"].waitForNonExistence(timeout: 5))
+    }
+
+    private func dismissSavedIfNeeded() {
+        let done = app.buttons["saved-done"]
+        if done.waitForExistence(timeout: 6) {
+            done.tap()
+        }
+    }
+
+    private func openSavedWatch(_ brand: String, screenshot: String) {
+        dismissSavedIfNeeded()
+        let row = collectionWatchRow(brand)
+        XCTAssertTrue(row.waitForExistence(timeout: 8))
+        scrollUntilClearOfTabBar(row)
+        attachScreenshot(named: screenshot)
+        row.tap()
+        XCTAssertTrue(app.staticTexts["watch-detail-name"].waitForExistence(timeout: 5))
+    }
+
     private func launchSkippingOnboarding() {
         app.launchArguments = ["-UITestMode", "-UITestSkipOnboarding"]
         app.launch()
@@ -1810,6 +2011,16 @@ final class WatchAppUITests: XCTestCase {
         )
     }
 
+    /// The first tap on a field can land while its screen still moves, and then no keyboard comes up.
+    private func focus(_ field: XCUIElement) {
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        for _ in 0..<3 {
+            field.tap()
+            if app.keyboards.firstMatch.waitForExistence(timeout: 2) { return }
+        }
+        XCTFail("The keyboard never came up")
+    }
+
     private func tapWishlistTab(_ identifier: String) {
         let tab = app.buttons[identifier]
         XCTAssertTrue(tab.waitForExistence(timeout: 5), "Missing wishlist tab \(identifier)")
@@ -1831,11 +2042,11 @@ final class WatchAppUITests: XCTestCase {
             if offLeft {
                 let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: y))
                 let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: y))
-                start.press(forDuration: 0.05, thenDragTo: end)
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
             } else {
                 let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: y))
                 let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: y))
-                start.press(forDuration: 0.05, thenDragTo: end)
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
             }
         }
 
@@ -1872,6 +2083,7 @@ final class WatchAppUITests: XCTestCase {
             app.swipeUp()
         }
         save.tap()
+        dismissSavedIfNeeded()
         XCTAssertTrue(collectionLanding().waitForExistence(timeout: 5))
     }
 

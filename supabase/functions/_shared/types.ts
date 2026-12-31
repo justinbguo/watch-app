@@ -6,6 +6,7 @@ export type ApiErrorCode =
   | "method_not_allowed"
   | "payload_too_large"
   | "rate_limited"
+  | "scans_paused"
   | "upstream_error"
   | "internal_error";
 
@@ -66,34 +67,3 @@ export const PRICING_CATALOG_PRODUCTS: Readonly<Record<string, ProductMapping>> 
     offer: "rescue",
   },
 } as const;
-
-export interface CatalogWatchRow {
-  readonly id: string;
-  readonly brand: string;
-  readonly model: string;
-  readonly line_name: string;
-  readonly reference: string;
-  readonly artwork_style: string;
-  readonly estimated_market_value: number;
-  readonly currency: string;
-}
-
-export interface PricePoint {
-  readonly date: string;
-  readonly value_cents: number;
-}
-
-export interface WatchIdentificationResponse {
-  readonly brand: string;
-  readonly model: string;
-  readonly reference_number: string;
-  readonly estimated_market_value_cents: number;
-  readonly currency_code: string;
-  readonly confidence: number;
-  readonly artwork_style: string;
-  readonly catalog_id: string | null;
-  readonly historical_series: readonly PricePoint[];
-  readonly provider: string;
-  readonly model_used: string;
-  readonly quota_remaining_24h: number;
-}

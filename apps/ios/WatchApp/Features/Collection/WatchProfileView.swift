@@ -8,6 +8,7 @@ struct WatchProfileView: View {
 
     @State private var showEdit = false
     @State private var showCost = false
+    @State private var showReport = false
     @State private var showDeleteConfirm = false
 
     var body: some View {
@@ -16,6 +17,7 @@ struct WatchProfileView: View {
             model: current.model,
             reference: current.reference,
             valueCents: appState.latestValuation(for: current.id)?.estimatedValueCents,
+            missingValueText: isPricing ? WatchValueCopy.looking : WatchValueCopy.none,
             points: { range in
                 PortfolioAggregator.portfolioSeries(
                     watches: [current],
@@ -32,7 +34,7 @@ struct WatchProfileView: View {
                     )
                 }
                 return WatchDetailChange(
-                    cents: PortfolioAggregator.gainLossCents(for: current, valuations: appState.valuations),
+                    cents: PortfolioAggregator.gainLossCents(for: current, valuations: appState.valuations) ?? 0,
                     tenthsOfPercent: PortfolioAggregator.gainLossTenthsOfPercent(for: current, valuations: appState.valuations)
                 )
             }
@@ -40,8 +42,7 @@ struct WatchProfileView: View {
             WatchArtworkView(
                 watch: current,
                 size: AppTheme.Layout.watchDetailHero,
-                presentation: .hero,
-                photoData: current.photoPaths.first.flatMap { appState.photoData(for: $0) }
+                presentation: .hero
             )
         } actions: {
             BareHeaderIconButton(
@@ -91,14 +92,31 @@ struct WatchProfileView: View {
         ) {
             CostBasisTray(watch: current)
         }
+        .priceReport(current.price?.ticket, isPresented: $showReport)
     }
 
     private var current: Watch {
         appState.watches.first(where: { $0.id == watch.id }) ?? watch
     }
 
+    private var isPricing: Bool { current.price.map { appState.isPricing($0.ticket) } ?? false }
+
     private var details: some View {
         VStack(spacing: 0) {
+            if let price = current.price {
+                VStack(alignment: .leading, spacing: 0) {
+                    PriceSourceLinks(sources: price.sources, pricedOn: price.pricedOn, hasOtherColors: price.hasOtherColors == true)
+                    if !isPricing {
+                        TextLinkButton(
+                            title: PriceReportCopy.link(hasPrice: appState.latestValuation(for: current.id) != nil),
+                            accessibilityID: "price-report-open"
+                        ) { showReport = true }
+                    }
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, AppTheme.Space.md)
+                    .padding(.bottom, AppTheme.Space.sm)
+            }
             WatchDetailRow(
                 title: "Cost basis",
                 value: current.costCents.map { CurrencyMath.formatUSD(cents: $0) } ?? "Add",
@@ -109,7 +127,9 @@ struct WatchProfileView: View {
             WatchDetailRow(title: "Purchased", value: purchaseDateLabel)
             WatchDetailRow(title: "Box", value: inclusionLabel(current.hasBox))
             WatchDetailRow(title: "Papers", value: inclusionLabel(current.hasPapers))
-            WatchDetailRow(title: "Reference match", value: referenceMatchLabel)
+            if current.identificationConfidence != nil {
+                WatchDetailRow(title: "Reference match", value: referenceMatchLabel)
+            }
             WatchDetailRow(title: "Condition", value: current.condition ?? "—")
             WatchDetailRow(
                 title: "Wears",

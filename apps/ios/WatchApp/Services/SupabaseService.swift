@@ -29,7 +29,7 @@ protocol SupabaseService: AnyObject {
     func loadSnapshot() -> AppSnapshot
     func track(_ event: AnalyticsEvent)
     func persistOnboarding(_ onboarding: OnboardingState, profile: Profile)
-    func identifyWatch(sampleID: String?, photoData: Data?) async -> WatchIdentificationResult
+    func identifyWatch(sampleID: String) async -> WatchIdentificationResult
     func savePhoto(_ data: Data, watchID: UUID) throws -> String
     func addWatch(_ draft: WatchDraft) throws -> Watch
     func updateWatch(_ watch: Watch) throws
@@ -41,6 +41,9 @@ protocol SupabaseService: AnyObject {
     func reorderWishlist(ids: [UUID]) throws
     func moveWishlistItemToCollection(id: UUID, confirmation: MoveToCollectionDraft) throws -> Watch
     func photoData(path: String) -> Data?
+    func setPicture(_ picture: WatchPicture, watchID: UUID)
+    /// Values a watch that has none. It never replaces a value.
+    func setPrice(_ estimate: ScanEstimate, watchID: UUID)
     func startTrial(plan: EntitlementState.Plan, offer: EntitlementState.Offer)
     func continueFree()
     func restorePurchases() -> EntitlementState
@@ -102,8 +105,8 @@ final class StubSupabaseService: SupabaseService {
         store.profile = profile
     }
 
-    func identifyWatch(sampleID: String?, photoData: Data?) async -> WatchIdentificationResult {
-        PlaceholderWatchIdentifier.identify(sampleID: sampleID, photoData: photoData)
+    func identifyWatch(sampleID: String) async -> WatchIdentificationResult {
+        PlaceholderWatchIdentifier.identify(sampleID: sampleID)
     }
 
     func savePhoto(_ data: Data, watchID: UUID) throws -> String {
@@ -161,6 +164,15 @@ final class StubSupabaseService: SupabaseService {
 
     func photoData(path: String) -> Data? {
         nil
+    }
+
+    func setPicture(_ picture: WatchPicture, watchID: UUID) {
+        guard let index = store.watches.firstIndex(where: { $0.id == watchID }) else { return }
+        store.watches[index].picture = picture
+    }
+
+    func setPrice(_ estimate: ScanEstimate, watchID: UUID) {
+        LocalStoreMutations.setPrice(estimate, watchID: watchID, in: &store)
     }
 
     func startTrial(plan: EntitlementState.Plan, offer: EntitlementState.Offer) {
@@ -303,7 +315,7 @@ final class StubSupabaseService: SupabaseService {
                 brand: result.brand,
                 model: result.model,
                 reference: result.referenceNumber,
-                costCents: result.estimatedMarketValueCents - 40_000,
+                costCents: reference.estimatedMarketValueCents - 40_000,
                 identificationStatus: .identified,
                 identificationConfidence: result.confidence,
                 artworkStyle: result.artworkStyle,
@@ -353,7 +365,7 @@ func makeWatch(from draft: WatchDraft, ownerID: UUID, now: Date = Date()) -> Wat
         userID: ownerID,
         brand: draft.brand,
         model: draft.model,
-        reference: draft.reference,
+        reference: draft.reference.isEmpty ? nil : draft.reference,
         costCents: draft.costCents,
         currencyCode: CurrencyMath.usd,
         monthBought: draft.monthBought ?? now,
@@ -366,21 +378,25 @@ func makeWatch(from draft: WatchDraft, ownerID: UUID, now: Date = Date()) -> Wat
         identificationStatus: draft.identificationStatus,
         identificationConfidence: draft.identificationConfidence,
         createdAt: now,
-        updatedAt: now
+        updatedAt: now,
+        picture: draft.picture,
+        price: draft.price
     )
 }
 
 func valuations(for watch: Watch, draft: WatchDraft, now: Date = Date()) -> [WatchValuation] {
     if draft.historicalSeries.isEmpty {
+        guard let valueCents = draft.estimatedMarketValueCents else { return [] }
         return [
             WatchValuation(
                 id: UUID(),
                 watchID: watch.id,
                 valuedAt: now,
-                estimatedValueCents: draft.estimatedMarketValueCents,
+                estimatedValueCents: valueCents,
                 currency: CurrencyMath.usd,
-                source: "sample",
-                isSample: true,
+                // The insert policy accepts `sample`, `manual` and `catalog` only.
+                source: draft.identificationStatus == .manual ? "manual" : draft.picture == nil ? "sample" : "catalog",
+                isSample: draft.identificationStatus != .manual && draft.picture == nil,
                 createdAt: now
             )
         ]

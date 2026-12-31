@@ -68,11 +68,6 @@ struct MessageWatchContext: Codable, Hashable {
 
     static func from(post: FeedPost) -> MessageWatchContext {
         let match = WatchArtworkAsset.catalogMatch(
-            slug: nil,
-            brand: nil,
-            model: nil,
-            reference: nil,
-            style: post.artworkStyle ?? .generic,
             watchName: post.resolvedWatchName
         )
         if let match {

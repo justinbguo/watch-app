@@ -10,6 +10,10 @@ if ! docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
   exit 1
 fi
 
+if command -v deno >/dev/null; then
+  (cd "$REPO_ROOT/supabase/functions" && deno run --allow-read ../scripts/model-seed.ts --check ../migrations/0006_model_first_scan.sql)
+fi
+
 docker exec -i "$CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q \
   -c "create extension if not exists pgtap with schema extensions;"
 

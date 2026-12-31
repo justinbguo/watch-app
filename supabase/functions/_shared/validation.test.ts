@@ -4,6 +4,7 @@ import {
   decodeValidatedBase64Image,
   detectImageMimeFromBytes,
   isUuid,
+  parseOcrText,
   validateUploadRequest,
 } from "./validation.ts";
 
@@ -71,4 +72,9 @@ Deno.test("isUuid accepts canonical UUIDs and rejects garbage", () => {
   assertEquals(isUuid("11111111-1111-1111-1111-111111111111"), true);
   assertEquals(isUuid("not-a-uuid"), false);
   assertEquals(isUuid(123), false);
+});
+
+Deno.test("parseOcrText keeps only lines of text", () => {
+  assertEquals(parseOcrText(["ROLEX", 5, null, "Submariner"]), ["ROLEX", "Submariner"]);
+  assertEquals(parseOcrText("ROLEX"), []);
 });

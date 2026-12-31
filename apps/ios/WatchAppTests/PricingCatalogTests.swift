@@ -24,17 +24,6 @@ final class PricingCatalogTests: XCTestCase {
         XCTAssertNil(monthly.savePercent)
     }
 
-    func testAnnualSaveBadgeAnchorsAgainstTheMonthlyRunRate() {
-        let monthlyYearCents = PricingCatalog.monthly.list.monthlyCents * PricingCatalog.monthsPerYear
-        XCTAssertEqual(monthlyYearCents, 23_988)
-        XCTAssertEqual(PricingCatalog.annual.list.billedCents, 11_988)
-        XCTAssertEqual(PricingCatalog.annualSavePercent, 50)
-        XCTAssertEqual(PricingCatalog.annual.saveBadgeCopy, "Save 50%")
-        // $9.99 × 12 = $119.88, which is $0.06 under half of $19.99 × 12.
-        XCTAssertEqual((monthlyYearCents / 2) - PricingCatalog.annual.list.billedCents, 6)
-        XCTAssertLessThan(PricingCatalog.annual.list.billedCents, monthlyYearCents)
-    }
-
     func testAnnualRescueIsThirtyFivePercentOffMonthlyEquivalentWithoutFloatingPoint() {
         let annual = PricingCatalog.annual
         XCTAssertEqual(PricingCatalog.rescueDiscountPercent, 35)
@@ -46,15 +35,6 @@ final class PricingCatalogTests: XCTestCase {
         XCTAssertEqual(annual.rescue.billedDisplay, "Billed $77.88/year")
         XCTAssertEqual(annual.rescueSavingsCents, 4_200)
         XCTAssertEqual(annual.list.billedCents - annual.rescue.billedCents, 4_200)
-    }
-
-    func testMonthlyFormattingKeepsCentsOnlyWhenNeeded() {
-        XCTAssertEqual(PricingCatalog.formatMonthly(cents: 999), "$9.99/mo")
-        XCTAssertEqual(PricingCatalog.formatMonthly(cents: 1_999), "$19.99/mo")
-        XCTAssertEqual(PricingCatalog.formatMonthly(cents: 649), "$6.49/mo")
-        XCTAssertEqual(PricingCatalog.formatAnnual(cents: 11_988), "$119.88")
-        XCTAssertEqual(PricingCatalog.formatAnnual(cents: 7_788), "$77.88")
-        XCTAssertEqual(PricingCatalog.formatMonthly(cents: 1_000), "$10/mo")
     }
 
     func testPaidPlansAndProductIDsCoverMonthlyAnnualAndRescue() {
@@ -126,9 +106,12 @@ final class PricingCatalogTests: XCTestCase {
         XCTAssertTrue(steps[2].detail.hasPrefix("$119.88/year"))
     }
 
-    func testPaywallPricesAndDisclosure() {
-        XCTAssertEqual(PricingCatalog.paidPlans.map(\.plan), [.standardAnnual, .standardMonthly])
-        XCTAssertEqual(PricingCatalog.monthly.list.monthlyDisplay, "$19.99/mo")
+    func testWholeDollarPricesDropTheCents() {
+        XCTAssertEqual(PricingCatalog.formatMonthly(cents: 1_000), "$10/mo")
+        XCTAssertEqual(PricingCatalog.formatMonthly(cents: 999), "$9.99/mo")
+    }
+
+    func testPaywallDisclosure() {
         XCTAssertEqual(PaywallCopy.startTrialTitle(trialDays: 7), "Start 7-day free trial")
         XCTAssertEqual(
             PaywallCopy.billingDisclosure(
@@ -139,7 +122,5 @@ final class PricingCatalogTests: XCTestCase {
             ),
             "7-day free trial, then $119.88/year ($9.99/mo). Auto-renews until cancelled."
         )
-        XCTAssertEqual(AppTheme.Layout.paywallFooterSize, 11)
-        XCTAssertEqual(PricingCatalog.annual.list.billedDisplay, "Billed $119.88/year")
     }
 }

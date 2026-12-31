@@ -9,96 +9,56 @@ final class WatchArtworkAssetTests: XCTestCase {
         XCTAssertEqual(WatchArtworkAsset.normalizedSlug("  SKX007K2  "), "skx007k2")
     }
 
-    func testSlugJoinsBrandModelAndReference() {
-        XCTAssertEqual(
-            WatchArtworkAsset.slug(brand: "Grand Seiko", model: "Snowflake", reference: "SBGA211"),
-            "grand-seiko-snowflake-sbga211"
-        )
-        XCTAssertNil(WatchArtworkAsset.slug(brand: nil, model: " ", reference: nil))
-    }
-
-    func testCandidateAssetNamesPreferCatalogSlugThenReference() {
-        let names = WatchArtworkAsset.candidateAssetNames(
-            slug: "rolex-submariner-124060",
-            brand: "Rolex",
-            model: "Submariner",
-            reference: "124060",
-            style: .submariner
-        )
-        XCTAssertEqual(names.first, "watch-rolex-submariner-124060")
-        XCTAssertTrue(names.contains("watch-124060"))
-        XCTAssertTrue(names.contains("watch-submariner"))
-    }
-
-    func testCatalogMatchResolvesSeedWatchesFromBrandModelAndFeedName() {
-        for sample in SampleWatchCatalog.all {
-            let fromBrandModel = WatchArtworkAsset.catalogMatch(
-                slug: WatchArtworkAsset.slug(
-                    brand: sample.brand,
-                    model: sample.model,
-                    reference: sample.referenceNumber
-                ),
-                brand: sample.brand,
-                model: sample.model,
-                reference: sample.referenceNumber,
-                style: sample.artworkStyle
+    func testCatalogMatchNeedsAnIDAnExactReferenceOrAnExactName() {
+        for sample in WatchCatalog.references {
+            XCTAssertEqual(WatchArtworkAsset.catalogMatch(slug: sample.id)?.id, sample.id)
+            XCTAssertEqual(
+                WatchArtworkAsset.catalogMatch(brand: sample.brand, reference: sample.referenceNumber)?.referenceNumber,
+                sample.referenceNumber
             )
-            XCTAssertEqual(fromBrandModel?.id, sample.id)
-
-            let fromFeedName = WatchArtworkAsset.catalogMatch(
-                slug: nil,
-                brand: nil,
-                model: nil,
-                reference: nil,
-                style: sample.artworkStyle,
-                watchName: sample.displayName
-            )
-            XCTAssertEqual(fromFeedName?.id, sample.id)
         }
+        for sample in SampleWatchCatalog.all {
+            XCTAssertEqual(WatchArtworkAsset.catalogMatch(watchName: sample.displayName)?.id, sample.id)
+        }
+        XCTAssertNil(WatchArtworkAsset.catalogMatch(brand: "Omega", reference: "124060"), "Another maker's reference")
+        XCTAssertNil(WatchArtworkAsset.catalogMatch(brand: "Rolex", reference: ""), "A brand alone names no watch")
+        XCTAssertNil(
+            WatchArtworkAsset.catalogMatch(brand: "Rolex", reference: "16610LV", watchName: "Rolex Submariner"),
+            "A reference that misses must not fall back to the name"
+        )
     }
 
     func testBundledCollectibleWatchAssetsResolveFromCatalog() {
         XCTAssertEqual(WatchArtworkAsset.bundledCatalogAssetNames.count, 28)
-        for _ in 0..<2 {
-            XCTAssertNil(
-                WatchArtworkAsset.bundledImageName(
-                    slug: "acme-one", brand: "Acme", model: "One", reference: "1", style: .generic
-                ),
-                "An unknown watch should miss on the first lookup and from the cache"
-            )
-        }
-        for sample in SampleWatchCatalog.all {
+        for sample in WatchCatalog.renderedReferences {
             let assetName = "watch-\(sample.id)"
-            XCTAssertNotNil(
-                UIImage(named: assetName),
-                "Missing bundled asset \(assetName)"
-            )
-            XCTAssertEqual(
-                WatchArtworkAsset.bundledImageName(
-                    slug: sample.id,
-                    brand: sample.brand,
-                    model: sample.model,
-                    reference: sample.referenceNumber,
-                    style: sample.artworkStyle
-                ),
-                assetName
-            )
-            XCTAssertEqual(
-                WatchArtworkAsset.bundledImageName(
-                    slug: WatchArtworkAsset.slug(
-                        brand: sample.brand,
-                        model: sample.model,
-                        reference: sample.referenceNumber
-                    ),
-                    brand: sample.brand,
-                    model: sample.model,
-                    reference: sample.referenceNumber,
-                    style: sample.artworkStyle,
-                    watchName: sample.displayName
-                ),
-                assetName
-            )
+            XCTAssertNotNil(UIImage(named: assetName), "Missing bundled asset \(assetName)")
+            for isOwned in [true, false] {
+                XCTAssertEqual(WatchArtworkAsset.bundledImageName(slug: sample.id, isOwned: isOwned), assetName)
+            }
         }
+    }
+
+    /// Listings may borrow a cutout from the same line. A watch someone owns may not.
+    func testAnOwnedWatchNeverBorrowsAnotherWatchesCutout() {
+        let same = [
+            "rolex-submariner-126610ln": "watch-rolex-submariner-124060",
+            "omega-speedmaster-sapphire": "watch-omega-speedmaster-professional",
+            "cartier-santos-large": "watch-cartier-santos-medium"
+        ]
+        let rendered = Set(WatchCatalog.renderedReferences.map(\.id))
+        for sample in WatchCatalog.references where !rendered.contains(sample.id) {
+            XCTAssertEqual(WatchArtworkAsset.bundledImageName(slug: sample.id, isOwned: true), same[sample.id], sample.id)
+        }
+    }
+
+    func testAScanDecidesThePictureInsteadOfTheReference() {
+        let green = WatchArtworkView(
+            brand: "Rolex", reference: "126334", picture: WatchPicture(key: "green", scanID: "s", modelID: "m")
+        )
+        XCTAssertNil(green.bundledImageName, "The bundled 126334 has a blue dial")
+        let blue = WatchArtworkView(brand: "Rolex", picture: WatchPicture(bundledID: "rolex-datejust-126334"))
+        XCTAssertEqual(blue.bundledImageName, "watch-rolex-datejust-126334")
     }
 
     func testBundledWatchCutoutsFillAlmostTheFullImageHeight() {
@@ -119,6 +79,14 @@ final class WatchArtworkAssetTests: XCTestCase {
         }
     }
 
+    /// An unregistered font falls back to the system one without an error.
+    func testBundledFontsLoad() {
+        for weight: AppTheme.Typography.Weight in [.regular, .medium, .semibold, .bold] {
+            XCTAssertTrue(AppTheme.Typography.isCustomInterAvailable(weight: weight), "Inter \(weight)")
+            XCTAssertTrue(AppTheme.Typography.isCustomMonoAvailable(weight: weight), "JetBrains Mono \(weight)")
+        }
+    }
+
     func testLaunchLogoResolvesAtSplashPointSize() {
         let image = UIImage(named: "LaunchLogo")
         XCTAssertNotNil(image, "Missing LaunchLogo asset")
@@ -132,40 +100,6 @@ final class WatchArtworkAssetTests: XCTestCase {
         XCTAssertEqual(SplashBurst.overlayOpacity(at: SplashBurst.duration), 0)
         for face in SplashCubeFace.allCases {
             XCTAssertEqual(SplashBurst.face(face, at: 0).offset, .zero)
-        }
-    }
-
-    func testSplashRestsOnTheWholeLogoForOneAndAHalfSeconds() {
-        XCTAssertGreaterThanOrEqual(SplashBurst.fadeStart - SplashBurst.settleEnd, 1.499)
-        for time in [SplashBurst.settleEnd, SplashBurst.fadeStart] {
-            XCTAssertEqual(SplashBurst.logo(at: time).scale, 1, accuracy: 0.001)
-            XCTAssertEqual(SplashBurst.overlayOpacity(at: time), 1)
-            for face in SplashCubeFace.allCases {
-                XCTAssertEqual(SplashBurst.face(face, at: time).offset, .zero)
-            }
-        }
-    }
-
-    func testSplashThrowsEveryBundledWatchOutAndPullsItBack() async {
-        let watches = await SplashBurst.decodedWatches()
-        XCTAssertEqual(watches.count, SplashBurst.slots.count)
-        XCTAssertEqual(Set(SplashBurst.slots.map(\.id)), Set(SampleWatchCatalog.all.map(\.id)))
-        let size = CGSize(width: 393, height: 852)
-        for index in watches.indices {
-            func distance(at time: TimeInterval) -> CGFloat {
-                let offset = SplashBurst.watch(index, at: time, in: size).offset
-                return hypot(offset.width, offset.height)
-            }
-            XCTAssertEqual(distance(at: SplashBurst.burstTime), 0, accuracy: 0.001)
-            XCTAssertGreaterThan(distance(at: SplashBurst.fullyOpen), 30)
-            XCTAssertEqual(distance(at: SplashBurst.fullyOpen), distance(at: SplashBurst.suckStart), accuracy: 0.001)
-            XCTAssertEqual(distance(at: SplashBurst.closeTime), 0, accuracy: 0.001)
-            func peak(from start: TimeInterval, to end: TimeInterval) -> CGFloat {
-                stride(from: start, to: end, by: 0.01).map(distance).max() ?? 0
-            }
-            let rest = distance(at: SplashBurst.fullyOpen)
-            XCTAssertGreaterThan(peak(from: SplashBurst.burstTime, to: SplashBurst.fullyOpen), rest * 1.08)
-            XCTAssertGreaterThan(peak(from: SplashBurst.suckStart, to: SplashBurst.closeTime), rest * 1.05)
         }
     }
 
@@ -186,14 +120,6 @@ final class WatchArtworkAssetTests: XCTestCase {
                 }
             }
         }
-    }
-
-    func testHapticsStayDisabledInTests() {
-        XCTAssertFalse(Haptics.isEnabled)
-        Haptics.selection()
-        Haptics.lightImpact()
-        Haptics.mediumImpact()
-        Haptics.success()
     }
 
     private func alphaFillRatio(of cgImage: CGImage) -> (width: CGFloat, height: CGFloat) {

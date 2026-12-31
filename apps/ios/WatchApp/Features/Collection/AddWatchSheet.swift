@@ -13,7 +13,15 @@ struct AddWatchSheet: View {
 
     @State private var stage: AddWatchStage = AddWatchFlow.initialStage
     @State private var identification: WatchIdentificationResult?
+    /// Cropped and upright JPEG.
     @State private var photoData: Data?
+    @State private var photo: PreparedWatchPhoto?
+    @State private var response: ScanResponse?
+    @State private var prompt: ScanPrompt?
+    @State private var showsReference = false
+    @State private var showsReport = false
+    /// Leaving a scan must also drop its answer.
+    @State private var work: Task<Void, Never>?
     @State private var sampleID: String?
     @State private var query = ""
     @State private var brand = ""
@@ -22,6 +30,7 @@ struct AddWatchSheet: View {
     @State private var purchasePrice = ""
     @State private var estimatedValue = ""
     @State private var notes = ""
+    @State private var condition: String?
     @State private var hasBox: Bool?
     @State private var hasPapers: Bool?
     @State private var identifyingFinished = false
@@ -32,16 +41,9 @@ struct AddWatchSheet: View {
             switch stage {
             case .camera:
                 AddWatchCaptureView(
-                    onSample: { sample in
-                        sampleID = sample.id
-                        photoData = nil
-                        identify()
-                    },
-                    onPhoto: { data in
-                        sampleID = nil
-                        photoData = data
-                        identify()
-                    },
+                    onSample: selectSample,
+                    onPhoto: prepare,
+                    onError: { show(.failure(.unreadablePhoto)) },
                     onSearch: { move(to: AddWatchFlow.stageAfterOpeningSearch()) },
                     onDismiss: close
                 )
@@ -49,14 +51,17 @@ struct AddWatchSheet: View {
                 AddWatchSearchView(
                     query: $query,
                     onSelectReference: selectSample,
-                    onBack: { move(to: .camera) },
+                    onBack: {
+                        clearScan()
+                        move(to: .camera)
+                    },
                     onManual: openManualConfirm
                 )
             case .building:
                 BuildingCollectionView(
                     sample: sampleID.flatMap { WatchCatalog.reference(id: $0) },
                     photoData: photoData,
-                    match: (identification?.catalogID ?? sampleID).flatMap { WatchCatalog.reference(id: $0) },
+                    outcome: outcome,
                     onFinished: {
                         identifyingFinished = true
                         finishIdentifyingIfReady()
@@ -64,57 +69,107 @@ struct AddWatchSheet: View {
                 )
                 .overlay(alignment: .topTrailing) {
                     CloseIconButton(accessibilityID: "add-watch-close", action: close)
-                        .environment(\.colorScheme, .dark)
                         .padding(AppTheme.Space.md)
                 }
+            case .prompt:
+                ScanPromptView(
+                    prompt: prompt ?? .unknown,
+                    photoData: photoData,
+                    onAction: act,
+                    onUseAnyway: useAnyway,
+                    onManual: openManualConfirm
+                )
+                .modifier(StageChrome(onClose: close))
+            case .choose:
+                ScanChooseView(
+                    options: options,
+                    brand: response?.traits.brand ?? "",
+                    traits: response?.traits ?? ScanTraits(),
+                    photoData: photoData,
+                    onPick: pick
+                ) {
+                    appState.track("scan_options_rejected")
+                    move(to: .search)
+                }
+                .modifier(StageChrome(onClose: close))
             case .result:
                 WatchScanResultView(
                     result: WatchScanCatalog.result(
-                        from: identification ?? PlaceholderWatchIdentifier.identify(sampleID: sampleID, photoData: photoData),
+                        from: identification ?? .manual,
                         sample: sampleID.flatMap { WatchCatalog.reference(id: $0) }
                     ),
                     photoData: photoData,
+                    picture: picture,
+                    isPricing: isPricing,
+                    onReference: identification?.scan?.modelID == nil ? nil : openReference,
+                    onReport: identification?.scan == nil ? nil : { showsReport = true },
+                    onFix: identification?.scan?.modelID == nil ? nil : rejectAnswer,
+                    onClose: close,
                     onContinue: { move(to: AddWatchFlow.stageAfterResult()) }
                 )
-                .background { WatchDetailStage().ignoresSafeArea() }
-                .overlay(alignment: .topTrailing) {
-                    CloseIconButton(accessibilityID: "add-watch-close", action: close)
-                        .environment(\.colorScheme, .dark)
-                        .padding(AppTheme.Space.md)
-                }
             case .confirm:
                 AhaMomentView(
-                    identification: identification,
+                    identification: confirmed,
                     photoData: photoData,
-                    artwork: identification?.artworkStyle ?? .generic,
+                    picture: picture,
+                    isPricing: isPricing,
                     brand: $brand,
                     model: $model,
                     reference: $reference,
                     purchasePrice: $purchasePrice,
                     estimatedValue: $estimatedValue,
                     notes: $notes,
+                    condition: $condition,
                     hasBox: $hasBox,
                     hasPapers: $hasPapers,
-                    collectionTotalCents: appState.collectionValueCents + ConfirmWatchPresentation.watchValueCents(
-                        estimatedValue: estimatedValue,
-                        identification: identification
-                    ),
                     errorMessage: errorMessage,
+                    onReport: identification?.scan == nil || isRenamed ? nil : { showsReport = true },
+                    onClose: close,
                     onConfirm: save
                 )
-                // Scrolled content stops under the close button instead of covering it and the status bar.
-                .mask { Rectangle().ignoresSafeArea(edges: .bottom) }
-                .padding(.top, AppTheme.TapTarget.minimum)
-                .overlay(alignment: .topTrailing) {
-                    CloseIconButton(accessibilityID: "add-watch-close", action: close)
-                        .environment(\.colorScheme, .dark)
-                        .padding(.horizontal, AppTheme.Space.md)
-                }
-                .background { WatchDetailStage().ignoresSafeArea() }
+            case .saved:
+                WatchSavedView(
+                    brand: brand,
+                    model: model,
+                    reference: reference,
+                    slug: confirmed?.catalogID,
+                    picture: picture,
+                    photoData: photoData,
+                    collectionTotalCents: appState.collectionValueCents,
+                    watchValueCents: isPricing ? nil : ConfirmWatchPresentation.watchValueCents(
+                        estimatedValue: estimatedValue,
+                        identification: confirmed
+                    ),
+                    watchLowCents: confirmed?.scan?.lowCents,
+                    watchHighCents: confirmed?.scan?.highCents,
+                    purchasePriceCents: CurrencyMath.cents(fromDollarString: purchasePrice),
+                    onDone: close,
+                    onScanAnother: resetForAnotherScan
+                )
             }
         }
         .animation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion), value: stage)
+        .customPopup(
+            isPresented: $showsReference,
+            style: .tray,
+            accessibilityID: "reference-popup",
+            closeAccessibilityID: "reference-popup-close",
+            showsCloseButton: false
+        ) {
+            ReferenceTray(
+                current: reference,
+                suggestions: Array((identification?.scan?.traits.optionalCandidateRefs ?? []).prefix(3)),
+                onSave: setReference,
+                onClose: { showsReference = false }
+            )
+        }
+        .priceReport(identification?.scan?.ticket, isPresented: $showsReport)
         .onAppear { onStageChange(stage) }
+        .onDisappear { work?.cancel() }
+        .onChange(of: foundPrice) { _, price in
+            guard identification?.scan != nil else { return }
+            identification = identification?.withoutPrice().priced(price)
+        }
         .onChange(of: stage) { _, newStage in
             onStageChange(newStage)
         }
@@ -127,47 +182,212 @@ struct AddWatchSheet: View {
     }
 
     private func selectSample(_ sample: SampleWatchReference) {
+        clearScan()
         sampleID = sample.id
-        photoData = nil
-        identify()
-    }
-
-    private func openManualConfirm() {
-        identification = PlaceholderWatchIdentifier.identify(sampleID: nil, photoData: nil)
-        brand = ""
-        model = ""
-        reference = ""
-        purchasePrice = ""
-        estimatedValue = ""
-        notes = ""
-        hasBox = nil
-        hasPapers = nil
-        move(to: .confirm)
-    }
-
-    private func identify() {
-        identifyingFinished = false
-        identification = nil
         move(to: AddWatchFlow.stageAfterCapture())
-        Task {
-            let result = await appState.identify(sampleID: sampleID, photoData: photoData)
-            await MainActor.run {
-                identification = result
-                brand = result.brand
-                model = result.model
-                reference = result.referenceNumber
-                estimatedValue = String(result.estimatedMarketValueCents / 100)
-                notes = ""
-                hasBox = nil
-                hasPapers = nil
-                finishIdentifyingIfReady()
-            }
+        work = Task {
+            let result = await appState.identify(sampleID: sample.id)
+            guard !Task.isCancelled else { return }
+            accept(result)
+            finishIdentifyingIfReady()
         }
     }
 
+    private func clearScan() {
+        work?.cancel()
+        work = nil
+        sampleID = nil
+        photoData = nil
+        photo = nil
+        response = nil
+        prompt = nil
+        identification = nil
+        identifyingFinished = false
+    }
+
+    private func accept(_ result: WatchIdentificationResult) {
+        identification = result
+        brand = result.brand
+        model = result.model
+        reference = result.referenceNumber
+        // A scan's price can still change with the version, so it is never copied into the typed value.
+        estimatedValue = result.scan != nil ? "" : result.estimatedMarketValueCents.map { String($0 / 100) } ?? ""
+        notes = ""
+        condition = nil
+        hasBox = nil
+        hasPapers = nil
+    }
+
+    // MARK: Photo scan
+
+    private var options: [CloseMatch] {
+        guard case .choose(let options) = response?.match else { return [] }
+        return Array(options.prefix(ScanAnswer.maxOptions))
+    }
+
+    private var foundPrice: ScanEstimate? { identification?.scan.flatMap { $0.price(appState.price) } }
+
+    private var isRenamed: Bool { identification?.isRenamed(brand: brand, model: model) ?? false }
+
+    /// The answer the Confirm page shows. A new name drops the price found for the old one.
+    private var confirmed: WatchIdentificationResult? { isRenamed ? identification?.withoutPrice() : identification }
+
+    private var isPricing: Bool {
+        guard !isRenamed, let scan = identification?.scan else { return false }
+        return appState.isPricing(scan.ticket)
+    }
+
+    /// `nil` when the person typed the value or changed the name, so a late price cannot replace what they meant.
+    private var priceToSave: WatchPrice? {
+        guard !isRenamed, let scan = identification?.scan else { return nil }
+        if identification?.estimatedMarketValueCents == nil, CurrencyMath.cents(fromDollarString: estimatedValue) != nil { return nil }
+        return WatchPrice(ticket: scan.ticket, sources: scan.sources, pricedOn: scan.pricedOn, hasOtherColors: scan.hasOtherColors)
+    }
+
+    private var picture: WatchPicture? {
+        ConfirmWatchPresentation.resolvedPicture(
+            identification: identification,
+            brand: brand,
+            model: model,
+            lookup: appState.picture(for:)
+        )
+    }
+
+    private var outcome: ReelOutcome? {
+        if let sampleID, identification != nil {
+            return WatchCatalog.reference(id: sampleID).map { .catalog($0) } ?? .noMatch
+        }
+        if let picture, identification?.scan != nil { return .scanned(picture, photo: photoData) }
+        return prompt == nil && response == nil ? nil : .noMatch
+    }
+
+    private func prepare(_ data: Data, _ reticle: ReticleFrame?) {
+        guard stage == .camera else { return }
+        clearScan()
+        move(to: AddWatchFlow.stageAfterCapture())
+        work = Task {
+            let prepared = await WatchPhotoPreparer.prepare(data, reticle: reticle)
+            guard !Task.isCancelled else { return }
+            guard let prepared else {
+                return show(.failure(.unreadablePhoto))
+            }
+            photo = prepared
+            photoData = prepared.jpeg
+            if let problem = prepared.problem {
+                appState.track("scan_photo_warning", properties: ["problem": problem.rawValue])
+                return show(.photo(problem))
+            }
+            await scan(prepared)
+        }
+    }
+
+    private func scan(_ photo: PreparedWatchPhoto) async {
+        do {
+            let answer = try await appState.scan(photo)
+            guard !Task.isCancelled else { return }
+            response = answer
+            if let result = ScanAnswer.identification(from: answer) {
+                accept(result)
+                requestExtras()
+            } else if case .unknown = answer.match {
+                prompt = .unknown
+            }
+        } catch {
+            guard !Task.isCancelled else { return }
+            prompt = .failure(ScanFailure(error))
+        }
+        finishIdentifyingIfReady()
+    }
+
+    /// The picture and, when the scan came without one, the price.
+    private func requestExtras() {
+        guard let scan = identification?.scan else { return }
+        appState.requestPicture(scan.picture)
+        if identification?.estimatedMarketValueCents == nil { appState.requestPrice(scan.ticket) }
+    }
+
+    private func rescan() {
+        guard let photo else { return move(to: .camera) }
+        work?.cancel()
+        prompt = nil
+        response = nil
+        identifyingFinished = false
+        move(to: AddWatchFlow.stageAfterCapture())
+        work = Task { await scan(photo) }
+    }
+
+    /// Leaves the reel at once, because these are known before any scan starts.
+    private func show(_ next: ScanPrompt) {
+        prompt = next
+        move(to: .prompt)
+    }
+
+    private func useAnyway() {
+        appState.track("scan_photo_used_anyway")
+        rescan()
+    }
+
+    private func act(_ action: ScanPrompt.Action) {
+        switch action {
+        case .retake:
+            appState.track("scan_photo_retaken")
+            clearScan()
+            move(to: .camera)
+        case .tryAgain:
+            rescan()
+        case .search:
+            move(to: .search)
+        }
+    }
+
+    private func pick(_ option: CloseMatch) {
+        guard let response else { return }
+        appState.track("scan_option_picked", properties: ["model_id": option.modelID])
+        accept(ScanAnswer.identification(picking: option, from: response))
+        requestExtras()
+        move(to: .result)
+    }
+
+    private func openReference() {
+        appState.track("scan_reference_opened")
+        showsReference = true
+    }
+
+    private func rejectAnswer() {
+        appState.track("scan_answer_rejected")
+        move(to: .search)
+    }
+
+    private func setReference(_ value: String) {
+        appState.track("scan_reference_set", properties: ["is_empty": "\(value.isEmpty)"])
+        identification = identification?.applyingReference(value, price: appState.price)
+        reference = value
+        showsReference = false
+        guard let scan = identification?.scan else { return }
+        appState.requestPicture(scan.picture)
+        if scan.reference != nil || scan.scanEstimate == nil {
+            appState.requestPrice(scan.ticket)
+        }
+    }
+
+    private func openManualConfirm() {
+        // The photo stays: it is the only picture a typed-in watch has.
+        accept(.manual)
+        purchasePrice = ""
+        move(to: .confirm)
+    }
+
     private func finishIdentifyingIfReady() {
-        guard identifyingFinished, identification != nil, stage == .building else { return }
-        move(to: AddWatchFlow.stageAfterIdentification())
+        guard identifyingFinished, stage == .building else { return }
+        if prompt != nil {
+            move(to: .prompt)
+        } else if !options.isEmpty {
+            move(to: .choose)
+        } else if let identification {
+            // The name of an unlisted watch came from the photo alone, so the person checks it first.
+            let isUnlisted = identification.scan != nil && identification.scan?.modelID == nil
+            move(to: isUnlisted ? .confirm : AddWatchFlow.stageAfterIdentification())
+        }
     }
 
     private func save() {
@@ -177,7 +397,6 @@ struct AddWatchSheet: View {
             appState.presentPaywall(.featureGate)
             return
         }
-        let valueCents = CurrencyMath.cents(fromDollarString: estimatedValue) ?? identification?.estimatedMarketValueCents ?? 0
         var photoPath: String?
         if let photoData {
             photoPath = try? appState.savePhoto(photoData, watchID: UUID())
@@ -188,28 +407,72 @@ struct AddWatchSheet: View {
             reference: reference,
             costCents: CurrencyMath.cents(fromDollarString: purchasePrice),
             identificationStatus: identification?.confidence == 0 ? .manual : .identified,
-            identificationConfidence: identification?.confidence,
+            // A scan is sure of the model, not of a reference, so it stores no score.
+            identificationConfidence: identification?.scan == nil ? identification?.confidence : nil,
             artworkStyle: identification?.artworkStyle ?? .generic,
             photoPath: photoPath,
-            estimatedMarketValueCents: valueCents,
+            // A saved value is never replaced, so a version still being priced is saved without one and fills in later.
+            estimatedMarketValueCents: isPricing ? nil : ConfirmWatchPresentation.watchValueCents(
+                estimatedValue: estimatedValue,
+                identification: confirmed
+            ),
             historicalSeries: identification?.historicalSeries ?? [],
             hasBox: hasBox,
             hasPapers: hasPapers,
+            condition: condition,
             personalNotes: notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? nil
-                : notes.trimmingCharacters(in: .whitespacesAndNewlines)
+                : notes.trimmingCharacters(in: .whitespacesAndNewlines),
+            picture: photo == nil ? nil : picture ?? .unavailable,
+            price: priceToSave
         )
         do {
             try appState.addWatch(draft)
-            close()
+            Haptics.success()
+            move(to: AddWatchFlow.stageAfterSave())
         } catch {
             errorMessage = "This plan is at its watch limit."
             appState.presentPaywall(.featureGate)
         }
     }
 
+    private func resetForAnotherScan() {
+        clearScan()
+        showsReference = false
+        showsReport = false
+        query = ""
+        brand = ""
+        model = ""
+        reference = ""
+        purchasePrice = ""
+        estimatedValue = ""
+        notes = ""
+        condition = nil
+        hasBox = nil
+        hasPapers = nil
+        errorMessage = nil
+        move(to: .camera)
+    }
+
     private func close() {
         WatchPresentedDismiss.close(presented: presentedDismiss, system: systemDismiss)
+    }
+}
+
+/// Green stage with a close button. Scrolled content stops under the button instead of covering it and the status bar.
+private struct StageChrome: ViewModifier {
+    var onClose: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .mask { Rectangle().ignoresSafeArea(edges: .bottom) }
+            .padding(.top, AppTheme.TapTarget.minimum)
+            .overlay(alignment: .topTrailing) {
+                CloseIconButton(accessibilityID: "add-watch-close", action: onClose)
+                    .environment(\.colorScheme, .dark)
+                    .padding(.horizontal, AppTheme.Space.md)
+            }
+            .background { WatchDetailStage().ignoresSafeArea() }
     }
 }
 
@@ -262,10 +525,7 @@ struct AddWatchSearchView: View {
             }
             .scrollIndicators(.hidden)
         }
-            Color.clear
-                .frame(width: 1, height: 1)
-                .accessibilityElement()
-                .accessibilityIdentifier("add-watch-search-stage")
+            AccessibilityStageMarker(identifier: "add-watch-search-stage")
         }
         .watchScreenBackground()
     }
@@ -295,7 +555,7 @@ struct AddWatchSearchView: View {
                     } label: {
                         catalogReferenceRow(sample, showsDivider: index < matches.count - 1)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(QuietButtonStyle())
                     .accessibilityIdentifier("add-watch-catalog-\(sample.id)")
                     .accessibilityLabel(sample.displayName)
                 }
@@ -339,17 +599,28 @@ struct AddWatchSearchView: View {
 /// bare close / torch, centered reticle, white shutter, and one Search glyph.
 struct AddWatchCaptureView: View {
     var onSample: (SampleWatchReference) -> Void
-    var onPhoto: (Data) -> Void
+    /// The frame is `nil` for library photos, which have no reticle.
+    var onPhoto: (Data, ReticleFrame?) -> Void
+    var onError: () -> Void = {}
     var onSearch: () -> Void
     var onDismiss: () -> Void
 
     @AppStorage("hasUsedCameraSearch") private var hasUsedSearch = false
     @State private var pickerItem: PhotosPickerItem?
+    @State private var pickerTask: Task<Void, Never>?
     @State private var showPhotoPicker = false
     @State private var cameraAuthorized = false
-    @State private var capturedPreview: UIImage?
     @State private var torchOn = false
     @State private var libraryThumbnail: UIImage?
+    @State private var previewFrame: CGRect = .zero
+    @State private var reticleRect: CGRect = .zero
+
+    private var reticleFrame: ReticleFrame {
+        ReticleFrame(
+            preview: previewFrame.size,
+            reticle: reticleRect.offsetBy(dx: -previewFrame.minX, dy: -previewFrame.minY)
+        )
+    }
 
     private var usesSimulatorCapture: Bool {
         #if targetEnvironment(simulator)
@@ -384,15 +655,27 @@ struct AddWatchCaptureView: View {
         .onAppear(perform: prepareCamera)
         .onChange(of: pickerItem) { _, newItem in
             guard let newItem else { return }
-            Task {
-                if let data = try? await newItem.loadTransferable(type: Data.self) {
-                    await MainActor.run {
-                        libraryThumbnail = UIImage(data: data)
-                        onPhoto(data)
-                    }
+            pickerTask?.cancel()
+            pickerTask = Task {
+                defer {
+                    pickerItem = nil
+                    pickerTask = nil
                 }
+                guard let data = try? await newItem.loadTransferable(type: Data.self) else {
+                    guard !Task.isCancelled else { return }
+                    onError()
+                    return
+                }
+                let maxPixels = Int(AppTheme.Layout.cameraLibraryThumb * 3)
+                let thumb = await Task.detached(priority: .userInitiated) {
+                    PhotoCache.thumbnail(from: data, maxPixels: maxPixels)
+                }.value
+                guard !Task.isCancelled else { return }
+                libraryThumbnail = thumb
+                onPhoto(data, nil)
             }
         }
+        .onDisappear { pickerTask?.cancel() }
         .background(alignment: .topLeading) {
             AccessibilityStageMarker(identifier: "add-watch-camera-stage")
         }
@@ -401,16 +684,14 @@ struct AddWatchCaptureView: View {
     private var livePreview: some View {
         ZStack {
             Color.black
-            if let capturedPreview {
-                Image(uiImage: capturedPreview)
-                    .resizable()
-                    .scaledToFill()
-            } else if usesSimulatorCapture {
+            if usesSimulatorCapture {
                 Color.black
             } else if cameraAuthorized {
                 CameraPreviewView(torchOn: torchOn) { data in
                     if let data {
-                        onPhoto(data)
+                        onPhoto(data, reticleFrame)
+                    } else {
+                        onError()
                     }
                 }
             } else {
@@ -419,6 +700,7 @@ struct AddWatchCaptureView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { previewFrame = $0 }
         .background(alignment: .topLeading) {
             AccessibilityStageMarker(identifier: "add-watch-viewfinder")
         }
@@ -462,6 +744,7 @@ struct AddWatchCaptureView: View {
             RoundedRectangle(cornerRadius: AppTheme.Layout.cameraReticleRadius, style: .continuous)
                 .stroke(Color.white.opacity(0.42), lineWidth: AppTheme.Layout.cameraReticleStroke)
                 .frame(width: AppTheme.Layout.cameraReticle, height: AppTheme.Layout.cameraReticle)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { reticleRect = $0 }
                 .accessibilityHidden(true)
             Text(AddWatchFlow.cameraAlignCaption)
                 .font(AppTheme.Typography.inter(size: 13, weight: .regular, relativeTo: .caption))
@@ -578,7 +861,15 @@ struct AddWatchCaptureView: View {
     private func fireShutter() {
         Haptics.mediumImpact()
         if usesSimulatorCapture {
-            onSample(SampleWatchCatalog.rolexSubmariner)
+            #if DEBUG
+            if let photo = ScanFixture.launched?.photo { return onPhoto(photo, reticleFrame) }
+            #endif
+            // Only UI tests may stand in a catalog watch. Anyone else without a camera picks a photo.
+            if LaunchConfiguration.isUITestMode {
+                onSample(SampleWatchCatalog.rolexSubmariner)
+            } else {
+                showPhotoPicker = true
+            }
             return
         }
         NotificationCenter.default.post(name: .timeboxCaptureWatchPhoto, object: nil)
@@ -663,6 +954,9 @@ struct CameraPreviewView: UIViewRepresentable {
         private let sessionQueue = DispatchQueue(label: "timebox.camera.session")
         private var observer: NSObjectProtocol?
         private var device: AVCaptureDevice?
+        private var lastTorchOn: Bool?
+        private var isCapturing = false
+        private var isStopped = false
 
         func attach(to view: PreviewView) {
             view.previewLayer.session = session
@@ -675,13 +969,14 @@ struct CameraPreviewView: UIViewRepresentable {
                 self?.capture()
             }
             sessionQueue.async { [weak self, session, output] in
+                guard let self, !self.isStopped else { return }
                 session.beginConfiguration()
                 session.sessionPreset = .photo
                 if let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
                    let input = try? AVCaptureDeviceInput(device: device),
                    session.canAddInput(input) {
                     session.addInput(input)
-                    self?.device = device
+                    self.device = device
                 }
                 if session.canAddOutput(output) {
                     session.addOutput(output)
@@ -695,11 +990,12 @@ struct CameraPreviewView: UIViewRepresentable {
 
         func setTorch(_ on: Bool) {
             sessionQueue.async { [weak self] in
-                guard let device = self?.device, device.hasTorch else { return }
+                guard let self, self.lastTorchOn != on, let device = self.device, device.hasTorch else { return }
                 do {
                     try device.lockForConfiguration()
                     device.torchMode = on ? .on : .off
                     device.unlockForConfiguration()
+                    self.lastTorchOn = on
                 } catch {
                     return
                 }
@@ -707,18 +1003,29 @@ struct CameraPreviewView: UIViewRepresentable {
         }
 
         func capture() {
-            sessionQueue.async { [session, output] in
-                guard session.isRunning else { return }
+            sessionQueue.async { [weak self, session, output] in
+                guard let self, !self.isStopped, !self.isCapturing, session.isRunning else { return }
+                self.isCapturing = true
                 output.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
             }
         }
 
         func stop() {
+            onPhoto = nil
             if let observer {
                 NotificationCenter.default.removeObserver(observer)
+                self.observer = nil
             }
-            setTorch(false)
-            sessionQueue.async { [session] in
+            sessionQueue.async { [weak self, session] in
+                guard let self else { return }
+                self.isStopped = true
+                self.isCapturing = false
+                if let device = self.device, device.hasTorch, self.lastTorchOn == true {
+                    try? device.lockForConfiguration()
+                    device.torchMode = .off
+                    device.unlockForConfiguration()
+                    self.lastTorchOn = false
+                }
                 if session.isRunning {
                     session.stopRunning()
                 }
@@ -730,9 +1037,13 @@ struct CameraPreviewView: UIViewRepresentable {
             didFinishProcessingPhoto photo: AVCapturePhoto,
             error: Error?
         ) {
-            let data = photo.fileDataRepresentation()
-            DispatchQueue.main.async {
-                self.onPhoto?(data)
+            let data = error == nil ? photo.fileDataRepresentation() : nil
+            sessionQueue.async { [weak self] in
+                guard let self, !self.isStopped else { return }
+                self.isCapturing = false
+                DispatchQueue.main.async {
+                    self.onPhoto?(data)
+                }
             }
         }
     }

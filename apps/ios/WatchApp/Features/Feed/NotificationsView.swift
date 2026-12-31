@@ -150,13 +150,20 @@ struct PostThumbnail: View {
     let size: CGFloat
 
     var body: some View {
-        WatchArtworkView(
-            style: post.artworkStyle ?? .generic,
-            watchName: post.resolvedWatchName,
-            photoData: post.photoPath.flatMap { appState.photoData(for: $0) },
-            size: size
-        )
+        artwork
         .background(AppTheme.Color.studioTile)
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.sm, style: .continuous))
+    }
+
+    @ViewBuilder
+    private var artwork: some View {
+        if let photo = post.photoPath.flatMap({ appState.photoData(for: $0) }), let image = PhotoCache.image(from: photo) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: size, height: size)
+        } else {
+            WatchArtworkView(post: post, watch: appState.ownWatch(for: post), size: size)
+        }
     }
 }

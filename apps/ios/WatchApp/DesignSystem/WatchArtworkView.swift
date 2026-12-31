@@ -2,21 +2,41 @@ import os
 import SwiftUI
 import UIKit
 
-/// Single artwork surface for watch thumbnails and heroes.
-/// Resolves a bundled image from `Assets.xcassets` by catalog slug
-/// (`watch-<slug>`), brand/model/reference, watch name, or artwork style.
-/// Missing assets fall back to a minimal placeholder that follows `AppTheme`.
+private struct WatchPhotoKey: EnvironmentKey {
+    static let defaultValue: (String) -> Data? = { _ in nil }
+}
+
+extension EnvironmentValues {
+    /// Reads a saved photo by path, so `WatchArtworkView` can fall back to the person's own shot.
+    var watchPhoto: (String) -> Data? {
+        get { self[WatchPhotoKey.self] }
+        set { self[WatchPhotoKey.self] = newValue }
+    }
+}
+
+/// The one place that decides which picture stands for a watch, in this order:
+/// a bundled cutout of that exact look, the generated picture, the person's own photo, a placeholder.
+/// It never guesses from a brand, model or style, because that can show a different watch.
 /// The default background is clear: no border, box, or inner rounded tile.
 struct WatchArtworkView: View {
-    var style: WatchArtworkStyle = .generic
-    var reference: String? = nil
-    var slug: String? = nil
     var brand: String? = nil
-    var model: String? = nil
+    var reference: String? = nil
+    /// Catalog id, when the caller already knows it.
+    var slug: String? = nil
+    /// Feed posts carry a name and nothing else.
     var watchName: String? = nil
-    var photoData: Data? = nil
+    /// A watch someone owns needs its exact cutout. A catalog listing may borrow one from the same line.
+    var isOwned = true
+    var picture: WatchPicture? = nil
+    var ownPhoto: Data? = nil
+    var ownPhotoPath: String? = nil
     var size: CGFloat = 88
+    /// Optional smaller square used when falling back to `ownPhoto`, keeping edges clear of chrome.
+    var ownPhotoSize: CGFloat? = nil
     var presentation: Presentation = .thumbnail
+
+    @Environment(\.watchPhoto) private var watchPhoto
+    @State private var loaded: (key: String, image: UIImage)?
 
     enum Presentation {
         case thumbnail
@@ -29,26 +49,12 @@ struct WatchArtworkView: View {
 
     var body: some View {
         Group {
-            if let photo = resolvedPhoto {
-                photo
-                    .resizable()
-                    .scaledToFill()
-            } else if let assetName = WatchArtworkAsset.bundledImageName(
-                slug: slug,
-                brand: brand,
-                model: model,
-                reference: reference,
-                style: style,
-                watchName: watchName
-            ) {
-                Image(assetName)
-                    .resizable()
-                    .scaledToFit()
-                    .padding(artworkPadding)
-                    .frame(
-                        maxWidth: presentation == .studio ? .infinity : nil,
-                        maxHeight: presentation == .studio ? .infinity : nil
-                    )
+            if let bundledImageName {
+                cutout(Image(bundledImageName))
+            } else if let generated {
+                cutout(Image(uiImage: generated))
+            } else if let photo = ownPhoto ?? ownPhotoPath.flatMap(watchPhoto), let image = PhotoCache.image(from: photo) {
+                own(image)
             } else {
                 placeholder
             }
@@ -60,11 +66,64 @@ struct WatchArtworkView: View {
         )
         .background(Color.clear)
         .accessibilityHidden(true)
+        .task(id: picture) { await loadGenerated() }
     }
 
-    private var resolvedPhoto: Image? {
-        guard let photoData, let image = PhotoCache.image(from: photoData) else { return nil }
-        return Image(uiImage: image)
+    /// A scan already compared the photo with each cutout, so its result wins over the reference.
+    var bundledImageName: String? {
+        if let picture { return picture.bundledID.map { WatchArtworkAsset.catalogPrefix + $0 } }
+        return WatchArtworkAsset.bundledImageName(
+            slug: slug, brand: brand, reference: reference, watchName: watchName, isOwned: isOwned
+        )
+    }
+
+    private var generated: UIImage? {
+        guard let key = picture?.key, picture?.url != nil else { return nil }
+        if let loaded, loaded.key == key { return loaded.image }
+        return WatchPictureStore.shared.cached(key)
+    }
+
+    func sized(_ size: CGFloat) -> WatchArtworkView {
+        var copy = self
+        copy.size = size
+        return copy
+    }
+
+    /// The same choice as `body`, for a caller that draws the picture itself. `nil` means the placeholder.
+    var stillImage: UIImage? {
+        if let bundledImageName { return UIImage(named: bundledImageName) }
+        return generated ?? ownPhoto.flatMap(PhotoCache.image)
+    }
+
+    var showsOwnPhoto: Bool { bundledImageName == nil && generated == nil && ownPhoto != nil }
+
+    private func loadGenerated() async {
+        guard bundledImageName == nil, let key = picture?.key, let url = picture?.url, loaded?.key != key,
+              let image = await WatchPictureStore.shared.load(key: key, url: url) else { return }
+        loaded = (key, image)
+    }
+
+    private func cutout(_ image: Image) -> some View {
+        image
+            .resizable()
+            .scaledToFit()
+            .padding(artworkPadding)
+            .frame(
+                maxWidth: presentation == .studio ? .infinity : nil,
+                maxHeight: presentation == .studio ? .infinity : nil
+            )
+    }
+
+    /// The overlay keeps a wide photo from stretching the tile.
+    private func own(_ image: UIImage) -> some View {
+        let side = ownPhotoSize ?? size
+        return Color.clear
+            .overlay { Image(uiImage: image).resizable().scaledToFill() }
+            .frame(
+                maxWidth: ownPhotoSize ?? (presentation == .hero ? size : .infinity),
+                maxHeight: ownPhotoSize ?? .infinity
+            )
+            .clipShape(RoundedRectangle(cornerRadius: side < 100 ? AppTheme.Radius.sm : AppTheme.Radius.md, style: .continuous))
     }
 
     private var frameWidth: CGFloat? {
@@ -106,15 +165,12 @@ struct WatchArtworkView: View {
 }
 
 extension WatchArtworkView {
-    init(watch: Watch, size: CGFloat = 88, presentation: Presentation = .thumbnail, photoData: Data? = nil) {
+    init(watch: Watch, size: CGFloat = 88, presentation: Presentation = .thumbnail) {
         self.init(
-            style: watch.artworkStyle,
-            reference: watch.reference,
-            slug: WatchArtworkAsset.slug(brand: watch.brand, model: watch.model, reference: watch.reference),
             brand: watch.brand,
-            model: watch.model,
-            watchName: watch.displayName,
-            photoData: photoData,
+            reference: watch.reference,
+            picture: watch.picture,
+            ownPhotoPath: watch.photoPaths.first,
             size: size,
             presentation: presentation
         )
@@ -122,27 +178,36 @@ extension WatchArtworkView {
 
     init(item: WishlistItem, size: CGFloat = 56, presentation: Presentation = .thumbnail) {
         self.init(
-            style: item.artworkStyle,
-            reference: item.reference,
-            slug: WatchArtworkAsset.slug(brand: item.brand, model: item.model, reference: item.reference),
             brand: item.brand,
-            model: item.model,
-            watchName: [item.brand, item.model].compactMap { $0 }.joined(separator: " "),
+            reference: item.reference,
+            isOwned: false,
             size: size,
             presentation: presentation
         )
     }
 
     init(sample: SampleWatchReference, size: CGFloat = 72, presentation: Presentation = .thumbnail) {
+        self.init(slug: sample.id, isOwned: false, size: size, presentation: presentation)
+    }
+
+    init(collectorWatch watch: CollectorWatch, size: CGFloat = 88, presentation: Presentation = .thumbnail) {
         self.init(
-            style: sample.artworkStyle,
-            reference: sample.referenceNumber,
-            slug: sample.id,
-            brand: sample.brand,
-            model: sample.model,
+            brand: watch.brand,
+            reference: watch.reference,
+            picture: watch.picture,
+            ownPhotoPath: watch.photoPath,
             size: size,
             presentation: presentation
         )
+    }
+
+    /// `watch` is the reader's own watch when the post is about one. Other posts only have a name to go on.
+    init(post: FeedPost, watch: Watch?, size: CGFloat = 88) {
+        if let watch {
+            self.init(watch: watch, size: size)
+        } else {
+            self.init(watchName: post.resolvedWatchName, size: size)
+        }
     }
 }
 
@@ -161,174 +226,57 @@ enum WatchArtworkAsset {
             .joined(separator: "-")
     }
 
-    static func slug(brand: String?, model: String?, reference: String?) -> String? {
-        let parts = [brand, model, reference]
-            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-        guard !parts.isEmpty else { return nil }
-        return normalizedSlug(parts.joined(separator: "-"))
-    }
-
-    static func candidateAssetNames(
-        slug: String?,
-        brand: String?,
-        model: String?,
-        reference: String?,
-        style: WatchArtworkStyle,
-        watchName: String? = nil
-    ) -> [String] {
-        var names: [String] = []
-        func append(_ raw: String?) {
-            guard let raw else { return }
-            let normalized = normalizedSlug(raw)
-            guard !normalized.isEmpty else { return }
-            names.append(catalogPrefix + normalized)
-            names.append(normalized)
-        }
-
-        append(slug)
-        if let catalog = catalogMatch(
-            slug: slug,
-            brand: brand,
-            model: model,
-            reference: reference,
-            style: style,
-            watchName: watchName
-        ) {
-            append(catalog.id)
-        }
-        append(Self.slug(brand: brand, model: model, reference: reference))
-        append(Self.slug(brand: brand, model: model, reference: nil))
-        append(watchName)
-        append(reference)
-        append(style.rawValue)
-
-        var seen = Set<String>()
-        return names.filter { seen.insert($0).inserted }
-    }
-
+    /// A catalog id or an exact reference names one watch. A name counts only when it is all there is.
     static func catalogMatch(
-        slug: String?,
-        brand: String?,
-        model: String?,
-        reference: String?,
-        style: WatchArtworkStyle,
+        slug: String? = nil,
+        brand: String? = nil,
+        reference: String? = nil,
         watchName: String? = nil
     ) -> SampleWatchReference? {
-        if let slug {
-            let normalized = normalizedSlug(slug)
-            if let match = WatchCatalog.reference(id: slug) ?? WatchCatalog.reference(id: normalized) {
-                return match
+        if let slug, let match = WatchCatalog.reference(id: slug) { return match }
+
+        let referenceSlug = normalizedSlug(reference ?? "")
+        if !referenceSlug.isEmpty {
+            let brand = brand ?? ""
+            return WatchCatalog.references.first {
+                normalizedSlug($0.referenceNumber) == referenceSlug && (brand.isEmpty || isSame($0.brand, brand))
             }
         }
 
-        let brandValue = brand?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let modelValue = model?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if !brandValue.isEmpty, !modelValue.isEmpty,
-           let match = WatchCatalog.references.first(where: {
-               $0.brand.compare(brandValue, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
-                   && $0.model.compare(modelValue, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
-           }) {
-            return match
-        }
+        let name = watchName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !name.isEmpty else { return nil }
+        return WatchCatalog.references.first { isSame($0.displayName, name) }
+    }
 
-        if let reference, !reference.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let normalizedReference = normalizedSlug(reference)
-            if let match = WatchCatalog.references.first(where: {
-                $0.referenceNumber.compare(reference, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
-                    || normalizedSlug($0.referenceNumber) == normalizedReference
-            }) {
-                return match
-            }
-        }
-
-        if let watchName {
-            let trimmed = watchName.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty,
-               let match = WatchCatalog.references.first(where: {
-                   $0.displayName.compare(trimmed, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
-               }) {
-                return match
-            }
-        }
-
-        if style != .generic {
-            let styleMatches = SampleWatchCatalog.all.filter { $0.artworkStyle == style }
-            if styleMatches.count == 1 {
-                return styleMatches[0]
-            }
-        }
-
-        return nil
+    static func bundledImageName(
+        slug: String? = nil,
+        brand: String? = nil,
+        reference: String? = nil,
+        watchName: String? = nil,
+        isOwned: Bool
+    ) -> String? {
+        let key = LookupKey(slug: slug, brand: brand, reference: reference, watchName: watchName, isOwned: isOwned)
+        if let cached = resolvedNames.withLock({ $0[key] }) { return cached }
+        let name = catalogMatch(slug: slug, brand: brand, reference: reference, watchName: watchName)
+            .flatMap { isOwned ? WatchCatalog.exactArtworkID(for: $0) : WatchCatalog.bundledArtworkID(for: $0) }
+            .map { catalogPrefix + $0 }
+        resolvedNames.withLock { $0[key] = .some(name) }
+        return name
     }
 
     private struct LookupKey: Hashable {
         var slug: String?
         var brand: String?
-        var model: String?
         var reference: String?
-        var style: WatchArtworkStyle
         var watchName: String?
+        var isOwned: Bool
     }
 
-    /// Views resolve artwork on every render, and `UIImage(named:)` does not cache misses.
-    /// Bundled assets never change while the app runs, so entries never go stale.
+    /// Views resolve artwork on every render. Bundled assets never change while the app runs.
     private static let resolvedNames = OSAllocatedUnfairLock(initialState: [LookupKey: String?]())
 
-    static func bundledImageName(
-        slug: String?,
-        brand: String?,
-        model: String?,
-        reference: String?,
-        style: WatchArtworkStyle,
-        watchName: String? = nil
-    ) -> String? {
-        let key = LookupKey(
-            slug: slug, brand: brand, model: model, reference: reference, style: style, watchName: watchName
-        )
-        if let cached = resolvedNames.withLock({ $0[key] }) {
-            return cached
-        }
-        let name = resolveBundledImageName(
-            slug: slug, brand: brand, model: model, reference: reference, style: style, watchName: watchName
-        )
-        resolvedNames.withLock { $0[key] = .some(name) }
-        return name
-    }
-
-    private static func resolveBundledImageName(
-        slug: String?,
-        brand: String?,
-        model: String?,
-        reference: String?,
-        style: WatchArtworkStyle,
-        watchName: String?
-    ) -> String? {
-        if let named = candidateAssetNames(
-            slug: slug,
-            brand: brand,
-            model: model,
-            reference: reference,
-            style: style,
-            watchName: watchName
-        ).first(where: { UIImage(named: $0) != nil }) {
-            return named
-        }
-
-        if let match = catalogMatch(
-            slug: slug,
-            brand: brand,
-            model: model,
-            reference: reference,
-            style: style,
-            watchName: watchName
-        ), let artworkID = WatchCatalog.bundledArtworkID(for: match) {
-            let assetName = catalogPrefix + artworkID
-            if UIImage(named: assetName) != nil {
-                return assetName
-            }
-        }
-        return nil
+    private static func isSame(_ lhs: String, _ rhs: String) -> Bool {
+        lhs.compare(rhs, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
     }
 
     static var bundledCatalogAssetNames: [String] {

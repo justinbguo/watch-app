@@ -42,6 +42,14 @@ struct SupabaseConfiguration: Equatable, Sendable {
         return SupabaseConfiguration(urlString: urlString, anonKey: anonKey)
     }
 
+    #if DEBUG
+    /// Which project this build talks to. A build once scanned against the old one without anybody noticing.
+    var serverName: String {
+        let host = url.host ?? url.absoluteString
+        return ["ofirhdvlwcmyiviuasmz": "timebox-staging", "wpnhoaslhmiypzmyyhlf": "timebox-app"][host.components(separatedBy: ".")[0]] ?? host
+    }
+    #endif
+
     /// Guards against shipping a Supabase `service_role` secret key in a client bundle.
     static func isServiceRoleKey(_ token: String) -> Bool {
         if token.hasPrefix("sb_secret_") {

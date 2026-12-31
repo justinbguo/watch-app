@@ -33,7 +33,9 @@ final class SchemaContractTests: XCTestCase {
             "liked_by_me"
         ],
         "Referral": ["invitee_display_name"],
-        "BlockedUser": ["display_name", "handle"]
+        "BlockedUser": ["display_name", "handle"],
+        // Where a scanned watch's picture and price come from. The server has no columns for them.
+        "Watch": ["picture", "price"]
     ]
 
     /// Postgres columns managed server-side (RPCs, webhooks, catalog links, ownership FKs)

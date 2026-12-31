@@ -36,7 +36,7 @@ app.buttons["tab-feed"].tap()
 app.buttons["feed-compose"].tap()
 ```
 
-Covered by `testFeedShowsInviteGateWithNoFriendsJoined`, `testMessagesInboxAndSendFromFeedPost`, `testFeedUnlockComposeReportAndBlock`, `testFeedEmptyWhenAllAuthorsBlockedOffersBlockedUsers`, `testLockedFeedStopsAtTheWallAndUnlocksFromTheTray`, `testCommentReplyMentionAndCollectorProfile`, `testNotificationsBellOpensTheComment`, `testNotificationsListLikesCommentsAndReplies`, `testDoubleTapLikesWithoutOpeningThePost`, `testEditAndDeleteOwnPost`, `testFollowCollectorAndSeeFollowLists`, and `testComposeFromGalleryWristShotAndWishlist`.
+Covered by `testMessagesInboxAndSendFromFeedPost`, `testFeedUnlockComposeReportAndBlock`, `testFeedEmptyWhenAllAuthorsBlockedOffersBlockedUsers`, `testLockedFeedStopsAtTheWallAndUnlocksFromTheTray`, `testCommentReplyMentionAndCollectorProfile`, `testNotificationsBellOpensTheComment`, `testNotificationsListLikesCommentsAndReplies`, `testDoubleTapLikesWithoutOpeningThePost`, `testEditAndDeleteOwnPost`, `testFollowCollectorAndSeeFollowLists`, and `testComposeFromGalleryWristShotAndWishlist`.
 
 ## Gotchas
 

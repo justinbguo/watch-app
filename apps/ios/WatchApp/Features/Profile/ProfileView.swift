@@ -61,7 +61,7 @@ struct ProfileView: View {
                     handleAccessibilityID: "profile-handle"
                 ) {
                     ProfileValue(
-                        cents: appState.collectionValueCents,
+                        cents: appState.lacksAnyValue ? nil : appState.collectionValueCents,
                         isHidden: !appState.profile.showCollectionValue,
                         accessibilityID: "profile-stat-value"
                     )
@@ -88,7 +88,7 @@ struct ProfileView: View {
                     tile(
                         title: WatchNameFormatting.displayTitle(brand: watch.brand, model: watch.model),
                         priceText: appState.latestValuation(for: watch.id)
-                            .map { CurrencyMath.formatUSD(cents: $0.estimatedValueCents) } ?? "No value yet",
+                            .map { CurrencyMath.formatUSD(cents: $0.estimatedValueCents) } ?? WatchValueCopy.none,
                         accessibilityID: "profile-watch",
                         route: .watch(watch)
                     ) {
@@ -112,13 +112,7 @@ struct ProfileView: View {
                         accessibilityID: "profile-wishlist-watch",
                         route: .wishlist(WishlistWatch(item: item))
                     ) {
-                        WatchArtworkView(
-                            style: item.artworkStyle,
-                            reference: item.reference,
-                            brand: item.brand,
-                            model: item.model,
-                            presentation: .studio
-                        )
+                        WatchArtworkView(item: item, presentation: .studio)
                     }
                 }
             }

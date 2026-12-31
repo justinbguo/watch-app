@@ -28,6 +28,25 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertTrue(SyncMerge.pending(in: tablet.store).isEmpty)
     }
 
+    /// `watches` has no picture column, so a pull must leave the local one alone.
+    func testSyncKeepsTheLocalPictureAndAnEmptyReference() async throws {
+        let (phone, tablet, id) = try await twoDevicesWithOneWatch()
+        try edit(phone, id) {
+            $0.reference = nil
+            $0.picture = WatchPicture(key: "look", url: "https://example.invalid/look.png")
+        }
+        try await expectSynced(phone)
+        try await expectSynced(tablet)
+        try edit(tablet, id) { $0.condition = "Good" }
+        try await expectSynced(tablet)
+        try await expectSynced(phone)
+
+        XCTAssertEqual(phone.store.watches.first?.condition, "Good")
+        XCTAssertEqual(phone.store.watches.first?.picture?.key, "look")
+        XCTAssertNil(phone.store.watches.first?.reference)
+        XCTAssertNil(tablet.store.watches.first?.reference)
+    }
+
     func testOfflineEditsSurviveARelaunchAndUploadLater() async throws {
         let server = FakeServer()
         let phone = makeDevice(server)

@@ -1,6 +1,22 @@
 import Foundation
 import Security
 
+extension SupabaseSession {
+    /// False only when the token names another hosted project. A local or custom address proves nothing.
+    func isIssued(by server: URL) -> Bool {
+        struct Claims: Decodable { let iss: String }
+        let parts = accessToken.split(separator: ".")
+        guard parts.count == 3 else { return true }
+        var payload = parts[1].replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        payload += String(repeating: "=", count: (4 - payload.count % 4) % 4)
+        guard let data = Data(base64Encoded: payload),
+              let claims = try? JSONDecoder().decode(Claims.self, from: data),
+              let issuer = URL(string: claims.iss)?.host, let host = server.host,
+              issuer.hasSuffix(".supabase.co"), host.hasSuffix(".supabase.co") else { return true }
+        return issuer == host
+    }
+}
+
 protocol AuthSessionStoring: Sendable {
     func load() -> SupabaseSession?
     func save(_ session: SupabaseSession)

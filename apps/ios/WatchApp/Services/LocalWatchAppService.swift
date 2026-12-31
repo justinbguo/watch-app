@@ -121,14 +121,15 @@ final class LocalWatchAppService: SupabaseService {
     /// Every write encodes the whole store, so a burst of events shares one write.
     private func scheduleEventFlush() {
         guard pendingEventFlush == nil else { return }
-        let flush = DispatchWorkItem { [weak self] in self?.persist() }
+        // Events are not synced data. A sync records one, so telling the syncs about it would start the next sync.
+        let flush = DispatchWorkItem { [weak self] in self?.writeStore() }
         pendingEventFlush = flush
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.eventFlushDelay, execute: flush)
     }
 
     /// Returns once everything is on disk. iOS can end the app right after it resigns active.
     func flushPendingEvents() {
-        if pendingEventFlush != nil { persist() }
+        if pendingEventFlush != nil { writeStore() }
         Self.writeQueue.sync {}
     }
 
@@ -138,15 +139,15 @@ final class LocalWatchAppService: SupabaseService {
         persist()
     }
 
-    func identifyWatch(sampleID: String?, photoData: Data?) async -> WatchIdentificationResult {
+    func identifyWatch(sampleID: String) async -> WatchIdentificationResult {
         try? await Task.sleep(nanoseconds: LaunchConfiguration.identificationDelayNanoseconds)
-        let result = PlaceholderWatchIdentifier.identify(sampleID: sampleID, photoData: photoData)
+        let result = PlaceholderWatchIdentifier.identify(sampleID: sampleID)
         // This method runs off the main thread; the event flush runs on it.
-        await MainActor.run { trackIdentification(result, sampleID: sampleID) }
+        await MainActor.run { trackIdentification(result) }
         return result
     }
 
-    private func trackIdentification(_ result: WatchIdentificationResult, sampleID: String?) {
+    private func trackIdentification(_ result: WatchIdentificationResult) {
         track(
             AnalyticsEvent(
                 name: "watch_identified",
@@ -154,16 +155,7 @@ final class LocalWatchAppService: SupabaseService {
                     "brand": result.brand,
                     "reference": result.referenceNumber,
                     "confidence": String(format: "%.2f", result.confidence),
-                    "source": sampleID == nil ? "photo" : "sample"
-                ]
-            )
-        )
-        track(
-            AnalyticsEvent(
-                name: "ai_call",
-                properties: [
-                    "model": "placeholder",
-                    "cost_cents": "0"
+                    "source": "sample"
                 ]
             )
         )
@@ -327,6 +319,18 @@ final class LocalWatchAppService: SupabaseService {
         guard let data = try? Data(contentsOf: file) else { return nil }
         photos.setObject(data as NSData, forKey: path as NSString, cost: data.count)
         return data
+    }
+
+    /// Leaves `updatedAt` alone. The picture is local, so there is nothing to sync.
+    func setPicture(_ picture: WatchPicture, watchID: UUID) {
+        guard let index = store.watches.firstIndex(where: { $0.id == watchID }) else { return }
+        store.watches[index].picture = picture
+        persist()
+    }
+
+    func setPrice(_ estimate: ScanEstimate, watchID: UUID) {
+        LocalStoreMutations.setPrice(estimate, watchID: watchID, in: &store)
+        persist()
     }
 
     func startTrial(plan: EntitlementState.Plan, offer: EntitlementState.Offer) {
@@ -736,7 +740,7 @@ final class LocalWatchAppService: SupabaseService {
             brand: result.brand,
             model: result.model,
             reference: result.referenceNumber,
-            costCents: max(0, result.estimatedMarketValueCents - 35_000),
+            costCents: max(0, reference.estimatedMarketValueCents - 35_000),
             identificationStatus: .identified,
             identificationConfidence: result.confidence,
             artworkStyle: result.artworkStyle,

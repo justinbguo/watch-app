@@ -86,15 +86,6 @@ enum ButtonContent: Equatable {
     var usesBareIcon: Bool {
         systemImage != nil
     }
-
-    /// Kept for call sites that still ask whether a control draws an icon well.
-    var usesIconWell: Bool {
-        false
-    }
-
-    static func isBareAddGlyph(_ icon: String) -> Bool {
-        icon == "plus" || icon == "plus.circle" || icon == "plus.circle.fill"
-    }
 }
 
 /// Optical nudges for asymmetric SF Symbols. Hit targets stay put.
@@ -562,6 +553,7 @@ struct TertiaryDestructiveButton: View {
 
 struct TextLinkButton: View {
     let title: String
+    var tint: Color = Tokens.Color.accent
     var accessibilityID: String?
     var action: () -> Void
 
@@ -572,7 +564,7 @@ struct TextLinkButton: View {
         } label: {
             Text(title)
                 .font(Tokens.Typography.callout)
-                .foregroundStyle(Tokens.Color.accent)
+                .foregroundStyle(tint)
                 .frame(minHeight: Tokens.TapTarget.minimum)
         }
         .buttonStyle(QuietButtonStyle())

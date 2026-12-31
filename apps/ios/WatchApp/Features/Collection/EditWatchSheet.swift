@@ -71,19 +71,34 @@ struct EditWatchSheet: View {
         var updated = watch
         updated.brand = brand.trimmingCharacters(in: .whitespacesAndNewlines)
         updated.model = model.trimmingCharacters(in: .whitespacesAndNewlines)
-        updated.reference = reference.trimmingCharacters(in: .whitespacesAndNewlines)
+        let typedReference = reference.trimmingCharacters(in: .whitespacesAndNewlines)
+        updated.reference = typedReference.isEmpty ? nil : typedReference
         updated.costCents = CurrencyMath.cents(fromDollarString: cost)
         updated.condition = condition.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : condition
         updated.personalNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : notes
         updated.hasBox = hasBox
         updated.hasPapers = hasPapers
         updated.monthBought = monthBought
+        updated = Self.reconcilingScanMetadata(updated: updated, original: watch)
         do {
             try appState.updateWatch(updated)
             close()
         } catch {
             errorMessage = "Could not save those changes."
         }
+    }
+
+    static func reconcilingScanMetadata(updated: Watch, original: Watch) -> Watch {
+        var result = updated
+        let nameChanged = result.brand != original.brand || result.model != original.model
+        let referenceChanged = result.reference != original.reference
+        if nameChanged || (referenceChanged && result.price?.ticket.reference != result.reference) {
+            result.price = nil
+        }
+        if original.picture != nil, nameChanged {
+            result.picture = .unavailable
+        }
+        return result
     }
 
     private func close() {

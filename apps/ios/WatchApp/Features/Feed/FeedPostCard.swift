@@ -168,9 +168,8 @@ struct FeedPostCard: View {
     private var watch: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
             WristShotArtworkView(
-                style: post.artworkStyle ?? .generic,
                 photoData: post.photoPath.flatMap { appState.photoData(for: $0) },
-                watchName: post.resolvedWatchName
+                artwork: WatchArtworkView(post: post, watch: appState.ownWatch(for: post))
             )
             .overlay { LikeBurst(trigger: likeBursts, isOnPhoto: post.photoPath != nil) }
             Text(post.resolvedWatchName)
@@ -181,11 +180,15 @@ struct FeedPostCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func relativeTime(_ date: Date) -> String {
-        if Date().timeIntervalSince(date) < 60 { return "Just now" }
+    private static let ageFormatter: RelativeDateTimeFormatter = {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .short
-        return formatter.localizedString(for: date, relativeTo: Date())
+        return formatter
+    }()
+
+    private func relativeTime(_ date: Date) -> String {
+        if Date().timeIntervalSince(date) < 60 { return "Just now" }
+        return Self.ageFormatter.localizedString(for: date, relativeTo: Date())
     }
 }
 

@@ -12,16 +12,23 @@ final class FeedSync {
         case paused
     }
 
+    private static let maxRetryDelay: TimeInterval = 300
+    private static let staleAfter: TimeInterval = 30
+
     private let cache: FeedSyncCache
     private let remote: FeedSyncRemote
     private let account: () async -> CloudSyncAccount?
     private let debounce: TimeInterval
     var onChange: (() -> Void)?
+    var onPhotosDownloaded: (() -> Void)?
     var onEvent: ((String, [String: String]) -> Void)?
 
     private var running: Task<Outcome, Never>?
     private var scheduled: Task<Void, Never>?
     private var isStopped = false
+    private var changedDuringRun = false
+    private var retryDelay: TimeInterval = 5
+    private var lastSynced: Date?
     private var observers: [NSObjectProtocol] = []
 
     init(
@@ -42,7 +49,7 @@ final class FeedSync {
 
     func start() {
         cache.onLocalChange = { [weak self] in
-            Task { @MainActor in self?.schedule(after: self?.debounce ?? 1) }
+            Task { @MainActor in self?.localChange() }
         }
         let center = NotificationCenter.default
         observers = [
@@ -64,17 +71,42 @@ final class FeedSync {
         schedule(after: debounce)
     }
 
+    /// Opening the Feed asks for new posts, at most once every 30 seconds.
+    func syncIfStale() async {
+        if let lastSynced, Date().timeIntervalSince(lastSynced) < Self.staleAfter { return }
+        await sync()
+    }
+
     @discardableResult
     func sync() async -> Outcome {
         guard !isStopped else { return .paused }
         if let running { return await running.value }
         scheduled?.cancel()
+        changedDuringRun = false
         let task = Task { await run() }
         running = task
         let outcome = await task.value
         running = nil
-        if outcome == .offline { schedule(after: 5) }
+        switch outcome {
+        case .offline:
+            schedule(after: retryDelay)
+            retryDelay = min(retryDelay * 2, Self.maxRetryDelay)
+        case .synced:
+            retryDelay = 5
+            lastSynced = Date()
+            if changedDuringRun { schedule(after: debounce) }
+        case .paused:
+            break
+        }
         return outcome
+    }
+
+    private func localChange() {
+        if running == nil {
+            schedule(after: debounce)
+        } else {
+            changedDuringRun = true
+        }
     }
 
     private func schedule(after delay: TimeInterval) {
@@ -291,15 +323,13 @@ final class FeedSync {
     }
 
     private func downloadPhotos() async {
-        let posts = cache.syncStore.feedPosts
-        for post in posts {
+        var added = false
+        for post in cache.syncStore.feedPosts {
             guard let path = post.photoPath, path.contains("/"), cache.photoData(path: path) == nil else { continue }
             guard let data = try? await remote.downloadFeedPhoto(path: path) else { continue }
-            try? cache.storeSyncedPhoto(data, path: path)
+            if (try? cache.storeSyncedPhoto(data, path: path)) != nil { added = true }
         }
-        if posts.contains(where: { $0.photoPath?.contains("/") == true }) {
-            onChange?()
-        }
+        if added { onPhotosDownloaded?() }
     }
 
     private func applyBlocks(_ remote: [UserBlock], to store: inout LocalStore) {

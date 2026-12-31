@@ -113,63 +113,26 @@ struct RemoteEntitlementSummary: Codable, Equatable, Sendable {
     }
 }
 
-struct RemoteIdentifyResponse: Codable, Equatable, Sendable {
-    struct Point: Codable, Equatable, Sendable {
-        let date: Date
-        let valueCents: Int
-
-        enum CodingKeys: String, CodingKey {
-            case date
-            case valueCents = "value_cents"
-        }
-    }
-
-    let brand: String
-    let model: String
-    let referenceNumber: String
-    let estimatedMarketValueCents: Int
-    let currencyCode: String
-    let confidence: Double
-    let artworkStyle: String
-    let catalogID: String?
-    let historicalSeries: [Point]
-    let provider: String
-    let modelUsed: String
-    let quotaRemaining24h: Int
-
-    enum CodingKeys: String, CodingKey {
-        case brand
-        case model
-        case referenceNumber = "reference_number"
-        case estimatedMarketValueCents = "estimated_market_value_cents"
-        case currencyCode = "currency_code"
-        case confidence
-        case artworkStyle = "artwork_style"
-        case catalogID = "catalog_id"
-        case historicalSeries = "historical_series"
-        case provider
-        case modelUsed = "model_used"
-        case quotaRemaining24h = "quota_remaining_24h"
-    }
-}
-
 /// Zero-dependency thin HTTP client for Supabase GoTrue, PostgREST RPCs, Storage, and Edge Functions.
 actor SupabaseHTTPClient {
     let configuration: SupabaseConfiguration
     private let session: URLSession
     private var authSession: SupabaseSession?
     private var onRefresh: (@Sendable (SupabaseSession) -> Void)?
+    private var refreshTask: Task<SupabaseSession, Error>?
     private let decoder: JSONDecoder
     private let encoder: JSONEncoder
 
     init(
         configuration: SupabaseConfiguration,
         urlSession: URLSession = .shared,
-        initialSession: SupabaseSession? = nil
+        initialSession: SupabaseSession? = nil,
+        onRefresh: (@Sendable (SupabaseSession) -> Void)? = nil
     ) {
         self.configuration = configuration
         self.session = urlSession
         self.authSession = initialSession
+        self.onRefresh = onRefresh
 
         let dec = JSONDecoder()
         dec.dateDecodingStrategy = .custom { decoder in
@@ -262,6 +225,9 @@ actor SupabaseHTTPClient {
     }
 
     func refreshSession(refreshToken: String? = nil) async throws -> SupabaseSession {
+        if let existing = refreshTask {
+            return try await existing.value
+        }
         guard let token = refreshToken ?? authSession?.refreshToken, !token.isEmpty else {
             throw SupabaseBackendError(
                 statusCode: 401,
@@ -270,34 +236,38 @@ actor SupabaseHTTPClient {
                 requestID: nil
             )
         }
-        struct RefreshPayload: Encodable {
-            let refresh_token: String
+        let task = Task<SupabaseSession, Error> {
+            struct RefreshPayload: Encodable {
+                let refresh_token: String
+            }
+            let body = try encoder.encode(RefreshPayload(refresh_token: token))
+            let response: AuthResponse = try await send(
+                path: "/auth/v1/token?grant_type=refresh_token",
+                method: "POST",
+                body: body,
+                requiresAuth: false
+            )
+            let isAnon = response.user.is_anonymous ?? authSession?.isAnonymous ?? false
+            let session = SupabaseSession(
+                accessToken: response.access_token,
+                refreshToken: response.refresh_token,
+                userID: response.user.id,
+                expiresAt: response.expires_at.map { Date(timeIntervalSince1970: $0) },
+                isAnonymous: isAnon,
+                provider: isAnon ? "anonymous" : (authSession?.provider ?? "apple")
+            )
+            self.authSession = session
+            onRefresh?(session)
+            return session
         }
-        let body = try encoder.encode(RefreshPayload(refresh_token: token))
-        let response: AuthResponse = try await send(
-            path: "/auth/v1/token?grant_type=refresh_token",
-            method: "POST",
-            body: body,
-            requiresAuth: false
-        )
-        let isAnon = response.user.is_anonymous ?? authSession?.isAnonymous ?? false
-        let session = SupabaseSession(
-            accessToken: response.access_token,
-            refreshToken: response.refresh_token,
-            userID: response.user.id,
-            expiresAt: response.expires_at.map { Date(timeIntervalSince1970: $0) },
-            isAnonymous: isAnon,
-            provider: isAnon ? "anonymous" : (authSession?.provider ?? "apple")
-        )
-        self.authSession = session
-        onRefresh?(session)
-        return session
+        refreshTask = task
+        defer { refreshTask = nil }
+        return try await task.value
     }
 
     func signOut() async throws {
         defer { authSession = nil }
         guard authSession != nil else { return }
-        struct EmptyResponse: Decodable {}
         _ = try? await sendRaw(
             path: "/auth/v1/logout",
             method: "POST",
@@ -366,26 +336,42 @@ actor SupabaseHTTPClient {
         )
     }
 
-    func identifyWatch(
-        sampleID: String? = nil,
-        imageData: Data? = nil,
-        storagePath: String? = nil
-    ) async throws -> RemoteIdentifyResponse {
+    /// Sends a tight crop of the watch and the text the phone read on it.
+    func identifyWatch(imageData: Data, dialText: [String] = []) async throws -> ScanResponse {
         struct Payload: Encodable {
-            let sample_id: String?
-            let image_base64: String?
-            let storage_path: String?
+            let image_base64: String
+            let ocr_text: [String]
         }
-        let payload = Payload(
-            sample_id: sampleID,
-            image_base64: imageData?.base64EncodedString(),
-            storage_path: storagePath
-        )
-        let body = try encoder.encode(payload)
+        let body = try encoder.encode(Payload(image_base64: imageData.base64EncodedString(), ocr_text: dialText))
         return try await send(
             path: "/functions/v1/identify-watch",
             method: "POST",
             body: body,
+            requiresAuth: true
+        )
+    }
+
+    func watchArtwork(scanID: String, modelID: String?) async throws -> ScanArtwork {
+        struct Payload: Encodable {
+            let scan_id: String
+            let model_id: String?
+        }
+        struct Response: Decodable { let artwork: ScanArtwork }
+        let body = try encoder.encode(Payload(scan_id: scanID, model_id: modelID))
+        let response: Response = try await send(
+            path: "/functions/v1/watch-artwork",
+            method: "POST",
+            body: body,
+            requiresAuth: true
+        )
+        return response.artwork
+    }
+
+    func watchPrice(_ ticket: PriceTicket) async throws -> PriceAnswer {
+        try await send(
+            path: "/functions/v1/watch-price",
+            method: "POST",
+            body: try encoder.encode(ticket),
             requiresAuth: true
         )
     }
@@ -451,6 +437,7 @@ actor SupabaseHTTPClient {
         request.setValue(configuration.anonKey, forHTTPHeaderField: "apikey")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
+        var sentToken: String?
         if requiresAuth {
             guard let token = authSession?.accessToken else {
                 throw SupabaseBackendError(
@@ -460,6 +447,7 @@ actor SupabaseHTTPClient {
                     requestID: nil
                 )
             }
+            sentToken = token
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
 
@@ -484,7 +472,10 @@ actor SupabaseHTTPClient {
            allowRefreshRetry,
            let refreshToken = authSession?.refreshToken,
            !refreshToken.isEmpty {
-            _ = try await refreshSession(refreshToken: refreshToken)
+            // Skip refreshing again if a concurrent request already rotated the session.
+            if authSession?.accessToken == sentToken {
+                _ = try await refreshSession(refreshToken: refreshToken)
+            }
             return try await sendRaw(
                 path: path,
                 method: method,

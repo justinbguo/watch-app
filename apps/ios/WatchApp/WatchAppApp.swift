@@ -16,6 +16,7 @@ struct WatchAppApp: App {
             SplashOverlay {
                 RootView()
                     .environmentObject(appState)
+                    .environment(\.watchPhoto, appState.watchPhoto)
                     .tint(AppTheme.Color.accent)
             }
         }

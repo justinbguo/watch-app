@@ -1,0 +1,9 @@
+{
+  "exclude": ["data"],
+  "tasks": {
+    "test": "deno check *.ts && deno test"
+  },
+  "imports": {
+    "@std/encoding/base64": "jsr:@std/encoding@1.0.11/base64"
+  }
+}

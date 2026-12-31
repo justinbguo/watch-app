@@ -162,7 +162,7 @@ final class WishlistDiscoveryTests: XCTestCase {
         XCTAssertEqual(WishlistDiscovery.defaultTab(savedCount: 2), "For you")
     }
 
-    func testSavedMatchingAndQuickAddDraftUseCatalogIdentity() {
+    func testQuickSaveKeepsTheCatalogWatch() {
         let sample = SampleWatchCatalog.grandSeikoSnowflake
         let draft = WishlistWatch(sample: sample).quickSaveDraft
         XCTAssertEqual(draft.brand, "Grand Seiko")
@@ -170,27 +170,5 @@ final class WishlistDiscoveryTests: XCTestCase {
         XCTAssertEqual(draft.reference, "SBGA211")
         XCTAssertEqual(draft.estimatedPriceCents, sample.estimatedMarketValueCents)
         XCTAssertEqual(draft.catalogID, sample.id)
-
-        let item = WishlistItem(
-            id: UUID(),
-            userID: UUID(),
-            brand: "Grand Seiko",
-            model: "Snowflake",
-            reference: "SBGA211",
-            photoURL: nil,
-            estimatedPriceCents: 560_000,
-            currencyCode: CurrencyMath.usd,
-            rating: nil,
-            notes: nil,
-            createdAt: Date(),
-            updatedAt: Date()
-        )
-        XCTAssertEqual(WishlistDiscovery.savedItem(matching: sample, in: [item])?.id, item.id)
-        XCTAssertNil(
-            WishlistDiscovery.savedItem(
-                matching: SampleWatchCatalog.rolexSubmariner,
-                in: [item]
-            )
-        )
     }
 }

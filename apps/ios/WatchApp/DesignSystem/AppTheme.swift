@@ -190,6 +190,29 @@ enum AppTheme {
         static let sheetOverrun: CGFloat = 600
     }
 
+    /// The scan flow's page. Daylight in Light mode (warm stone, the watch on it), Evening in Dark mode (the green stage).
+    /// Colors resolve from the environment's color scheme, so one view serves both.
+    enum ScanPage {
+        static let ink = FlatButton.adaptive(light: 0x1B2620, dark: 0xF2F7F4)
+        static let dim = FlatButton.adaptive(light: 0x5D625A, dark: 0xB3C2BA)
+        static let accent = FlatButton.adaptive(light: 0x006039, dark: 0x9FF0C6)
+        /// Inverted ink for text sitting on an `ink`-filled pill (like the selected Condition segment).
+        static let invertedInk = FlatButton.adaptive(light: 0xFFFFFF, dark: 0x0B1F17)
+        /// Checkmark ink on an `accent`-filled circle.
+        static let accentInk = FlatButton.adaptive(light: 0xFFFFFF, dark: 0x0B1F17)
+        /// Soft panel fill for tiles and the condition bar.
+        static let panel = SwiftUI.Color(uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(hex: 0xF2F7F4, alpha: 0.08)
+                : UIColor(hex: 0xFFFFFF, alpha: 0.62)
+        })
+        /// The page edge under the footer, matching the bottom of the background.
+        static let ground = FlatButton.adaptive(light: 0xDDD4C5, dark: 0x061C14)
+        static let stoneTop = SwiftUI.Color(uiColor: UIColor(hex: 0xF3EEE5))
+        static let stoneMiddle = SwiftUI.Color(uiColor: UIColor(hex: 0xE9E2D6))
+        static let stoneBottom = SwiftUI.Color(uiColor: UIColor(hex: 0xDDD4C5))
+    }
+
     /// Tags that float over the green stage. Fixed colors, so they stand out in Light and Dark.
     enum StageTag {
         static let fill = SwiftUI.Color.white
@@ -425,6 +448,9 @@ enum AppTheme {
         /// Gentle sheet and card reveal.
         static let reveal = Animation.spring(response: 0.46, dampingFraction: 0.92)
 
+        /// Fast at first, so the last digits settle.
+        static let priceRoll = Animation.easeOut(duration: 0.9)
+
         static func resolved(_ animation: Animation, reduceMotion: Bool) -> Animation? {
             reduceMotion ? .easeOut(duration: 0.12) : animation
         }
@@ -461,7 +487,6 @@ enum AppTheme {
         static let tabSelectedHeight: CGFloat = 44
         static let watchRowArtwork: CGFloat = 84
         static let watchRowVerticalPadding: CGFloat = 10
-        static let confirmWatchArtwork: CGFloat = 156
         static let watchDetailHero: CGFloat = 280
         static let watchDetailChartHeight: CGFloat = 120
         static let watchDetailBrandLogo: CGFloat = 60
@@ -518,11 +543,7 @@ enum AppTheme {
         static let collectionSharePosterPadding: CGFloat = 22
         static let collectionShareCTARadius: CGFloat = 14
         static let customPopupMaxWidth: CGFloat = 360
-        /// Compact pop-up cards hug content and never stretch past this inset
-        /// from the overlay edges.
-        /// The collector's own watch beside the paywall headline.
         static let paywallFooterSize: CGFloat = 11
-        static let cameraViewfinder: CGFloat = 348
         static let cameraShutter: CGFloat = 72
         /// Inner white disc inside the Halide shutter ring.
         static let cameraShutterInner: CGFloat = 58
@@ -534,7 +555,6 @@ enum AppTheme {
         static let cameraSearchGlyph: CGFloat = 24
         static let cameraLibraryThumb: CGFloat = 36
         static let cameraHUDScrimHeight: CGFloat = 240
-        static let buildingWatchArtwork: CGFloat = 196
         /// Two-column Wishlist discovery cards with generously scaled watch PNGs.
         static let wishlistDiscoverArtwork: CGFloat = 168
         static let wishlistDiscoverTileHeight: CGFloat = 190
@@ -571,10 +591,14 @@ enum AppTheme {
         static let onboardingStageWatchMinimum: CGFloat = 170
         static let brandPickerLogo: CGFloat = 56
         static let brandPickerCardHeight: CGFloat = 104
-        /// Least height the watch keeps above the result sheet.
-        static let scanResultStageMinimum: CGFloat = 180
-        /// Square photo frame on the identifying stage.
-        static let scanIdentifyFrame: CGFloat = 288
+        /// Room the watch keeps on the scan result when the text needs the rest.
+        static let scanResultStageMinimum: CGFloat = 260
+        /// The spin is the main event: big watches pass a center slot, with neighbors fading at the edges.
+        static let scanReelSlot: CGFloat = 230
+        static let scanReelWatch: CGFloat = 210
+        static let scanReelPitch: CGFloat = 150
+        /// The collector's photo sits small above the spin, as in the Daylight mockup.
+        static let scanIdentifyFrame: CGFloat = 112
         static let inviteTrayApexLift: CGFloat = InviteTray.apexLift
         static let inviteTrayShareHeight: CGFloat = InviteTray.shareHeight
     }

@@ -33,39 +33,65 @@ else
   supabase link --project-ref "$SUPABASE_PROJECT_REF"
 fi
 
+# Without --remote, `db push` changes the local database.
+REMOTE="--remote=$SUPABASE_PROJECT_REF"
+STORED="$(supabase secrets list "$REMOTE")"
+is_stored() { grep -qw -- "$1" <<<"$STORED"; }
+is_known() { [[ -n "${!1:-}" ]] || is_stored "$1"; }
+
+# Checked before anything changes. A missing key would not stop the deploy, only the scans.
+KEYS=(OPENAI_API_KEY EBAY_CLIENT_ID EBAY_CLIENT_SECRET)
+[[ "${AI_SCAN_MODEL:-}${AI_SCAN_FALLBACK_MODEL:-}" == */* ]] && KEYS+=(OPENROUTER_API_KEY)
+for name in "${KEYS[@]}"; do
+  is_known "$name" || { echo "error: $name is not in $ENV_FILE and not on the project" >&2; exit 1; }
+done
+
 echo "==> 2. Pushing SQL migrations"
-supabase db push
+supabase db push "$REMOTE" --yes
 
 echo "==> 3. Seeding watch_catalog, catalog_price_history, and bundled market prices (idempotent)"
 if [[ -n "${SUPABASE_DB_URL:-}" ]]; then
   psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql
 else
-  supabase db query --linked -f supabase/seed.sql
+  supabase db query "$REMOTE" --yes -f supabase/seed.sql
+fi
+
+echo "==> 3b. Raising test scan limits (staging only)"
+if [[ -n "${SUPABASE_DB_URL:-}" ]]; then
+  psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/scripts/staging-scan-limit.sql
+else
+  supabase db query "$REMOTE" --yes -f supabase/scripts/staging-scan-limit.sql
 fi
 
 echo "==> 4. Syncing Edge Function secrets"
-SECRET_ARGS=(
-  "AI_DEFAULT_MODEL=${AI_DEFAULT_MODEL:-deepseek/deepseek-vl2}"
-  "AI_FALLBACK_MODEL=${AI_FALLBACK_MODEL:-gpt-4o-mini}"
-  "AI_TIMEOUT_MS=${AI_TIMEOUT_MS:-15000}"
-  "AI_ALLOW_CATALOG_FALLBACK=${AI_ALLOW_CATALOG_FALLBACK:-false}"
-  "MARKET_PRICING_PROVIDER=${MARKET_PRICING_PROVIDER:-web_search}"
-  "MARKET_PRICING_ALLOW_SEED_FALLBACK=${MARKET_PRICING_ALLOW_SEED_FALLBACK:-true}"
-  "MARKET_PRICING_TIMEOUT_MS=${MARKET_PRICING_TIMEOUT_MS:-12000}"
-)
-[[ -n "${OPENROUTER_API_KEY:-}" ]] && SECRET_ARGS+=("OPENROUTER_API_KEY=$OPENROUTER_API_KEY")
-[[ -n "${OPENAI_API_KEY:-}" ]] && SECRET_ARGS+=("OPENAI_API_KEY=$OPENAI_API_KEY")
-[[ -n "${SUPERWALL_WEBHOOK_SECRET:-}" ]] && SECRET_ARGS+=("SUPERWALL_WEBHOOK_SECRET=$SUPERWALL_WEBHOOK_SECRET")
-supabase secrets set "${SECRET_ARGS[@]}"
+SECRET_ARGS=()
+for name in OPENAI_API_KEY OPENROUTER_API_KEY GOOGLE_VISION_API_KEY EBAY_CLIENT_ID EBAY_CLIENT_SECRET EBAY_VERIFICATION_TOKEN SUPERWALL_WEBHOOK_SECRET; do
+  if [[ -n "${!name:-}" ]]; then SECRET_ARGS+=("$name=${!name}"); fi
+done
+# The defaults live in _shared/ai.ts. A setting left empty here is removed, so an old value cannot override them.
+OLD_SETTINGS=()
+for name in AI_SCAN_MODEL AI_SCAN_FALLBACK_MODEL AI_TIMEOUT_MS AI_ARTWORK_MODEL AI_ARTWORK_QUALITY AI_ARTWORK_DAILY_LIMIT AI_PRICE_MODEL AI_PRICE_DAILY_LIMIT; do
+  if [[ -n "${!name:-}" ]]; then
+    SECRET_ARGS+=("$name=${!name}")
+    echo "    $name=${!name} replaces the default"
+  elif is_stored "$name"; then
+    OLD_SETTINGS+=("$name")
+  fi
+done
+if is_stored AI_SCAN_SECOND_MODEL; then OLD_SETTINGS+=(AI_SCAN_SECOND_MODEL); fi
+if (( ${#SECRET_ARGS[@]} )); then supabase secrets set "$REMOTE" --yes "${SECRET_ARGS[@]}"; fi
+if (( ${#OLD_SETTINGS[@]} )); then supabase secrets unset "$REMOTE" --yes "${OLD_SETTINGS[@]}"; fi
 
-echo "==> 5. Deploying all 7 Edge Functions"
-supabase functions deploy health --no-verify-jwt
-supabase functions deploy superwall-webhook --no-verify-jwt
-supabase functions deploy me-entitlements
-supabase functions deploy create-upload-url
-supabase functions deploy identify-watch
-supabase functions deploy delete-account
-supabase functions deploy market-pricing
+echo "==> 5. Deploying all Edge Functions"
+supabase functions deploy health "$REMOTE" --yes --no-verify-jwt
+supabase functions deploy superwall-webhook "$REMOTE" --yes --no-verify-jwt
+supabase functions deploy ebay-account-deletion "$REMOTE" --yes --no-verify-jwt
+supabase functions deploy me-entitlements "$REMOTE" --yes
+supabase functions deploy create-upload-url "$REMOTE" --yes
+supabase functions deploy identify-watch "$REMOTE" --yes
+supabase functions deploy watch-artwork "$REMOTE" --yes
+supabase functions deploy delete-account "$REMOTE" --yes
+supabase functions deploy watch-price "$REMOTE" --yes
 
 echo "==> 6. Verifying live health endpoint"
 HEALTH_URL="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/health"

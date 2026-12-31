@@ -274,21 +274,31 @@ struct CollectionView: View {
     private var portfolioHeader: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
             HStack(alignment: .center, spacing: AppTheme.Space.xs) {
-                MoneyText(cents: displayedValueCents, font: AppTheme.Typography.moneyLarge)
-                    .tracking(AppTheme.Tracking.hero)
-                    .accessibilityIdentifier("portfolio-value")
+                if appState.lacksAnyValue {
+                    Text(WatchValueCopy.none)
+                        .font(AppTheme.Typography.title)
+                        .tracking(AppTheme.Tracking.title)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                        .accessibilityIdentifier("portfolio-value")
+                } else {
+                    MoneyText(cents: displayedValueCents, font: AppTheme.Typography.moneyLarge)
+                        .tracking(AppTheme.Tracking.hero)
+                        .accessibilityIdentifier("portfolio-value")
+                }
                 if showsDemoPill {
                     DemoPill()
                 }
             }
 
             HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
-                Text(PortfolioChartFormatting.deltaLine(cents: deltaCents, tenthsOfPercent: deltaTenths))
-                    .font(AppTheme.Typography.mono(size: 13, weight: .medium))
-                    .monospacedDigit()
-                    .tracking(AppTheme.Tracking.numeric)
-                    .foregroundStyle(deltaCents >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative)
-                    .accessibilityIdentifier("portfolio-gain-loss")
+                if !appState.lacksAnyValue {
+                    Text(PortfolioChartFormatting.deltaLine(cents: deltaCents, tenthsOfPercent: deltaTenths))
+                        .font(AppTheme.Typography.mono(size: 13, weight: .medium))
+                        .monospacedDigit()
+                        .tracking(AppTheme.Tracking.numeric)
+                        .foregroundStyle(deltaCents >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative)
+                        .accessibilityIdentifier("portfolio-gain-loss")
+                }
 
                 Text(scrubCaption)
                     .font(AppTheme.Typography.caption)
@@ -371,7 +381,7 @@ struct CollectionView: View {
                 NavigationLink(value: watch) {
                     WatchListRow(
                         watch: watch,
-                        valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents ?? 0,
+                        valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents,
                         gainCents: appState.gainLoss(for: watch)?.cents,
                         tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
                         showsDivider: index < visible.count - 1
@@ -391,7 +401,7 @@ struct CollectionView: View {
                 NavigationLink(value: watch) {
                     CollectionWatchCard(
                         watch: watch,
-                        valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents ?? 0,
+                        valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents,
                         gainCents: appState.gainLoss(for: watch)?.cents,
                         tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
                         mode: viewMode
@@ -442,6 +452,10 @@ struct CollectionView: View {
     }
 
     private func refreshShareImage() {
-        shareImage = CollectionShareRenderer.render(shareSnapshot, colorScheme: colorScheme)
+        shareImage = CollectionShareRenderer.render(
+            shareSnapshot,
+            colorScheme: colorScheme,
+            photo: { [appState] in appState.photoData(for: $0) }
+        )
     }
 }

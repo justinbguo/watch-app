@@ -8,8 +8,10 @@ struct CollectionShareWatch: Identifiable, Hashable {
     var brand: String?
     var model: String?
     var reference: String?
-    var artworkStyle: WatchArtworkStyle
-    var valueCents: Int
+    var picture: WatchPicture? = nil
+    var photoPath: String? = nil
+    /// `nil` when no price is known. The poster leaves it out.
+    var valueCents: Int?
 
     var displayTitle: String {
         WatchNameFormatting.displayTitle(brand: brand, model: model)
@@ -210,6 +212,9 @@ struct CollectionShareSnapshot: Hashable {
 
     var watchCount: Int { watches.count }
 
+    /// A total of nothing known would read as $0.
+    var showsTotal: Bool { !hidesValues && watches.contains { $0.valueCents != nil } }
+
     var hiddenWatchCount: Int {
         max(0, collectionWatchCount - watchCount)
     }
@@ -232,8 +237,9 @@ struct CollectionShareSnapshot: Hashable {
                 brand: watch.brand,
                 model: watch.model,
                 reference: watch.reference,
-                artworkStyle: watch.artworkStyle,
-                valueCents: PortfolioAggregator.latestValuation(for: watch.id, in: valuations)?.estimatedValueCents ?? 0
+                picture: watch.picture,
+                photoPath: watch.photoPaths.first,
+                valueCents: PortfolioAggregator.latestValuation(for: watch.id, in: valuations)?.estimatedValueCents
             )
         }
     }
@@ -265,7 +271,6 @@ struct CollectionShareSnapshot: Hashable {
                 brand: sample.brand,
                 model: sample.model,
                 reference: sample.referenceNumber,
-                artworkStyle: sample.artworkStyle,
                 valueCents: sample.estimatedMarketValueCents
             )
         }
@@ -290,7 +295,7 @@ struct CollectionShareSnapshot: Hashable {
         return CollectionShareSnapshot(
             watches: featured,
             collectionWatchCount: items.count,
-            totalValueCents: featured.reduce(0) { $0 + $1.valueCents },
+            totalValueCents: featured.reduce(0) { $0 + ($1.valueCents ?? 0) },
             hidesValues: resolved.hidesValues,
             background: resolved.background,
             stamp: stampLabel(for: now)

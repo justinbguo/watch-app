@@ -39,14 +39,6 @@ enum ComposeSubject: Hashable {
         }
     }
 
-    var reference: String? {
-        switch self {
-        case .owned(let watch): watch.reference
-        case .wishlist(let item): item.reference
-        case .past: nil
-        }
-    }
-
     var artworkStyle: WatchArtworkStyle {
         switch self {
         case .owned(let watch): watch.artworkStyle
@@ -63,15 +55,22 @@ enum ComposeSubject: Hashable {
         }
     }
 
-    var bundledImageName: String? {
-        WatchArtworkAsset.bundledImageName(
-            slug: nil,
-            brand: brand,
-            model: model,
-            reference: reference,
-            style: artworkStyle
-        )
+    var artwork: WatchArtworkView {
+        switch self {
+        case .owned(let watch): WatchArtworkView(watch: watch)
+        case .wishlist(let item): WatchArtworkView(item: item)
+        case .past(let post): WatchArtworkView(post: post, watch: nil)
+        }
     }
+
+    var studioArtwork: WatchArtworkView {
+        var artwork = artwork
+        artwork.size = AppTheme.Layout.collectionTwoColumnArtwork
+        artwork.presentation = .studio
+        return artwork
+    }
+
+    var bundledImageName: String? { artwork.bundledImageName }
 }
 
 struct ComposeWatchPicker: View {
@@ -153,23 +152,7 @@ struct ComposeWatchPicker: View {
             accessibilityID: "feed-compose-watch-\(subject.displayName)",
             action: { onPick(isSelected ? nil : subject) }
         ) {
-            switch subject {
-            case .owned(let watch):
-                WatchArtworkView(
-                    watch: watch,
-                    size: AppTheme.Layout.collectionTwoColumnArtwork,
-                    presentation: .studio
-                )
-            case .wishlist, .past:
-                WatchArtworkView(
-                    style: subject.artworkStyle,
-                    reference: subject.reference,
-                    brand: subject.brand,
-                    model: subject.model,
-                    size: AppTheme.Layout.collectionTwoColumnArtwork,
-                    presentation: .studio
-                )
-            }
+            subject.studioArtwork
         }
     }
 }

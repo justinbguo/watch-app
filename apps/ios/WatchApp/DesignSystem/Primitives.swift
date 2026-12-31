@@ -180,7 +180,7 @@ struct WatchListRow<Primary: View, Secondary: View>: View {
 extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMetric {
     init(
         watch: Watch,
-        valueCents: Int,
+        valueCents: Int?,
         gainCents: Int?,
         tenthsOfPercent: Int?,
         showsDivider: Bool
@@ -192,7 +192,7 @@ extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMe
         self.showsDivider = showsDivider
         self.accessibilityID = "watch-row-\(watch.brand ?? "watch")"
         self.accessibilityLabel = watch.displayName
-        self.primary = WatchListMoney(cents: valueCents)
+        self.primary = WatchListMoney(cents: valueCents, missing: WatchValueCopy.none)
         self.secondary = WatchListMetric(
             text: gainCents.map { PortfolioChartFormatting.deltaLine(cents: $0, tenthsOfPercent: tenthsOfPercent) } ?? "",
             cents: gainCents
@@ -220,6 +220,7 @@ extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMe
 
 struct WatchListMoney: View {
     var cents: Int?
+    var missing: String? = nil
 
     var body: some View {
         if let cents {
@@ -228,6 +229,11 @@ struct WatchListMoney: View {
                 .monospacedDigit()
                 .tracking(AppTheme.Tracking.numeric)
                 .foregroundStyle(AppTheme.Color.textPrimary)
+                .lineLimit(1)
+        } else if let missing {
+            Text(missing)
+                .font(AppTheme.Typography.feedMeta)
+                .foregroundStyle(AppTheme.Color.textSecondary)
                 .lineLimit(1)
         }
     }
@@ -424,9 +430,11 @@ struct EditorialFloatingCaption: View {
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(priceText)
-                .font(AppTheme.Typography.mono(size: compact ? 13 : 14, weight: .medium))
+                .font(hasPrice
+                    ? AppTheme.Typography.mono(size: compact ? 13 : 14, weight: .medium)
+                    : AppTheme.Typography.inter(size: compact ? 13 : 14, weight: .regular, relativeTo: .footnote))
                 .monospacedDigit()
-                .tracking(AppTheme.Tracking.numeric)
+                .tracking(hasPrice ? AppTheme.Tracking.numeric : 0)
                 .foregroundStyle(AppTheme.Color.textPrimary.opacity(0.78))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -443,6 +451,9 @@ struct EditorialFloatingCaption: View {
             }
         }
     }
+
+    /// "No estimate yet" is words, so it uses Inter.
+    private var hasPrice: Bool { priceText.contains(where: \.isNumber) }
 
     private var deltaColor: Color {
         guard let deltaCents else { return AppTheme.Color.textSecondary }
@@ -788,10 +799,8 @@ struct WatchContextCard: View {
     var body: some View {
         HStack(alignment: .center, spacing: AppTheme.Space.sm) {
             WatchArtworkView(
-                style: context.artworkStyle,
-                reference: context.reference,
                 brand: context.brand,
-                model: context.model,
+                reference: context.reference,
                 watchName: context.displayTitle,
                 size: AppTheme.Layout.watchContextArtwork,
                 presentation: .plain

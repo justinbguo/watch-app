@@ -28,11 +28,7 @@ struct CollectorWatchView: View {
             }
         ) {
             WatchArtworkView(
-                style: watch.artworkStyle,
-                reference: watch.reference,
-                slug: wishlistWatch.sample?.id,
-                brand: watch.brand,
-                model: watch.model,
+                collectorWatch: watch,
                 size: AppTheme.Layout.watchDetailHero,
                 presentation: .hero
             )

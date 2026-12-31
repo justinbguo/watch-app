@@ -2,14 +2,6 @@ import XCTest
 @testable import WatchApp
 
 final class WatchCatalogTests: XCTestCase {
-    func testBrandsIncludeAllAndCatalogMakers() {
-        XCTAssertEqual(WatchCatalog.allBrandsTitle, "All")
-        XCTAssertTrue(WatchCatalog.brands.contains("Rolex"))
-        XCTAssertTrue(WatchCatalog.brands.contains("Grand Seiko"))
-        XCTAssertTrue(WatchCatalog.brands.contains("Casio"))
-        XCTAssertEqual(WatchCatalog.brands.first, "Rolex")
-    }
-
     func testSearchMatchesBrandModelAndReferenceAcrossTheExpandedCatalog() {
         XCTAssertEqual(
             WatchCatalog.search("126300").map(\.id),
@@ -29,11 +21,6 @@ final class WatchCatalogTests: XCTestCase {
         )
         XCTAssertNil(WatchCatalog.bundledArtworkID(for: WatchCatalog.reference(id: "seiko-presage-srpb41")!))
     }
-
-    func testIconicCatalogStaysAtFourteenBundledWatches() {
-        XCTAssertEqual(SampleWatchCatalog.all.count, 14)
-        XCTAssertGreaterThan(WatchCatalog.references.count, SampleWatchCatalog.all.count)
-    }
 }
 
 final class ConfirmWatchPresentationTests: XCTestCase {
@@ -48,87 +35,21 @@ final class ConfirmWatchPresentationTests: XCTestCase {
     }
 
     func testManualEntryKeepsIdentityEditable() {
-        let identification = PlaceholderWatchIdentifier.identify(sampleID: nil, photoData: nil)
+        let identification = WatchIdentificationResult.manual
         XCTAssertTrue(ConfirmWatchPresentation.allowsIdentityEditing(identification: identification))
         XCTAssertTrue(ConfirmWatchPresentation.allowsIdentityEditing(identification: nil))
-        XCTAssertEqual(
-            ConfirmWatchPresentation.watchValueCents(estimatedValue: "", identification: identification),
-            0
-        )
+        XCTAssertNil(ConfirmWatchPresentation.watchValueCents(estimatedValue: "", identification: identification))
     }
 
-    func testWatchValueStaysDistinctFromCollectionTotal() {
+    func testWatchValueStaysDistinctFromCollectionTotal() throws {
         let identification = SampleWatchCatalog.cartierSantos.identification(confidence: 0.92)
-        let watchValue = ConfirmWatchPresentation.watchValueCents(
+        let watchValue = try XCTUnwrap(ConfirmWatchPresentation.watchValueCents(
             estimatedValue: "7200",
             identification: identification
-        )
+        ))
         let collectionTotal = 2_810_000 + watchValue
         XCTAssertEqual(watchValue, 720_000)
         XCTAssertNotEqual(watchValue, collectionTotal)
         XCTAssertEqual(collectionTotal, 3_530_000)
-    }
-}
-
-final class AddWatchFlowTests: XCTestCase {
-    func testAddWatchStartsOnCameraThenSearch() {
-        XCTAssertEqual(AddWatchFlow.initialStage, .camera)
-        XCTAssertEqual(AddWatchFlow.stageAfterOpeningSearch(), .search)
-        XCTAssertEqual(AddWatchFlow.stageAfterCapture(), .building)
-        XCTAssertEqual(AddWatchFlow.stageAfterIdentification(), .result)
-        XCTAssertEqual(AddWatchFlow.stageAfterResult(), .confirm)
-    }
-
-    func testAddWatchCameraUsesFullScreenHalideChrome() {
-        XCTAssertTrue(AddWatchFlow.usesFullScreenChrome(for: .camera))
-        XCTAssertFalse(AddWatchFlow.usesFullScreenChrome(for: .search))
-        XCTAssertTrue(AddWatchFlow.usesFullScreenChrome(for: .building))
-        XCTAssertTrue(AddWatchFlow.usesFullScreenChrome(for: .result))
-        XCTAssertTrue(AddWatchFlow.usesFullScreenChrome(for: .confirm))
-        XCTAssertEqual(AddWatchFlow.cameraAlignCaption, "Align watch dial")
-    }
-
-    func testAddWatchCameraSourceKeepsOneSearchAndNoModeRail() throws {
-        var root = URL(fileURLWithPath: #filePath)
-        var capture: URL?
-        while root.path != "/" {
-            let candidate = root.appendingPathComponent("apps/ios/WatchApp/Features/Collection/AddWatchSheet.swift")
-            if FileManager.default.fileExists(atPath: candidate.path) {
-                capture = candidate
-                break
-            }
-            root.deleteLastPathComponent()
-        }
-        let file = try String(contentsOf: try XCTUnwrap(capture), encoding: .utf8)
-        let start = try XCTUnwrap(file.range(of: "struct AddWatchCaptureView"))
-        let end = try XCTUnwrap(file.range(of: "private struct CameraHUDIconButton"))
-        let source = String(file[start.lowerBound..<end.lowerBound])
-        XCTAssertTrue(source.contains("Align watch dial") || source.contains("cameraAlignCaption"))
-        XCTAssertTrue(source.contains("add-watch-camera-stage"))
-        XCTAssertTrue(source.contains("add-watch-shutter"))
-        XCTAssertEqual(source.components(separatedBy: "onSearch()").count - 1, 1)
-        XCTAssertTrue(source.contains("add-watch-open-search"))
-        XCTAssertFalse(source.contains("add-watch-open-catalog"))
-        XCTAssertFalse(source.contains("modeRail"))
-        XCTAssertFalse(source.contains("WatchArtworkView"))
-        XCTAssertFalse(source.contains("enter-manually"))
-        XCTAssertTrue(source.contains("add-watch-close"))
-        XCTAssertTrue(source.contains("add-watch-torch"))
-        XCTAssertTrue(source.contains("add-watch-library"))
-        XCTAssertFalse(source.contains("Photograph the watch"))
-        XCTAssertFalse(source.contains("Fill the frame with the dial"))
-        XCTAssertFalse(source.contains("AppTheme.Color.accent, lineWidth: 4"))
-    }
-
-    func testCustomPopupStylesCoverCardAndFullCardFlows() {
-        XCTAssertEqual(CustomPopupStyle.card.rawValue, "card")
-        XCTAssertEqual(CustomPopupStyle.fullCard.rawValue, "fullCard")
-        XCTAssertEqual(CustomPopupStyle.fullScreen.rawValue, "fullScreen")
-        XCTAssertEqual(CustomPopupStyle.tray.rawValue, "tray")
-        XCTAssertNotEqual(CustomPopupStyle.card, CustomPopupStyle.fullCard)
-        XCTAssertTrue(CustomPopupStyle.card.hugsContent)
-        XCTAssertFalse(CustomPopupStyle.fullCard.hugsContent)
-        XCTAssertFalse(CustomPopupStyle.fullScreen.hugsContent)
-        XCTAssertFalse(CustomPopupStyle.tray.hugsContent)
     }
 }

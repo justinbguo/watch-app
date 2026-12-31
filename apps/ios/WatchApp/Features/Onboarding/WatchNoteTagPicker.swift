@@ -1,7 +1,34 @@
 import SwiftUI
 
-/// One tap adds or removes a note. Tags the collector makes stay for the next watch.
-struct WatchNoteTagPicker: View {
+/// One tap adds or removes a note.
+struct WatchNoteTagRow: View {
+    let tags: [String]
+    @Binding var notes: String
+
+    var body: some View {
+        WrappingRows(spacing: AppTheme.Space.xs) {
+            ForEach(tags, id: \.self) { WatchNoteTagChip(tag: $0, notes: $notes) }
+        }
+    }
+}
+
+struct WatchNoteTagChip: View {
+    let tag: String
+    var logo: String?
+    @Binding var notes: String
+
+    var body: some View {
+        TrayChip(
+            title: tag,
+            logo: logo,
+            isSelected: WatchNoteTag.parts(of: notes).contains(tag),
+            accessibilityID: "note-\(tag)"
+        ) { notes = WatchNoteTag.toggling(tag, in: notes) }
+    }
+}
+
+/// What the watch means to its owner. Tags the collector makes stay for the next watch.
+struct PersonalTagPicker: View {
     @EnvironmentObject private var appState: AppState
     @Binding var notes: String
 
@@ -13,11 +40,8 @@ struct WatchNoteTagPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-            group("Bought from") {
-                ForEach(WatchNoteTag.marketplaces) { chip($0.name, logo: $0.logo) }
-            }
             if isAdding { editor }
-            group("Tags") {
+            WrappingRows(spacing: AppTheme.Space.xs) {
                 if !isAdding {
                     TrayChip(title: "New tag", systemImage: "plus", isSelected: false, accessibilityID: "note-new") {
                         isAdding = true
@@ -25,33 +49,15 @@ struct WatchNoteTagPicker: View {
                     }
                 }
                 ForEach(custom, id: \.self) { tag in
-                    chip(tag)
+                    WatchNoteTagChip(tag: tag, notes: $notes)
                         .contextMenu {
                             Button("Delete tag", systemImage: "trash", role: .destructive) { delete(tag) }
                         }
                         .accessibilityAction(named: "Delete tag") { delete(tag) }
                 }
-                ForEach(WatchNoteTag.all, id: \.self) { chip($0) }
+                ForEach(WatchNoteTag.personal, id: \.self) { WatchNoteTagChip(tag: $0, notes: $notes) }
             }
         }
-    }
-
-    private func group<Chips: View>(_ title: String, @ViewBuilder chips: () -> Chips) -> some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
-            Text(title)
-                .font(AppTheme.Typography.feedMeta)
-                .foregroundStyle(AppTheme.Color.textSecondary)
-            WrappingRows(spacing: AppTheme.Space.xs) { chips() }
-        }
-    }
-
-    private func chip(_ tag: String, logo: String? = nil) -> some View {
-        TrayChip(
-            title: tag,
-            logo: logo,
-            isSelected: WatchNoteTag.parts(of: notes).contains(tag),
-            accessibilityID: "note-\(tag)"
-        ) { notes = WatchNoteTag.toggling(tag, in: notes) }
     }
 
     private var editor: some View {

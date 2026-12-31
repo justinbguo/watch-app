@@ -93,12 +93,10 @@ struct ComposePostSheet: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollDismissesKeyboard(.interactively)
-                .task(id: isCaptionFocused) {
+                .onGeometryChange(for: CGFloat.self) { $0.size.height - $0.safeAreaInsets.bottom } action: { _ in
                     // The keyboard and the dock cover the caption once a preview sits above it.
-                    guard isCaptionFocused else { return }
-                    try? await Task.sleep(for: .milliseconds(350))
-                    guard !Task.isCancelled else { return }
-                    scrollTarget = .caption
+                    // Until the page has shrunk, there is no room to scroll the caption clear of them.
+                    if isCaptionFocused { scrollTarget = .caption }
                 }
                 .onChange(of: scrollTarget) { _, target in
                     guard let target else { return }
@@ -174,12 +172,8 @@ struct ComposePostSheet: View {
     private var preview: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
             WristShotArtworkView(
-                style: subject?.artworkStyle ?? .generic,
                 photoData: photoData,
-                watchName: subject?.displayName,
-                brand: subject?.brand,
-                model: subject?.model,
-                reference: subject?.reference,
+                artwork: subject?.artwork ?? WatchArtworkView(),
                 height: AppTheme.Layout.composePreviewHeight
             )
 

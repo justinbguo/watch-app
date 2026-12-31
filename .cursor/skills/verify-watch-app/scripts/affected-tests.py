@@ -3,7 +3,7 @@
 
 Screen files map straight to UI journeys through SCREENS. Shared files are traced:
 changed line -> owning symbol -> files that use it -> ... -> screens.
-Targets go to stdout, reasons to stderr. Anything untraceable selects every journey.
+Targets go to stdout, reasons to stderr. Anything untraceable, or that reaches most screens, selects SMOKE.
 """
 import argparse
 import re
@@ -22,14 +22,25 @@ ONBOARDING = [
     "testOnboardingFirstTimerTrialAndReminder",
 ]
 TOUR = ["testTourLightsUpEachStopAndEndsOnCollection"]
-ADD_WATCH = [
+SCAN = [
+    "testScanAnswersWithModelPictureAndSaves",
+    "testScanWrongAnswerIsOneTapFromSearch",
+    "testScanShowsOwnPhotoWhilePictureIsPending",
+    "testScanWithoutAnEstimateNeverShowsZero",
+    "testScanOffersAChoiceBetweenModels",
+    "testScanOfAnUnlistedWatchSavesItsNameAndPrice",
+    "testScanDatesAnOldPrice",
+    "testScanSaysWhenItIsStillLookingForAPrice",
+    "testScanThatCannotAnswerOffersAWayForward",
+    "testScanWarnsAboutGlareAndBlurBeforeItRuns",
+]
+ADD_WATCH = SCAN + [
     "testCameraFirstAddWatchOpensSearchWithManualAdd",
     "testConfirmWatchKeepsMatchedIdentityReadOnly",
-    "testCameraShotShowsTheCatalogImage",
     "testManualConfirmWatchKeepsIdentityEditable",
     "testFreeCapOpensPaywallOnAddWatch",
 ]
-CONFIRM = ADD_WATCH[1:3]
+CONFIRM = SCAN + ["testConfirmWatchKeepsMatchedIdentityReadOnly"]
 GRID = ["testCollectionSwitchesToThreeColumnGrid"]
 SHARE = ["testShareCollectionPopupOpensAndDismisses", "testShareStudioFitsEveryHeroLayout"]
 LOG_WEAR = ["testLogWearCountsOnWatchDetailAndPostsToFeed"]
@@ -41,7 +52,7 @@ WISHLIST = [
     "testWishlistDetailSavesAnUnsavedWatch",
 ]
 FEED = ["testFeedUnlockComposeReportAndBlock", "testFeedEmptyWhenAllAuthorsBlockedOffersBlockedUsers"]
-GATE = ["testFeedShowsInviteGateWithNoFriendsJoined", "testLockedFeedStopsAtTheWallAndUnlocksFromTheTray"]
+GATE = ["testLockedFeedStopsAtTheWallAndUnlocksFromTheTray"]
 COMPOSE = FEED[:1] + ["testComposeFromGalleryWristShotAndWishlist"]
 DOUBLE_TAP = ["testDoubleTapLikesWithoutOpeningThePost"]
 SOCIAL = ["testCommentReplyMentionAndCollectorProfile"]
@@ -56,10 +67,14 @@ PAYWALL = [
     "testRescuePaywallClaimRecordsDiscountedStandard",
 ]
 CORE_SCREENS = ["testCaptureTenCoreScreens"]
+# One pass over the app, for a change that reaches most screens. `--all` before a release covers the rest.
+SMOKE = CORE_SCREENS + ["testScanAnswersWithModelPictureAndSaves", "testWatchDetailAndEdit"]
 
 # Every file under Features/ belongs here. A trailing "/" covers a folder; exact files win.
 SCREENS = {
     "Features/Collection/AddWatchSheet.swift": ADD_WATCH,
+    "Features/Collection/ScanFollowUpViews.swift": SCAN,
+    "Features/Collection/PriceReportTray.swift": ["testScanAnswersWithModelPictureAndSaves", "testScanOfAnUnlistedWatchSavesItsNameAndPrice"],
     "Features/Collection/EmptyCollectionGuide.swift": ["testEmptyCollectionAndWishlistShowPrompts"] + ONBOARDING + TOUR,
     "Features/Collection/CollectionShareCardView.swift": SHARE,
     "Features/Collection/CollectionShareRenderer.swift": SHARE,
@@ -69,8 +84,6 @@ SCREENS = {
     "Features/Collection/CostBasisTray.swift": DETAIL[:1],
     "Features/Collection/LogWearSheet.swift": LOG_WEAR,
     "Features/Collection/CollectionView.swift": GRID + [
-        "testDemoCollectionLandsOnCollection",
-        "testCollectionChartRangeSwitching",
         "testEmptyCollectionAndWishlistShowPrompts",
         "testCameraFirstAddWatchOpensSearchWithManualAdd",
     ] + SHARE + LOG_WEAR + ONBOARDING + TOUR,
@@ -102,9 +115,10 @@ SCREENS = {
     "Features/Profile/": PROFILE + PUBLIC_PROFILE,
     "Features/Paywall/": PAYWALL + ONBOARDING,
     "Features/Onboarding/AhaMomentView.swift": CONFIRM,
-    "Features/Onboarding/BuildingCollectionView.swift": CONFIRM[:1],
-    "Features/Onboarding/ScanDemoViews.swift": CONFIRM[:1],
-    "Features/Onboarding/OnboardingComponents.swift": ONBOARDING + CONFIRM[:1],
+    "Features/Onboarding/BuildingCollectionView.swift": CONFIRM,
+    "Features/Onboarding/WatchNoteTagPicker.swift": CONFIRM,
+    "Features/Onboarding/ScanDemoViews.swift": CONFIRM,
+    "Features/Onboarding/OnboardingComponents.swift": ONBOARDING + CONFIRM,
     "Features/Onboarding/": ONBOARDING,
 }
 
@@ -300,7 +314,7 @@ def main():
         base = merge.stdout.strip()
 
     all_tests = re.findall(r"func (test\w+)", "\n".join(read(UI_FILE)))
-    stale = {t for tests in SCREENS.values() for t in tests} | set(CORE_SCREENS)
+    stale = {t for tests in SCREENS.values() for t in tests} | set(SMOKE)
     stale -= set(all_tests)
     if stale:
         sys.exit(f"SCREENS names missing UI tests: {', '.join(sorted(stale))}")
@@ -310,7 +324,7 @@ def main():
         for p in sorted((ROOT / APP).rglob("*.swift"))
     }
     index, owners = index_words(sources), {}
-    selected, unit = set(), False
+    selected, contracts, unit = set(), set(), False
 
     def select(tests, reason):
         selected.update(tests)
@@ -320,7 +334,7 @@ def main():
         name = path.rsplit("/", 1)[-1]
         if path in EVERYTHING:
             unit = True
-            select(all_tests, f"{name}: app shell or build settings")
+            select(SMOKE, f"{name}: app shell or build settings")
         elif path == UI_FILE:
             select(ui_file_tests(sides, base, all_tests), f"{name}: changed journeys")
         elif path.startswith(APP + "Resources/"):
@@ -334,19 +348,30 @@ def main():
                 continue
             symbols, resolved = changed_symbols(path, sides, base)
             if not resolved:
-                select(all_tests, f"{name}: change outside any symbol")
+                select(SMOKE, f"{name}: change outside any symbol")
                 continue
             tests, users = set(), sorted(trace(symbols, path, sources, index, owners))
             for user in users:
                 tests.update(all_tests if user in EVERYTHING else screen_tests(user))
             names = ", ".join(sorted({s[0] for s in symbols})) or "comments only"
+            # Common names such as `id` lead everywhere, so a trace this wide says nothing about risk.
+            if len(tests) > len(all_tests) / 3:
+                select(SMOKE, f"{name}: reaches most screens")
+                continue
             via = ", ".join(u.rsplit("/", 1)[-1] for u in users) or "no screens"
             select(tests, f"{name} [{names}] used by {via}")
-        elif path.startswith(("apps/ios/", "supabase/")) and not path.endswith(".md"):
+        elif path.startswith("supabase/migrations/"):
+            contracts.add("SchemaContractTests")
+        elif path.startswith("supabase/functions/"):
+            contracts.add("WatchScanTests")
+        elif path.startswith("apps/ios/") and not path.endswith(".md"):
             unit = True
 
     if unit or selected:
         print(UNIT_TARGET)
+    else:
+        for name in sorted(contracts):
+            print(f"{UNIT_TARGET}/{name}")
     for test in all_tests:
         if test in selected:
             print(UI_TARGET + test)

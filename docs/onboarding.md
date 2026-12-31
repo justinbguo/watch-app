@@ -11,7 +11,7 @@ Goal: the collector sees what the app does, learns what a watch of theirs is wor
 | 3 | Brand | "What’s your favorite brand?" | One tap |
 | 4 | Brand figures | "Rolex is up 6.4% in a year", 1 year, 5 years, average price | Swipe through the brand's watches |
 | 5 | Scan | "Scan a watch to see its price", with up to five from that brand | Swipe to pick one, then scan with rising ticks |
-| 6 | Scan result | Labeled watch and price, then value, trend, usual range, and facts | Plays on its own; tap to skip ahead |
+| 6 | Scan result | One green page: a large labeled watch, then its name, price, and usual range | Labels land on their own; Continue works at once |
 | 7 | Years | "How long have you been collecting?" | One tap; a dial fills up the scale |
 | 8 | Size | "How many watches do you own?" | Slide across a 20-slot walnut box |
 | 9 | Size insight | "5 or more watches puts you in the top 5.4% of watch collectors" | None. 100 plain circles light up |
@@ -39,7 +39,7 @@ Goal: the collector sees what the app does, learns what a watch of theirs is wor
 
 ## Layout
 
-The headline and subtitle sit at the top left of the green stage, under the progress bar. The visual fills the middle and the button sits at the bottom. Three pages keep a bottom sheet: Welcome holds its headline, subtitle, and Apple button there, and the scan result and paywall hold details. Every page is on the green stage. Onboarding is dark in both appearance modes, and its main buttons are white with black text. The gift keeps its gold button.
+The headline and subtitle sit at the top left of the green stage, under the progress bar. The visual fills the middle and the button sits at the bottom. Two pages keep a bottom sheet: Welcome holds its headline, subtitle, and Apple button there, and the paywall holds details. Every page is on the green stage. Onboarding is dark in both appearance modes, and its main buttons are white with black text. The gift keeps its gold button.
 
 ## Answer slides
 

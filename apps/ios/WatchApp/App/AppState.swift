@@ -1,6 +1,26 @@
 import Foundation
 import Combine
+import Observation
 import UIKit
+
+/// Holds in-flight scan pictures, prices, and reports apart from `AppState` so polling updates
+/// only redraw the scan views that read them instead of every mounted tab.
+@MainActor
+@Observable
+final class ScanProgressStore {
+    var pictures: [String: WatchPicture] = [:]
+    var prices: [PriceTicket: ScanEstimate] = [:]
+    /// Kept in memory only, because eBay's listings may not be saved.
+    var reports: [PriceTicket: PriceReport] = [:]
+    var pricing: Set<PriceTicket> = []
+
+    func clear() {
+        pictures.removeAll()
+        prices.removeAll()
+        reports.removeAll()
+        pricing.removeAll()
+    }
+}
 
 @MainActor
 final class AppState: ObservableObject {
@@ -37,10 +57,18 @@ final class AppState: ObservableObject {
         var series: [PortfolioRange: (day: Date, points: [PortfolioPoint])] = [:]
     }
 
+    /// Reads a saved photo. Every watch picture redraws when this closure is replaced, so only new photo files replace it.
+    @Published private(set) var watchPhoto: (String) -> Data?
+
     let service: SupabaseService
     let messaging: MessagingServing
     let authManager: AuthManager
     let purchases: PurchaseCoordinator
+    private let scanner: WatchScanning
+    private let polling: ScanPolling
+    private let scanProgress = ScanProgressStore()
+    private var pictureRequests: [String: Task<Void, Never>] = [:]
+    private var priceRequests: [PriceTicket: Task<Void, Never>] = [:]
     @Published var lastPurchaseError: String?
     private var cloudSync: CloudSync?
     private var feedSync: FeedSync?
@@ -49,13 +77,19 @@ final class AppState: ObservableObject {
         service: SupabaseService,
         messaging: MessagingServing? = nil,
         authManager: AuthManager? = nil,
-        purchases: PurchaseCoordinator? = nil
+        purchases: PurchaseCoordinator? = nil,
+        scanner: WatchScanning? = nil,
+        polling: ScanPolling = ScanPolling()
     ) {
         self.service = service
-        self.authManager = authManager ?? AuthManager.makeDefault()
+        self.watchPhoto = { service.photoData(path: $0) }
+        let authManager = authManager ?? AuthManager.makeDefault()
+        self.authManager = authManager
+        self.scanner = scanner ?? Self.makeScanner(authManager)
+        self.polling = polling
         self.purchases = purchases ?? PurchaseCoordinator.makeDefault(
             service: service,
-            authManager: self.authManager
+            authManager: authManager
         )
         let snapshot = service.loadSnapshot()
         let store = messaging ?? MockMessagingStore(currentUserID: snapshot.profile.id)
@@ -89,6 +123,20 @@ final class AppState: ObservableObject {
         startCloudSync()
         startPurchases()
         startMarketPricing()
+        resumePendingPictures()
+        resumeMissingPrices()
+    }
+
+    private static func makeScanner(_ authManager: AuthManager) -> WatchScanning {
+        #if DEBUG
+        if let fixture = ScanFixture.launched { return fixture }
+        #endif
+        guard let client = authManager.client else { return DisconnectedWatchScanner() }
+        return RemoteWatchScanner(client: client) {
+            guard await client.currentSession() == nil else { return }
+            _ = await authManager.restoreOrStartAnonymousSession()
+            if await client.currentSession() == nil, let error = await authManager.lastSessionError { throw error }
+        }
     }
 
     /// Overlay cached market curves when Supabase is configured. Offline stays on catalog estimates.
@@ -102,6 +150,8 @@ final class AppState: ObservableObject {
     private func refreshMarketPricing(client: MarketPricingReading) async {
         var changed = false
         for watch in watches {
+            // Prices are per reference, so a watch without one keeps the estimate from its scan.
+            guard watch.reference?.isEmpty == false else { continue }
             let catalog = WatchCatalog.references.first {
                 $0.brand == watch.brand && $0.referenceNumber == watch.reference
             }
@@ -117,7 +167,7 @@ final class AppState: ObservableObject {
                 changed = true
             }
         }
-        for item in wishlist {
+        for item in wishlist where item.reference?.isEmpty == false {
             let catalog = WatchCatalog.references.first {
                 $0.brand == item.brand && $0.referenceNumber == item.reference
             }
@@ -160,11 +210,8 @@ final class AppState: ObservableObject {
             case .authenticated(let id, _): return CloudSyncAccount(userID: id, isAnonymous: false)
             }
         }
-        sync.onChange = { [weak self] in
-            // Photo files are not published values, so views need a push to read them again.
-            self?.objectWillChange.send()
-            self?.refresh()
-        }
+        sync.onChange = { [weak self] in self?.refresh() }
+        sync.onPhotosDownloaded = { [weak self] in self?.renewWatchPhoto() }
         sync.onEvent = { [weak self] name, properties in self?.track(name, properties: properties) }
         cloudSync = sync
         sync.start()
@@ -180,10 +227,8 @@ final class AppState: ObservableObject {
             case .authenticated(let id, _): return CloudSyncAccount(userID: id, isAnonymous: false)
             }
         }
-        sync.onChange = { [weak self] in
-            self?.objectWillChange.send()
-            self?.refresh()
-        }
+        sync.onChange = { [weak self] in self?.refresh() }
+        sync.onPhotosDownloaded = { [weak self] in self?.renewWatchPhoto() }
         sync.onEvent = { [weak self] name, properties in self?.track(name, properties: properties) }
         feedSync = sync
         sync.start()
@@ -236,6 +281,13 @@ final class AppState: ObservableObject {
         portfolioTotals.valueCents
     }
 
+    /// A total of nothing known must not read as $0.
+    var lacksAnyValue: Bool {
+        guard !watches.isEmpty else { return false }
+        let owned = Set(watches.map(\.id))
+        return !valuations.contains { owned.contains($0.watchID) }
+    }
+
     var costBasisCents: Int {
         portfolioTotals.costCents
     }
@@ -275,10 +327,10 @@ final class AppState: ObservableObject {
         return latest[watchID]
     }
 
-    /// `nil` when the collector never entered a cost. The full value is not a gain.
+    /// `nil` without a cost or an estimate. The full value is not a gain, and the full cost is not a loss.
     func gainLoss(for watch: Watch) -> (cents: Int, tenthsOfPercent: Int?)? {
         guard let cost = watch.costCents else { return nil }
-        let value = latestValuation(for: watch.id)?.estimatedValueCents ?? 0
+        guard let value = latestValuation(for: watch.id)?.estimatedValueCents else { return nil }
         return (
             CurrencyMath.gainLossCents(valueCents: value, costCents: cost),
             CurrencyMath.gainLossTenthsOfPercent(valueCents: value, costCents: cost)
@@ -306,6 +358,15 @@ final class AppState: ObservableObject {
         wearLogs
             .filter { $0.watchID == watchID }
             .sorted { $0.wornOn > $1.wornOn }
+    }
+
+    private func renewWatchPhoto() {
+        watchPhoto = { [service] in service.photoData(path: $0) }
+    }
+
+    /// New posts and joined friends arrive on launch, on return to the app, and here.
+    func feedOpened() {
+        Task { await feedSync?.syncIfStale() }
     }
 
     func photoData(for path: String) -> Data? {
@@ -423,12 +484,141 @@ final class AppState: ObservableObject {
         saveOnboarding()
     }
 
-    func identify(sampleID: String?, photoData: Data?) async -> WatchIdentificationResult {
-        let local = await service.identifyWatch(sampleID: sampleID, photoData: photoData)
+    /// A catalog watch the person picked by name. Photos go to `scan`.
+    func identify(sampleID: String) async -> WatchIdentificationResult {
+        let local = await service.identifyWatch(sampleID: sampleID)
         return await MarketPricingSync.refreshIdentification(
             local,
             client: MarketPricingSync.makeDefaultClient()
         )
+    }
+
+    /// Throws `ScanFailure`. It never answers with a watch the server did not name.
+    func scan(_ photo: PreparedWatchPhoto) async throws -> ScanResponse {
+        track("scan_started", properties: ["source": photo.source.rawValue, "dial_text_count": "\(photo.dialText.count)"])
+        let start = ContinuousClock.now
+        do {
+            let response = try await scanner.scan(jpeg: photo.jpeg, dialText: photo.dialText)
+            track("watch_identified", properties: [
+                "source": "photo",
+                "match": response.match.kindName,
+                "has_estimate": "\(response.estimate != nil)",
+                "duration_ms": Self.milliseconds(since: start),
+                "quota_remaining": "\(response.quotaRemaining24h)"
+            ])
+            return response
+        } catch {
+            let failure = ScanFailure(error)
+            track("scan_failed", properties: ["reason": failure.rawValue, "duration_ms": Self.milliseconds(since: start)])
+            throw failure
+        }
+    }
+
+    private static func milliseconds(since start: ContinuousClock.Instant) -> String {
+        "\(Int((ContinuousClock.now - start) / .milliseconds(1)))"
+    }
+
+    /// The newest picture for a scan. Saved watches carry their own copy.
+    func picture(for details: ScanDetails) -> WatchPicture {
+        guard details.picture.bundledID == nil else { return details.picture }
+        return scanProgress.pictures[details.scanID] ?? details.picture
+    }
+
+    /// Asks for the generated picture until it is ready. It outlives the Add Watch screens, so the answer never waits.
+    func requestPicture(_ picture: WatchPicture) {
+        guard picture.isPending, let scanID = picture.scanID, pictureRequests[scanID] == nil else { return }
+        pictureRequests[scanID] = Task { [weak self, scanner, polling] in
+            let artwork = await polling.result(scanID: scanID, modelID: picture.modelID, scanner: scanner)
+            guard let self, !Task.isCancelled else { return }
+            pictureRequests[scanID] = nil
+            // Still pending after the last check. The next launch asks again.
+            guard let artwork else { return }
+            var resolved = WatchPicture.unavailable
+            if case .ready(let key, let url) = artwork {
+                resolved = picture
+                resolved.key = key
+                resolved.url = url
+                // Downloads now, so Collection and the share poster have it without a wait.
+                _ = await WatchPictureStore.shared.load(key: key, url: url)
+            }
+            track("watch_picture_resolved", properties: ["result": resolved.url == nil ? "unavailable" : "ready"])
+            scanProgress.pictures[scanID] = resolved
+            var updatedWatch = false
+            for watch in watches where watch.picture?.scanID == scanID && watch.picture?.isPending == true {
+                service.setPicture(resolved, watchID: watch.id)
+                updatedWatch = true
+            }
+            if updatedWatch { refresh() }
+        }
+    }
+
+    /// Picks up pictures that were still being made when the app closed.
+    private func resumePendingPictures() {
+        let recent = Date().addingTimeInterval(-24 * 60 * 60)
+        for watch in watches where watch.createdAt > recent {
+            if let picture = watch.picture { requestPicture(picture) }
+        }
+    }
+
+    func price(for ticket: PriceTicket) -> ScanEstimate? { scanProgress.prices[ticket] }
+
+    func isPricing(_ ticket: PriceTicket) -> Bool { scanProgress.pricing.contains(ticket) }
+
+    func priceReport(for ticket: PriceTicket) -> PriceReport? { scanProgress.reports[ticket] }
+
+    /// The server answers from its last search when there is one, so this rarely starts a new one.
+    func loadPriceReport(_ ticket: PriceTicket) {
+        if scanProgress.reports[ticket] == nil { startPriceRequest(ticket) }
+    }
+
+    /// Looks for a price online. It outlives the Add Watch screens, so nobody waits for it to save.
+    func requestPrice(_ ticket: PriceTicket) {
+        if scanProgress.prices[ticket] == nil { startPriceRequest(ticket) }
+    }
+
+    private func startPriceRequest(_ ticket: PriceTicket) {
+        guard scanProgress.pricing.insert(ticket).inserted else { return }
+        let start = ContinuousClock.now
+        priceRequests[ticket] = Task { [weak self, scanner, polling] in
+            let answer = await polling.price(ticket, scanner: scanner)
+            guard let self, !Task.isCancelled else { return }
+            priceRequests[ticket] = nil
+            scanProgress.pricing.remove(ticket)
+            if let report = answer?.report { scanProgress.reports[ticket] = report }
+            guard case .ready(let estimate) = answer?.price, estimate.valueCents > 0 else {
+                track("watch_price_resolved", properties: ["result": "none", "duration_ms": Self.milliseconds(since: start)])
+                return
+            }
+            track("watch_price_resolved", properties: ["result": "ready", "duration_ms": Self.milliseconds(since: start)])
+            scanProgress.prices[ticket] = estimate
+            var updatedWatch = false
+            for watch in watches where watch.price?.ticket == ticket {
+                service.setPrice(estimate, watchID: watch.id)
+                updatedWatch = true
+            }
+            if updatedWatch { refresh() }
+        }
+    }
+
+    private func cancelScanRequests() {
+        pictureRequests.values.forEach { $0.cancel() }
+        pictureRequests.removeAll()
+        priceRequests.values.forEach { $0.cancel() }
+        priceRequests.removeAll()
+        scanProgress.clear()
+    }
+
+    /// Asks again for recent watches with no value. The server answers from its cache for 30 days, so this stays cheap.
+    private func resumeMissingPrices() {
+        let recent = Date().addingTimeInterval(-30 * 24 * 60 * 60)
+        for watch in watches where watch.createdAt > recent && latestValuation(for: watch.id) == nil {
+            if let ticket = watch.price?.ticket { requestPrice(ticket) }
+        }
+    }
+
+    /// The reader's own watch behind a post.
+    func ownWatch(for post: FeedPost) -> Watch? {
+        post.watchID.flatMap { id in watches.first { $0.id == id } }
     }
 
     func savePhoto(_ data: Data, watchID: UUID) throws -> String {
@@ -767,7 +957,7 @@ final class AppState: ObservableObject {
                 bio: profile.bio,
                 watches: watches.map(CollectorWatch.init(watch:)),
                 wishlist: wishlist.map(CollectorWatch.init(item:)),
-                collectionValueCents: profile.showCollectionValue && !watches.isEmpty ? collectionValueCents : nil,
+                collectionValueCents: profile.showCollectionValue && !watches.isEmpty && !lacksAnyValue ? collectionValueCents : nil,
                 wearingToday: todaysWear.map { CollectorWatch(watch: $0.watch) }
             )
         }
@@ -988,6 +1178,7 @@ final class AppState: ObservableObject {
 
     func resetToOnboarding() {
         TrialReminder.cancel()
+        cancelScanRequests()
         service.resetForTesting()
         paywallPlacement = nil
         showNotificationPrompt = false
@@ -1003,7 +1194,9 @@ final class AppState: ObservableObject {
 
     func deleteAccount() {
         TrialReminder.cancel()
+        cancelScanRequests()
         service.deleteAccount()
+        WatchPictureStore.shared.removeAll()
         paywallPlacement = nil
         showNotificationPrompt = false
         refresh()

@@ -37,6 +37,8 @@ final class AuthManager: ObservableObject {
     @Published private(set) var state: AuthState = .signedOut
     @Published private(set) var isBusy = false
     @Published private(set) var lastError: String?
+    /// Tells a phone with no signal apart from a rejected sign-in.
+    private(set) var lastSessionError: Error?
 
     let client: SupabaseHTTPClient?
     private let sessionStore: AuthSessionStoring
@@ -62,8 +64,16 @@ final class AuthManager: ObservableObject {
         guard let config = SupabaseConfiguration.current() else {
             return AuthManager(client: nil, sessionStore: store)
         }
-        let client = SupabaseHTTPClient(configuration: config, initialSession: store.load())
-        return AuthManager(client: client, sessionStore: store)
+        // One server's sign-in means nothing to another, so each keeps its own and switching loses neither.
+        let own = store.load().map { $0.isIssued(by: config.url) } == false
+            ? KeychainSessionStore(account: "supabase.session.\(config.url.host ?? "")")
+            : store
+        let client = SupabaseHTTPClient(
+            configuration: config,
+            initialSession: own.load(),
+            onRefresh: { [own] in own.save($0) }
+        )
+        return AuthManager(client: client, sessionStore: own)
     }
 
     /// Restores a Keychain session (refreshing if expiring) or starts an anonymous Supabase session.
@@ -73,6 +83,7 @@ final class AuthManager: ObservableObject {
         await client.setRefreshObserver { [sessionStore] in sessionStore.save($0) }
         isBusy = true
         lastError = nil
+        lastSessionError = nil
         defer { isBusy = false }
 
         if let stored = sessionStore.load() {
@@ -103,6 +114,7 @@ final class AuthManager: ObservableObject {
             persist(session)
         } catch {
             lastError = Self.describe(error)
+            lastSessionError = error
             state = .signedOut
         }
         return state

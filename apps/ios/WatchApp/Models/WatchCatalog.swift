@@ -67,8 +67,20 @@ enum WatchCatalog {
         lineNames[sample.id] ?? sample.model
     }
 
-    /// Bundled `watch-<slug>` for a catalog reference, including extra refs that
-    /// share a line with one of the fourteen iconic watches.
+    /// The cutout for a watch someone owns: its own, or one that looks the same.
+    static func exactArtworkID(for sample: SampleWatchReference) -> String? {
+        if renderedReferences.contains(where: { $0.id == sample.id }) { return sample.id }
+        return sameLook[sample.id]
+    }
+
+    /// Same dial, metal, bezel and strap. Only size or a date window differs.
+    private static let sameLook = [
+        "rolex-submariner-126610ln": "rolex-submariner-124060",
+        "omega-speedmaster-sapphire": "omega-speedmaster-professional",
+        "cartier-santos-large": "cartier-santos-medium"
+    ]
+
+    /// Cutout for a catalog listing. It may borrow one from the same line, so never use it for an owned watch.
     static func bundledArtworkID(for sample: SampleWatchReference) -> String? {
         if renderedReferences.contains(where: { $0.id == sample.id }) {
             return sample.id
@@ -173,8 +185,12 @@ enum AddWatchStage: String, Equatable, CaseIterable {
     case camera
     case search
     case building
+    /// The photo needs a retake, or the scan has no answer.
+    case prompt
+    case choose
     case result
     case confirm
+    case saved
 }
 
 enum AddWatchFlow {
@@ -189,6 +205,8 @@ enum AddWatchFlow {
     static func stageAfterIdentification() -> AddWatchStage { .result }
 
     static func stageAfterResult() -> AddWatchStage { .confirm }
+
+    static func stageAfterSave() -> AddWatchStage { .saved }
 
     /// Search is a list, so it keeps the card. Every other stage fills the screen.
     static func usesFullScreenChrome(for stage: AddWatchStage) -> Bool {
@@ -232,37 +250,6 @@ enum WatchScanIdentifyProgress {
     static func advancing(completedCount: Int) -> Int {
         min(max(completedCount, 0) + 1, steps.count)
     }
-
-    static func isComplete(_ completedCount: Int) -> Bool {
-        completedCount >= steps.count
-    }
-}
-
-/// Slot-machine price roll-up. Values stay integer cents and never overshoot.
-enum WatchScanOdometer {
-    static let duration: TimeInterval = 0.65
-    static let startCents = 0
-
-    static func clampedTarget(_ cents: Int) -> Int {
-        max(0, cents)
-    }
-
-    /// Ease-out cubic so the last digits settle instead of slamming.
-    static func displayedCents(progress: Double, targetCents: Int, startCents: Int = startCents) -> Int {
-        let target = clampedTarget(targetCents)
-        let start = max(0, min(startCents, target))
-        let t = min(max(progress, 0), 1)
-        if t <= 0 { return start }
-        if t >= 1 { return target }
-        let eased = 1 - pow(1 - t, 3)
-        let value = Double(start) + (Double(target - start) * eased)
-        // Whole dollars only, so cents never flicker while the number rolls.
-        return min(target, max(start, Int(value / 100) * 100))
-    }
-
-    static func formattedUSD(cents: Int) -> String {
-        CurrencyMath.formatUSD(cents: clampedTarget(cents))
-    }
 }
 
 enum WatchScanAttributeKind: String, Equatable {
@@ -271,6 +258,8 @@ enum WatchScanAttributeKind: String, Equatable {
     case caseSize
     case year
     case dialMaterial
+    case bezel
+    case strap
 }
 
 struct WatchScanAttribute: Identifiable, Equatable {
@@ -290,23 +279,23 @@ struct WatchScanResultModel: Equatable {
     var brand: String
     var model: String
     var referenceNumber: String
-    var estimatedMarketValueCents: Int
-    var historicalValues: [Int]
+    /// `nil` when no price is known.
+    var estimatedMarketValueCents: Int?
     var attributes: [WatchScanAttribute]
-    var artworkStyle: WatchArtworkStyle
-    var catalogID: String?
     var sample: SampleWatchReference?
+    /// Set when the answer came from a photo.
+    var scan: ScanDetails? = nil
 
     var displayName: String {
         WatchNameFormatting.displayTitle(brand: brand, model: model)
     }
 
-    /// Placeholder spread of 8% either side until a price source lands.
-    var lowCents: Int { wholeDollars(percent: 92) }
-    var highCents: Int { wholeDollars(percent: 108) }
+    /// A scan brings its own range. A catalog pick has a placeholder spread of 8% either side.
+    var lowCents: Int? { scan == nil ? wholeDollars(percent: 92) : scan?.lowCents }
+    var highCents: Int? { scan == nil ? wholeDollars(percent: 108) : scan?.highCents }
 
-    private func wholeDollars(percent: Int) -> Int {
-        (max(0, estimatedMarketValueCents) * percent / 10_000) * 100
+    private func wholeDollars(percent: Int) -> Int? {
+        estimatedMarketValueCents.map { (max(0, $0) * percent / 10_000) * 100 }
     }
 }
 
@@ -320,6 +309,7 @@ enum WatchScanCatalog {
         from identification: WatchIdentificationResult,
         sample: SampleWatchReference? = nil
     ) -> WatchScanResultModel {
+        if let scan = identification.scan { return result(from: identification, scan: scan) }
         let resolvedSample = sample
             ?? identification.catalogID.flatMap { WatchCatalog.reference(id: $0) }
             ?? WatchCatalog.references.first {
@@ -327,24 +317,40 @@ enum WatchScanCatalog {
                     && $0.model == identification.model
                     && $0.referenceNumber == identification.referenceNumber
             }
-        let facts = facts(for: resolvedSample, identification: identification)
-        let series = identification.historicalSeries.map(\.valueCents)
-        let values = series.isEmpty ? [identification.estimatedMarketValueCents] : series
+        let facts = facts(for: resolvedSample)
         return WatchScanResultModel(
             brand: identification.brand,
             model: identification.model,
             referenceNumber: identification.referenceNumber,
             estimatedMarketValueCents: identification.estimatedMarketValueCents,
-            historicalValues: values,
             attributes: attributes(
                 reference: identification.referenceNumber,
                 movement: resolvedSample?.movement ?? "Automatic",
                 caseSize: resolvedSample?.caseSize ?? "—",
                 facts: facts
             ),
-            artworkStyle: identification.artworkStyle,
-            catalogID: identification.catalogID ?? resolvedSample?.id,
             sample: resolvedSample
+        )
+    }
+
+    /// Facts come only from what the photo shows. The catalog's movement or year could belong to another version.
+    private static func result(from identification: WatchIdentificationResult, scan: ScanDetails) -> WatchScanResultModel {
+        let traits: [(WatchScanAttributeKind, String, String)] = [
+            (.dialMaterial, "Dial", scan.traits.dialColor),
+            (.caseSize, "Case", scan.traits.caseMaterial),
+            (.bezel, "Bezel", scan.traits.bezelType),
+            (.strap, "Strap", scan.traits.strapType == "metal_bracelet" ? "metal" : scan.traits.strapType)
+        ]
+        return WatchScanResultModel(
+            brand: identification.brand,
+            model: identification.model,
+            referenceNumber: identification.referenceNumber,
+            estimatedMarketValueCents: identification.estimatedMarketValueCents,
+            attributes: traits.compactMap { kind, label, raw in
+                ScanTraits.label(raw).map { WatchScanAttribute(kind: kind, label: label, value: $0) }
+            },
+            sample: nil,
+            scan: scan
         )
     }
 
@@ -363,10 +369,7 @@ enum WatchScanCatalog {
         ]
     }
 
-    static func facts(
-        for sample: SampleWatchReference?,
-        identification: WatchIdentificationResult
-    ) -> WatchScanFacts {
+    static func facts(for sample: SampleWatchReference?) -> WatchScanFacts {
         if let sample, let known = knownFacts[sample.id] {
             return known
         }
