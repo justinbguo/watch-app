@@ -6,9 +6,10 @@ Owner: Justin Guo · Dec 19, 2026 · Enhanced with the AI App Playbook (blakeand
 
 A useful and fun social experience for watch collecting. Monetize through:
 
-- Initial subscriptions: Annual $119.88/year, shown as $9.99/mo with Save 50% against Monthly
-- Monthly: $19.99/mo, billed monthly
-- 35%-off first-year rescue on Annual: $77.88/year ($6.49/mo)
+- Initial subscriptions: Annual $49.99/year, shown as $4.16/mo with Save 58% against Monthly
+- Monthly: $9.99/mo, billed monthly
+- Lifetime: $149.99 once
+- 50%-off first-year rescue on Annual: $24.99/year ($2.08/mo)
 
 One-liner (Playbook format): "For watch collectors, TimeBox turns a photo of a watch into its model, value over time and a collection portfolio in seconds." Official product name: TimeBox. App Store listing name: TimeBox: Collection Tracker. Home-screen display name: TimeBox.
 
@@ -32,7 +33,7 @@ How to sequence it (Playbook onboarding pattern):
 - Hook: "Every watch you own, in one place", the TimeBox logo, then a watch that changes every 3 seconds with its value, a mini one-year gain chart, and a reaction from a different collector, then the Apple button.
 - A photo scan names the brand and model. A Google image search checks a scan's name only when the first read is unsure or sibling versions differ in value by more than 10%, and the AI picks from the pages it finds (staging only until the privacy policy names Google). A watch that is not on our list gets a private picture, and `scan_watch_memory` remembers each collector's own unlisted picture and last price so a rescan reuses them even after the watch is deleted. The price is estimated from similar watches, and says so, until the collector types the reference. Typing it is optional. The tray offers likely references and reads them from a caseback photo on the phone. A watch with no known price gets an estimate from online listings, with links, or `No estimate yet`. A price more than 30 days old shows its date. Listings in another color are left out when enough match. `How we got this price` shows what we read, where we looked, and which listings counted.
 - Onboarding follows `OnboardingFlow.steps`: welcome, goal, favorite brand, brand figures, a scan of a watch from that brand and its result, collecting years, collection size, how that size ranks (`OwnershipRank`, survey values plus a curve estimate for 7 to 9 and 11 up), collection worth, price-check frequency, tracked prices, the time those checks take (`PriceCheckTime`, twice a week at 5 minutes each), price alerts, community, ratings (samples, debug builds only until `AppRatings.published` is set), name and username, birthday, a watch from that birth year (`BirthYearFact`), a three-step plan for that goal (`GoalPlan`), personalizing, paywall. Headlines sit at the top of the stage (`OnboardingShowcasePage`), except on Welcome, which keeps its headline and Apple button in a bottom sheet. Every onboarding page is on the green stage, always dark, with white main buttons (`primaryButtonKind`). Custom note tags persist in `CollectorPreferences.customNoteTags`. Answer slides take no input beyond Continue. Every question needs an answer, and the Apple button is the only way in. It is a local stand-in with no entitlement, because personal teams cannot sign one; replace it before release. Copy leads with money: what a watch is worth, when to sell, and when to buy. Never promise a profit. `BrandInsight` holds placeholder brand figures. Onboarding saves no watch, so Collection starts empty and `AppTour` shows how to add one: Add, camera search, Feed, Profile. `tourPending` on `OnboardingState` starts it once. `OnboardingCopy` owns the copy. Answers persist in `OnboardingAnswers` on `OnboardingState`. Price alerts are shown but not built, so the alerts screen must not ship before they are. `SetupChecklist` drives the next-step card on Collection. `TrialReminder` sends one notification two days before a trial converts, and permission is asked only after a trial starts. See `docs/onboarding.md` and `docs/decisions/0056-brand-figures-gift-and-tour.md`.
-- Dismissing the paywall shows a once-per-session 35%-off rescue offer before Free.
+- Dismissing the paywall shows a once-per-session 50%-off rescue offer before Free.
 - Ask for notification permission only after a trial starts.
 - Persist structured answers in `OnboardingAnswers` on the local `OnboardingState`.
 - Track every step with an `onboarding_step` event so drop-off is visible.
@@ -140,11 +141,11 @@ How to sequence it (Playbook onboarding pattern):
 
 ## 4. Paywall and monetization
 
-- Tiers: freemium with Annual at `$119.88/year` shown as `$9.99/mo`, and Monthly at `$19.99/mo`.
-- `PricingCatalog` is the integer-cent source of truth for list prices, `$/mo` equivalents, Save 50% annual anchoring, and the 35%-off first-year rescue math: Annual `$9.99/mo` billed `$119.88/year`, Monthly `$19.99/mo` billed monthly, Annual rescue `$6.49/mo` billed `$77.88/year`.
+- Tiers: freemium with Annual at `$49.99/year` shown as `$4.16/mo`, Monthly at `$9.99/mo`, and Lifetime at `$149.99`.
+- `PricingCatalog` is the integer-cent source of truth for list prices, `$/mo` equivalents, Save 58% annual anchoring, and the 50%-off first-year rescue math: Annual `$4.16/mo` billed `$49.99/year`, Monthly `$9.99/mo` billed monthly, Lifetime `$149.99`, Annual rescue `$2.08/mo` billed `$24.99/year`.
 - Placement (Playbook): paywall right after the personalizing screen. Placements: `onboarding_end`, `feature_gate`, `settings_upgrade`.
-- Primary paywall: five fanned watches over a goal-based title, one benefit line, a connected and dated trial timeline, Annual pre-selected with a Save 50% pill beside Monthly, a pinned `Start 7-day free trial` CTA, and 11 pt footer copy for renewal plus `Restore Purchases · Terms · Privacy`.
-- Tapping the primary paywall `X` shows the 35%-off Annual rescue paywall once per paywall session. The paywall drops away, a gift lands, and opening it throws confetti, the lid drops back on, and a ticket shows `35% off`, `$77.88/year` beside struck-through `$119.88/year`, `$6.49/mo`, and `Claim 35% off`. Its `X` continues on the 10-watch Free tier. The Annual `Save 50%` pill stays fully visible.
+- Primary paywall: five fanned watches over a goal-based title, one benefit line, a connected and dated trial timeline, Annual pre-selected with a Save 58% pill above Monthly and Lifetime, a pinned `Start 7-day free trial` CTA, and 11 pt footer copy for renewal plus `Restore Purchases · Terms · Privacy`.
+- Tapping the primary paywall `X` shows the 50%-off Annual rescue paywall once per paywall session. The paywall drops away, a gift lands, and opening it throws confetti, the lid drops back on, and a ticket shows `50% off`, `$24.99/year` beside struck-through `$49.99/year`, `$2.08/mo`, and `Claim 50% off`. Its `X` continues on the 10-watch Free tier. The Annual `Save 58%` pill stays fully visible.
 - Show yearly price per week or month equivalent; at most one shorter option; free trial (3 or 7 days) with a reminder before it ends; one discounted yearly offer shown once on abandon.
 - Free tier capped (Playbook: any free tier is capped daily). Define what freemium includes.
 - Paywall must show price, period, trial length, auto-renews until cancelled, Terms and Privacy links, Restore Purchases, and a visible close button.

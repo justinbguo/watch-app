@@ -74,15 +74,17 @@ struct PaywallView: View {
             }
         } sheet: {
             VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-                PaywallTimeline(
-                    steps: timeline(for: selectedPricing),
-                    sizing: PricingCatalog.paidPlans.map(timeline(for:))
-                )
+                if selectedPlan == .standardAnnual {
+                    PaywallTimeline(
+                        steps: timeline(for: selectedPricing),
+                        sizing: [timeline(for: PricingCatalog.annual), timeline(for: PricingCatalog.annual, offer: .rescue)]
+                    )
+                }
                 PaywallPlanPicker(selection: $selectedPlan)
             }
         } footer: {
             PrimaryButton(
-                title: PaywallCopy.startTrialTitle(trialDays: EntitlementState.trialLengthDays),
+                title: PaywallCopy.primaryCTATitle(plan: selectedPlan, trialDays: EntitlementState.trialLengthDays),
                 accessibilityID: "paywall-start-trial",
                 isEnabled: !isRestoring,
                 isLoading: isPurchasing
@@ -111,17 +113,18 @@ struct PaywallView: View {
         PricingCatalog.pricing(for: selectedPlan) ?? PricingCatalog.annual
     }
 
-    private func timeline(for pricing: PricingCatalog.PlanPricing) -> [PaywallCopy.TimelineStep] {
-        PaywallCopy.timeline(
+    private func timeline(for pricing: PricingCatalog.PlanPricing, offer: EntitlementState.Offer = .listPrice) -> [PaywallCopy.TimelineStep] {
+        let priced = pricing.offerPricing(offer)
+        return PaywallCopy.timeline(
             trialDays: EntitlementState.trialLengthDays,
-            billedDisplay: pricing.period == .monthly ? pricing.list.monthlyDisplay : pricing.list.annualDisplay
+            billedDisplay: pricing.period == .monthly ? priced.monthlyDisplay : priced.annualDisplay
         )
     }
 
     private func disclosure(for pricing: PricingCatalog.PlanPricing) -> String {
         PaywallCopy.billingDisclosure(
             trialDays: EntitlementState.trialLengthDays,
-            isMonthly: pricing.period == .monthly,
+            period: pricing.period,
             monthlyDisplay: pricing.list.monthlyDisplay,
             annualDisplay: pricing.list.annualDisplay
         )

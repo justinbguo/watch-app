@@ -26,10 +26,10 @@ struct TesterControls: View {
                     chip("Annual", id: "tester-tier-annual") { appState.setTesterPlan(.standardAnnual) }
                 }
                 HStack(spacing: AppTheme.Space.xs) {
-                    chip("Annual 35%", id: "tester-tier-annual-rescue") {
+                    chip("Annual 50%", id: "tester-tier-annual-rescue") {
                         appState.setTesterPlan(.standardAnnual, offer: .rescue)
                     }
-                    chip("Premium", id: "tester-tier-premium") { appState.setTesterPlan(.premiumAnnual) }
+                    chip("Lifetime", id: "tester-tier-lifetime") { appState.setTesterPlan(.lifetime) }
                 }
 
                 SecondaryButton(title: "Simulate likes and comments", accessibilityID: "tester-feed-activity") {

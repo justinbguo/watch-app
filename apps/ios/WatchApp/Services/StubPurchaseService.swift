@@ -20,15 +20,17 @@ final class StubPurchaseService: PurchaseServing, @unchecked Sendable {
         try await loadProducts()
         if let purchaseError { throw purchaseError }
         if let purchaseResult { return purchaseResult }
-        guard PricingCatalog.planAndOffer(forProductID: productID) != nil else {
+        guard let mapped = PricingCatalog.planAndOffer(forProductID: productID) else {
             throw PurchaseError.productUnavailable
         }
+        let isLifetime = mapped.0 == .lifetime
+        let isAnnual = mapped.0 == .standardAnnual
         let purchase = VerifiedPurchase(
             productID: productID,
-            isTrial: true,
-            expirationDate: Calendar.current.date(
-                byAdding: .day,
-                value: EntitlementState.trialLengthDays,
+            isTrial: isAnnual,
+            expirationDate: isLifetime ? nil : Calendar.current.date(
+                byAdding: isAnnual ? .day : .month,
+                value: isAnnual ? EntitlementState.trialLengthDays : 1,
                 to: Date()
             ),
             originalTransactionID: "stub-\(productID)"

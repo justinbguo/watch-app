@@ -26,6 +26,7 @@
 - `supabase/migrations/0021_scan_feedback.sql`: `watch_scan_feedback`, `record_scan_feedback`, and `watch_scan_accuracy_weekly`.
 - `supabase/migrations/0022_watch_model_fun_fact.sql`: optional curated `watch_models.fun_fact`.
 - `supabase/migrations/0023_free_watch_cap_10.sql`: Free owned-watch cap rises from 3 to 10 in `private.enforce_watch_limit` and `get_my_entitlement_summary`.
+- `supabase/migrations/0024_lifetime_plan.sql`: `entitlements.plan` accepts `lifetime`.
 - `supabase/seed.sql`: idempotent seed for `watch_catalog`, 13-month `catalog_price_history`, and bundled market prices.
 - `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `watch-artwork`, `superwall-webhook`, `delete-account`, `retire-guest-account`, `watch-price`, `ebay-account-deletion`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.

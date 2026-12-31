@@ -167,7 +167,7 @@ final class CloudSyncTests: XCTestCase {
     func testFreeCapKeepsTheFourthWatchOnTheDevice() async throws {
         let server = FakeServer()
         let phone = makeDevice(server)
-        phone.service.setTesterPlan(.premiumAnnual, offer: .listPrice)
+        phone.service.setTesterPlan(.standardAnnual, offer: .listPrice)
         for brand in ["A", "B", "C", "D"] { _ = try phone.service.addWatch(draft(brand)) }
         let outcome = await phone.sync.sync()
         XCTAssertEqual(outcome, .partial(rejected: 1))
@@ -382,7 +382,7 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertEqual(tablet.store.watches.first?.personalNotes, "Geneva")
         XCTAssertEqual(tablet.store.wishlist.map(\.brand), ["C", "A", "B"])
 
-        phone.service.setTesterPlan(.premiumAnnual, offer: .listPrice)
+        phone.service.setTesterPlan(.standardAnnual, offer: .listPrice)
         for brand in ["B", "C", "D"] { _ = try phone.service.addWatch(draft(brand)) }
         let capped = await phone.sync.sync()
         XCTAssertEqual(capped, .partial(rejected: 1))

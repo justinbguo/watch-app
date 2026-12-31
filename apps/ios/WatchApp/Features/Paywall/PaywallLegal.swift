@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Collector-facing paywall copy. The paid plans add 7 watch slots and nothing else,
-/// so every line here sells the room for more watches.
+/// Collector-facing paywall copy. Lead with live prices; unlimited watches are a bonus.
 enum PaywallCopy {
     static let defaultTitle = "Room for the whole collection"
     static let startTrialPrefix = "Start"
@@ -10,7 +9,7 @@ enum PaywallCopy {
     static let privacy = "Privacy"
     static let footerSeparator = "·"
 
-    static let valueLine = "Add every watch you own and see what they’re all worth. Free holds 10."
+    static let valueLine = "See live prices for every watch you own. Unlimited watches are included."
 
     static func title(goal: CollectorGoal?) -> String {
         switch goal {
@@ -62,14 +61,29 @@ enum PaywallCopy {
 
     static func billingDisclosure(
         trialDays: Int,
-        isMonthly: Bool,
+        period: PricingCatalog.BillingPeriod,
         monthlyDisplay: String,
         annualDisplay: String
     ) -> String {
-        if isMonthly {
-            return "\(trialDays)-day free trial, then \(monthlyDisplay). Auto-renews until cancelled."
+        switch period {
+        case .monthly:
+            return "\(monthlyDisplay). Auto-renews until cancelled."
+        case .annual:
+            return "\(trialDays)-day free trial, then \(annualDisplay) (\(monthlyDisplay)). Auto-renews until cancelled."
+        case .lifetime:
+            return "\(annualDisplay) once. Does not auto-renew."
         }
-        return "\(trialDays)-day free trial, then \(annualDisplay) (\(monthlyDisplay)). Auto-renews until cancelled."
+    }
+
+    static func primaryCTATitle(plan: EntitlementState.Plan, trialDays: Int) -> String {
+        switch plan {
+        case .lifetime:
+            return "Unlock Lifetime"
+        case .standardMonthly:
+            return "Continue with Monthly"
+        default:
+            return startTrialTitle(trialDays: trialDays)
+        }
     }
 
     static func rescueDisclosure(pricing: PricingCatalog.PlanPricing, trialDays: Int) -> String {
@@ -170,28 +184,39 @@ struct PaywallFooterLinks: View {
     }
 }
 
-/// The two plans side by side. Prices never shrink or clip, so large text stacks them.
+/// Annual is the visual focus. Monthly stays a quiet anchor, and Lifetime sits beside it.
 struct PaywallPlanPicker: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var selection: EntitlementState.Plan
 
     var body: some View {
-        let layout = dynamicTypeSize >= .xLarge
-            ? AnyLayout(VStackLayout(spacing: AppTheme.Space.md))
-            : AnyLayout(HStackLayout(spacing: AppTheme.Space.sm))
-        layout {
-            ForEach(PricingCatalog.paidPlans, id: \.plan) { pricing in
-                PaywallPlanCard(
-                    pricing: pricing,
-                    isSelected: selection == pricing.plan,
-                    accessibilityID: pricing.plan == .standardAnnual ? "paywall-annual" : "paywall-monthly"
-                ) {
-                    selection = pricing.plan
-                }
+        VStack(spacing: AppTheme.Space.sm) {
+            planCard(PricingCatalog.annual, accessibilityID: "paywall-annual")
+            let layout = dynamicTypeSize >= .xLarge
+                ? AnyLayout(VStackLayout(spacing: AppTheme.Space.md))
+                : AnyLayout(HStackLayout(spacing: AppTheme.Space.sm))
+            layout {
+                planCard(PricingCatalog.monthly, accessibilityID: "paywall-monthly", quiet: true)
+                planCard(PricingCatalog.lifetime, accessibilityID: "paywall-lifetime")
             }
         }
         // Room for the badge that sits on the top edge.
         .padding(.top, AppTheme.Space.sm)
+    }
+
+    private func planCard(
+        _ pricing: PricingCatalog.PlanPricing,
+        accessibilityID: String,
+        quiet: Bool = false
+    ) -> some View {
+        PaywallPlanCard(
+            pricing: pricing,
+            isSelected: selection == pricing.plan,
+            accessibilityID: accessibilityID,
+            quiet: quiet
+        ) {
+            selection = pricing.plan
+        }
     }
 }
 
@@ -199,6 +224,7 @@ private struct PaywallPlanCard: View {
     let pricing: PricingCatalog.PlanPricing
     let isSelected: Bool
     var accessibilityID: String
+    var quiet: Bool = false
     var action: () -> Void
 
     var body: some View {
@@ -219,8 +245,8 @@ private struct PaywallPlanCard: View {
                         .contentTransition(.symbolEffect(.replace))
                         .accessibilityHidden(true)
                 }
-                Text(pricing.list.monthlyDisplay)
-                    .font(AppTheme.Typography.moneyPaywall)
+                Text(pricing.period == .lifetime ? pricing.list.annualDisplay : pricing.list.monthlyDisplay)
+                    .font(quiet ? AppTheme.Typography.headline : AppTheme.Typography.moneyPaywall)
                     .tracking(AppTheme.Tracking.numeric)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)

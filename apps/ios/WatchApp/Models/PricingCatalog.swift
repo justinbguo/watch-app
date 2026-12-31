@@ -1,17 +1,18 @@
 import Foundation
 
-/// Single source of truth for Monthly vs Annual Standard prices, `$/mo`
-/// equivalents, the 50% annual savings anchor, and the 35%-off first-year
+/// Single source of truth for Monthly, Annual, and Lifetime prices, `$/mo`
+/// equivalents, the 58% annual savings anchor, and the 50%-off first-year
 /// rescue offer. Every amount is integer cents.
 enum PricingCatalog {
     static let monthsPerYear = 12
-    static let annualSavePercent = 50
-    static let rescueDiscountPercent = 35
+    static let annualSavePercent = 58
+    static let rescueDiscountPercent = 50
     static let rescuePayPercent = 100 - rescueDiscountPercent
 
     enum BillingPeriod: String, Equatable {
         case monthly
         case annual
+        case lifetime
     }
 
     struct OfferPricing: Equatable {
@@ -29,6 +30,8 @@ enum PricingCatalog {
                 return "Billed monthly"
             case .annual:
                 return "Billed \(PricingCatalog.formatAnnual(cents: billedCents))/year"
+            case .lifetime:
+                return "Pay once"
             }
         }
 
@@ -40,6 +43,8 @@ enum PricingCatalog {
                 return "\(PricingCatalog.formatAnnual(cents: billedCents))/month"
             case .annual:
                 return "\(PricingCatalog.formatAnnual(cents: billedCents))/year"
+            case .lifetime:
+                return PricingCatalog.formatAnnual(cents: billedCents)
             }
         }
     }
@@ -79,8 +84,8 @@ enum PricingCatalog {
         displayName: "Monthly",
         watchLimitCopy: "Unlimited watches",
         period: .monthly,
-        list: OfferPricing(billedCents: 1_999, monthlyCents: 1_999, period: .monthly),
-        rescue: OfferPricing(billedCents: 1_999, monthlyCents: 1_999, period: .monthly),
+        list: OfferPricing(billedCents: 999, monthlyCents: 999, period: .monthly),
+        rescue: OfferPricing(billedCents: 999, monthlyCents: 999, period: .monthly),
         rescueSavingsCents: 0,
         savePercent: nil,
         listProductID: "watchapp.standard.monthly",
@@ -92,34 +97,33 @@ enum PricingCatalog {
         displayName: "Annual",
         watchLimitCopy: "Unlimited watches",
         period: .annual,
-        list: OfferPricing(billedCents: 11_988, monthlyCents: 999, period: .annual),
+        list: OfferPricing(billedCents: 4_999, monthlyCents: 416, period: .annual),
         rescue: OfferPricing(
-            billedCents: rescueAnnualCentsFromMonthly(listMonthlyCents: 999),
-            monthlyCents: rescueMonthlyCents(listMonthlyCents: 999),
+            billedCents: 2_499,
+            monthlyCents: 208,
             period: .annual
         ),
-        rescueSavingsCents: 11_988 - rescueAnnualCentsFromMonthly(listMonthlyCents: 999),
+        rescueSavingsCents: 2_500,
         savePercent: annualSavePercent,
         listProductID: "watchapp.standard.annual",
         rescueProductID: "watchapp.standard.annual.rescue"
     )
 
-    /// Tester-only unlimited plan kept so existing Premium stores still decode.
-    static let premium = PlanPricing(
-        plan: .premiumAnnual,
-        displayName: "Premium",
+    static let lifetime = PlanPricing(
+        plan: .lifetime,
+        displayName: "Lifetime",
         watchLimitCopy: "Unlimited watches",
-        period: .annual,
-        list: OfferPricing(billedCents: 36_000, monthlyCents: 3_000, period: .annual),
-        rescue: OfferPricing(billedCents: 23_400, monthlyCents: 1_950, period: .annual),
-        rescueSavingsCents: 12_600,
+        period: .lifetime,
+        list: OfferPricing(billedCents: 14_999, monthlyCents: 14_999, period: .lifetime),
+        rescue: OfferPricing(billedCents: 14_999, monthlyCents: 14_999, period: .lifetime),
+        rescueSavingsCents: 0,
         savePercent: nil,
-        listProductID: "watchapp.premium.annual",
-        rescueProductID: "watchapp.premium.annual.rescue"
+        listProductID: "watchapp.standard.lifetime",
+        rescueProductID: "watchapp.standard.lifetime"
     )
 
-    /// Paywall cards: Annual first so it stays the pre-selected anchor.
-    static let paidPlans: [PlanPricing] = [annual, monthly]
+    /// Paywall cards: Annual first so it stays the pre-selected focus.
+    static let paidPlans: [PlanPricing] = [annual, monthly, lifetime]
 
     static var standard: PlanPricing { annual }
 
@@ -131,8 +135,11 @@ enum PricingCatalog {
             return monthly
         case .standardAnnual:
             return annual
+        case .lifetime:
+            return lifetime
         case .premiumAnnual:
-            return premium
+            // Legacy tester plan. Decode as paid Annual pricing if an old store still has it.
+            return annual
         }
     }
 
@@ -168,9 +175,9 @@ enum PricingCatalog {
         pricing(for: plan)?.productID(for: offer)
     }
 
-    /// App Store products the paywall can sell. Premium stays tester-only.
+    /// App Store products the paywall can sell.
     static var storeProductIDs: [String] {
-        [monthly.listProductID, annual.listProductID, annual.rescueProductID]
+        [monthly.listProductID, annual.listProductID, annual.rescueProductID, lifetime.listProductID]
     }
 
     static func planAndOffer(forProductID id: String) -> (EntitlementState.Plan, EntitlementState.Offer)? {
@@ -181,10 +188,8 @@ enum PricingCatalog {
             return (.standardAnnual, .listPrice)
         case annual.rescueProductID:
             return (.standardAnnual, .rescue)
-        case premium.listProductID:
-            return (.premiumAnnual, .listPrice)
-        case premium.rescueProductID:
-            return (.premiumAnnual, .rescue)
+        case lifetime.listProductID:
+            return (.lifetime, .listPrice)
         default:
             return nil
         }

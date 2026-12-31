@@ -1663,10 +1663,11 @@ final class WatchAppUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Room for the whole collection"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Annual"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["$9.99/mo"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Billed $119.88/year"].exists)
+        XCTAssertTrue(app.staticTexts["$4.16/mo"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Billed $49.99/year"].exists)
         XCTAssertTrue(app.buttons["paywall-annual"].exists)
         XCTAssertTrue(app.buttons["paywall-monthly"].exists)
+        XCTAssertTrue(app.buttons["paywall-lifetime"].exists)
         attachScreenshot(named: "paywall-primary-annual")
 
         XCTAssertTrue(app.buttons["paywall-close"].waitForExistence(timeout: 5))
@@ -1674,10 +1675,10 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Before you go"].waitForExistence(timeout: 5))
         attachScreenshot(named: "paywall-rescue-wrapped")
         openRescueGift()
-        XCTAssertTrue(app.staticTexts["35% off"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["50% off"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["A welcome gift for your collection"].exists)
-        XCTAssertTrue(app.staticTexts["$77.88/year"].exists)
-        XCTAssertTrue(app.descendants(matching: .any)["rescue-annual-monthly"].firstMatch.label.contains("$6.49/mo"))
+        XCTAssertTrue(app.staticTexts["$24.99/year"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["rescue-annual-monthly"].firstMatch.label.contains("$2.08/mo"))
         XCTAssertFalse(app.buttons["rescue-continue-free"].exists)
         attachScreenshot(named: "paywall-rescue-annual")
 
@@ -1868,11 +1869,12 @@ final class WatchAppUITests: XCTestCase {
         shot("onboarding-personalizing")
 
         XCTAssertTrue(app.staticTexts["Know what every watch is worth"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["$4.16/mo"].exists)
+        XCTAssertTrue(app.staticTexts["Billed $49.99/year"].exists)
         XCTAssertTrue(app.staticTexts["$9.99/mo"].exists)
-        XCTAssertTrue(app.staticTexts["Billed $119.88/year"].exists)
-        XCTAssertTrue(app.staticTexts["$19.99/mo"].exists)
         XCTAssertTrue(app.staticTexts["Billed monthly"].exists)
-        XCTAssertTrue(app.staticTexts["Save 50%"].exists)
+        XCTAssertTrue(app.staticTexts["Save 58%"].exists)
+        XCTAssertTrue(app.staticTexts["$149.99"].exists)
         shot("onboarding-paywall")
         continueFreeThroughRescuePaywall()
     }

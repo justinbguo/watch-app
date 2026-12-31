@@ -58,10 +58,10 @@ Say what the collector could do with a price: sell at the right time, buy below 
 ## Paywall
 
 - Placement: right after personalizing. The feature gate and Settings reuse it.
-- Benefit: "Add every watch you own and see what they’re all worth. Free holds 10." Paid plans have no watch limit.
+- Benefit: "See live prices for every watch you own. Unlimited watches are included." Paid plans have no watch limit.
 - Timeline with real dates: today, the reminder on day 5, and the charge on day 7.
-- Annual is preselected at $9.99/mo with "Billed $119.88/year". Monthly is $19.99/mo. `PricingCatalog` owns the amounts.
-- The `X` shows at once. The paywall drops away and a gift lands, once per session. Opening it shows 35% off the first year. Its `X` keeps Free. There is no countdown, because the offer has no deadline.
+- Annual is preselected at $4.16/mo with "Billed $49.99/year". Monthly is $9.99/mo. Lifetime is $149.99 once. `PricingCatalog` owns the amounts.
+- The `X` shows at once. The paywall drops away and a gift lands, once per session. Opening it shows 50% off the first year. Its `X` keeps Free. There is no countdown, because the offer has no deadline.
 
 Notification permission is asked only after a trial starts. `TrialReminder` sends one notification two days before the charge.
 
