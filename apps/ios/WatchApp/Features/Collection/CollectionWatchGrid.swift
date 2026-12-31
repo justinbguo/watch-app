@@ -119,10 +119,7 @@ struct CollectionWatchCard: View {
     }
 
     private var title: String {
-        if isThreeColumn {
-            return WatchNameFormatting.displayModel(brand: watch.brand, model: watch.model)
-        }
-        return WatchNameFormatting.displayTitle(brand: watch.brand, model: watch.model)
+        WatchNameFormatting.displayTitle(brand: watch.brand, model: watch.model)
     }
 
     private var accessibilityID: String {

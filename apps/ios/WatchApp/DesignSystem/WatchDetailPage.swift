@@ -86,9 +86,7 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
             identity
                 .padding(.horizontal, AppTheme.Space.md)
             if let valueCents {
-                LockedPrice(locked: locksMarketPrices, unlock: { onUnlockPrices?() }, hugsContent: false) {
-                    valuation(latestCents: valueCents, points: points(range))
-                }
+                valuation(latestCents: valueCents, points: points(range))
             } else if let missingValueText {
                 Text(missingValueText)
                     .font(AppTheme.Typography.callout)
@@ -142,18 +140,23 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
 
     @ViewBuilder
     private func valuation(latestCents: Int, points: [PortfolioPoint]) -> some View {
-        valueRow(latestCents: latestCents, change: change(points))
-            .padding(.horizontal, AppTheme.Space.md)
+        LockedPrice(locked: locksMarketPrices, unlock: { onUnlockPrices?() }, hugsContent: false) {
+            VStack(alignment: .leading, spacing: locksMarketPrices ? AppTheme.Space.lg : AppTheme.Space.xs) {
+                valueRow(latestCents: latestCents, change: change(points))
+                    .padding(.horizontal, AppTheme.Space.md)
+                PortfolioChartView(
+                    points: points,
+                    height: AppTheme.Layout.watchDetailChartHeight,
+                    isNegative: PortfolioChartFormatting.isNegative(in: points),
+                    selectedPoint: $scrubbedPoint,
+                    accessibilityID: "watch-valuation-chart",
+                    accessibilityLabel: "Watch value chart"
+                )
+            }
             .padding(.top, AppTheme.Space.md)
-        PortfolioChartView(
-            points: points,
-            height: AppTheme.Layout.watchDetailChartHeight,
-            isNegative: PortfolioChartFormatting.isNegative(in: points),
-            selectedPoint: $scrubbedPoint,
-            accessibilityID: "watch-valuation-chart",
-            accessibilityLabel: "Watch value chart"
-        )
-        .padding(.top, AppTheme.Space.xs)
+            .padding(.bottom, locksMarketPrices ? AppTheme.Space.sm : 0)
+            .clipped()
+        }
         EditorialRailRow(
             options: Array(PortfolioRange.allCases),
             selection: $range,
@@ -162,6 +165,7 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
             fillsWidth: true
         )
         .padding(.horizontal, AppTheme.Space.md)
+        .padding(.top, AppTheme.Space.xs)
     }
 
     /// While a finger is on the chart, the price and the trailing slot show that

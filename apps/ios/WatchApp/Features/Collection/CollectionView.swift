@@ -66,6 +66,9 @@ struct CollectionView: View {
             .scrollIndicators(.hidden)
             .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
             .watchScreenBackground()
+            .overlay(alignment: .top) {
+                CollectionStatusBarMask()
+            }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Watch.self) { watch in
                 WatchProfileView(watch: watch)
@@ -496,5 +499,19 @@ struct CollectionView: View {
             colorScheme: colorScheme,
             photo: { [appState] in appState.photoData(for: $0) }
         )
+    }
+}
+
+/// Opaque strip over the status bar so scrolled prices never sit behind the clock.
+private struct CollectionStatusBarMask: View {
+    var body: some View {
+        GeometryReader { proxy in
+            AppTheme.Color.background
+                .frame(height: proxy.safeAreaInsets.top)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .ignoresSafeArea(edges: .top)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
