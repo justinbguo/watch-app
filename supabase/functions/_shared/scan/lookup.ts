@@ -1,14 +1,12 @@
-// Reverse image search for a photo the AI could not name with confidence.
-// Google finds pages with matching photos. The AI then looks at the photo again with their titles.
+// Reverse image search for every scan. Google finds pages with matching photos.
+// The AI then looks at the photo again and picks a name from those pages, or none.
 import { namingWords } from "./match.ts";
 import { plain } from "./models.ts";
-import { AiError, callProvider, type Reading, toBase64 } from "./read.ts";
-import type { Match, Traits } from "./types.ts";
+import { AiError, callProvider, toBase64 } from "./read.ts";
+import type { Traits } from "./types.ts";
 
 export interface LookupConfig {
   readonly key: string;
-  /** A name the AI is less sure of than this is looked up. */
-  readonly below: number;
   readonly timeoutMs: number;
   readonly fetchFn: typeof fetch;
 }
@@ -25,12 +23,8 @@ const canSearch = (photo: { mime: string; bytes: Uint8Array }) =>
 /** A photo with no watch in it is never sent. */
 const showsWatch = (t: Traits) => Boolean(t.brand) || t.dial_color !== "unknown" || t.case_shape !== "unknown";
 
-export function needsLookup(
-  photo: { mime: string; bytes: Uint8Array }, read: Pick<Reading, "traits" | "name_confidence">, match: Match, below: number,
-): boolean {
-  if (!canSearch(photo) || !showsWatch(read.traits)) return false;
-  const isNameless = match.kind === "unknown" || (match.kind === "unlisted" && !match.name);
-  return isNameless || read.name_confidence < below;
+export function needsLookup(photo: { mime: string; bytes: Uint8Array }, t: Traits): boolean {
+  return canSearch(photo) && showsWatch(t);
 }
 
 const clean = (v: unknown) =>
@@ -59,18 +53,15 @@ export async function searchByPhoto(photo: { bytes: Uint8Array }, config: Lookup
   ].slice(0, MAX_LINES);
 }
 
-/** The second look wins only with more confidence and a name that the pages really contain. */
-export function isBetterName(
-  first: Pick<Reading, "name_confidence">, second: Pick<Reading, "traits" | "name_confidence">, pages: readonly string[],
-  isFirstNameless: boolean,
-): boolean {
-  const { brand, model_family } = second.traits;
-  const name = namingWords(brand, model_family);
-  if (!brand || !name.length) return false;
-  const isFound = pages.some((page) => {
-    const words = new Set(plain(page).match(/[a-z0-9]+/g) ?? []), joined = plain(page).replace(/[^a-z0-9]/g, "");
-    // "SKX 007" and "SKX007" are one name. A short word such as 5 must stand alone.
-    return name.every((w) => words.has(w) || (w.length >= 4 && joined.includes(w)));
+/** The AI's name counts only when one page holds every word of it, so a made-up name is dropped. */
+export function foundOnPages(t: Traits, pages: readonly string[]): boolean {
+  const name = namingWords(t.brand, t.model_family);
+  if (!t.brand || !name.length) return false;
+  // "SKX 007" and "SKX007" are one name. A short name such as 5 must appear as a word.
+  const compact = name.join("");
+  return pages.some((page) => {
+    const words = new Set(plain(page).match(/[a-z0-9]+/g) ?? []);
+    const joined = plain(page).replace(/[^a-z0-9]/g, "");
+    return name.every((w) => words.has(w)) || (compact.length >= 4 && joined.includes(compact));
   });
-  return isFound && (isFirstNameless || second.name_confidence > first.name_confidence);
 }

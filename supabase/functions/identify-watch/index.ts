@@ -10,7 +10,7 @@ import {
   parseJsonBody,
 } from "../_shared/http.ts";
 import { lookKey, lookOf } from "../_shared/scan/artwork.ts";
-import { isBetterName, LOOKUP_USD, needsLookup, searchByPhoto } from "../_shared/scan/lookup.ts";
+import { foundOnPages, LOOKUP_USD, needsLookup, searchByPhoto } from "../_shared/scan/lookup.ts";
 import { matchModel } from "../_shared/scan/match.ts";
 import { readTraits } from "../_shared/scan/read.ts";
 import { Artwork, Match, ScanResponse, Traits } from "../_shared/scan/types.ts";
@@ -87,7 +87,7 @@ async function nameFromWeb(
   match: Match, matchOf: (traits: Traits) => Match, requestId: string,
 ): Promise<Named> {
   const config = lookupConfig();
-  if (!config || !needsLookup(photo, first, match, config.below)) return { read: first, match, lookup: "skipped" };
+  if (!config || !needsLookup(photo, first.traits)) return { read: first, match, lookup: "skipped" };
   const { data: callId, error } = await admin.rpc("reserve_web_lookup", { p_user_id: userId });
   if (error) {
     logStructured("error", "web_lookup_reserve_failed", { request_id: requestId, error: error.message });
@@ -121,8 +121,7 @@ async function nameFromWeb(
       input_tokens: first.input_tokens + second.input_tokens,
       output_tokens: first.output_tokens + second.output_tokens,
     };
-    const isNameless = match.kind === "unknown" || (match.kind === "unlisted" && !match.name);
-    return isBetterName(first, second, pages, isNameless)
+    return foundOnPages(second.traits, pages)
       ? { read: { ...first, ...second, ...spent }, match: matchOf(second.traits), lookup: "replaced" }
       : { read: { ...first, ...spent }, match, lookup: "kept" };
   } catch (e) {

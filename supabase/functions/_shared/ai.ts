@@ -50,10 +50,10 @@ export function scanAiConfig(env: Env = fromDeno): ScanAiConfig {
   };
 }
 
-/** Undefined with no Google key, so no photo leaves for Google until a project sets one. */
+/** Undefined with no Google key, so no photo leaves for Google until a project sets one. Every scan with a watch in it is searched. */
 export function lookupConfig(env: Env = fromDeno): LookupConfig | undefined {
   const key = env("GOOGLE_VISION_API_KEY");
-  return key ? { key, below: number(env("AI_LOOKUP_BELOW"), 0.9), timeoutMs: 8_000, fetchFn: aiFetch(env) } : undefined;
+  return key ? { key, timeoutMs: 8_000, fetchFn: aiFetch(env) } : undefined;
 }
 
 export async function readPhoto(
