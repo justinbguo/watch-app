@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Compact filter pill. Selected state uses a flat emerald fill and a white label.
 struct CompactFilterPill: View {
@@ -929,11 +930,11 @@ struct LockedPrice<Content: View>: View {
     var body: some View {
         if locked {
             ZStack {
-                content
-                    .blur(radius: 7)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                    .accessibilityElement(children: .ignore)
+                AccessibilityInvisible {
+                    content
+                        .blur(radius: 7)
+                }
+                .allowsHitTesting(false)
                 if showsUnlock {
                     Button(action: unlock) {
                         HairlineGhostLabel(content: .text("Unlock"), size: .compact)
@@ -950,6 +951,38 @@ struct LockedPrice<Content: View>: View {
         } else {
             content
         }
+    }
+}
+
+/// Keeps a blurred price on screen while removing its dollar text from the accessibility tree.
+private struct AccessibilityInvisible<Content: View>: UIViewRepresentable {
+    @ViewBuilder var content: Content
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> UIView {
+        let controller = UIHostingController(rootView: content)
+        controller.view.backgroundColor = .clear
+        controller.view.accessibilityElementsHidden = true
+        controller.view.isAccessibilityElement = false
+        context.coordinator.controller = controller
+        return controller.view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        context.coordinator.controller?.rootView = content
+        uiView.accessibilityElementsHidden = true
+        uiView.isAccessibilityElement = false
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIView, context: Context) -> CGSize? {
+        let width = proposal.width ?? UIView.layoutFittingExpandedSize.width
+        let height = proposal.height ?? UIView.layoutFittingExpandedSize.height
+        return context.coordinator.controller?.sizeThatFits(in: CGSize(width: width, height: height))
+    }
+
+    final class Coordinator {
+        var controller: UIHostingController<Content>?
     }
 }
 
