@@ -14,12 +14,18 @@
 - `supabase/migrations/0009_picked_references.sql`: `watch_scans.chosen_reference` and `add_known_reference`.
 - `supabase/migrations/0010_ebay_call_budget.sql`: `take_ebay_call`, `ebay_version_prices`, and old prices from `claim_watch_price`.
 - `supabase/migrations/0011_price_reports.sql`: `watch_online_prices.report` and `ebay_version_prices.dial_color`.
+- `supabase/migrations/0012_scan_watch_memory.sql`: per-collector unlisted scan picture and last price.
+- `supabase/migrations/0013_scan_limit_settings.sql`: daily scan limits in `private.ai_limit_settings`.
+- `supabase/migrations/0014_web_lookup.sql`: monthly Google Vision lookup cap.
+- `supabase/migrations/0015_scan_lookup_and_quota_fixes.sql`: lookup quota, scan-limit fallbacks, and events insert RLS.
+- `supabase/migrations/0016_gated_lookup_and_second_look.sql`: gated photo search and vendor failover.
 - `supabase/migrations/0017_live_messaging.sql`: participant-only messaging RLS, blocked-thread hiding, report target checks, `get_thread_messages`, and Realtime on `message_threads`.
 - `supabase/migrations/0018_admin_dashboard.sql`: `admins`, `app_config`, `app_config_audit`, and admin RPCs for the internal dashboard.
 - `supabase/migrations/0019_candidate_match_and_price_groups.sql`: `match_watch_candidates`, `price_group_id`, and `distinguishing_traits`.
 - `supabase/migrations/0020_daily_price_counts.sql`: daily estimates also return `sample_count` and `confidence`.
 - `supabase/migrations/0021_scan_feedback.sql`: `watch_scan_feedback`, `record_scan_feedback`, and `watch_scan_accuracy_weekly`.
 - `supabase/migrations/0022_watch_model_fun_fact.sql`: optional curated `watch_models.fun_fact`.
+- `supabase/migrations/0023_free_watch_cap_10.sql`: Free owned-watch cap rises from 3 to 10 in `private.enforce_watch_limit` and `get_my_entitlement_summary`.
 - `supabase/seed.sql`: idempotent seed for `watch_catalog`, 13-month `catalog_price_history`, and bundled market prices.
 - `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `watch-artwork`, `superwall-webhook`, `delete-account`, `retire-guest-account`, `watch-price`, `ebay-account-deletion`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.

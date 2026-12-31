@@ -87,7 +87,7 @@ echo "$ENT_JSON" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 assert d["tier"] == "free", d
-assert d["watch_limit"] == 3, d
+assert d["watch_limit"] == 10, d
 assert d["ai_scans_limit_24h"] == 5, d
 '
 

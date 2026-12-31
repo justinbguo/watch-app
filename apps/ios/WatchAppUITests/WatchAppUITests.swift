@@ -1260,7 +1260,7 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["profile-edit-close"].tap()
 
         openSettings()
-        XCTAssertTrue(app.staticTexts["Free plan"].exists)
+        XCTAssertTrue(app.staticTexts["Free plan · up to 10 watches"].exists)
         attachScreenshot(named: "settings")
         app.buttons["profile-appearance"].tap()
         XCTAssertTrue(app.buttons["profile-appearance-dark"].waitForExistence(timeout: 5))
@@ -1590,13 +1590,13 @@ final class WatchAppUITests: XCTestCase {
     }
 
     func testFreeCapOpensPaywallOnAddWatch() throws {
-        launchOnFreePlan(ownedWatches: 2)
+        launchOnFreePlan(ownedWatches: 9)
         addOwnedWatchFromSearch(referenceID: "tudor-black-bay-58", query: "Black Bay 58")
         tapTab("Collection")
         XCTAssertTrue(app.buttons["collection-add"].waitForExistence(timeout: 5))
         app.buttons["collection-add"].tap()
         XCTAssertTrue(app.staticTexts["Room for the whole collection"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Free holds 3 watches. Upgrade to add another watch to your collection."].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Free holds 10 watches. Upgrade to add another watch to your collection."].waitForExistence(timeout: 3))
         attachScreenshot(named: "paywall-free-cap-add")
         continueFreeThroughRescuePaywall()
         XCTAssertTrue(collectionLanding().waitForExistence(timeout: 5))
@@ -1604,7 +1604,7 @@ final class WatchAppUITests: XCTestCase {
     }
 
     func testFreeCapOnWishlistMoveKeepsItem() throws {
-        launchOnFreePlan(ownedWatches: 3)
+        launchOnFreePlan(ownedWatches: 10)
         tapTab("Wishlist")
         XCTAssertTrue(app.buttons["wishlist-tab-For-you"].waitForExistence(timeout: 5))
         addGrandSeikoFromWishlistCatalog()
@@ -1615,7 +1615,7 @@ final class WatchAppUITests: XCTestCase {
         tapMoveToCollection("Grand Seiko")
         XCTAssertTrue(app.buttons["move-confirm"].waitForExistence(timeout: 5))
         app.buttons["move-confirm"].tap()
-        XCTAssertTrue(app.staticTexts["Free holds 3 watches. Upgrade to add another watch to your collection."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Free holds 10 watches. Upgrade to add another watch to your collection."].waitForExistence(timeout: 5))
         attachScreenshot(named: "paywall-free-cap-wishlist")
         continueFreeThroughRescuePaywall()
 
@@ -1682,7 +1682,7 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "paywall-rescue-annual")
 
         app.buttons["rescue-close"].tap()
-        XCTAssertTrue(app.staticTexts["Free plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Free plan · up to 10 watches"].waitForExistence(timeout: 5))
         attachScreenshot(named: "profile-after-rescue")
     }
 

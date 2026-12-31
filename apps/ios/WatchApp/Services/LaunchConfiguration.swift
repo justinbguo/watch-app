@@ -43,7 +43,7 @@ enum LaunchConfiguration {
         !isUITestMode || arguments.contains("-UITestTour")
     }
 
-    /// `-UITestFreePlan` keeps seeded watches on the Free plan, so 3 of them reach the cap.
+    /// `-UITestFreePlan` keeps seeded watches on the Free plan, so 10 of them reach the cap.
     static var seedsFreePlan: Bool {
         arguments.contains("-UITestFreePlan")
     }

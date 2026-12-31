@@ -86,15 +86,15 @@ final class LocalWatchAppServiceTests: XCTestCase {
 
     func testEntitlementTierCaps() throws {
         let service = LocalWatchAppService(directory: directory)
-        try addSampleWatches(count: 3, to: service)
-        XCTAssertFalse(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 3))
+        try addSampleWatches(count: 10, to: service)
+        XCTAssertFalse(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 10))
         XCTAssertThrowsError(try addSampleWatches(count: 1, to: service))
 
         service.startTrial(plan: .standardMonthly, offer: .listPrice)
-        XCTAssertTrue(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 3))
+        XCTAssertTrue(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 10))
         service.startTrial(plan: .standardAnnual, offer: .listPrice)
-        XCTAssertTrue(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 3))
-        try addSampleWatches(count: 9, to: service)
+        XCTAssertTrue(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 10))
+        try addSampleWatches(count: 2, to: service)
         XCTAssertEqual(service.loadSnapshot().watches.count, 12)
         XCTAssertNil(service.loadSnapshot().entitlementState.watchLimit)
     }

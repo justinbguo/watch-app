@@ -73,7 +73,7 @@ struct EntitlementState: Codable, Hashable {
 
         var profilePlanLabel: String {
             switch self {
-            case .free: return "Free plan"
+            case .free: return "Free plan · up to 10 watches"
             case .standardMonthly: return "Monthly plan"
             case .standardAnnual: return "Annual plan"
             case .premiumAnnual: return "Premium plan"
@@ -86,7 +86,7 @@ struct EntitlementState: Codable, Hashable {
 
         var watchLimit: Int? {
             switch self {
-            case .free: return 3
+            case .free: return 10
             case .standardMonthly, .standardAnnual, .premiumAnnual: return nil
             }
         }
@@ -191,7 +191,7 @@ struct EntitlementState: Codable, Hashable {
     var membershipCopy: String {
         switch plan {
         case .free:
-            return "Free plan · up to 3 watches"
+            return "Free plan · up to 10 watches"
         case .standardMonthly, .standardAnnual, .premiumAnnual:
             guard let pricing = PricingCatalog.pricing(for: plan) else {
                 return plan.profilePlanLabel
@@ -208,7 +208,7 @@ struct EntitlementState: Codable, Hashable {
 
     func canAddWatch(currentCount: Int) -> Bool {
         if grantsPaidAccess { return true }
-        return currentCount < (EntitlementState.Plan.free.watchLimit ?? 3)
+        return currentCount < (EntitlementState.Plan.free.watchLimit ?? 10)
     }
 
     func asEntitlement(userID: UUID) -> Entitlement {

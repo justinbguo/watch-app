@@ -158,17 +158,24 @@ select is(
   'move_wishlist_to_collection copies 13 historical catalog valuations'
 );
 
--- Fill Maya to 3 watches, then verify 4th move fails and keeps wishlist item.
+-- Fill Maya to 10 watches, then verify the 11th move fails and keeps the wishlist item.
 insert into public.watches (user_id, brand, model, reference)
 values
   ('10000000-0000-0000-0000-000000000001', 'Seiko', 'SKX007', 'SKX007K2'),
-  ('10000000-0000-0000-0000-000000000001', 'Casio', 'G-Shock GA-2100', 'GA-2100-1A1');
+  ('10000000-0000-0000-0000-000000000001', 'Casio', 'G-Shock GA-2100', 'GA-2100-1A1'),
+  ('10000000-0000-0000-0000-000000000001', 'Cartier', 'Santos Medium', 'WSSA0029'),
+  ('10000000-0000-0000-0000-000000000001', 'Grand Seiko', 'Snowflake', 'SBGA211'),
+  ('10000000-0000-0000-0000-000000000001', 'Omega', 'Seamaster', '210.30.42.20.01.001'),
+  ('10000000-0000-0000-0000-000000000001', 'Tudor', 'Pelagos', 'M25600TN-0001'),
+  ('10000000-0000-0000-0000-000000000001', 'Rolex', 'Explorer', '124270'),
+  ('10000000-0000-0000-0000-000000000001', 'IWC', 'Portugieser', 'IW371605'),
+  ('10000000-0000-0000-0000-000000000001', 'Breitling', 'Navitimer', 'AB0138241G1P1');
 
 select throws_ok(
   $$select public.move_wishlist_to_collection('cccccccc-0000-0000-0000-000000000002', 3300.00)$$,
   'P0001',
   'watch_limit_reached',
-  'move_wishlist_to_collection enforces Free 3-watch cap'
+  'move_wishlist_to_collection enforces Free 10-watch cap'
 );
 select is(
   (select count(*)::integer from public.wishlist_items where id = 'cccccccc-0000-0000-0000-000000000002'),
