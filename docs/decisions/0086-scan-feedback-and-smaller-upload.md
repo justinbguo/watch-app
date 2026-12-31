@@ -1,4 +1,4 @@
-# 0085: Saves write scan feedback, and uploads shrink to 1024 px
+# 0086: Saves write scan feedback, and uploads shrink to 1024 px
 
 Status: proposed December 31, 2026. Prepares TB-45. Not deployed.
 
