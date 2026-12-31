@@ -59,12 +59,35 @@ export async function loadBrandModels(admin: SupabaseClient, brand: string): Pro
   return must(await admin.from("watch_models").select(MODEL_COLUMNS).eq("brand", brand).returns<CanonicalModel[]>());
 }
 
-/** Every model and version we know. Start it before the AI call, which takes far longer. */
+/** Every model and version we know. Kept for tools that still need the full list. */
 export async function loadCatalog(admin: SupabaseClient): Promise<{ models: CanonicalModel[]; references: KnownReference[] }> {
   const [models, references] = await Promise.all([
     loadModels(admin), everyRow<KnownReference>(admin, "watch_references", REFERENCE_COLUMNS),
   ]);
   return { models, references };
+}
+
+const tokensOf = (traits: { brand: string; model_family: string; variant: string; visible_dial_text: string[] }) =>
+  [...traits.model_family.split(/\s+/), ...traits.variant.split(/\s+/), ...traits.visible_dial_text]
+    .map((w) => w.trim()).filter((w) => w.length >= 3).slice(0, 12);
+
+/** Brand models plus a small reference set. One scan must not page the whole catalog. */
+export async function loadCandidates(
+  admin: SupabaseClient,
+  traits: { brand: string; model_family: string; variant: string; visible_dial_text: string[]; optional_candidate_refs: string[] },
+): Promise<{ models: CanonicalModel[]; references: KnownReference[] }> {
+  if (!traits.brand.trim()) return { models: [], references: [] };
+  const brand = /\bgrand seiko\b/i.test(`${traits.brand} ${traits.model_family} ${traits.variant} ${traits.visible_dial_text.join(" ")}`)
+    ? "Grand Seiko"
+    : traits.brand;
+  const { data, error } = await admin.rpc("match_watch_candidates", {
+    p_brand: brand,
+    p_tokens: tokensOf(traits),
+    p_refs: traits.optional_candidate_refs,
+  });
+  if (error) throw new Error(error.message);
+  const payload = data as { models?: CanonicalModel[]; references?: KnownReference[] } | null;
+  return { models: payload?.models ?? [], references: payload?.references ?? [] };
 }
 
 export async function loadModel(admin: SupabaseClient, id: string): Promise<CanonicalModel | null> {

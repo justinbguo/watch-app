@@ -7,6 +7,7 @@ import {
   drawableModelIds,
   loadMemory,
   loadModel,
+  loadCandidates,
   loadModelReferenceValues,
   loadScanPhoto,
   memoryKey,
@@ -67,6 +68,24 @@ Deno.test("a scan may only draw a model it matched", () => {
   assertEquals(drawableModelIds({ kind: "choose", options: [option("a"), option("b"), option("a")] }), ["a", "b"]);
   assertEquals(drawableModelIds({ kind: "unlisted", brand: "A", name: "B" }), []);
   assertEquals(drawableModelIds({ kind: "unknown" }), []);
+});
+
+Deno.test("loadCandidates asks the indexed RPC and skips an empty brand", async () => {
+  let asked: unknown;
+  const admin = {
+    rpc: (_name: string, args: unknown) => {
+      asked = args;
+      return Promise.resolve({ data: { models: [{ id: "rolex-submariner" }], references: [] }, error: null });
+    },
+  } as unknown as SupabaseClient;
+  assertEquals(await loadCandidates(admin, {
+    brand: "", model_family: "", variant: "", visible_dial_text: [], optional_candidate_refs: [],
+  }), { models: [], references: [] });
+  const got = await loadCandidates(admin, {
+    brand: "Rolex", model_family: "Submariner", variant: "", visible_dial_text: ["ROLEX"], optional_candidate_refs: ["124060"],
+  });
+  assertEquals(got.models[0]?.id, "rolex-submariner");
+  assertEquals(asked, { p_brand: "Rolex", p_tokens: ["Submariner", "ROLEX"], p_refs: ["124060"] });
 });
 
 Deno.test("loadModelReferenceValues keeps only positive latest prices", async () => {

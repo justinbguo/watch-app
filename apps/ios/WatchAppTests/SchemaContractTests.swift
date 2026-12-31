@@ -46,7 +46,8 @@ final class SchemaContractTests: XCTestCase {
         "WishlistItem": ["catalog_id"],
         "WearLogEntry": ["user_id", "updated_at"],
         "Entitlement": ["plan", "offer", "trial_ends_at", "original_transaction_id", "environment", "last_event_at"],
-        "FeedPost": ["comment_count"]
+        "FeedPost": ["comment_count"],
+        "WatchReference": ["price_group_id", "distinguishing_traits"]
     ]
 
     /// Swift stores money as integer cents. Postgres stores the same amounts as `numeric(12, 2)` dollars.
