@@ -339,3 +339,42 @@ Deno.test("a listing an earlier search kept did not set the price, so the report
   assertEquals(shown.filter((x) => !x.dropped).map((x) => x.price_cents), [6000, 7000, 8000]);
   assertEquals(shown.some((x) => x.title === "Timex T80 TW2V74200"), false);
 });
+
+Deno.test("a guessed reference whose listings name another model falls back to the model name", async () => {
+  const models = [
+    { id: "longines-hydroconquest", brand: "Longines", name: "HydroConquest", aliases: [], rank: 1 as const },
+    { id: "longines-conquest", brand: "Longines", name: "Conquest", aliases: [], rank: 1 as const },
+  ];
+  const hydro: PriceSubject = {
+    brand: "Longines", name: "HydroConquest", case_material: "steel", dial_color: "black", isBroad: true, guesses: ["L3.720.4.52.6"],
+  };
+  const found = await findPrice(hydro, {
+    model: "none", openaiKey: "", models,
+    ebay: { clientId: crypto.randomUUID(), clientSecret: "s", fetchFn: (async (u: string) => {
+      if (String(u).includes("oauth2")) return Response.json({ access_token: "t", expires_in: 7200 });
+      const rows = String(u).includes("L3.720")
+        ? [1, 2, 3, 4].map((n) => ebayItem(n, 1900 + n * 10, { title: `Longines Conquest L3.720.4.52.6 no ${n}` }))
+        : [1, 2, 3, 4].map((n) => ebayItem(n + 10, 1200 + n * 10, { title: `Longines HydroConquest Black no ${n}` }));
+      return Response.json({ itemSummaries: rows });
+    }) as typeof fetch },
+  }, 0);
+  assertEquals(found.estimate?.value_cents, 125000);
+});
+
+Deno.test("a guessed reference with over a third price outliers falls back to the model name", async () => {
+  const { ask } = titled((q) => q.get("q")!.includes("TW2R79100")
+    ? [
+      ["Timex T80 TW2R79100 a", 40],
+      ["Timex T80 TW2R79100 b", 45],
+      ["Timex T80 TW2R79100 c", 210],
+      ["Timex T80 TW2R79100 d", 275],
+      ["Timex T80 TW2R79100 e", 350],
+    ]
+    : [
+      ["Timex T80 Silver a", 75],
+      ["Timex T80 Silver b", 80],
+      ["Timex T80 Silver c", 85],
+    ]);
+  const found = await ask({ ...SILVER, guesses: ["TW2R79100"] });
+  assertEquals(found.estimate?.value_cents, 8000);
+});

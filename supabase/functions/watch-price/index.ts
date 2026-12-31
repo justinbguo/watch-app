@@ -92,8 +92,9 @@ async function search(
     return isTaken;
   };
   try {
+    const models = await loadModels(admin);
     const found = await findPrice(subject, {
-      ...config, ebay: config.ebay && { ...config.ebay, takeCall }, versions: versionPrices(admin),
+      ...config, ebay: config.ebay && { ...config.ebay, takeCall }, versions: versionPrices(admin), models,
     }, maxSearches);
     // "none" is kept for 30 days and "failed" for an hour. A price eBay could not answer for must not wait a month,
     // and must not erase the one we have.

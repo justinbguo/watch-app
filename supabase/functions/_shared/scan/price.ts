@@ -66,6 +66,8 @@ export interface PriceConfig {
   /** Off when missing. */
   readonly ebay?: EbayConfig;
   readonly versions?: VersionPrices;
+  /** Canonical models, used to drop guessed references whose listings name a different model. */
+  readonly models?: readonly CanonicalModel[];
   readonly timeoutMs?: number;
   readonly fetchFn?: typeof fetch;
 }
@@ -404,7 +406,11 @@ export function reportListings(checked: readonly Checked[]): ReportListing[] {
  * `found` is every listing from the last search, for the web search to add to.
  */
 async function ebayPrice(
-  subject: PriceSubject, ebay: EbayConfig, versions: VersionPrices | undefined, log: Log,
+  subject: PriceSubject,
+  ebay: EbayConfig,
+  versions: VersionPrices | undefined,
+  models: readonly CanonicalModel[] | undefined,
+  log: Log,
 ): Promise<{ price: Look | null; found: Listing[]; isIncomplete: boolean; isVersionSold: boolean }> {
   interface Answer { price: Look; found: Listing[]; isSold: boolean; result?: PriceSearch["result"] }
   const look = async (s: PriceSubject, isFiltered = false, isColorFixed = false, asked = s): Promise<Answer> => {
@@ -429,6 +435,18 @@ async function ebayPrice(
   };
   const guess = (reference: string) => async () => {
     const answer = await version({ ...subject, reference, isBroad: false }, true);
+    const ls = answer.price.listings;
+    if (models?.length && ls.length) {
+      const others = ls.filter((l) => {
+        const m = nameModel(subject.brand, l.title, models);
+        return m && m.rank > 0 && m.name !== subject.name && !isNamed(subject.name, l.title);
+      });
+      if (others.length > ls.length / 2) return { ...answer, price: { ...answer.price, estimate: null } };
+    }
+    const c = answer.price.checked;
+    const far = c.filter((x) => x.dropped === "far_price").length;
+    const kept = c.filter((x) => !x.dropped || x.dropped === "new_stock").length;
+    if (far > (far + kept) / 3) return { ...answer, price: { ...answer.price, estimate: null } };
     return { ...answer, price: asSimilar(answer.price) };
   };
   const { reference } = subject, noDial = { ...subject, dial_color: undefined };
@@ -473,7 +491,7 @@ export async function findPrice(subject: PriceSubject, cfg: PriceConfig, maxSear
     ...(isPlain(subject.dial_color) ? [] : [`${subject.dial_color} dial`]),
   ];
   const { log, searches, checked } = searchLog();
-  const ebay = cfg.ebay && await ebayPrice(subject, cfg.ebay, cfg.versions, log);
+  const ebay = cfg.ebay && await ebayPrice(subject, cfg.ebay, cfg.versions, cfg.models, log);
   const isIncomplete = ebay?.isIncomplete ?? false, isVersionSold = ebay?.isVersionSold ?? false;
   if (ebay?.price) return { ...ebay.price, usd: 0, isIncomplete, isVersionSold, searches, checked: checked(ebay.price.checked) };
   const found = ebay?.found ?? [], sources = found.map((l) => l.url);
