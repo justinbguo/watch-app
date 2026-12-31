@@ -21,7 +21,7 @@ import {
   artworkUrl,
   estimateValue,
   loadArtwork,
-  loadCatalog,
+  loadCandidates,
   loadFoundPrice,
   loadMemory,
   loadModelReferenceValues,
@@ -289,9 +289,6 @@ async function scanPhoto(
     if (error) logStructured("error", "ai_call_update_failed", { request_id: requestId, error: error.message });
   };
 
-  const catalogLoad = loadCatalog(admin);
-  // A failed load is reported where it is awaited. Until then it must not stop the worker.
-  catalogLoad.catch(() => {});
   let read: ScanReading;
   try {
     read = await readPhoto(photo, ocr, config);
@@ -324,7 +321,7 @@ async function scanPhoto(
   const firstConfidence = read.name_confidence;
   const firstRead = read;
   try {
-    const { models, references } = await catalogLoad;
+    const { models, references } = await loadCandidates(admin, read.traits);
     const matchOf = (t: Traits) => matchModel(t, models, references);
     const firstMatch = matchOf(read.traits);
     const siblingValues = firstMatch.kind === "sure"

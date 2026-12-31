@@ -1,0 +1,5 @@
+[
+  { "brand": "Rolex", "model": "Submariner", "reference": "124060", "dial_color": "black", "case_material": "steel", "size_mm": 41, "years": "2020-" },
+  { "brand": "Rolex", "model": "Submariner", "reference": "124060", "dial_color": "black", "case_material": "steel" },
+  { "brand": "Rolex", "model": "Submariner", "reference": "126610LN", "dial_color": "black", "case_material": "steel", "size_mm": 41, "years": "2020-" }
+]
