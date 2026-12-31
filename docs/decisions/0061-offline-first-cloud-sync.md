@@ -25,6 +25,6 @@ A sync runs at launch, on foreground, 1 second after an edit, and when the app e
 
 - The server enforces the Free cap from `entitlements`, which only Superwall webhooks write. iOS now purchases through StoreKit 2 and refreshes `me-entitlements`; a paid watch still stays on the device until the webhook records the entitlement. See `docs/decisions/0062-storekit-entitlement-sync.md`.
 - A handle another collector owns reverts to the last confirmed handle. The other profile edits still save.
-- After an Apple sign-in, `retire-guest-account` deletes the leftover anonymous user so those rows leave the leaderboard. See `docs/decisions/0085-retire-guest-account.md`.
+- After an Apple sign-in, `retire-guest-account` deletes the leftover anonymous user so those rows leave the leaderboard. See `docs/decisions/0087-retire-guest-account.md`.
 - Switching Apple accounts drops edits the first account never uploaded.
 - `AuthManager` now saves every refreshed token, and keeps the session when a refresh fails offline. Before this, either case could lock a guest out of their data.

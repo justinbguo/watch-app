@@ -1,4 +1,4 @@
-# 0085: Retire the anonymous account after Sign in with Apple
+# 0087: Retire the anonymous account after Sign in with Apple
 
 Date: 2026-12-31
 Status: Accepted
