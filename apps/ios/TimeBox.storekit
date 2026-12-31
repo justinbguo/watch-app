@@ -4,7 +4,21 @@
 
   ],
   "products" : [
-
+    {
+      "displayPrice" : "149.99",
+      "familyShareable" : false,
+      "internalID" : "TB51LIFETIME",
+      "localizations" : [
+        {
+          "description" : "Unlimited watches and live prices, paid once.",
+          "displayName" : "Lifetime",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "watchapp.standard.lifetime",
+      "referenceName" : "Lifetime",
+      "type" : "NonConsumable"
+    }
   ],
   "settings" : {
     "_applicationInternalID" : "0",
@@ -32,18 +46,14 @@
           "codeOffers" : [
 
           ],
-          "displayPrice" : "19.99",
+          "displayPrice" : "9.99",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "TB18MONTHLY",
-          "introductoryOffer" : {
-            "internalID" : "TB18MONTHLYTRIAL",
-            "paymentMode" : "free",
-            "subscriptionPeriod" : "P1W"
-          },
+          "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "Unlimited watches, billed monthly.",
+              "description" : "Live prices and unlimited watches, billed monthly.",
               "displayName" : "Monthly",
               "locale" : "en_US"
             }
@@ -61,7 +71,7 @@
           "codeOffers" : [
 
           ],
-          "displayPrice" : "119.88",
+          "displayPrice" : "49.99",
           "familyShareable" : false,
           "groupNumber" : 2,
           "internalID" : "TB18ANNUAL",
@@ -72,7 +82,7 @@
           },
           "localizations" : [
             {
-              "description" : "Unlimited watches, billed yearly.",
+              "description" : "Live prices and unlimited watches, billed yearly.",
               "displayName" : "Annual",
               "locale" : "en_US"
             }
@@ -90,7 +100,7 @@
           "codeOffers" : [
 
           ],
-          "displayPrice" : "77.88",
+          "displayPrice" : "24.99",
           "familyShareable" : false,
           "groupNumber" : 3,
           "internalID" : "TB18RESCUE",

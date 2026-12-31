@@ -132,7 +132,7 @@ final class LocalWatchAppServiceTests: XCTestCase {
         XCTAssertEqual(snapshot.entitlementState.offer, .rescue)
         XCTAssertTrue(snapshot.entitlementState.isRescueOffer)
         XCTAssertEqual(snapshot.entitlement.productID, "watchapp.standard.annual.rescue")
-        XCTAssertTrue(snapshot.entitlementState.membershipCopy.contains("$6.49/mo"))
+        XCTAssertTrue(snapshot.entitlementState.membershipCopy.contains("$2.08/mo"))
         XCTAssertTrue(snapshot.events.contains(where: { $0.name == "rescue_offer_claimed" }))
 
         service.continueFree()
@@ -143,12 +143,13 @@ final class LocalWatchAppServiceTests: XCTestCase {
         XCTAssertEqual(restored.plan, .standardAnnual)
         XCTAssertEqual(restored.offer, .rescue)
 
-        service.setTesterPlan(.premiumAnnual, offer: .rescue)
+        service.setTesterPlan(.lifetime, offer: .listPrice)
         snapshot = service.loadSnapshot()
-        XCTAssertEqual(snapshot.entitlementState.plan, .premiumAnnual)
-        XCTAssertEqual(snapshot.entitlementState.offer, .rescue)
-        XCTAssertTrue(snapshot.entitlementState.membershipCopy.contains("$19.50/mo"))
+        XCTAssertEqual(snapshot.entitlementState.plan, .lifetime)
+        XCTAssertEqual(snapshot.entitlementState.offer, .listPrice)
+        XCTAssertTrue(snapshot.entitlementState.membershipCopy.contains("$149.99"))
         XCTAssertNil(snapshot.entitlementState.watchLimit)
+        XCTAssertTrue(snapshot.entitlementState.grantsPaidAccess)
     }
 
     @discardableResult

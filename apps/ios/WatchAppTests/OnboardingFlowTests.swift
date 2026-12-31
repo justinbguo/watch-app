@@ -209,11 +209,11 @@ final class OnboardingFlowTests: XCTestCase {
         let endsAt = try XCTUnwrap(state.trialEndsAt)
         let fireDate = try XCTUnwrap(TrialReminder.fireDate(trialEndsAt: endsAt))
         XCTAssertEqual(Calendar.current.dateComponents([.day], from: start, to: fireDate).day, 5)
-        XCTAssertTrue(try XCTUnwrap(TrialReminder.body(for: state)).contains("$119.88/year"))
+        XCTAssertTrue(try XCTUnwrap(TrialReminder.body(for: state)).contains("$49.99/year"))
         state.startTrial(plan: .standardAnnual, offer: .rescue, now: start)
-        XCTAssertTrue(try XCTUnwrap(TrialReminder.body(for: state)).contains("$77.88/year"))
+        XCTAssertTrue(try XCTUnwrap(TrialReminder.body(for: state)).contains("$24.99/year"))
         state.startTrial(plan: .standardMonthly, now: start)
-        XCTAssertTrue(try XCTUnwrap(TrialReminder.body(for: state)).contains("$19.99/mo"))
+        XCTAssertNil(TrialReminder.body(for: state), "Monthly has no free trial")
     }
 
     func testOnboardingAnswersPersistAcrossServiceReinit() throws {

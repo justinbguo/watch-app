@@ -1,5 +1,5 @@
 begin;
-select plan(36);
+select plan(39);
 
 -- Helper: switch execution context to a specific authenticated user (simulating PostgREST JWT).
 create or replace function pg_temp.act_as(p_user_id uuid)
@@ -290,6 +290,26 @@ select lives_ok(
     values ('11111111-1111-1111-1111-111111111111', 'Seiko', 'SKX007', 'SKX007K2')$$,
   'Active paid entitlement allows unlimited watches'
 );
+
+-- Lifetime stays paid with a null expiry, and a refund drops it.
+select pg_temp.reset_role();
+update public.entitlements
+set tier = 'standard', plan = 'lifetime', status = 'active', expires_at = null, source = 'superwall'
+where user_id = '11111111-1111-1111-1111-111111111111';
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+select is(
+  (public.get_my_entitlement_summary() ->> 'watch_limit'),
+  null,
+  'Lifetime entitlement summary has no watch limit'
+);
+select pg_temp.reset_role();
+select ok(private.has_paid_entitlement('11111111-1111-1111-1111-111111111111'), 'Lifetime with no expiry stays paid');
+
+update public.entitlements
+set tier = 'free', plan = 'free', status = 'expired', source = 'superwall'
+where user_id = '11111111-1111-1111-1111-111111111111';
+select ok(not private.has_paid_entitlement('11111111-1111-1111-1111-111111111111'), 'Refunded Lifetime loses paid access');
+
 
 -- 29. Blocking hides profile both ways and clears follows in both directions.
 insert into public.follows (follower_id, followee_id)

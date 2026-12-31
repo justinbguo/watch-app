@@ -54,7 +54,7 @@ final class ProfilePreferencesTests: XCTestCase {
         XCTAssertEqual(annual.plan, .standardAnnual)
         XCTAssertEqual(annual.plan.profilePlanLabel, "Annual plan")
         XCTAssertTrue(annual.isRescueOffer)
-        XCTAssertTrue(annual.membershipCopy.contains("$6.49/mo"))
+        XCTAssertTrue(annual.membershipCopy.contains("$2.08/mo"))
     }
 
     func testLegacyStoreDecodesWithoutPreferences() throws {

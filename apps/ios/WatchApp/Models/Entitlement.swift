@@ -60,6 +60,7 @@ struct EntitlementState: Codable, Hashable {
         case free
         case standardMonthly
         case standardAnnual
+        case lifetime
         case premiumAnnual
 
         var displayName: String {
@@ -67,6 +68,7 @@ struct EntitlementState: Codable, Hashable {
             case .free: return "Free"
             case .standardMonthly: return "Monthly"
             case .standardAnnual: return "Annual"
+            case .lifetime: return "Lifetime"
             case .premiumAnnual: return "Premium"
             }
         }
@@ -76,6 +78,7 @@ struct EntitlementState: Codable, Hashable {
             case .free: return "Free plan · up to 10 watches"
             case .standardMonthly: return "Monthly plan"
             case .standardAnnual: return "Annual plan"
+            case .lifetime: return "Lifetime plan"
             case .premiumAnnual: return "Premium plan"
             }
         }
@@ -87,7 +90,7 @@ struct EntitlementState: Codable, Hashable {
         var watchLimit: Int? {
             switch self {
             case .free: return 10
-            case .standardMonthly, .standardAnnual, .premiumAnnual: return nil
+            case .standardMonthly, .standardAnnual, .lifetime, .premiumAnnual: return nil
             }
         }
 
@@ -192,13 +195,16 @@ struct EntitlementState: Codable, Hashable {
         switch plan {
         case .free:
             return "Free plan · up to 10 watches"
-        case .standardMonthly, .standardAnnual, .premiumAnnual:
+        case .standardMonthly, .standardAnnual, .lifetime, .premiumAnnual:
             guard let pricing = PricingCatalog.pricing(for: plan) else {
                 return plan.profilePlanLabel
             }
             let priced = pricing.offerPricing(offer)
             let name = offer == .rescue ? "\(plan.profilePlanLabel) rescue" : plan.profilePlanLabel
             let limit = pricing.watchLimitCopy.lowercased()
+            if pricing.period == .lifetime {
+                return "\(name) · \(priced.annualDisplay) · \(limit)"
+            }
             if pricing.period == .monthly {
                 return "\(name) · \(priced.monthlyDisplay) · billed monthly · \(limit)"
             }
@@ -215,7 +221,7 @@ struct EntitlementState: Codable, Hashable {
         let tier: Entitlement.Tier
         switch plan {
         case .free: tier = .free
-        case .standardMonthly, .standardAnnual: tier = .standard
+        case .standardMonthly, .standardAnnual, .lifetime: tier = .standard
         case .premiumAnnual: tier = .premium
         }
         let mappedStatus: Entitlement.Status
@@ -240,9 +246,15 @@ struct EntitlementState: Codable, Hashable {
         guard plan != .free else { return }
         self.plan = plan
         self.offer = offer
-        self.status = .trialing
-        self.trialEndsAt = Calendar.current.date(byAdding: .day, value: Self.trialLengthDays, to: now)
-        self.expiresAt = self.trialEndsAt
+        if plan == .standardAnnual {
+            self.status = .trialing
+            self.trialEndsAt = Calendar.current.date(byAdding: .day, value: Self.trialLengthDays, to: now)
+            self.expiresAt = self.trialEndsAt
+        } else {
+            self.status = .active
+            self.trialEndsAt = nil
+            self.expiresAt = plan == .lifetime ? nil : Calendar.current.date(byAdding: .month, value: 1, to: now)
+        }
         self.lastPurchasedPlan = plan
         self.lastPurchasedOffer = offer
         self.updatedAt = now

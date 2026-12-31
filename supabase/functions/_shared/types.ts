@@ -30,7 +30,7 @@ export function err<E>(error: E): Result<never, E> {
 }
 
 export type EntitlementTier = "free" | "standard" | "premium";
-export type EntitlementPlan = "free" | "standard_monthly" | "standard_annual" | "premium_annual";
+export type EntitlementPlan = "free" | "standard_monthly" | "standard_annual" | "premium_annual" | "lifetime";
 export type EntitlementOffer = "list_price" | "rescue";
 export type EntitlementStatus = "active" | "trialing" | "expired" | "canceled";
 
@@ -56,14 +56,9 @@ export const PRICING_CATALOG_PRODUCTS: Readonly<Record<string, ProductMapping>> 
     plan: "standard_annual",
     offer: "rescue",
   },
-  "watchapp.premium.annual": {
-    tier: "premium",
-    plan: "premium_annual",
+  "watchapp.standard.lifetime": {
+    tier: "standard",
+    plan: "lifetime",
     offer: "list_price",
-  },
-  "watchapp.premium.annual.rescue": {
-    tier: "premium",
-    plan: "premium_annual",
-    offer: "rescue",
   },
 } as const;

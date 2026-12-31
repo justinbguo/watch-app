@@ -177,7 +177,7 @@ final class FeedSyncTests: XCTestCase {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         directories.append(directory)
         let service = LocalWatchAppService(directory: directory, resetOnLaunch: true)
-        service.setTesterPlan(.premiumAnnual, offer: .listPrice)
+        service.setTesterPlan(.standardAnnual, offer: .listPrice)
         let sync = FeedSync(cache: service, remote: server, debounce: debounce) {
             CloudSyncAccount(userID: server.userID, isAnonymous: true)
         }

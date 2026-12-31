@@ -177,8 +177,8 @@ final class FeedProfileServiceTests: XCTestCase {
         XCTAssertEqual(service.loadSnapshot().acceptedInviteCount, 0)
         XCTAssertNil(service.loadSnapshot().profile.feedUnlockedAt)
 
-        service.setTesterPlan(.premiumAnnual, offer: .listPrice)
-        XCTAssertEqual(service.loadSnapshot().entitlementState.plan, .premiumAnnual)
+        service.setTesterPlan(.standardAnnual, offer: .listPrice)
+        XCTAssertEqual(service.loadSnapshot().entitlementState.plan, .standardAnnual)
         XCTAssertNil(service.loadSnapshot().entitlementState.watchLimit)
 
         service.seedDemoCollection()

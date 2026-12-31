@@ -154,4 +154,35 @@ Deno.test("parseSuperwallEvent and reducer map PricingCatalog products, renewals
   assertEquals(exp.row.plan, "free");
   assertEquals(exp.row.status, "expired");
   assertEquals(exp.analyticsEventName, "subscription_expired");
+
+  const lifetime = parseSuperwallEvent({
+    type: "non_renewing_purchase",
+    data: {
+      id: "evt_life",
+      originalAppUserId: "11111111-1111-1111-1111-111111111111",
+      productId: "watchapp.standard.lifetime",
+      periodType: "NORMAL",
+    },
+  });
+  assertEquals(lifetime.ok, true);
+  if (!lifetime.ok || lifetime.value.kind !== "event") return;
+  const life = reduceSuperwallEventToEntitlement(lifetime.value.event);
+  assertEquals(life.row.plan, "lifetime");
+  assertEquals(life.row.status, "active");
+  assertEquals(life.row.expires_at, null);
+
+  const refund = parseSuperwallEvent({
+    type: "refund",
+    data: {
+      id: "evt_life_refund",
+      originalAppUserId: "11111111-1111-1111-1111-111111111111",
+      productId: "watchapp.standard.lifetime",
+    },
+  });
+  assertEquals(refund.ok, true);
+  if (!refund.ok || refund.value.kind !== "event") return;
+  const refunded = reduceSuperwallEventToEntitlement(refund.value.event);
+  assertEquals(refunded.row.tier, "free");
+  assertEquals(refunded.row.plan, "free");
+  assertEquals(refunded.row.status, "expired");
 });

@@ -20,13 +20,15 @@ final class PurchaseCoordinatorTests: XCTestCase {
             [
                 "watchapp.standard.monthly",
                 "watchapp.standard.annual",
-                "watchapp.standard.annual.rescue"
+                "watchapp.standard.annual.rescue",
+                "watchapp.standard.lifetime"
             ]
         )
         XCTAssertEqual(PricingCatalog.planAndOffer(forProductID: "watchapp.standard.annual")?.0, .standardAnnual)
         XCTAssertEqual(PricingCatalog.planAndOffer(forProductID: "watchapp.standard.annual.rescue")?.1, .rescue)
-        XCTAssertEqual(PricingCatalog.annual.rescue.billedCents, 7_788)
-        XCTAssertEqual(PricingCatalog.annual.rescue.monthlyCents, 649)
+        XCTAssertEqual(PricingCatalog.planAndOffer(forProductID: "watchapp.standard.lifetime")?.0, .lifetime)
+        XCTAssertEqual(PricingCatalog.annual.rescue.billedCents, 2_499)
+        XCTAssertEqual(PricingCatalog.annual.rescue.monthlyCents, 208)
         XCTAssertNil(PricingCatalog.planAndOffer(forProductID: "unknown.product"))
     }
 
@@ -100,6 +102,27 @@ final class PurchaseCoordinatorTests: XCTestCase {
         XCTAssertEqual(service.loadSnapshot().entitlementState.plan, .standardMonthly)
         XCTAssertEqual(service.loadSnapshot().entitlementState.status, .active)
         XCTAssertTrue(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 8))
+    }
+
+    func testRestoreAppliesLifetimeWithoutAnExpiration() async throws {
+        let service = LocalWatchAppService(directory: directory)
+        let stub = StubPurchaseService()
+        stub.seed([
+            VerifiedPurchase(
+                productID: "watchapp.standard.lifetime",
+                isTrial: false,
+                expirationDate: nil,
+                originalTransactionID: "tx-lifetime"
+            )
+        ])
+        let coordinator = makeCoordinator(service: service, purchases: stub)
+        let result = await coordinator.restore()
+        XCTAssertEqual(result, .entitled)
+        XCTAssertEqual(service.loadSnapshot().entitlementState.plan, .lifetime)
+        XCTAssertEqual(service.loadSnapshot().entitlementState.status, .active)
+        XCTAssertNil(service.loadSnapshot().entitlementState.expiresAt)
+        XCTAssertTrue(service.loadSnapshot().entitlementState.grantsPaidAccess)
+        XCTAssertTrue(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 20))
     }
 
     func testRestoreWithoutPurchasesFails() async {

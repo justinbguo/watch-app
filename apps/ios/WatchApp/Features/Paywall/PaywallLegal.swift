@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Collector-facing paywall copy. The paid plans add 7 watch slots and nothing else,
-/// so every line here sells the room for more watches.
+/// Collector-facing paywall copy. Lead with live prices; unlimited watches are a bonus.
 enum PaywallCopy {
     static let defaultTitle = "Room for the whole collection"
     static let startTrialPrefix = "Start"
@@ -10,7 +9,7 @@ enum PaywallCopy {
     static let privacy = "Privacy"
     static let footerSeparator = "·"
 
-    static let valueLine = "Add every watch you own and see what they’re all worth. Free holds 10."
+    static let valueLine = "See live prices for every watch you own. Unlimited watches are included."
 
     static func title(goal: CollectorGoal?) -> String {
         switch goal {
@@ -39,15 +38,15 @@ enum PaywallCopy {
         let billed = calendar.date(byAdding: .day, value: trialDays, to: now) ?? now
         let reminder = TrialReminder.fireDate(trialEndsAt: billed) ?? billed
         return [
-            TimelineStep(day: "Today", detail: "No watch limit. You pay nothing.", symbolName: "lock.open"),
+            TimelineStep(day: "Today", detail: "You pay nothing.", symbolName: "lock.open"),
             TimelineStep(
                 day: TrialReminder.shortDate(reminder),
-                detail: "A reminder, if you allow it.",
+                detail: "Reminder, if you allow it.",
                 symbolName: "bell"
             ),
             TimelineStep(
                 day: TrialReminder.shortDate(billed),
-                detail: "\(billedDisplay) unless you cancel.",
+                detail: "\(billedDisplay) or cancel.",
                 symbolName: "creditcard"
             )
         ]
@@ -62,14 +61,29 @@ enum PaywallCopy {
 
     static func billingDisclosure(
         trialDays: Int,
-        isMonthly: Bool,
+        period: PricingCatalog.BillingPeriod,
         monthlyDisplay: String,
         annualDisplay: String
     ) -> String {
-        if isMonthly {
-            return "\(trialDays)-day free trial, then \(monthlyDisplay). Auto-renews until cancelled."
+        switch period {
+        case .monthly:
+            return "\(monthlyDisplay). Auto-renews until cancelled."
+        case .annual:
+            return "\(trialDays)-day free trial, then \(annualDisplay) (\(monthlyDisplay)). Auto-renews until cancelled."
+        case .lifetime:
+            return "\(annualDisplay) once. Does not auto-renew."
         }
-        return "\(trialDays)-day free trial, then \(annualDisplay) (\(monthlyDisplay)). Auto-renews until cancelled."
+    }
+
+    static func primaryCTATitle(plan: EntitlementState.Plan, trialDays: Int) -> String {
+        switch plan {
+        case .lifetime:
+            return "Unlock Lifetime"
+        case .standardMonthly:
+            return "Continue with Monthly"
+        default:
+            return startTrialTitle(trialDays: trialDays)
+        }
     }
 
     static func rescueDisclosure(pricing: PricingCatalog.PlanPricing, trialDays: Int) -> String {
@@ -170,28 +184,39 @@ struct PaywallFooterLinks: View {
     }
 }
 
-/// The two plans side by side. Prices never shrink or clip, so large text stacks them.
+/// Annual is the visual focus. Monthly stays a quiet anchor, and Lifetime sits beside it.
 struct PaywallPlanPicker: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var selection: EntitlementState.Plan
 
     var body: some View {
-        let layout = dynamicTypeSize >= .xLarge
-            ? AnyLayout(VStackLayout(spacing: AppTheme.Space.md))
-            : AnyLayout(HStackLayout(spacing: AppTheme.Space.sm))
-        layout {
-            ForEach(PricingCatalog.paidPlans, id: \.plan) { pricing in
-                PaywallPlanCard(
-                    pricing: pricing,
-                    isSelected: selection == pricing.plan,
-                    accessibilityID: pricing.plan == .standardAnnual ? "paywall-annual" : "paywall-monthly"
-                ) {
-                    selection = pricing.plan
-                }
+        VStack(spacing: AppTheme.Space.sm) {
+            planCard(PricingCatalog.annual, accessibilityID: "paywall-annual")
+            let layout = dynamicTypeSize >= .xLarge
+                ? AnyLayout(VStackLayout(spacing: AppTheme.Space.md))
+                : AnyLayout(HStackLayout(spacing: AppTheme.Space.sm))
+            layout {
+                planCard(PricingCatalog.monthly, accessibilityID: "paywall-monthly", quiet: true)
+                planCard(PricingCatalog.lifetime, accessibilityID: "paywall-lifetime")
             }
         }
         // Room for the badge that sits on the top edge.
-        .padding(.top, AppTheme.Space.sm)
+        .padding(.top, AppTheme.Space.xs)
+    }
+
+    private func planCard(
+        _ pricing: PricingCatalog.PlanPricing,
+        accessibilityID: String,
+        quiet: Bool = false
+    ) -> some View {
+        PaywallPlanCard(
+            pricing: pricing,
+            isSelected: selection == pricing.plan,
+            accessibilityID: accessibilityID,
+            quiet: quiet
+        ) {
+            selection = pricing.plan
+        }
     }
 }
 
@@ -199,6 +224,7 @@ private struct PaywallPlanCard: View {
     let pricing: PricingCatalog.PlanPricing
     let isSelected: Bool
     var accessibilityID: String
+    var quiet: Bool = false
     var action: () -> Void
 
     var body: some View {
@@ -219,8 +245,8 @@ private struct PaywallPlanCard: View {
                         .contentTransition(.symbolEffect(.replace))
                         .accessibilityHidden(true)
                 }
-                Text(pricing.list.monthlyDisplay)
-                    .font(AppTheme.Typography.moneyPaywall)
+                Text(pricing.period == .lifetime ? pricing.list.annualDisplay : pricing.list.monthlyDisplay)
+                    .font(quiet ? AppTheme.Typography.headline : AppTheme.Typography.moneyPaywall)
                     .tracking(AppTheme.Tracking.numeric)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -235,8 +261,8 @@ private struct PaywallPlanCard: View {
             }
             .foregroundStyle(AppTheme.Color.textPrimary)
             .padding(.horizontal, AppTheme.Space.sm)
-            .padding(.top, AppTheme.Space.lg)
-            .padding(.bottom, AppTheme.Space.md)
+            .padding(.top, AppTheme.Space.md)
+            .padding(.bottom, AppTheme.Space.sm)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(isSelected ? AppTheme.Color.accentMuted : AppTheme.Color.canvas, in: shape)
             .overlay {
@@ -300,9 +326,9 @@ struct PaywallTimeline: View {
         layout {
             ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
                 let mark = Image(systemName: step.symbolName)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(index == 0 ? AppTheme.Color.buttonLabel : AppTheme.Color.accent)
-                    .frame(width: 32, height: 32)
+                    .frame(width: 24, height: 24)
                     .background(index == 0 ? AppTheme.Color.buttonFill : AppTheme.Color.accentMuted, in: Circle())
                     .accessibilityHidden(true)
                 Group {
@@ -312,7 +338,7 @@ struct PaywallTimeline: View {
                             words(step, index, alignment: .leading)
                         }
                     } else {
-                        VStack(spacing: AppTheme.Space.xs) {
+                        VStack(spacing: AppTheme.Space.xxs) {
                             mark
                                 .frame(maxWidth: .infinity)
                                 .background { connector(index) }
@@ -345,9 +371,12 @@ struct PaywallTimeline: View {
             Text(step.day)
                 .font(AppTheme.Typography.watchRowTitle)
                 .foregroundStyle(AppTheme.Color.textPrimary)
+                .lineLimit(1)
             SteadyText(step.detail, sizing: sizing.map { $0[index].detail })
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(AppTheme.Color.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
         .multilineTextAlignment(alignment == .center ? .center : .leading)
     }

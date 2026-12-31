@@ -9,6 +9,8 @@ enum EntitlementMapping {
             return .standardMonthly
         case "standard_annual", "standardAnnual":
             return .standardAnnual
+        case "lifetime":
+            return .lifetime
         case "premium_annual", "premiumAnnual":
             return .premiumAnnual
         default:
@@ -91,6 +93,7 @@ enum EntitlementMapping {
 
     private static func rank(_ productID: String) -> Int {
         switch PricingCatalog.planAndOffer(forProductID: productID)?.0 {
+        case .lifetime: return 4
         case .premiumAnnual: return 3
         case .standardAnnual: return 2
         case .standardMonthly: return 1

@@ -58,8 +58,8 @@ struct PaywallView: View {
     }
 
     private var primaryPaywall: some View {
-        OnboardingStagePage(footerPadding: AppTheme.Space.xs) {
-            VStack(spacing: AppTheme.Space.md) {
+        OnboardingStagePage(stageMinimum: 88, footerPadding: AppTheme.Space.xs) {
+            VStack(spacing: AppTheme.Space.sm) {
                 OnboardingStageHeader(
                     title: title,
                     subtitle: placement == .featureGate ? featureGateCopy : PaywallCopy.valueLine,
@@ -69,20 +69,26 @@ struct PaywallView: View {
                 // Clears the close button.
                 .padding(.trailing, AppTheme.TapTarget.minimum + AppTheme.Space.md)
                 WatchFan(watches: fanWatches, front: $frontWatch, reach: 2)
-                    .frame(minHeight: 120, maxHeight: 260)
+                    .frame(minHeight: 64, maxHeight: 96)
                     .accessibilityLabel("Watches")
             }
         } sheet: {
-            VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
-                PaywallTimeline(
-                    steps: timeline(for: selectedPricing),
-                    sizing: PricingCatalog.paidPlans.map(timeline(for:))
-                )
+            VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+                // Plan cards stay above the trial timeline so Monthly and Lifetime
+                // remain fully visible above the sticky CTA on short phones.
                 PaywallPlanPicker(selection: $selectedPlan)
+                if selectedPlan == .standardAnnual {
+                    PaywallTimeline(
+                        steps: timeline(for: selectedPricing),
+                        sizing: [timeline(for: PricingCatalog.annual), timeline(for: PricingCatalog.annual, offer: .rescue)]
+                    )
+                    // Keeps the one-line captions clear of the sticky trial CTA on short phones.
+                    .padding(.bottom, AppTheme.Space.md)
+                }
             }
         } footer: {
             PrimaryButton(
-                title: PaywallCopy.startTrialTitle(trialDays: EntitlementState.trialLengthDays),
+                title: PaywallCopy.primaryCTATitle(plan: selectedPlan, trialDays: EntitlementState.trialLengthDays),
                 accessibilityID: "paywall-start-trial",
                 isEnabled: !isRestoring,
                 isLoading: isPurchasing
@@ -111,17 +117,18 @@ struct PaywallView: View {
         PricingCatalog.pricing(for: selectedPlan) ?? PricingCatalog.annual
     }
 
-    private func timeline(for pricing: PricingCatalog.PlanPricing) -> [PaywallCopy.TimelineStep] {
-        PaywallCopy.timeline(
+    private func timeline(for pricing: PricingCatalog.PlanPricing, offer: EntitlementState.Offer = .listPrice) -> [PaywallCopy.TimelineStep] {
+        let priced = pricing.offerPricing(offer)
+        return PaywallCopy.timeline(
             trialDays: EntitlementState.trialLengthDays,
-            billedDisplay: pricing.period == .monthly ? pricing.list.monthlyDisplay : pricing.list.annualDisplay
+            billedDisplay: pricing.period == .monthly ? priced.monthlyDisplay : priced.annualDisplay
         )
     }
 
     private func disclosure(for pricing: PricingCatalog.PlanPricing) -> String {
         PaywallCopy.billingDisclosure(
             trialDays: EntitlementState.trialLengthDays,
-            isMonthly: pricing.period == .monthly,
+            period: pricing.period,
             monthlyDisplay: pricing.list.monthlyDisplay,
             annualDisplay: pricing.list.annualDisplay
         )
