@@ -1,4 +1,8 @@
-# 0083: Cloud sync for wear-log history
+<<<<<<<< HEAD:docs/decisions/0086-wear-log-cloud-sync.md
+# 0086: Cloud sync for wear-log history
+========
+# 0086: Cloud sync for wear-log history
+>>>>>>>> 96f795e (docs: number wear-log sync decision 0086):docs/decisions/0086-wear-log-cloud-sync.md
 
 Date: 2026-12-31
 Status: Accepted

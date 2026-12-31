@@ -96,7 +96,7 @@ Look the watch up before you approve it. Scans use the new name at once. Add it 
 
 ## iOS sync
 
-`CloudSync` syncs `watches`, `watch_valuations`, `wear_logs`, `wishlist_items`, `profiles`, and `user_settings` over PostgREST. It uses `updated_at` as the row version, so keep the `set_updated_at` triggers. Deleting a watch cascades to its wear logs. See `docs/decisions/0061-offline-first-cloud-sync.md` and `docs/decisions/0083-wear-log-cloud-sync.md`.
+`CloudSync` syncs `watches`, `watch_valuations`, `wear_logs`, `wishlist_items`, `profiles`, and `user_settings` over PostgREST. It uses `updated_at` as the row version, so keep the `set_updated_at` triggers. Deleting a watch cascades to its wear logs. See `docs/decisions/0061-offline-first-cloud-sync.md` and `docs/decisions/0086-wear-log-cloud-sync.md`.
 
 After Sign in with Apple, `retire-guest-account` deletes the leftover anonymous user once the Apple session presents that guest's access token. Guest rows, including a public leaderboard profile, cascade away. See `docs/decisions/0087-retire-guest-account.md`.
 
