@@ -533,56 +533,18 @@ struct WatchSavedView: View {
     }
 
     private var watchBox: some View {
-        Color.clear
-            .frame(height: 340)
-            .overlay {
-                HStack(spacing: AppTheme.Space.md) {
-                    sideSlot(showsPlus: false)
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 26, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [AppTheme.ScanPage.slotTop, AppTheme.ScanPage.slotBottom],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-                            .frame(width: 210, height: 340)
-                        WatchArtworkView(
-                            brand: brand,
-                            reference: reference,
-                            slug: slug,
-                            isOwned: slug == nil,
-                            picture: picture,
-                            ownPhoto: photoData,
-                            size: 316,
-                            presentation: .plain
-                        )
-                        .shadow(color: .black.opacity(0.32), radius: 14, y: 10)
-                    }
-                    sideSlot(showsPlus: true)
-                }
-            }
-            .clipped()
-    }
-
-    private func sideSlot(showsPlus: Bool) -> some View {
-        RoundedRectangle(cornerRadius: 24, style: .continuous)
-            .fill(
-                LinearGradient(
-                    colors: [AppTheme.ScanPage.slotTop, AppTheme.ScanPage.slotBottom],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-            .frame(width: 96, height: 280)
-            .overlay {
-                if showsPlus {
-                    Image(systemName: "plus")
-                        .font(.system(size: 22, weight: .regular))
-                        .foregroundStyle(AppTheme.ScanPage.dim)
-                }
-            }
+        WatchArtworkView(
+            brand: brand,
+            reference: reference,
+            slug: slug,
+            isOwned: slug == nil,
+            picture: picture,
+            ownPhoto: photoData,
+            size: 316,
+            presentation: .plain
+        )
+        .shadow(color: .black.opacity(0.32), radius: 14, y: 10)
+        .frame(height: 340)
     }
 }
 
