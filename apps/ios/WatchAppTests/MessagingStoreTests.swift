@@ -87,7 +87,11 @@ final class MessagingStoreTests: XCTestCase {
             now: Date(timeIntervalSince1970: 1_800_000_000),
             failsSends: true
         )
-        let sent = try failing.sendMessage(threadID: MessageSeed.mayaThreadID, body: "Still here")
+        let sent = try failing.sendMessage(
+            threadID: MessageSeed.mayaThreadID,
+            body: "Still here",
+            now: Date(timeIntervalSince1970: 1_800_000_100)
+        )
         XCTAssertEqual(sent.delivery, .failed)
         XCTAssertEqual(failing.messages(in: MessageSeed.mayaThreadID).last?.delivery, .failed)
 

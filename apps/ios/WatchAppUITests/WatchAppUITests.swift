@@ -1141,9 +1141,15 @@ final class WatchAppUITests: XCTestCase {
         defer { XCUIDevice.shared.appearance = .light }
         for (look, appearance) in [("light", XCUIDevice.Appearance.light), ("dark", .dark)] {
             XCUIDevice.shared.appearance = appearance
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5))
 
             app.terminate()
             launchSkippingOnboarding()
+            XCTAssertEqual(
+                XCUIDevice.shared.appearance,
+                appearance,
+                "Simulator stayed in the wrong appearance for \(look)"
+            )
             openInboxThread(handle: "@maya.wrist", name: "Maya Chen")
             app.buttons["message-thread-menu"].tap()
             XCTAssertTrue(app.buttons["message-report"].waitForExistence(timeout: 5))
