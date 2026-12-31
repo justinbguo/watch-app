@@ -193,7 +193,7 @@ final class AuthManagerTests: XCTestCase {
                 return (200, Data(json.utf8))
             }
             if request.url?.path == "/functions/v1/retire-guest-account" {
-                if let body = request.httpBody,
+                if let body = Self.body(of: request),
                    let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any] {
                     retiredToken = json["guest_access_token"] as? String
                 }
@@ -260,6 +260,22 @@ final class AuthManagerTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// URLSession often moves POST bodies onto `httpBodyStream` before URLProtocol sees them.
+    private static func body(of request: URLRequest) -> Data? {
+        if let body = request.httpBody { return body }
+        guard let stream = request.httpBodyStream else { return nil }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 1024)
+        while stream.hasBytesAvailable {
+            let read = stream.read(&buffer, maxLength: buffer.count)
+            if read <= 0 { break }
+            data.append(buffer, count: read)
+        }
+        return data
+    }
 
     private func makeMockClient(
         initialSession: SupabaseSession? = nil,
