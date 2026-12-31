@@ -1,4 +1,4 @@
-# 0085: One collection-value reveal, then locked prices
+# 0087: One collection-value reveal, then locked prices
 
 Date: 2026-12-31
 Status: Accepted
