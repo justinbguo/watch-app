@@ -371,9 +371,12 @@ struct PaywallTimeline: View {
             Text(step.day)
                 .font(AppTheme.Typography.watchRowTitle)
                 .foregroundStyle(AppTheme.Color.textPrimary)
+                .lineLimit(1)
             SteadyText(step.detail, sizing: sizing.map { $0[index].detail })
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(AppTheme.Color.textSecondary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
         }
         .multilineTextAlignment(alignment == .center ? .center : .leading)
     }

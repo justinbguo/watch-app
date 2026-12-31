@@ -58,8 +58,8 @@ struct PaywallView: View {
     }
 
     private var primaryPaywall: some View {
-        OnboardingStagePage(footerPadding: AppTheme.Space.xs) {
-            VStack(spacing: AppTheme.Space.md) {
+        OnboardingStagePage(stageMinimum: 108, footerPadding: AppTheme.Space.xs) {
+            VStack(spacing: AppTheme.Space.sm) {
                 OnboardingStageHeader(
                     title: title,
                     subtitle: placement == .featureGate ? featureGateCopy : PaywallCopy.valueLine,
@@ -69,11 +69,11 @@ struct PaywallView: View {
                 // Clears the close button.
                 .padding(.trailing, AppTheme.TapTarget.minimum + AppTheme.Space.md)
                 WatchFan(watches: fanWatches, front: $frontWatch, reach: 2)
-                    .frame(minHeight: 88, maxHeight: 148)
+                    .frame(minHeight: 72, maxHeight: 108)
                     .accessibilityLabel("Watches")
             }
         } sheet: {
-            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                 // Plan cards stay above the trial timeline so Monthly and Lifetime
                 // remain fully visible above the sticky CTA on short phones.
                 PaywallPlanPicker(selection: $selectedPlan)
