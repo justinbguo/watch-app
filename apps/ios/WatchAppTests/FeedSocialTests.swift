@@ -501,6 +501,15 @@ final class FeedSocialTests: XCTestCase {
         XCTAssertNil(state.collectorProfile(id: UUID()))
     }
 
+    func testReportReasonsEachHaveASymbol() {
+        let reasons = Set(ContentReport.postReasons + ContentReport.collectorReasons)
+        for reason in reasons {
+            XCTAssertFalse(ContentReport.reasonSymbol(reason).isEmpty, reason)
+        }
+        XCTAssertEqual(ContentReport.reasonSymbol("Spam or scam"), "exclamationmark.shield")
+        XCTAssertEqual(ContentReport.reasonSymbol("Something else"), "ellipsis.circle")
+    }
+
     @MainActor
     func testSimulatedFriendsUnlockTheFeedOneAtATime() {
         let state = AppState(service: LocalWatchAppService(directory: directory))

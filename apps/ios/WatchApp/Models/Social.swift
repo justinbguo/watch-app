@@ -321,6 +321,18 @@ struct ContentReport: Identifiable, Codable, Hashable {
         "Hate or threats",
         "Something else"
     ]
+
+    /// Bare SF Symbol for a report reason row.
+    static func reasonSymbol(_ reason: String) -> String {
+        switch reason {
+        case "Spam or scam": return "exclamationmark.shield"
+        case "Harassment": return "hand.raised"
+        case "Hate or threats": return "exclamationmark.triangle"
+        case "Inappropriate photo": return "photo"
+        case "Misleading watch details": return "clock.badge.questionmark"
+        default: return "ellipsis.circle"
+        }
+    }
 }
 
 struct UserBlock: Codable, Hashable {

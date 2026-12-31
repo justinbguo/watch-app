@@ -96,7 +96,7 @@ SCREENS = {
     "Features/Feed/MessageThreadView.swift": MESSAGES,
     "Features/Feed/ComposePostSheet.swift": COMPOSE + OWN_POST,
     "Features/Feed/ComposeWatchPicker.swift": COMPOSE + OWN_POST,
-    "Features/Feed/ReportContentSheet.swift": FEED[:1],
+    "Features/Feed/ReportContentSheet.swift": FEED[:1] + ["testMessagingReportFailureAndWatchContext"],
     "Features/Feed/FeedPostCard.swift": FEED + SOCIAL + DOUBLE_TAP,
     "Features/Feed/PostDetailView.swift": SOCIAL + BELL,
     "Features/Feed/CommentViews.swift": SOCIAL + BELL,

@@ -46,7 +46,12 @@ struct ReportContentSheet: View {
                         Haptics.selection()
                         reason = option
                     } label: {
-                        HStack {
+                        HStack(spacing: AppTheme.Space.sm) {
+                            Image(systemName: ContentReport.reasonSymbol(option))
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(AppTheme.Color.textPrimary)
+                                .frame(width: 28, height: 28)
+                                .accessibilityHidden(true)
                             Text(option)
                                 .font(AppTheme.Typography.body)
                                 .foregroundStyle(AppTheme.Color.textPrimary)
