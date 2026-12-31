@@ -1,4 +1,5 @@
 // Watches for sale on eBay now. These are asking prices: eBay gives sold prices only to partners it approves.
+import { rareFeatures } from "./features.ts";
 import type { Listing, PriceSubject } from "./price.ts";
 import type { CaseMaterial, DialColor } from "./types.ts";
 
@@ -57,7 +58,7 @@ export function wordsFor(s: PriceSubject): string {
   // A reference already fixes the metal.
   if (s.reference) return `${s.brand} ${s.reference}`;
   const metal = s.case_material.includes("gold") ? " gold" : s.case_material === "platinum" ? " platinum" : "";
-  return `${s.brand} ${s.name}${metal}${s.edition ? ` ${s.edition}` : ""}`;
+  return [`${s.brand} ${s.name}${metal}`, s.edition, ...rareFeatures(s.features)].filter(Boolean).join(" ");
 }
 
 /** A search page stays good after the listings behind a price are sold. */

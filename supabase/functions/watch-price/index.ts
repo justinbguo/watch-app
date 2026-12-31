@@ -13,6 +13,7 @@ import {
   storableChecked,
 } from "../_shared/scan/price.ts";
 import { CanonicalModel, Estimate, Price, PriceReport, PriceResponse } from "../_shared/scan/types.ts";
+import { isRare } from "../_shared/scan/features.ts";
 import {
   drawableModelIds,
   estimateReference,
@@ -256,7 +257,9 @@ async function priceForScan(
     exact = await sharedPrice(admin, userId, picked, model, () => Promise.resolve(null));
     if (exact.price.status !== "none") return answer(exact, picked);
   }
-  const loadSpare = () => model ? estimateValue(admin, model.id, { traits: scan.traits }) : Promise.resolve(null);
+  // Our own price is for the plain model, so it says nothing about a perpetual calendar.
+  const loadSpare = () =>
+    model && !isRare(subject.features) ? estimateValue(admin, model.id, { traits: scan.traits }) : Promise.resolve(null);
   const response = answer(await sharedPrice(admin, userId, subject, model, loadSpare), subject, exact);
   const price = response.price;
   if (!model && scan.match.kind === "unlisted" && scan.match.name && price.status === "ready") {
