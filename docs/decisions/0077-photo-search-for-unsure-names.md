@@ -30,7 +30,18 @@ A Seiko was named "Automatic Power Reserve". Its dial prints no model name, and 
 
 Confidence is a weak signal: 8 of the 12 misses were rated 0.9 or higher. Examples: Citizen Navihawk named Skyhawk at 0.98, Cartier Tank Solo named Tank Must at 0.98, Omega Day-Date named Speedmaster at 0.99. On 44 photos read with and without the new field, the same number of names were right (43).
 
-Not measured: how often the search finds the right name, or how often the AI picks a wrong page name. No Google key existed when this was built. Measure both on the studied photos before production.
+The whole flow on 205 studied photos of listed watches (`tools/scan-lab/lookup-lab.ts`):
+
+| | First read only | With the search |
+|---|---|---|
+| Right | 193 | 195 |
+| Right with at most one tap | 195 | 198 |
+| Sure and wrong | 5 | 3 |
+
+- 3 names were fixed (Navihawk, Shark, Computron) and 1 was broken: a Casio Pro Trek became "PRG60 Triple Sensor", which is not on our list.
+- The search and second read took 5.1 s at the median.
+- These photos flatter the search. Most are public, and Google found a full or partial copy for 172 of 217. A collector's own new photo has no copy online. That case is not measured.
+- Pages that hold the photo are listed apart from lookalikes. Mixed together, a Seiko 11A Indicator was named in 1 of 4 replays. Apart, and with "indicator" allowed as a name, in 4 of 4.
 
 ## Consequences
 

@@ -27,17 +27,19 @@ Deno.test("a photo with no watch, or one Google cannot read, is never sent", () 
 Deno.test("words that only describe a watch are not a name", () => {
   assertEquals(namingWords("Seiko", "Seiko Automatic Power Reserve"), []);
   assertEquals(namingWords("Seiko", "Automatic 21 Jewels"), []);
+  assertEquals(namingWords("Seiko", "Power Reserve Indicator"), []);
+  assertEquals(namingWords("Seiko", "Automatic Indicator"), ["indicator"]);
   assertEquals(namingWords("Montblanc", "1858 Automatic"), ["1858"]);
 });
 
 Deno.test("the AI's pick counts only when a page holds it", () => {
-  const pages = ["Seiko Presage SARY 055 review", "Best watches of 2025", "SKX007 vs SKX009"];
+  const pages = { same: ["Seiko Presage SARY 055 review"], similar: ["Best watches of 2025", "SKX007 vs SKX009"] };
   assertEquals(foundOnPages(traits({ model_family: "Presage" }), pages), true);
   assertEquals(foundOnPages(traits({ model_family: "SARY055" }), pages), true);
   assertEquals(foundOnPages(traits({ model_family: "SKX 007" }), pages), true);
   assertEquals(foundOnPages(traits({ model_family: "Cocktail Time" }), pages), false);
   assertEquals(foundOnPages(traits({ model_family: "5" }), pages), false);
-  assertEquals(foundOnPages(traits({ model_family: "Automatic Power Reserve" }), ["Seiko Automatic Power Reserve"]), false);
+  assertEquals(foundOnPages(traits({ model_family: "Automatic Power Reserve" }), { same: ["Seiko Automatic Power Reserve"], similar: [] }), false);
   assertEquals(foundOnPages(traits({ brand: "", model_family: "Presage" }), pages), false);
 });
 
@@ -50,11 +52,11 @@ Deno.test("titles come back clean, once each, and the key stays out of the addre
   }) as typeof fetch;
   const search = (body: unknown, status?: number) =>
     searchByPhoto(photo, { key: "g-key", timeoutMs: 1000, fetchFn: answer(body, status) });
-  const page = { url: "https://a.example", pageTitle: "<b>Seiko</b>  Presage" };
-  const webDetection = { pagesWithMatchingImages: [page, page, { url: "x" }], bestGuessLabels: [{ label: "seiko presage" }], webEntities: [{ description: "Watch" }] };
-  assertEquals(await search({ responses: [{ webDetection }] }), ["Seiko Presage", "seiko presage", "Watch"]);
+  const page = { url: "https://a.example", pageTitle: "<b>Seiko</b>  Presage", partialMatchingImages: [{ url: "p" }] };
+  const webDetection = { pagesWithMatchingImages: [page, page, { url: "x" }, { url: "y", pageTitle: "Best watches" }], bestGuessLabels: [{ label: "seiko presage" }], webEntities: [{ description: "Watch" }] };
+  assertEquals(await search({ responses: [{ webDetection }] }), { same: ["Seiko Presage"], similar: ["Best watches", "seiko presage", "Watch"] });
   assert(!asked.includes("g-key") && key === "g-key");
-  assertEquals(await search({ responses: [{}] }), []);
+  assertEquals(await search({ responses: [{}] }), { same: [], similar: [] });
   assertEquals((await assertRejects(() => search({ responses: [{ error: { code: 3 } }] }), AiError)).code, "failed");
   assertEquals((await assertRejects(() => search({ error: { message: "API key not valid." } }, 400), AiError)).code, "bad_key");
 });

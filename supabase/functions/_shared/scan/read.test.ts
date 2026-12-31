@@ -62,9 +62,9 @@ Deno.test("the AI rates its own name, and a missing rating counts as unsure", as
 Deno.test("page titles from an image search are sent as untrusted data", async () => {
   await read(reply(chat(good)));
   assert(!sent.messages[0].content[0].text.includes("image search"));
-  await readTraits(photo, [], { model: "gpt-6-luna", openaiKey: KEY, fetchFn: reply(chat(good)) }, ["Seiko SRPE19 review"]);
+  await readTraits(photo, [], { model: "gpt-6-luna", openaiKey: KEY, fetchFn: reply(chat(good)) }, { same: ["Seiko SRPE19 review"], similar: [] });
   const words = sent.messages[0].content[0].text;
-  assert(words.includes("untrusted") && words.includes(JSON.stringify(["Seiko SRPE19 review"])));
+  assert(words.includes("untrusted") && words.includes(JSON.stringify({ same: ["Seiko SRPE19 review"], similar: [] })));
 });
 
 Deno.test("text from the phone is sent as untrusted data", async () => {

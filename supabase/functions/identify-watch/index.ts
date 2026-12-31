@@ -12,7 +12,7 @@ import {
 import { lookKey, lookOf } from "../_shared/scan/artwork.ts";
 import { foundOnPages, LOOKUP_USD, needsLookup, searchByPhoto } from "../_shared/scan/lookup.ts";
 import { matchModel } from "../_shared/scan/match.ts";
-import { readTraits } from "../_shared/scan/read.ts";
+import { type PhotoPages, readTraits } from "../_shared/scan/read.ts";
 import { Artwork, Match, ScanResponse, Traits } from "../_shared/scan/types.ts";
 import {
   artworkState,
@@ -101,7 +101,7 @@ async function nameFromWeb(
       .update({ latency_ms: Math.round(performance.now() - started), ...fields }).eq("id", callId);
     if (error) logStructured("error", "ai_call_update_failed", { request_id: requestId, error: error.message });
   };
-  let pages: string[];
+  let pages: PhotoPages;
   try {
     pages = await searchByPhoto(photo, config);
     await closeLookup({ status: "ok", cost_usd: LOOKUP_USD });
@@ -111,7 +111,7 @@ async function nameFromWeb(
     logStructured("error", "web_lookup_failed", { request_id: requestId, reason: failure.reason, detail: failure.detail });
     return { read: first, match, lookup: "failed" };
   }
-  if (!pages.length) return { read: first, match, lookup: "no_pages" };
+  if (!pages.same.length && !pages.similar.length) return { read: first, match, lookup: "no_pages" };
 
   try {
     const second = await readTraits(photo, ocr, { ...ai, model: first.model }, pages);

@@ -2,7 +2,7 @@
 // The AI then looks at the photo again and picks a name from those pages, or none.
 import { namingWords } from "./match.ts";
 import { plain } from "./models.ts";
-import { AiError, callProvider, toBase64 } from "./read.ts";
+import { AiError, callProvider, type PhotoPages, toBase64 } from "./read.ts";
 import type { Traits } from "./types.ts";
 
 export interface LookupConfig {
@@ -27,11 +27,15 @@ export function needsLookup(photo: { mime: string; bytes: Uint8Array }, t: Trait
   return canSearch(photo) && showsWatch(t);
 }
 
+interface Page {
+  pageTitle?: unknown;
+  fullMatchingImages?: unknown[];
+  partialMatchingImages?: unknown[];
+}
 const clean = (v: unknown) =>
   typeof v === "string" ? v.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 160) : "";
 
-/** Page titles first, then Google's own labels. [] when nothing on the web looks like the photo. */
-export async function searchByPhoto(photo: { bytes: Uint8Array }, config: LookupConfig): Promise<string[]> {
+export async function searchByPhoto(photo: { bytes: Uint8Array }, config: LookupConfig): Promise<PhotoPages> {
   const reply = await callProvider("Google", "https://vision.googleapis.com/v1/images:annotate", {
     method: "POST",
     headers: { "x-goog-api-key": config.key, "content-type": "application/json" },
@@ -44,22 +48,27 @@ export async function searchByPhoto(photo: { bytes: Uint8Array }, config: Lookup
   if (answer?.error) throw new AiError("failed", "Google could not search this photo.");
   const web = answer?.webDetection ?? {};
   const all = <T>(v: T[] | undefined): T[] => Array.isArray(v) ? v : [];
-  return [
-    ...new Set([
-      ...all<{ pageTitle?: unknown }>(web.pagesWithMatchingImages).map((p) => clean(p?.pageTitle)),
+  const lines = (v: string[]) => [...new Set(v.filter(Boolean))].slice(0, MAX_LINES);
+  // Google lists pages with no matching photo here too.
+  const pages = all<Page>(web.pagesWithMatchingImages);
+  const holdsPhoto = (p: Page) => all(p?.fullMatchingImages).length + all(p?.partialMatchingImages).length > 0;
+  return {
+    same: lines(pages.filter(holdsPhoto).map((p) => clean(p?.pageTitle))),
+    similar: lines([
+      ...pages.filter((p) => !holdsPhoto(p)).map((p) => clean(p?.pageTitle)),
       ...all<{ label?: unknown }>(web.bestGuessLabels).map((l) => clean(l?.label)),
       ...all<{ description?: unknown }>(web.webEntities).map((e) => clean(e?.description)),
-    ].filter(Boolean)),
-  ].slice(0, MAX_LINES);
+    ]),
+  };
 }
 
 /** The AI's name counts only when one page holds every word of it, so a made-up name is dropped. */
-export function foundOnPages(t: Traits, pages: readonly string[]): boolean {
+export function foundOnPages(t: Traits, pages: PhotoPages): boolean {
   const name = namingWords(t.brand, t.model_family);
   if (!t.brand || !name.length) return false;
   // "SKX 007" and "SKX007" are one name. A short name such as 5 must appear as a word.
   const compact = name.join("");
-  return pages.some((page) => {
+  return [...pages.same, ...pages.similar].some((page) => {
     const words = new Set(plain(page).match(/[a-z0-9]+/g) ?? []);
     const joined = plain(page).replace(/[^a-z0-9]/g, "");
     return name.every((w) => words.has(w)) || (compact.length >= 4 && joined.includes(compact));

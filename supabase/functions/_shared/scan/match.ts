@@ -179,14 +179,14 @@ function choice(options: CanonicalModel[], refs: References): Match {
 // Words for a kind of watch. Alone, they name no model.
 export const GENERIC = new Set(
   ("analog automatic calendar caliber calibre casual chrono chronograph classic date day digital diver divers dive dress field gmt hand " +
-    "indicator jewel jewels manual mechanical men mens model movement ladies power quartz reserve resistant self sport sports " +
+    "jewel jewels manual mechanical men mens model movement ladies power quartz reserve resistant self sport sports " +
     "steel stainless vintage watch water wind winding wound wristwatch unknown " +
     "unidentified").split(" "),
 );
-/** The words that could name a model. "21 jewels" and "Automatic Power Reserve" have none. */
+/** The words that could name a model. "21 jewels" and "Power Reserve Indicator" have none, but Seiko's Indicator is a model. */
 export function namingWords(brand: string, name: string): string[] {
   const own = new Set(wordsOf(brand));
-  return wordsOf(name.replace(/\b\d+[\s-]*jewels?\b/gi, " ")).filter((w) => !own.has(w) && !GENERIC.has(w));
+  return wordsOf(name.replace(/\b\d+[\s-]*jewels?\b|\bpower[\s-]*reserve(\s+indicator)?\b/gi, " ")).filter((w) => !own.has(w) && !GENERIC.has(w));
 }
 /** Two references that agree carry a model when no clear name does. One could be a slip. */
 const ENOUGH_VOTES = 2;
