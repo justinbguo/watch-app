@@ -1,4 +1,4 @@
-# 0083: Scan matching is an evidence-first pipeline
+# 0084: Scan matching is an evidence-first pipeline
 
 Status: proposed December 31, 2026. Adds to 0072. Not deployed.
 
