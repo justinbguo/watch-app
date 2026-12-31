@@ -294,8 +294,8 @@ struct ComposePostSheet: View {
             WristShotCameraPreview(
                 torchOn: torchOn,
                 deniedMessage: "Choose a photo from your library instead.",
-                onPhoto: { attach($0, isWristShot: true) },
-                watchInFrame: $watchInFrame
+                watchInFrame: $watchInFrame,
+                onPhoto: { attach($0, isWristShot: true) }
             )
             .ignoresSafeArea()
 

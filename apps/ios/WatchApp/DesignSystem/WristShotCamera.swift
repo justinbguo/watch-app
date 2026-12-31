@@ -36,8 +36,8 @@ enum WristShotCapture {
 struct WristShotCameraPreview: View {
     var torchOn: Bool
     var deniedMessage: String
-    var onPhoto: (Data) -> Void
     @Binding var watchInFrame: Bool
+    var onPhoto: (Data) -> Void
 
     @State private var cameraAuthorized = false
 

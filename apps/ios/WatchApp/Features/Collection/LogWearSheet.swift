@@ -210,11 +210,12 @@ struct LogWearSheet: View {
         WristShotCameraPreview(
             torchOn: torchOn,
             deniedMessage: "Choose a photo from your library or skip for now.",
-            watchInFrame: $watchInFrame
-        ) { data in
-            photoData = data
-            advance()
-        }
+            watchInFrame: $watchInFrame,
+            onPhoto: { data in
+                photoData = data
+                advance()
+            }
+        )
     }
 
     private var photoHUDSlide: some View {
