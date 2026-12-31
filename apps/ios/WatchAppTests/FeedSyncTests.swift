@@ -231,7 +231,9 @@ private actor FakeFeedServer: FeedSyncRemote {
             inviteCode: code,
             acceptedCount: accepted,
             feedUnlocked: unlocked,
-            feedUnlockedAt: unlocked ? Date() : nil,
+            // The server stamps feed_unlocked_at only after three friends join.
+            // A paid unlock leaves that timestamp empty.
+            feedUnlockedAt: accepted >= 3 ? Date() : nil,
             invitees: (0..<accepted).map { index in
                 RemoteInvitee(inviteeID: UUID(), displayName: "Friend \(index + 1)", handle: "@friend\(index + 1)", acceptedAt: Date())
             }
