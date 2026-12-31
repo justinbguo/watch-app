@@ -82,7 +82,8 @@ enum AppTheme {
         static let darkLabelHex: UInt32 = 0xE6EAE7
         static let lightLabelHex: UInt32 = 0x102018
         static let compactHeight: CGFloat = 32
-        static let compactHorizontalPadding: CGFloat = 10
+        static let compactHorizontalPadding: CGFloat = 12
+        static let compactVerticalPadding: CGFloat = 7
 
         static let label = FlatButton.adaptive(light: lightLabelHex, dark: darkLabelHex)
 

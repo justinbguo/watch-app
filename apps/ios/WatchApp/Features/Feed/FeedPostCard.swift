@@ -243,7 +243,6 @@ struct FeedMessageButton: View {
                 content: .iconAndText(icon: "bubble.left", title: "Message"),
                 size: .compact
             )
-            .padding(.horizontal, AppTheme.HairlineGhost.compactHorizontalPadding)
             .frame(minHeight: AppTheme.TapTarget.feedMessage)
         }
         .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true))

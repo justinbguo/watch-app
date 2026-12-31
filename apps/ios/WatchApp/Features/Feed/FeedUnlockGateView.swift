@@ -176,7 +176,6 @@ struct FeedUnlockGateView: View {
                     ),
                     size: .compact
                 )
-                .padding(.horizontal, AppTheme.HairlineGhost.compactHorizontalPadding)
                 .frame(minHeight: AppTheme.HairlineGhost.compactHeight)
             }
             .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true))

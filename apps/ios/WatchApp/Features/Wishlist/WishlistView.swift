@@ -395,7 +395,6 @@ struct WishlistToastView: View {
                 onAction()
             } label: {
                 HairlineGhostLabel(content: .text(toast.actionTitle), size: .compact)
-                    .padding(.horizontal, AppTheme.Space.sm)
                     .frame(minHeight: AppTheme.TapTarget.feedMessage)
             }
             .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true))

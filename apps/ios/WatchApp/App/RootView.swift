@@ -37,7 +37,7 @@ struct RootView: View {
             allowsDragDismiss: false
         ) { placement in
             PaywallView(placement: placement, onFinished: {
-                appState.paywallPlacement = nil
+                appState.finishPaywall()
             })
         }
     }

@@ -1722,6 +1722,43 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "settings-lifetime-no-upgrade")
     }
 
+    func testFirstWatchRevealShowsTotalThenPaywallOnce() throws {
+        app.launchArguments = ["-UITestMode", "-UITestSkipOnboarding", "-UITestFreePlan"]
+        app.launch()
+        XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 8))
+        app.buttons["collection-empty-add"].tap()
+        selectWatchFromCameraFirstSearch(referenceID: "rolex-submariner-124060", query: "124060")
+        continuePastScanResultIfNeeded()
+        let save = app.buttons["aha-save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 8))
+        if !save.isHittable { app.swipeUp() }
+        save.tap()
+
+        let total = app.staticTexts["saved-collection-total"]
+        XCTAssertTrue(total.waitForExistence(timeout: 8), "The one-time reveal shows the collection total")
+        XCTAssertTrue(total.label.contains("$"), "The reveal total stays unblurred")
+        attachScreenshot(named: "first-watch-reveal-total")
+        app.buttons["saved-done"].tap()
+
+        XCTAssertTrue(app.buttons["paywall-close"].waitForExistence(timeout: 8), "See my collection opens the paywall once")
+        attachScreenshot(named: "first-watch-reveal-paywall")
+        continueFreeThroughRescuePaywall()
+
+        XCTAssertTrue(app.buttons["price-unlock"].waitForExistence(timeout: 5), "After the reveal, free prices lock")
+        attachScreenshot(named: "collection-prices-locked")
+        let row = collectionWatchRow("Rolex")
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.isHittable, "The watch name and photo stay tappable")
+        row.tap()
+        XCTAssertTrue(app.staticTexts["watch-detail-name"].waitForExistence(timeout: 5), "A row tap opens the watch")
+        app.buttons["watch-detail-back"].tap()
+
+        tapTab("Wishlist")
+        tapTab("Collection")
+        XCTAssertFalse(app.buttons["paywall-close"].waitForExistence(timeout: 2), "The reveal paywall does not open a second time")
+        XCTAssertTrue(app.buttons["price-unlock"].waitForExistence(timeout: 5))
+    }
+
     func testCaptureTenCoreScreens() throws {
         app.launchArguments = ["-UITestMode"]
         app.launch()

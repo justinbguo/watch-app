@@ -904,9 +904,9 @@ final class AppState: ObservableObject {
 
     func revealCollectionValueIfNeeded() {
         guard canRevealCollectionValue else { return }
-        var next = preferences
-        next.collectionValueRevealedAt = Date()
-        updatePreferences(next)
+        // Seeded UI-test collections skip the one-time reveal so existing journeys stay on Collection.
+        if LaunchConfiguration.collectionCount != nil { return }
+        guard paywallPlacement == nil else { return }
         track("collection_value_revealed")
         presentPaywall(.priceReveal)
     }
@@ -914,6 +914,16 @@ final class AppState: ObservableObject {
     func presentPaywall(_ placement: PaywallPlacement) {
         paywallPlacement = placement
         track("paywall_viewed", properties: ["placement": placement.rawValue])
+    }
+
+    /// Closing the one-time reveal paywall locks free prices. Buying keeps them visible.
+    func finishPaywall() {
+        if paywallPlacement == .priceReveal, canRevealCollectionValue {
+            var next = preferences
+            next.collectionValueRevealedAt = Date()
+            updatePreferences(next)
+        }
+        paywallPlacement = nil
     }
 
     func redeemFriendCode(_ code: String) throws {

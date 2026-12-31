@@ -108,50 +108,53 @@ private struct LeaderboardCard: View {
     var onOpen: () -> Void
 
     var body: some View {
-        Button {
-            Haptics.lightImpact()
-            onOpen()
-        } label: {
-            HStack(spacing: AppTheme.Space.sm) {
-                Text("\(entry.rank)")
-                    .font(AppTheme.Typography.mono(size: 14, weight: .semibold))
-                    .foregroundStyle(AppTheme.Leaderboard.badgeInk(rank: entry.rank))
-                    .frame(width: 28, height: 28)
-                    .background(AppTheme.Leaderboard.badge(rank: entry.rank), in: Circle())
-                CollectorAvatar(name: entry.collector.resolvedDisplayName, collectorID: entry.id, size: 40)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(isMe ? "\(entry.collector.resolvedHandle) (you)" : entry.collector.resolvedHandle)
-                        .font(AppTheme.Typography.inter(size: 15, weight: .semibold, relativeTo: .callout))
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .lineLimit(1)
-                    HStack(spacing: 4) {
-                        Image(systemName: "watch.analog")
-                            .font(.system(size: 13, weight: .medium))
-                        Text("\(entry.watchCount)")
-                            .font(AppTheme.Typography.mono(size: 13, weight: .regular))
+        HStack(spacing: AppTheme.Space.sm) {
+            Button {
+                Haptics.lightImpact()
+                onOpen()
+            } label: {
+                HStack(spacing: AppTheme.Space.sm) {
+                    Text("\(entry.rank)")
+                        .font(AppTheme.Typography.mono(size: 14, weight: .semibold))
+                        .foregroundStyle(AppTheme.Leaderboard.badgeInk(rank: entry.rank))
+                        .frame(width: 28, height: 28)
+                        .background(AppTheme.Leaderboard.badge(rank: entry.rank), in: Circle())
+                    CollectorAvatar(name: entry.collector.resolvedDisplayName, collectorID: entry.id, size: 40)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(isMe ? "\(entry.collector.resolvedHandle) (you)" : entry.collector.resolvedHandle)
+                            .font(AppTheme.Typography.inter(size: 15, weight: .semibold, relativeTo: .callout))
+                            .foregroundStyle(AppTheme.Color.textPrimary)
+                            .lineLimit(1)
+                        HStack(spacing: 4) {
+                            Image(systemName: "watch.analog")
+                                .font(.system(size: 13, weight: .medium))
+                            Text("\(entry.watchCount)")
+                                .font(AppTheme.Typography.mono(size: 13, weight: .regular))
+                        }
+                        .foregroundStyle(AppTheme.Color.textSecondary)
                     }
-                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    Spacer(minLength: AppTheme.Space.xs)
                 }
-                Spacer(minLength: AppTheme.Space.xs)
-                LockedPrice(locked: isMe && appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }) {
-                    MoneyText(cents: entry.collectionValueCents, font: AppTheme.Typography.mono(size: 16, weight: .medium))
-                        .fixedSize()
-                }
+                .contentShape(Rectangle())
             }
-            .padding(AppTheme.Space.sm)
-            .background(
-                AppTheme.Color.surface,
-                in: RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous)
-            )
-            .contentShape(Rectangle())
+            .buttonStyle(TactileButtonStyle())
+            LockedPrice(locked: appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }) {
+                MoneyText(cents: entry.collectionValueCents, font: AppTheme.Typography.mono(size: 16, weight: .medium))
+                    .fixedSize()
+            }
         }
-        .buttonStyle(TactileButtonStyle())
+        .padding(AppTheme.Space.sm)
+        .background(
+            AppTheme.Color.surface,
+            in: RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous)
+        )
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(
             [
                 "Rank \(entry.rank)",
                 entry.collector.resolvedHandle,
                 "\(entry.watchCount) \(entry.watchCount == 1 ? "watch" : "watches")",
-                CurrencyMath.formatUSD(cents: entry.collectionValueCents)
+                appState.locksMarketPrices ? "Unlock" : CurrencyMath.formatUSD(cents: entry.collectionValueCents)
             ].joined(separator: ", ")
         )
         .accessibilityIdentifier("leaderboard-row-\(entry.collector.resolvedHandle)")

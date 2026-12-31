@@ -72,10 +72,13 @@ struct CollectionView: View {
             }
             .onAppear {
                 Haptics.prepareSelection()
-                appState.revealCollectionValueIfNeeded()
+                revealCollectionIfReady()
             }
             .onChange(of: appState.watches.count) { _, _ in
-                appState.revealCollectionValueIfNeeded()
+                revealCollectionIfReady()
+            }
+            .onChange(of: showAddWatch) { _, showing in
+                if !showing { revealCollectionIfReady() }
             }
             .onChange(of: range) { _, newValue in
                 scrubbedPoint = nil
@@ -138,6 +141,7 @@ struct CollectionView: View {
                 collectionWatches: collectionShareWatches,
                 config: $shareConfig,
                 shareImage: shareImage,
+                locksValues: appState.locksMarketPrices,
                 onShare: {
                     appState.track("share_tapped", properties: ["surface": "collection"])
                 },
@@ -389,15 +393,15 @@ struct CollectionView: View {
             let visible = visibleWatches
             ForEach(Array(visible.enumerated()), id: \.element.id) { index, watch in
                 NavigationLink(value: watch) {
-                    LockedPrice(locked: appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }) {
-                        WatchListRow(
-                            watch: watch,
-                            valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents,
-                            gainCents: appState.gainLoss(for: watch)?.cents,
-                            tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
-                            showsDivider: index < visible.count - 1
-                        )
-                    }
+                    WatchListRow(
+                        watch: watch,
+                        valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents,
+                        gainCents: appState.gainLoss(for: watch)?.cents,
+                        tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
+                        showsDivider: index < visible.count - 1,
+                        locksPrices: appState.locksMarketPrices,
+                        unlockPrices: { appState.presentPaywall(.priceLock) }
+                    )
                 }
                 .buttonStyle(.plain)
             }
@@ -411,20 +415,25 @@ struct CollectionView: View {
         ) {
             ForEach(visibleWatches) { watch in
                 NavigationLink(value: watch) {
-                    LockedPrice(locked: appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }) {
-                        CollectionWatchCard(
-                            watch: watch,
-                            valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents,
-                            gainCents: appState.gainLoss(for: watch)?.cents,
-                            tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
-                            mode: viewMode
-                        )
-                    }
+                    CollectionWatchCard(
+                        watch: watch,
+                        valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents,
+                        gainCents: appState.gainLoss(for: watch)?.cents,
+                        tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
+                        mode: viewMode,
+                        locksPrices: appState.locksMarketPrices,
+                        unlockPrices: { appState.presentPaywall(.priceLock) }
+                    )
                 }
                 .buttonStyle(TactileButtonStyle())
             }
         }
         .padding(.horizontal, AppTheme.Space.md)
+    }
+
+    private func revealCollectionIfReady() {
+        guard !showAddWatch else { return }
+        appState.revealCollectionValueIfNeeded()
     }
 
     private func addWatch() {
@@ -458,6 +467,9 @@ struct CollectionView: View {
 
     private func openSharePopup() {
         shareConfig = SharePosterConfig.make(watches: collectionShareWatches)
+        if appState.locksMarketPrices {
+            shareConfig.hidesValues = true
+        }
         refreshShareImage()
         appState.track("collection_share_opened")
         withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion) ?? AppTheme.Motion.reveal) {

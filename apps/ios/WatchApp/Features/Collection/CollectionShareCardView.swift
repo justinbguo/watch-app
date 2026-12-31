@@ -359,6 +359,7 @@ struct CollectionShareStudioView: View {
     let collectionWatches: [CollectionShareWatch]
     @Binding var config: SharePosterConfig
     var shareImage: UIImage?
+    var locksValues: Bool = false
     var onShare: () -> Void
     var onClose: () -> Void
 
@@ -415,7 +416,7 @@ struct CollectionShareStudioView: View {
             watches: featured,
             collectionWatchCount: collectionWatches.count,
             totalValueCents: featured.reduce(0) { $0 + ($1.valueCents ?? 0) },
-            hidesValues: config.hidesValues,
+            hidesValues: config.hidesValues || locksValues,
             background: config.background,
             stamp: CollectionShareSnapshot.stampLabel()
         )
@@ -497,16 +498,17 @@ struct CollectionShareStudioView: View {
 
     private var hideValuesPill: some View {
         Button {
+            guard !locksValues else { return }
             Haptics.selection()
             var next = config
             next.hidesValues.toggle()
             config = next
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: config.hidesValues ? "eye" : "eye.slash")
+                Image(systemName: valuesHidden ? "eye" : "eye.slash")
                     .font(.system(size: 13, weight: .medium))
-                    .offset(ButtonGlyph.opticalOffset(for: config.hidesValues ? "eye" : "eye.slash"))
-                Text(config.hidesValues ? "Show values" : "Hide values")
+                    .offset(ButtonGlyph.opticalOffset(for: valuesHidden ? "eye" : "eye.slash"))
+                Text(valuesHidden ? "Show values" : "Hide values")
                     .font(AppTheme.Typography.hairlineGhostCompact)
             }
             .foregroundStyle(chromeInk)
@@ -515,10 +517,14 @@ struct CollectionShareStudioView: View {
             .frame(minHeight: AppTheme.TapTarget.minimum)
         }
         .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true, ink: chromeInk))
+        .disabled(locksValues)
+        .opacity(locksValues ? AppTheme.FlatButton.disabledOpacity : 1)
         .accessibilityIdentifier("collection-share-privacy")
-        .accessibilityLabel(config.hidesValues ? "Show values" : "Hide values")
+        .accessibilityLabel(valuesHidden ? "Show values" : "Hide values")
         .accessibilityAddTraits(.isButton)
     }
+
+    private var valuesHidden: Bool { config.hidesValues || locksValues }
 
     private var editWatchesButton: some View {
         Button {

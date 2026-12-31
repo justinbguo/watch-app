@@ -103,6 +103,8 @@ struct WatchListRow<Primary: View, Secondary: View>: View {
     var showsDivider: Bool = true
     var accessibilityID: String
     var accessibilityLabel: String
+    var locksPrices: Bool = false
+    var unlockPrices: (() -> Void)? = nil
     @ViewBuilder var primary: Primary
     @ViewBuilder var secondary: Secondary
 
@@ -130,9 +132,11 @@ struct WatchListRow<Primary: View, Secondary: View>: View {
                             .lineLimit(1)
                             .truncationMode(.tail)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        primary
-                            .fixedSize(horizontal: true, vertical: false)
-                            .layoutPriority(1)
+                        LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }) {
+                            primary
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .layoutPriority(1)
                     }
 
                     HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
@@ -148,9 +152,11 @@ struct WatchListRow<Primary: View, Secondary: View>: View {
                         } else {
                             Spacer(minLength: 0)
                         }
-                        secondary
-                            .fixedSize(horizontal: true, vertical: false)
-                            .layoutPriority(1)
+                        LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }, showsUnlock: false) {
+                            secondary
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .layoutPriority(1)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -183,7 +189,9 @@ extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMe
         valueCents: Int?,
         gainCents: Int?,
         tenthsOfPercent: Int?,
-        showsDivider: Bool
+        showsDivider: Bool,
+        locksPrices: Bool = false,
+        unlockPrices: (() -> Void)? = nil
     ) {
         self.title = WatchNameFormatting.displayTitle(brand: watch.brand, model: watch.model)
         self.reference = watch.reference
@@ -192,6 +200,8 @@ extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMe
         self.showsDivider = showsDivider
         self.accessibilityID = "watch-row-\(watch.brand ?? "watch")"
         self.accessibilityLabel = watch.displayName
+        self.locksPrices = locksPrices
+        self.unlockPrices = unlockPrices
         self.primary = WatchListMoney(cents: valueCents, missing: WatchValueCopy.none)
         self.secondary = WatchListMetric(
             text: gainCents.map { PortfolioChartFormatting.deltaLine(cents: $0, tenthsOfPercent: tenthsOfPercent) } ?? "",
@@ -209,6 +219,8 @@ extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMe
         self.showsDivider = showsDivider
         self.accessibilityID = "wishlist-row-\(item.brand ?? "watch")"
         self.accessibilityLabel = item.displayName
+        self.locksPrices = false
+        self.unlockPrices = nil
         if let price = item.estimatedPriceCents {
             self.primary = WatchListMoney(cents: price)
         } else {
@@ -903,6 +915,7 @@ struct MessageComposerBar: View {
 struct LockedPrice<Content: View>: View {
     var locked: Bool
     var unlock: () -> Void
+    var showsUnlock: Bool = true
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -912,12 +925,18 @@ struct LockedPrice<Content: View>: View {
                     .blur(radius: 7)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
-                Button(action: unlock) {
-                    HairlineGhostLabel(content: .text("Unlock"), size: .compact)
+                if showsUnlock {
+                    Button(action: unlock) {
+                        HairlineGhostLabel(content: .text("Unlock"), size: .compact)
+                    }
+                    .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true))
+                    .fixedSize()
+                    .accessibilityIdentifier("price-unlock")
+                    .accessibilityLabel("Unlock")
                 }
-                .buttonStyle(HairlineGhostButtonStyle())
-                .accessibilityIdentifier("price-unlock")
             }
+            .padding(2)
+            .fixedSize(horizontal: true, vertical: false)
         } else {
             content
         }

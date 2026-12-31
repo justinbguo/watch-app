@@ -38,6 +38,8 @@ struct CollectionWatchCard: View {
     var gainCents: Int?
     var tenthsOfPercent: Int?
     var mode: CollectionViewMode
+    var locksPrices: Bool = false
+    var unlockPrices: (() -> Void)? = nil
 
     private var deltaText: String {
         gainCents.map { PortfolioChartFormatting.deltaLine(cents: $0, tenthsOfPercent: tenthsOfPercent) } ?? ""
@@ -57,13 +59,37 @@ struct CollectionWatchCard: View {
                 )
             }
 
-            EditorialFloatingCaption(
-                title: title,
-                priceText: priceText,
-                deltaText: deltaText,
-                deltaCents: gainCents,
-                compact: isThreeColumn
-            )
+            Text(title)
+                .font(isThreeColumn ? AppTheme.Typography.editorialCardTitleCompact : AppTheme.Typography.editorialCardTitle)
+                .tracking(AppTheme.Tracking.tight)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }) {
+                VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
+                    Text(priceText)
+                        .font(priceText.contains(where: \.isNumber)
+                            ? AppTheme.Typography.mono(size: isThreeColumn ? 13 : 14, weight: .medium)
+                            : AppTheme.Typography.inter(size: isThreeColumn ? 13 : 14, weight: .regular, relativeTo: .footnote))
+                        .monospacedDigit()
+                        .tracking(priceText.contains(where: \.isNumber) ? AppTheme.Tracking.numeric : 0)
+                        .foregroundStyle(AppTheme.Color.textPrimary.opacity(0.78))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    if !deltaText.isEmpty {
+                        Text(deltaText)
+                            .font(AppTheme.Typography.mono(size: isThreeColumn ? 11 : 12, weight: .medium))
+                            .monospacedDigit()
+                            .tracking(AppTheme.Tracking.numeric)
+                            .foregroundStyle(gainCents.map { $0 >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative } ?? AppTheme.Color.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .top)
         .accessibilityElement(children: .combine)

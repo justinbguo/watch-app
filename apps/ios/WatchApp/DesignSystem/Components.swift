@@ -319,6 +319,9 @@ struct HairlineGhostLabel: View {
             }
         }
         .foregroundStyle(ink ?? AppTheme.Color.hairlineGhostLabel)
+        .padding(.horizontal, size == .compact ? AppTheme.HairlineGhost.compactHorizontalPadding : 0)
+        .padding(.vertical, size == .compact ? AppTheme.HairlineGhost.compactVerticalPadding : 0)
+        .frame(minHeight: size == .compact ? AppTheme.HairlineGhost.compactHeight : nil)
         .accessibilityHidden(isLoading)
     }
 
@@ -736,7 +739,6 @@ struct IconActionButton: View {
                 content: .iconAndText(icon: systemImage, title: title),
                 size: .compact
             )
-            .padding(.horizontal, AppTheme.Space.sm)
             .frame(minHeight: AppTheme.TapTarget.minimum)
         }
         .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true))
@@ -769,7 +771,6 @@ struct CompactGhostButton: View {
             action()
         } label: {
             HairlineGhostLabel(content: .text(title), size: .compact)
-                .padding(.horizontal, AppTheme.HairlineGhost.compactHorizontalPadding)
                 .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: AppTheme.TapTarget.feedMessage)
         }
         .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true))
