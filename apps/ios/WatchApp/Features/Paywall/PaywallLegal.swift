@@ -38,15 +38,15 @@ enum PaywallCopy {
         let billed = calendar.date(byAdding: .day, value: trialDays, to: now) ?? now
         let reminder = TrialReminder.fireDate(trialEndsAt: billed) ?? billed
         return [
-            TimelineStep(day: "Today", detail: "No watch limit. You pay nothing.", symbolName: "lock.open"),
+            TimelineStep(day: "Today", detail: "You pay nothing.", symbolName: "lock.open"),
             TimelineStep(
                 day: TrialReminder.shortDate(reminder),
-                detail: "A reminder, if you allow it.",
+                detail: "Reminder, if you allow it.",
                 symbolName: "bell"
             ),
             TimelineStep(
                 day: TrialReminder.shortDate(billed),
-                detail: "\(billedDisplay) unless you cancel.",
+                detail: "\(billedDisplay) or cancel.",
                 symbolName: "creditcard"
             )
         ]
@@ -261,8 +261,8 @@ private struct PaywallPlanCard: View {
             }
             .foregroundStyle(AppTheme.Color.textPrimary)
             .padding(.horizontal, AppTheme.Space.sm)
-            .padding(.top, AppTheme.Space.lg)
-            .padding(.bottom, AppTheme.Space.md)
+            .padding(.top, AppTheme.Space.md)
+            .padding(.bottom, AppTheme.Space.sm)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(isSelected ? AppTheme.Color.accentMuted : AppTheme.Color.canvas, in: shape)
             .overlay {
@@ -375,8 +375,8 @@ struct PaywallTimeline: View {
             SteadyText(step.detail, sizing: sizing.map { $0[index].detail })
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(AppTheme.Color.textSecondary)
-                .lineLimit(2)
-                .minimumScaleFactor(0.85)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
         .multilineTextAlignment(alignment == .center ? .center : .leading)
     }

@@ -58,7 +58,7 @@ struct PaywallView: View {
     }
 
     private var primaryPaywall: some View {
-        OnboardingStagePage(stageMinimum: 108, footerPadding: AppTheme.Space.xs) {
+        OnboardingStagePage(stageMinimum: 88, footerPadding: AppTheme.Space.xs) {
             VStack(spacing: AppTheme.Space.sm) {
                 OnboardingStageHeader(
                     title: title,
@@ -69,7 +69,7 @@ struct PaywallView: View {
                 // Clears the close button.
                 .padding(.trailing, AppTheme.TapTarget.minimum + AppTheme.Space.md)
                 WatchFan(watches: fanWatches, front: $frontWatch, reach: 2)
-                    .frame(minHeight: 72, maxHeight: 108)
+                    .frame(minHeight: 64, maxHeight: 96)
                     .accessibilityLabel("Watches")
             }
         } sheet: {
@@ -82,6 +82,8 @@ struct PaywallView: View {
                         steps: timeline(for: selectedPricing),
                         sizing: [timeline(for: PricingCatalog.annual), timeline(for: PricingCatalog.annual, offer: .rescue)]
                     )
+                    // Keeps the one-line captions clear of the sticky trial CTA on short phones.
+                    .padding(.bottom, AppTheme.Space.md)
                 }
             }
         } footer: {
