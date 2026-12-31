@@ -20,6 +20,6 @@ Status: Accepted
 
 ## Consequences
 
-- Messages stay local.
+- Collector messages sync through `LiveMessagingStore`; see `docs/decisions/0093-live-ios-messaging.md`.
 - A store written before this change still opens. Wear history uploads on the next successful sync.
 - `SchemaContractTests` checks the synced `wear_logs` columns against the migrations.
