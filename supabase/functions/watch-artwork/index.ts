@@ -10,7 +10,6 @@ import {
 import { drawWatch, lookKey, lookOf, WatchName } from "../_shared/scan/artwork.ts";
 import { Artwork, ArtworkResponse, Look } from "../_shared/scan/types.ts";
 import {
-  artworkState,
   artworkUrl,
   CLAIM_STALE_MINUTES,
   deleteScanPhotos,
@@ -34,6 +33,7 @@ import { detectImageMimeFromBytes, isUuid } from "../_shared/validation.ts";
 
 type Admin = ReturnType<typeof createAdminClient>;
 const NONE: Artwork = { status: "none" };
+const SWEEP_SAMPLE_RATE = 0.05;
 
 interface Claim {
   readonly attempt: number;
@@ -83,9 +83,11 @@ async function draw(
   const closeCall = (fields: Record<string, unknown>) =>
     admin.from("ai_calls")
       .update({ latency_ms: Math.round(performance.now() - started), ...fields })
-      .eq("id", claim.call_id);
+      .eq("id", claim.call_id)
+      .eq("status", "pending");
 
   let usd: number | null = null;
+  let readyPath: string | null = null;
   try {
     const drawn = await drawWatch({ model, look, photo }, config);
     usd = drawn.usd;
@@ -93,7 +95,8 @@ async function draw(
     await (isPrivate ? savePrivateArtwork : saveArtwork)(admin, path, drawn.webp);
     const { error } = await finish({ status: "ready", storage_path: path, cost_usd: usd });
     if (error) throw new Error(error.message);
-    if (isPrivate && scan.match.kind === "unlisted" && scan.match.name) {
+    readyPath = path;
+    if (scan.match.kind === "unlisted" && scan.match.name) {
       // Kept for this collector's later scans of the same name, even after the watch is deleted.
       await rememberWatch(admin, userId, { brand: scan.match.brand, name: scan.match.name }, { picture_path: path });
     }
@@ -107,6 +110,17 @@ async function draw(
     return { status: "ready", key, url: await urlFor(admin, scan, path) };
   } catch (e) {
     const failure = aiFailure(e);
+    if (readyPath) {
+      // The picture is stored and marked ready; let the next poll sign/serve its URL instead of reporting none.
+      await closeCall({ status: "ok", cost_usd: usd });
+      logStructured("error", "watch_artwork_post_ready_failed", {
+        key,
+        attempt: claim.attempt,
+        reason: failure.reason,
+        detail: failure.detail,
+      });
+      return { status: "pending", key };
+    }
     // No key, no credits or a busy provider says nothing about this look, so it keeps its tries.
     const refund = isAccountFailure(e);
     const attempts = refund ? claim.attempt - 1 : claim.attempt;
@@ -150,12 +164,18 @@ async function artworkForScan(
     await deleteScanPhotos(admin, [scan]);
     return ok({ status: "ready", key, url: await urlFor(admin, scan, row.storage_path) });
   }
-  const urlOf = (path: string) => artworkUrl(admin, path);
+  if (row?.status === "pending" && Date.now() - Date.parse(row.started_at) < CLAIM_STALE_MINUTES * 60_000) {
+    return ok({ status: "pending", key });
+  }
+  if (row && row.attempts >= MAX_ARTWORK_ATTEMPTS) {
+    await deleteScanPhotos(admin, [scan]);
+    return ok(NONE);
+  }
 
   const config = artworkConfig();
   const bytes = config.openaiKey ? await loadScanPhoto(admin, scan) : null;
   const mime = bytes && detectImageMimeFromBytes(bytes);
-  if (!bytes || !mime) return ok(artworkState(row, key, false, urlOf));
+  if (!bytes || !mime) return ok(NONE);
 
   const { data: claim, error } = await admin.rpc("claim_watch_artwork", {
     p_user_id: userId,
@@ -215,13 +235,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (!isUuid(body.scan_id)) {
       return errorResponse({ code: "bad_request", message: "scan_id must be a UUID.", status: 400 }, requestId);
     }
-    const { data: scan } = await admin.from("watch_scans")
+    const { data: scan, error: scanError } = await admin.from("watch_scans")
       .select("id, traits, match, chosen_model_id, photo_path, photo_sha256")
       .eq("id", body.scan_id).eq("user_id", userId).maybeSingle<ScanRow>();
+    if (scanError) throw new Error(scanError.message);
     if (!scan) {
       return errorResponse({ code: "not_found", message: "Scan not found.", status: 404 }, requestId);
     }
-    runInBackground(sweepOldScanPhotos(admin, 20));
+    if (Math.random() < SWEEP_SAMPLE_RATE) runInBackground(sweepOldScanPhotos(admin, 20));
 
     const pickedModelId = typeof body.model_id === "string" ? body.model_id : null;
     const result = await artworkForScan(admin, userId, scan, pickedModelId);

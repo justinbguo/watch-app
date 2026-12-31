@@ -11,10 +11,21 @@ const traits: Traits = {
 const look = lookOf(model.id, traits);
 const photo = { mime: "image/jpeg", bytes: new Uint8Array([0xff, 0xd8, 1]) };
 
+const textBytes = (s: string) => [...new TextEncoder().encode(s)];
 /** Only the outer chunks of a WebP, because nothing here reads the pixels. */
 function webp(...tags: string[]): Uint8Array<ArrayBuffer> {
-  const text = (s: string) => [...new TextEncoder().encode(s)];
-  return new Uint8Array([...text("RIFF"), 0, 0, 0, 0, ...text("WEBP"), ...tags.flatMap((t) => [...text(t), 3, 0, 0, 0, 1, 2, 3, 0])]);
+  return new Uint8Array([...textBytes("RIFF"), 0, 0, 0, 0, ...textBytes("WEBP"), ...tags.flatMap((t) => [...textBytes(t), 3, 0, 0, 0, 1, 2, 3, 0])]);
+}
+/** Minimal lossless VP8L WebP with signature 0x2f and alpha_is_used at bit 28. */
+function vp8l(alpha: boolean): Uint8Array<ArrayBuffer> {
+  const bits = alpha ? (1 << 28) : 0;
+  const header = new Uint8Array(5);
+  header[0] = 0x2f;
+  new DataView(header.buffer).setUint32(1, bits, true);
+  return new Uint8Array([
+    ...textBytes("RIFF"), 0, 0, 0, 0, ...textBytes("WEBP"),
+    ...textBytes("VP8L"), 5, 0, 0, 0, ...header, 0,
+  ]);
 }
 const cutout = webp("VP8X", "ALPH", "VP8 ");
 let sent: FormData;
@@ -25,8 +36,8 @@ const reply = (bytes: Uint8Array) => ((_url: string, init: RequestInit) => {
     usage: { input_tokens: 1100, input_tokens_details: { image_tokens: 1000, text_tokens: 100 }, output_tokens: 1500 },
   }));
 }) as unknown as typeof fetch;
-const draw = (fetchFn: typeof fetch, style?: typeof photo) =>
-  drawWatch({ model, look, photo, style }, { openaiKey: "sk-secret", fetchFn });
+const draw = (fetchFn: typeof fetch) =>
+  drawWatch({ model, look, photo }, { openaiKey: "sk-secret", fetchFn });
 
 Deno.test("a look has one stable key that is safe as a file name", () => {
   assertEquals(lookKey(look), "rolex-submariner.green.steel.dive.green.metal_bracelet");
@@ -53,19 +64,21 @@ Deno.test("the drawing prompt names the bezel color only when it was read", asyn
   assert(!(await promptFor("unknown")).includes("Bezel color:"));
 });
 
-Deno.test("a cutout comes back with its cost", async () => {
-  const r = await draw(reply(cutout), { mime: "image/png", bytes: cutout });
+Deno.test("a cutout comes back with its cost, for both lossy ALPH and lossless VP8L alpha WebPs", async () => {
+  const r = await draw(reply(cutout));
   assertEquals(r.webp, cutout);
   assertEquals(r.usd, (1000 * 8 + 100 * 5 + 1500 * 30) / 1e6);
-  assertEquals(sent.getAll("image[]").length, 2);
+  assertEquals(sent.getAll("image[]").length, 1);
   assertEquals(
     ["background", "size", "output_format", "quality"].map((k) => sent.get(k)),
     ["transparent", "1024x1536", "webp", "low"],
   );
+  const lossless = vp8l(true);
+  assertEquals((await draw(reply(lossless))).webp, lossless);
 });
 
 Deno.test("a picture without a clear background is refused", async () => {
-  for (const bytes of [webp("VP8X", "VP8 "), webp("VP8 "), new Uint8Array([0xff, 0xd8, 1]), cutout.slice(0, 14)]) {
+  for (const bytes of [webp("VP8X", "VP8 "), webp("VP8 "), vp8l(false), new Uint8Array([0xff, 0xd8, 1]), cutout.slice(0, 14)]) {
     assertEquals((await assertRejects(() => draw(reply(bytes)), AiError)).code, "bad_reply");
   }
 });

@@ -1,5 +1,5 @@
-// Draws TimeBox's own picture of a watch: which watch comes from the person's photo, how to frame
-// it comes from one of our cutouts. One picture per look, so it is paid for once.
+// Draws TimeBox's own studio cutout of a watch from the person's photo.
+// One picture per look, so it is paid for once.
 import { AiError, callProvider } from "./read.ts";
 import type { CanonicalModel, Look, Traits } from "./types.ts";
 
@@ -35,31 +35,36 @@ const USD_PER_M: Record<string, { text: number; image: number; out: number }> = 
 
 const say = (s: string) => s.replaceAll("_", " ");
 const isKnown = (s: string) => s !== "unknown" && s !== "other";
-function prompt(m: WatchName, l: Look, hasStyle: boolean): string {
+function prompt(m: WatchName, l: Look): string {
   const parts: [string, string][] = [
     [l.dial_color, "dial"], [l.case_material, "case"], [l.bezel_type, "bezel"], [l.strap_type, "strap"],
   ];
   const seen = parts.filter(([v]) => isKnown(v)).map(([v, part]) => `${say(v)} ${part}`).join(", ");
   return `Studio product photograph of the exact watch shown in the reference image (the first image, ${m.brand} ${m.name}${seen ? `: ${seen}` : ""}). Stay completely faithful to the reference watch: preserve the exact brand logo and wordmark, dial typography (including SWISS MADE and model text), indices and numerals, dial texture, sub-dials, date window and complications, bezel markings, crown and pushers, case shape and finishing, hand style, and exact strap or bracelet.
-${isKnown(l.bezel_color) ? `Bezel color: ${l.bezel_color}. Match the bezel color in the first image exactly. If it has two colors, keep both and split them in the same places.\n` : ""}${hasStyle ? "The second image shows only how to frame the watch: angle, size and lighting. Copy nothing else from it.\n" : ""}Perfectly centered, straight-on 0° front view in vertical orientation, full watch and strap or bracelet visible with zero clipping, hands set cleanly around 10:10. Move the hands from where the first image shows them: draw exactly as many hands as the watch has, never a second copy of one, and leave nothing at the old positions.
+${isKnown(l.bezel_color) ? `Bezel color: ${l.bezel_color}. Match the bezel color in the first image exactly. If it has two colors, keep both and split them in the same places.\n` : ""}Perfectly centered, straight-on 0° front view in vertical orientation, full watch and strap or bracelet visible with zero clipping, hands set cleanly around 10:10. Move the hands from where the first image shows them: draw exactly as many hands as the watch has, never a second copy of one, and leave nothing at the old positions.
 Crisp, even luxury watch e-commerce studio lighting on a transparent background, with no white fill, so the picture sits on any color. Zero drop shadows, zero reflections, zero props, zero human hands or wrists, zero text overlays, zero borders.`;
 }
 
-/** True for a WebP with a see-through part. OpenAI leaves the ALPH chunk out of a picture that has none. */
+/** True for a WebP with alpha: either an ALPH chunk (lossy) or a VP8L chunk with alpha_is_used set (lossless). */
 function isCutout(webp: Uint8Array): boolean {
   const tag = (at: number) => String.fromCharCode(...webp.subarray(at, at + 4));
-  if (tag(0) !== "RIFF" || tag(8) !== "WEBP") return false;
+  if (webp.length < 12 || tag(0) !== "RIFF" || tag(8) !== "WEBP") return false;
   const view = new DataView(webp.buffer, webp.byteOffset, webp.byteLength);
   for (let at = 12; at + 8 <= webp.length;) {
+    const chunk = tag(at);
     const size = view.getUint32(at + 4, true);
-    if (tag(at) === "ALPH") return size > 1;
+    if (chunk === "ALPH") return size > 1;
+    // RFC 9649 VP8L header: signature byte 0x2f, then 32-bit LE with alpha_is_used at bit 28.
+    if (chunk === "VP8L" && size >= 5 && at + 13 <= webp.length && webp[at + 8] === 0x2f) {
+      return ((view.getUint32(at + 9, true) >>> 28) & 1) === 1;
+    }
     at += 8 + size + size % 2;
   }
   return false;
 }
 
 export async function drawWatch(
-  input: { model: WatchName; look: Look; photo: Picture; style?: Picture }, cfg: ArtworkConfig,
+  input: { model: WatchName; look: Look; photo: Picture }, cfg: ArtworkConfig,
 ): Promise<{ webp: Uint8Array; usd: number }> {
   const model = cfg.model ?? "gpt-image-2.5-sunburst";
   const price = USD_PER_M[model];
@@ -68,16 +73,17 @@ export async function drawWatch(
 
   const form = new FormData();
   const fields = {
-    model, prompt: prompt(input.model, input.look, !!input.style), quality: cfg.quality ?? "low",
+    model, prompt: prompt(input.model, input.look), quality: cfg.quality ?? "low",
     size: "1024x1536", background: "transparent", output_format: "webp",
     // A tenth the size of a PNG, with no loss to see at phone size.
     output_compression: "85",
   };
   for (const [k, v] of Object.entries(fields)) form.append(k, v);
-  const add = (p: Picture, name: string) =>
-    form.append("image[]", new Blob([new Uint8Array(p.bytes)], { type: p.mime }), `${name}.${p.mime === "image/png" ? "png" : "jpg"}`);
-  add(input.photo, "watch");
-  if (input.style) add(input.style, "style");
+  form.append(
+    "image[]",
+    new Blob([new Uint8Array(input.photo.bytes)], { type: input.photo.mime }),
+    `watch.${input.photo.mime === "image/png" ? "png" : "jpg"}`,
+  );
 
   const r = await callProvider("OpenAI", "https://api.openai.com/v1/images/edits", {
     method: "POST", headers: { authorization: `Bearer ${cfg.openaiKey}` }, body: form,
