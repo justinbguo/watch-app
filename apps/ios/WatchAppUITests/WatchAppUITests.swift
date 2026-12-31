@@ -1388,6 +1388,15 @@ final class WatchAppUITests: XCTestCase {
             let value = app.staticTexts["scan-result-value"], basis = app.staticTexts["scan-result-basis"]
             XCTAssertEqual(value.label, "$9,800 to $13,400")
             XCTAssertEqual(basis.label, "Estimated from similar watches")
+            XCTAssertEqual(app.staticTexts["scan-result-sample"].label, "based on 18 listings")
+            XCTAssertEqual(
+                app.staticTexts["scan-result-rationale"].label,
+                "The green dial, fluted bezel, and steel bracelet match a Datejust 41."
+            )
+            XCTAssertEqual(
+                app.staticTexts["scan-result-fun-fact"].label,
+                "Rolex launched the Datejust in 1945 as the first self-winding watch with a date window."
+            )
             attachScreenshot(named: "scan-sure-\(look)")
             openPriceReport(screenshot: "price-report-sure-\(look)")
             enterReference("126334")
