@@ -380,14 +380,14 @@ enum SyncMerge {
             store.wearLogs[index].watchID = newID
             store.wearLogs[index].id = UUID()
         }
+        for index in store.feedPosts.indices where store.feedPosts[index].watchID == id {
+            store.feedPosts[index].watchID = newID
+        }
     }
 
     static func reassignWearLog(_ id: UUID, in store: inout LocalStore) {
         guard let index = store.wearLogs.firstIndex(where: { $0.id == id }) else { return }
         store.wearLogs[index].id = UUID()
-        for index in store.feedPosts.indices where store.feedPosts[index].watchID == id {
-            store.feedPosts[index].watchID = newID
-        }
     }
 
     static func reassignWishlistItem(_ id: UUID, in store: inout LocalStore) {
