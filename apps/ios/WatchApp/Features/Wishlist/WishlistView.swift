@@ -158,7 +158,9 @@ struct WishlistView: View {
                 WishlistCard(
                     watch: watch,
                     title: WatchNameFormatting.displayTitle(brand: item.brand, model: item.model),
-                    priceText: item.estimatedPriceCents.map { CurrencyMath.formatUSD(cents: $0) } ?? "Set target",
+                    priceText: appState.locksMarketPrices
+                        ? "Unlock"
+                        : (item.estimatedPriceCents.map { CurrencyMath.formatUSD(cents: $0) } ?? "Set target"),
                     isSaved: true,
                     accessibilityID: "wishlist-row-\(item.brand ?? "watch")",
                     heartAccessibilityID: "wishlist-row-heart-\(item.brand ?? "watch")"
@@ -198,7 +200,9 @@ struct WishlistView: View {
                 WishlistCard(
                     watch: watch,
                     title: WatchNameFormatting.discoveryCardTitle(brand: sample.brand, model: sample.model, omitBrand: omitBrand),
-                    priceText: CurrencyMath.formatUSD(cents: saved?.estimatedPriceCents ?? sample.estimatedMarketValueCents),
+                    priceText: appState.locksMarketPrices
+                        ? "Unlock"
+                        : CurrencyMath.formatUSD(cents: saved?.estimatedPriceCents ?? sample.estimatedMarketValueCents),
                     isSaved: saved != nil,
                     accessibilityID: "wishlist-discover-\(sample.id)",
                     heartAccessibilityID: "wishlist-heart-\(sample.id)"

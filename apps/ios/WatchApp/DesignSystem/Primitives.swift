@@ -899,6 +899,31 @@ struct MessageComposerBar: View {
     }
 }
 
+/// Blurs a market price and puts an Unlock control on top. Hairline Ghost, never a native alert.
+struct LockedPrice<Content: View>: View {
+    var locked: Bool
+    var unlock: () -> Void
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        if locked {
+            ZStack {
+                content
+                    .blur(radius: 7)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                Button(action: unlock) {
+                    HairlineGhostLabel(content: .text("Unlock"), size: .compact)
+                }
+                .buttonStyle(HairlineGhostButtonStyle())
+                .accessibilityIdentifier("price-unlock")
+            }
+        } else {
+            content
+        }
+    }
+}
+
 private struct OptionalFocus: ViewModifier {
     var binding: FocusState<Bool>.Binding?
 

@@ -60,11 +60,13 @@ struct ProfileView: View {
                     nameAccessibilityID: "profile-display-name",
                     handleAccessibilityID: "profile-handle"
                 ) {
-                    ProfileValue(
-                        cents: appState.lacksAnyValue ? nil : appState.collectionValueCents,
-                        isHidden: !appState.profile.showCollectionValue,
-                        accessibilityID: "profile-stat-value"
-                    )
+                    LockedPrice(locked: appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }) {
+                        ProfileValue(
+                            cents: appState.lacksAnyValue ? nil : appState.collectionValueCents,
+                            isHidden: !appState.profile.showCollectionValue,
+                            accessibilityID: "profile-stat-value"
+                        )
+                    }
                 }
             }
             CollectorStats(
@@ -87,8 +89,10 @@ struct ProfileView: View {
                 ForEach(appState.watches) { watch in
                     tile(
                         title: WatchNameFormatting.displayTitle(brand: watch.brand, model: watch.model),
-                        priceText: appState.latestValuation(for: watch.id)
-                            .map { CurrencyMath.formatUSD(cents: $0.estimatedValueCents) } ?? WatchValueCopy.none,
+                        priceText: appState.locksMarketPrices
+                            ? "Unlock"
+                            : (appState.latestValuation(for: watch.id)
+                                .map { CurrencyMath.formatUSD(cents: $0.estimatedValueCents) } ?? WatchValueCopy.none),
                         accessibilityID: "profile-watch",
                         route: .watch(watch)
                     ) {
@@ -108,7 +112,9 @@ struct ProfileView: View {
                 ForEach(appState.wishlist) { item in
                     tile(
                         title: WatchNameFormatting.displayTitle(brand: item.brand, model: item.model),
-                        priceText: item.estimatedPriceCents.map { CurrencyMath.formatUSD(cents: $0) } ?? "No target",
+                        priceText: appState.locksMarketPrices
+                            ? "Unlock"
+                            : (item.estimatedPriceCents.map { CurrencyMath.formatUSD(cents: $0) } ?? "No target"),
                         accessibilityID: "profile-wishlist-watch",
                         route: .wishlist(WishlistWatch(item: item))
                     ) {

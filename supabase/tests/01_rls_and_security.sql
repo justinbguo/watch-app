@@ -1,5 +1,5 @@
 begin;
-select plan(39);
+select plan(42);
 
 -- Helper: switch execution context to a specific authenticated user (simulating PostgREST JWT).
 create or replace function pg_temp.act_as(p_user_id uuid)
@@ -379,6 +379,21 @@ select ok(
      and description = 'Trying to pin top of feed'
    limit 1),
   'Client-supplied future feed_posts.created_at is clamped to now()'
+);
+
+-- Collection value reveal is once per user and cannot be forged.
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+select is(
+  (select collection_value_revealed_at from public.user_settings where user_id = '11111111-1111-1111-1111-111111111111'),
+  null,
+  'Fresh collector has not revealed collection value'
+);
+select ok(public.reveal_collection_value() is not null, 'reveal_collection_value records the first reveal');
+select throws_ok(
+  $$update public.user_settings set collection_value_revealed_at = null where user_id = '11111111-1111-1111-1111-111111111111'$$,
+  '42501',
+  'collection_value_revealed_at is managed by the server',
+  'Authenticated user cannot clear the collection value reveal'
 );
 
 select * from finish();

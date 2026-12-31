@@ -102,6 +102,7 @@ private struct LeaderboardRankCard: View {
 }
 
 private struct LeaderboardCard: View {
+    @EnvironmentObject private var appState: AppState
     let entry: LeaderboardEntry
     let isMe: Bool
     var onOpen: () -> Void
@@ -132,8 +133,10 @@ private struct LeaderboardCard: View {
                     .foregroundStyle(AppTheme.Color.textSecondary)
                 }
                 Spacer(minLength: AppTheme.Space.xs)
-                MoneyText(cents: entry.collectionValueCents, font: AppTheme.Typography.mono(size: 16, weight: .medium))
-                    .fixedSize()
+                LockedPrice(locked: isMe && appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }) {
+                    MoneyText(cents: entry.collectionValueCents, font: AppTheme.Typography.mono(size: 16, weight: .medium))
+                        .fixedSize()
+                }
             }
             .padding(AppTheme.Space.sm)
             .background(

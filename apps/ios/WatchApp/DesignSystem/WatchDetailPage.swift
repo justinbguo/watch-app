@@ -17,6 +17,8 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
     var reference: String?
     /// `nil` hides the price, chart, and timeframes.
     var valueCents: Int?
+    var locksMarketPrices: Bool = false
+    var onUnlockPrices: (() -> Void)? = nil
     /// Says that a price is missing, rather than hidden.
     var missingValueText: String? = nil
     var points: (PortfolioRange) -> [PortfolioPoint]
@@ -84,7 +86,9 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
             identity
                 .padding(.horizontal, AppTheme.Space.md)
             if let valueCents {
-                valuation(latestCents: valueCents, points: points(range))
+                LockedPrice(locked: locksMarketPrices, unlock: { onUnlockPrices?() }) {
+                    valuation(latestCents: valueCents, points: points(range))
+                }
             } else if let missingValueText {
                 Text(missingValueText)
                     .font(AppTheme.Typography.callout)

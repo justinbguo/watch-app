@@ -889,6 +889,28 @@ final class AppState: ObservableObject {
         _ = try? addWishlistItem(draft)
     }
 
+    /// Free collectors keep market prices after the one-time reveal only while they stay paid.
+    var locksMarketPrices: Bool {
+        !entitlementState.grantsPaidAccess && preferences.collectionValueRevealedAt != nil
+    }
+
+    var canRevealCollectionValue: Bool {
+        let owned = SampleWatchCatalog.ownedWatchCount(
+            usedDemoCollection: onboarding.usedDemoCollection,
+            watches: watches
+        )
+        return !entitlementState.grantsPaidAccess && preferences.collectionValueRevealedAt == nil && owned > 0
+    }
+
+    func revealCollectionValueIfNeeded() {
+        guard canRevealCollectionValue else { return }
+        var next = preferences
+        next.collectionValueRevealedAt = Date()
+        updatePreferences(next)
+        track("collection_value_revealed")
+        presentPaywall(.priceReveal)
+    }
+
     func presentPaywall(_ placement: PaywallPlacement) {
         paywallPlacement = placement
         track("paywall_viewed", properties: ["placement": placement.rawValue])
@@ -1257,6 +1279,8 @@ enum PaywallPlacement: String, Identifiable {
     case onboardingEnd = "onboarding_end"
     case featureGate = "feature_gate"
     case settingsUpgrade = "settings_upgrade"
+    case priceReveal = "price_reveal"
+    case priceLock = "price_lock"
 
     var id: String { rawValue }
 }
