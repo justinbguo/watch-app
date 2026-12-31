@@ -236,6 +236,9 @@ struct WatchScanResultView: View {
                 if let rationale = result.scan?.rationale, !rationale.isEmpty {
                     caption(rationale).accessibilityIdentifier("scan-result-rationale")
                 }
+                if let fact = result.scan?.funFact, !fact.isEmpty {
+                    caption(fact).accessibilityIdentifier("scan-result-fun-fact")
+                }
             }
             if let cents = result.estimatedMarketValueCents { worth(cents) } else { noEstimate }
             if hasDetails { detailsRow }

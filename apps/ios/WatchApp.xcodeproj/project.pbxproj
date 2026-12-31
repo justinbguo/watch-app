@@ -27,6 +27,8 @@
 		17BBED298CF09F6F20AD39AD /* WatchArtworkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE7F0D8DF3642AE26FA3E547 /* WatchArtworkView.swift */; };
 		19380809F6238E17B2581640 /* ScanFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65A5D5ADAD5939788C177D17 /* ScanFixture.swift */; };
 		1B99765EA5E004D0680A9725 /* WatchPhotoPreparer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 157E6321FD7909B980918C87 /* WatchPhotoPreparer.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* WatchInFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B5C6D /* WatchInFrame.swift */; };
+		C3D4E5F60718293A4B5C6D7E /* WatchInFrameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4E5F60718293A4B5C6D7E8F /* WatchInFrameTests.swift */; };
 		1BAF778135246971B8EF829C /* FeedMedia.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BC09BE8705081913F625B6B /* FeedMedia.swift */; };
 		1F2ECF97BB171EA68144AB66 /* PurchaseCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 571505F5CB08BA81FE0D77B5 /* PurchaseCoordinatorTests.swift */; };
 		2182E5291A91F4C73547EE13 /* LocalWatchAppService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4968FC4AFBC63793F9D30FB9 /* LocalWatchAppService.swift */; };
@@ -238,6 +240,8 @@
 		11EEA72BBD8BE96F7CB46383 /* WatchCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCatalogTests.swift; sourceTree = "<group>"; };
 		1463335D0AA5B6F51B8D057F /* FeedComment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedComment.swift; sourceTree = "<group>"; };
 		157E6321FD7909B980918C87 /* WatchPhotoPreparer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchPhotoPreparer.swift; sourceTree = "<group>"; };
+		B2C3D4E5F60718293A4B5C6D /* WatchInFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchInFrame.swift; sourceTree = "<group>"; };
+		D4E5F60718293A4B5C6D7E8F /* WatchInFrameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchInFrameTests.swift; sourceTree = "<group>"; };
 		16C3D2C69BA21247735AB80A /* FloatingIconTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingIconTabBar.swift; sourceTree = "<group>"; };
 		173FE8C3BF84D59523AE8ECC /* WatchArtworkAssetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchArtworkAssetTests.swift; sourceTree = "<group>"; };
 		1763ACE865E3AA8F62519748 /* TesterControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TesterControls.swift; sourceTree = "<group>"; };
@@ -579,6 +583,7 @@
 				788D91DA2B2561EE0392853E /* SyncMerge.swift */,
 				1A6BC5E74ACD90BB26C2E06E /* SyncRecords.swift */,
 				8AF527FDA9CF9956CF9DEA61 /* TrialReminder.swift */,
+				B2C3D4E5F60718293A4B5C6D /* WatchInFrame.swift */,
 				157E6321FD7909B980918C87 /* WatchPhotoPreparer.swift */,
 				EAA3245374AA42A65A8A7438 /* WatchPictureStore.swift */,
 				BFE3071B96FE4BFD21B71B7A /* WatchScanService.swift */,
@@ -646,6 +651,7 @@
 				173FE8C3BF84D59523AE8ECC /* WatchArtworkAssetTests.swift */,
 				11EEA72BBD8BE96F7CB46383 /* WatchCatalogTests.swift */,
 				E56F4F74E3A59F08C694900E /* WatchNameFormattingTests.swift */,
+				D4E5F60718293A4B5C6D7E8F /* WatchInFrameTests.swift */,
 				9C54011BB6A4B748E3AC0C71 /* WatchPhotoPreparerTests.swift */,
 				B4877C63DB6BABCB3CF79C96 /* WatchScanTests.swift */,
 				762AD62888F47BE232370818 /* WishlistDiscoveryTests.swift */,
@@ -955,6 +961,7 @@
 				D207B542A283894ED846462E /* WatchArtworkAssetTests.swift in Sources */,
 				49BAB7637B4C1E36DE9CBBC2 /* WatchCatalogTests.swift in Sources */,
 				A79F6C51AA8A1263CC22AD3C /* WatchNameFormattingTests.swift in Sources */,
+				C3D4E5F60718293A4B5C6D7E /* WatchInFrameTests.swift in Sources */,
 				243F391B2C14D18224106D78 /* WatchPhotoPreparerTests.swift in Sources */,
 				7D956432EBF1EACD2542BC72 /* WatchScanTests.swift in Sources */,
 				CB6895C5837A7E6DE162B2B3 /* WishlistDiscoveryTests.swift in Sources */,
@@ -1106,6 +1113,7 @@
 				01CA6BC990D9FFA33FF88F35 /* WatchNameFormatting.swift in Sources */,
 				3E8C50C7629351EC4A446812 /* WatchNoteTag.swift in Sources */,
 				460A4E20942BBE32FEAB582B /* WatchNoteTagPicker.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* WatchInFrame.swift in Sources */,
 				1B99765EA5E004D0680A9725 /* WatchPhotoPreparer.swift in Sources */,
 				BE3A618A36372B0190632F11 /* WatchPictureStore.swift in Sources */,
 				7570A470462B79D4E9E3D770 /* WatchProfileView.swift in Sources */,

@@ -97,6 +97,14 @@ export async function loadCandidates(
   return { models: payload?.models ?? [], references: payload?.references ?? [] };
 }
 
+export async function loadFunFact(admin: SupabaseClient, modelId: string): Promise<string | null> {
+  const { data, error } = await admin.from("watch_models").select("fun_fact").eq("id", modelId)
+    .maybeSingle<{ fun_fact: string | null }>();
+  if (error) throw new Error(error.message);
+  const fact = data?.fun_fact?.trim();
+  return fact ? fact : null;
+}
+
 export async function loadModel(admin: SupabaseClient, id: string): Promise<CanonicalModel | null> {
   const { data, error } = await admin.from("watch_models").select(MODEL_COLUMNS).eq("id", id)
     .maybeSingle<CanonicalModel>();

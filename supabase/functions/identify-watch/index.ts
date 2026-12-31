@@ -25,6 +25,7 @@ import {
   loadArtwork,
   loadCandidates,
   loadFoundPrice,
+  loadFunFact,
   loadLiquidityTier,
   loadMemory,
   loadModelReferenceValues,
@@ -382,7 +383,11 @@ async function scanPhoto(
       await saveScan(admin, userId, { id: scanId, traits, match, modelUsed: read.model, photo: keepPhoto ? photo : null });
       return artwork;
     };
-    const [artwork, estimate] = await Promise.all([save(), estimateFor(admin, match, traits, memoryLoad)]);
+    const [artwork, estimate, funFact] = await Promise.all([
+      save(),
+      estimateFor(admin, match, traits, memoryLoad),
+      match.kind === "sure" ? loadFunFact(admin, match.model.id) : Promise.resolve(null),
+    ]);
     const response: ScanResponse = {
       scan_id: scanId, match, traits, estimate, artwork,
       model_used: read.model,
@@ -392,6 +397,7 @@ async function scanPhoto(
       aftermarket: finished.evidence.aftermarket,
       homage: finished.evidence.homage,
       rationale: match.kind === "sure" ? matchRationale(traits) : undefined,
+      fun_fact: funFact ?? undefined,
     };
 
     // The person does not wait for our own records.

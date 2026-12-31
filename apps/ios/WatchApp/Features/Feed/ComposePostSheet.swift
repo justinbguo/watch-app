@@ -30,6 +30,7 @@ struct ComposePostSheet: View {
     @State private var showPhotoPicker = false
     @State private var pickerItem: PhotosPickerItem?
     @State private var torchOn = false
+    @State private var watchInFrame = false
     @State private var mediaError: String?
     @State private var captionError: String?
     @State private var publishError: String?
@@ -293,6 +294,7 @@ struct ComposePostSheet: View {
             WristShotCameraPreview(
                 torchOn: torchOn,
                 deniedMessage: "Choose a photo from your library instead.",
+                watchInFrame: $watchInFrame,
                 onPhoto: { attach($0, isWristShot: true) }
             )
             .ignoresSafeArea()
@@ -306,6 +308,7 @@ struct ComposePostSheet: View {
                     torchOn: $torchOn,
                     simulatorImageName: subject?.bundledImageName ?? "watch-rolex-submariner-124060",
                     onLibrary: { showPhotoPicker = true },
+                    watchInFrame: watchInFrame,
                     onSimulatorPhoto: { data in
                         if let data { attach(data, isWristShot: true) }
                     }
