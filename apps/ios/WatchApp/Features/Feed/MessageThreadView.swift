@@ -8,6 +8,8 @@ struct MessageThreadView: View {
 
     @State private var draft = ""
     @State private var reactingMessageID: UUID?
+    @State private var showsThreadOptions = false
+    @State private var confirmingBlock = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,6 +28,22 @@ struct MessageThreadView: View {
         .toolbar(.visible, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if thread != nil {
+                    Button {
+                        Haptics.lightImpact()
+                        showsThreadOptions = true
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(AppTheme.Color.textPrimary)
+                            .frame(width: AppTheme.TapTarget.minimum, height: AppTheme.TapTarget.minimum)
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                    .accessibilityLabel("Conversation options")
+                    .accessibilityIdentifier("message-thread-menu")
+                }
+            }
             ToolbarItem(placement: .principal) {
                 if let thread {
                     Button {
@@ -57,15 +75,35 @@ struct MessageThreadView: View {
             MessageComposerBar(text: $draft, onSend: send)
         }
         .onAppear {
-            appState.markThreadRead(threadID)
+            appState.markThreadRead(resolvedThreadID)
             appState.track(
                 "message_thread_opened",
-                properties: ["thread_id": threadID.uuidString]
+                properties: ["thread_id": resolvedThreadID.uuidString]
             )
+        }
+        .customPopup(
+            isPresented: $showsThreadOptions,
+            style: .card,
+            accessibilityID: "message-thread-options",
+            closeAccessibilityID: "message-thread-options-close"
+        ) {
+            threadOptions
+        }
+        .customPopup(
+            isPresented: $confirmingBlock,
+            style: .card,
+            accessibilityID: "message-block-popup",
+            closeAccessibilityID: "message-block-popup-close"
+        ) {
+            blockConfirm
         }
         .background(alignment: .topLeading) {
             AccessibilityStageMarker(identifier: "message-thread")
         }
+    }
+
+    private var resolvedThreadID: UUID {
+        appState.resolvedThreadID(threadID)
     }
 
     private var thread: MessageThread? {
@@ -76,11 +114,67 @@ struct MessageThreadView: View {
         appState.messages(in: threadID)
     }
 
+    private var threadOptions: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+            Text("Conversation options")
+                .font(AppTheme.Typography.title)
+                .tracking(AppTheme.Tracking.title)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+            if let target = reportTarget {
+                SecondaryButton(title: "Report Message", accessibilityID: "message-report") {
+                    showsThreadOptions = false
+                    router.reporting = target
+                }
+            }
+            TertiaryDestructiveButton(title: "Block User", accessibilityID: "message-block") {
+                showsThreadOptions = false
+                confirmingBlock = true
+            }
+        }
+    }
+
+    private var blockConfirm: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+            Text("Block this collector?")
+                .font(AppTheme.Typography.title)
+                .tracking(AppTheme.Tracking.title)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+            Text("Their messages leave your inbox immediately. You can unblock them later in Settings.")
+                .font(AppTheme.Typography.callout)
+                .foregroundStyle(AppTheme.Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            TertiaryDestructiveButton(title: "Block User", accessibilityID: "message-block-confirm") {
+                if let collector = thread?.collector {
+                    let posts = appState.feedPosts
+                    try? appState.blockUser(collector)
+                    confirmingBlock = false
+                    if case .thread = router.path.last {
+                        router.path.removeLast()
+                    }
+                    router.leavePages(of: collector.id, posts: posts)
+                }
+            }
+            SecondaryButton(title: "Cancel", accessibilityID: "message-block-cancel") {
+                confirmingBlock = false
+            }
+        }
+    }
+
+    private var reportTarget: ReportTarget? {
+        if let incoming = messages.last(where: { !$0.isOutgoing(currentUserID: appState.messagingUserID) }) {
+            return ReportTarget(type: .message, id: incoming.id)
+        }
+        return nil
+    }
+
     @ViewBuilder
     private func threadBody(_ thread: MessageThread) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: AppTheme.Layout.messageTurnSpacing) {
+                    if let context = thread.watchContext {
+                        WatchContextCard(context: context)
+                    }
                     if messages.isEmpty {
                         conversationStarters
                     }
@@ -97,9 +191,12 @@ struct MessageThreadView: View {
                                 }
                             },
                             onReact: { emoji in
-                                try? appState.toggleReaction(threadID: threadID, messageID: message.id, emoji: emoji)
+                                try? appState.toggleReaction(threadID: resolvedThreadID, messageID: message.id, emoji: emoji)
                                 reactingMessageID = nil
-                            }
+                            },
+                            onRetry: message.delivery == .failed ? {
+                                appState.retryFailedMessages()
+                            } : nil
                         )
                         .id(message.id)
                         .transition(
@@ -156,7 +253,7 @@ struct MessageThreadView: View {
     private func send() {
         let body = draft
         do {
-            _ = try appState.sendMessage(threadID: threadID, body: body)
+            _ = try appState.sendMessage(threadID: resolvedThreadID, body: body)
             draft = ""
             Haptics.lightImpact()
         } catch {
@@ -181,6 +278,7 @@ struct MessageBubble: View {
     var showsReactions: Bool = false
     var onToggleReactions: () -> Void = {}
     var onReact: (String) -> Void = { _ in }
+    var onRetry: (() -> Void)? = nil
 
     var body: some View {
         HStack(alignment: .bottom, spacing: AppTheme.Space.xs) {
@@ -230,9 +328,20 @@ struct MessageBubble: View {
                         .accessibilityIdentifier("message-reaction-summary")
                 }
 
-                Text(Self.timestamp(message.createdAt))
-                    .font(AppTheme.Typography.caption)
-                    .foregroundStyle(AppTheme.Color.textTertiary)
+                if message.delivery == .failed, let onRetry {
+                    Button("Couldn't send. Tap to retry.", action: onRetry)
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Color.negative)
+                        .accessibilityIdentifier("message-retry")
+                } else if message.delivery == .pending {
+                    Text("Sending")
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Color.textTertiary)
+                } else {
+                    Text(Self.timestamp(message.createdAt))
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Color.textTertiary)
+                }
             }
             if !isOutgoing {
                 Spacer(minLength: AppTheme.Layout.messageBubbleGutter)

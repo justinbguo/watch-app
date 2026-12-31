@@ -4,10 +4,13 @@ import Foundation
 /// session; a later Supabase Realtime client can adopt the same methods.
 protocol MessagingServing: AnyObject {
     var currentUserID: UUID { get }
+    var onChange: (() -> Void)? { get set }
     func threads() -> [MessageThread]
     func thread(id: UUID) -> MessageThread?
     func messages(in threadID: UUID) -> [DirectMessage]
     func unreadCount() -> Int
+    func resolvedThreadID(_ id: UUID) -> UUID
+    func setBlockedIDs(_ ids: Set<UUID>)
     @discardableResult
     func openOrCreateThread(for collector: MessageCollector, watchContext: MessageWatchContext?) -> MessageThread
     func markThreadRead(_ threadID: UUID)
@@ -15,15 +18,28 @@ protocol MessagingServing: AnyObject {
     func sendMessage(threadID: UUID, body: String, now: Date) throws -> DirectMessage
     @discardableResult
     func toggleReaction(threadID: UUID, messageID: UUID, emoji: String, collectorID: UUID) throws -> DirectMessage
+    func retryFailedSends()
+    func start()
+    func stop()
     func reset(currentUserID: UUID, now: Date)
+}
+
+extension MessagingServing {
+    func resolvedThreadID(_ id: UUID) -> UUID { id }
+    func setBlockedIDs(_ ids: Set<UUID>) {}
+    func retryFailedSends() {}
+    func start() {}
+    func stop() {}
 }
 
 /// Session-scoped mock inbox. Seeded collector threads stay in memory so the
 /// UI can ship before message tables and Realtime land.
 final class MockMessagingStore: MessagingServing {
     private(set) var currentUserID: UUID
+    var onChange: (() -> Void)?
     private var threadList: [MessageThread]
     private var messagesByThread: [UUID: [DirectMessage]]
+    private var blockedIDs: Set<UUID> = []
 
     init(currentUserID: UUID, now: Date = Date()) {
         self.currentUserID = currentUserID
@@ -33,7 +49,13 @@ final class MockMessagingStore: MessagingServing {
     }
 
     func threads() -> [MessageThread] {
-        threadList.sorted { $0.lastMessageAt > $1.lastMessageAt }
+        threadList
+            .filter { !blockedIDs.contains($0.collector.id) }
+            .sorted { $0.lastMessageAt > $1.lastMessageAt }
+    }
+
+    func setBlockedIDs(_ ids: Set<UUID>) {
+        blockedIDs = ids
     }
 
     func thread(id: UUID) -> MessageThread? {
@@ -100,6 +122,7 @@ final class MockMessagingStore: MessagingServing {
         threadList[index].lastMessageAt = now
         threadList[index].updatedAt = now
         threadList[index].unreadCount = 0
+        onChange?()
         return message
     }
 

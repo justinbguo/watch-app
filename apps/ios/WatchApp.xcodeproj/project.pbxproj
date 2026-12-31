@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A11E00000000000000000014 /* LiveMessagingStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E00000000000000000004 /* LiveMessagingStoreTests.swift */; };
+		A11E00000000000000000013 /* MessagingRealtimeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E00000000000000000003 /* MessagingRealtimeClient.swift */; };
+		A11E00000000000000000012 /* MessagingRemote.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E00000000000000000002 /* MessagingRemote.swift */; };
+		A11E00000000000000000011 /* LiveMessagingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E00000000000000000001 /* LiveMessagingStore.swift */; };
 		00884730CA35B9D0971C06C0 /* LocalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EF4CEF3EFE2C8F842398B7D /* LocalStore.swift */; };
 		01CA6BC990D9FFA33FF88F35 /* WatchNameFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 290E04FA9DB4DC307AA78074 /* WatchNameFormatting.swift */; };
 		037160A8E23678C65C43278E /* MessagingStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92852A97455CCDF4644ADAB7 /* MessagingStoreTests.swift */; };
@@ -227,6 +231,10 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		A11E00000000000000000004 /* LiveMessagingStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveMessagingStoreTests.swift; sourceTree = "<group>"; };
+		A11E00000000000000000003 /* MessagingRealtimeClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagingRealtimeClient.swift; sourceTree = "<group>"; };
+		A11E00000000000000000002 /* MessagingRemote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagingRemote.swift; sourceTree = "<group>"; };
+		A11E00000000000000000001 /* LiveMessagingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveMessagingStore.swift; sourceTree = "<group>"; };
 		004AEDE46C586A9489AD3BC5 /* PortfolioChartView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortfolioChartView.swift; sourceTree = "<group>"; };
 		018C667F26190263515C2B03 /* ScanDemoViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanDemoViews.swift; sourceTree = "<group>"; };
 		02856FF4CC282D680517C5E1 /* MarketPricingClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarketPricingClient.swift; sourceTree = "<group>"; };
@@ -566,6 +574,9 @@
 				4968FC4AFBC63793F9D30FB9 /* LocalWatchAppService.swift */,
 				02856FF4CC282D680517C5E1 /* MarketPricingClient.swift */,
 				FA4D428B2453FD1CE0D81617 /* MessagingStore.swift */,
+				A11E00000000000000000003 /* MessagingRealtimeClient.swift */,
+				A11E00000000000000000002 /* MessagingRemote.swift */,
+				A11E00000000000000000001 /* LiveMessagingStore.swift */,
 				70C0EA1105DDE7EFC78D35C8 /* MoneyConverter.swift */,
 				89111B500F26DA91CF5F6C01 /* PhotoCache.swift */,
 				E0C337CF2700C71AA630E37D /* PlaceholderWatchIdentifier.swift */,
@@ -641,6 +652,7 @@
 				7F95E7185DCA6E0F174CCC89 /* LocalWatchAppServiceTests.swift */,
 				F8440DE38DCF44F88F67527D /* MarketPricingTests.swift */,
 				92852A97455CCDF4644ADAB7 /* MessagingStoreTests.swift */,
+				A11E00000000000000000004 /* LiveMessagingStoreTests.swift */,
 				68FE1D3E60B550A628F3CB6C /* OnboardingFlowTests.swift */,
 				3BEA328D48B0FCEF9991E1A6 /* PortfolioAggregatorTests.swift */,
 				973D24FE88AAEF366FA6A726 /* PricingCatalogTests.swift */,
@@ -951,6 +963,7 @@
 				ABD7614C4868C1D593472302 /* LocalWatchAppServiceTests.swift in Sources */,
 				AF12E70BC2E9AEB6E1F54DC6 /* MarketPricingTests.swift in Sources */,
 				037160A8E23678C65C43278E /* MessagingStoreTests.swift in Sources */,
+				A11E00000000000000000014 /* LiveMessagingStoreTests.swift in Sources */,
 				9E0ECD973B8D04900FDBF057 /* OnboardingFlowTests.swift in Sources */,
 				6143CC9BDCBEF22F6AD62EFF /* PortfolioAggregatorTests.swift in Sources */,
 				AFC9F1DDBEF9A2F3DC636E3E /* PricingCatalogTests.swift in Sources */,
@@ -1047,6 +1060,9 @@
 				7F50B94B1D19B9E57028412E /* MessagesInboxView.swift in Sources */,
 				F1E58E5E8AC85AC7554772DA /* Messaging.swift in Sources */,
 				F26AD7857A7F6AC80BF91B32 /* MessagingStore.swift in Sources */,
+				A11E00000000000000000013 /* MessagingRealtimeClient.swift in Sources */,
+				A11E00000000000000000012 /* MessagingRemote.swift in Sources */,
+				A11E00000000000000000011 /* LiveMessagingStore.swift in Sources */,
 				EBB76D90137390FB41735D6C /* MoneyConverter.swift in Sources */,
 				7EEDB82CBAC31B2A1A06A373 /* MoveToCollectionSheet.swift in Sources */,
 				B3EADC8CF13B784BBFEFEE38 /* NotificationPromptView.swift in Sources */,

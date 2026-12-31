@@ -17,7 +17,7 @@ Status: Accepted
 - `can_report_target` lets a collector report a visible post, comment, message, or profile, and refuses self-reports and unseen rows.
 - `message_threads`, `direct_messages`, and `message_reactions` use `REPLICA IDENTITY FULL` and sit on `supabase_realtime`.
 
-The iOS Realtime client lands in a follow-up change. Until then `MockMessagingStore` stays the in-app inbox.
+The iOS client is `LiveMessagingStore`. `-UITestMode` and unconfigured builds keep `MockMessagingStore`. See `docs/decisions/0093-live-ios-messaging.md`.
 
 ## Consequences
 
