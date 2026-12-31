@@ -34,7 +34,12 @@ export type AiErrorCode =
 
 /** `message` is safe to show and log. It never holds the key or the provider's raw reply. */
 export class AiError extends Error {
-  constructor(readonly code: AiErrorCode, message: string, readonly status?: number) {
+  constructor(
+    readonly code: AiErrorCode,
+    message: string,
+    readonly status?: number,
+    readonly costUsd?: number | null,
+  ) {
     super(message);
     this.name = "AiError";
   }
@@ -231,10 +236,15 @@ export async function readTraits(
   if (!key) throw new AiError("no_key", `${cfg.model} needs an ${viaRouter ? "OpenRouter" : "OpenAI"} key.`);
   const url = viaRouter ? "https://openrouter.ai/api/v1/chat/completions" : "https://api.openai.com/v1/chat/completions";
   const r = await askChat(viaRouter ? "OpenRouter" : "OpenAI", url, photo, prompt(ocr, pages), key, cfg, cfg.timeoutMs ?? 30_000);
-  if (!r.text) throw new AiError("bad_reply", "The AI gave no answer.");
-  const usd = r.cost ?? textCost(cfg.model, r.input, r.output);
-  return {
-    ...toReading(r.text), usd,
-    input_tokens: r.input, output_tokens: r.output, model: cfg.model,
-  };
+  const usd = r.cost ?? (r.input || r.output ? textCost(cfg.model, r.input, r.output) : null);
+  if (!r.text) throw new AiError("bad_reply", "The AI gave no answer.", undefined, usd);
+  try {
+    return {
+      ...toReading(r.text), usd: usd ?? 0,
+      input_tokens: r.input, output_tokens: r.output, model: cfg.model,
+    };
+  } catch (e) {
+    if (e instanceof AiError) throw new AiError(e.code, e.message, e.status, usd);
+    throw e;
+  }
 }

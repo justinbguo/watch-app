@@ -79,10 +79,42 @@ Deno.test("never more than three options", () => {
 
 Deno.test("a Grand Seiko filed under Seiko is matched and named as a Grand Seiko", () => {
   const snowflake = { id: "grand-seiko-snowflake", brand: "Grand Seiko", name: "Snowflake", aliases: [], rank: 1 as const };
-  const read = (model_family: string) => matchModel(traits({ brand: "Seiko", model_family }), [...MODELS, snowflake], []);
-  assertEquals(answer(read("Grand Seiko Snowflake")), "grand-seiko-snowflake");
-  const other = read("Grand Seiko Automatic");
+  const read = (over: Partial<Traits>) => matchModel(traits({ brand: "Seiko", ...over }), [...MODELS, snowflake], []);
+  assertEquals(answer(read({ model_family: "Grand Seiko Snowflake" })), "grand-seiko-snowflake");
+  assertEquals(answer(read({ model_family: "Snowflake", visible_dial_text: ["GRAND SEIKO", "SPRING DRIVE"] })), "grand-seiko-snowflake");
+  const other = read({ model_family: "Grand Seiko Automatic" });
   assertEquals(other.kind === "unlisted" && other.brand, "Grand Seiko");
+});
+
+Deno.test("Panerai 3-digit and short PAM references match without matching longer numbers", () => {
+  const pamRefs = [
+    ref("panerai-luminor-marina", "PAM00111"),
+    ref("panerai-luminor-marina", "PAM00312"),
+    ref("panerai-submersible", "PAM00024"),
+    ref("panerai-radiomir", "PAM01110"),
+  ];
+  assertEquals(
+    answer(run({ brand: "Panerai", model_family: "", optional_candidate_refs: ["PAM111", "PAM00312"] }, pamRefs)),
+    "panerai-luminor-marina",
+  );
+  assertEquals(
+    answer(run({ brand: "Panerai", model_family: "Luminor Marina", optional_candidate_refs: ["PAM00111"] }, pamRefs)),
+    "panerai-luminor-marina",
+  );
+  // PAM00111 must not match PAM01110 (Radiomir).
+  assertEquals(
+    answer(run({ brand: "Panerai", model_family: "Radiomir", optional_candidate_refs: ["PAM01110"] }, pamRefs)),
+    "panerai-radiomir",
+  );
+  assertEquals(
+    answer(run({ brand: "Panerai", model_family: "Submersible", optional_candidate_refs: ["PAM24"] }, pamRefs)),
+    "panerai-submersible",
+  );
+  // Bare two-digit noise without PAM prefix does not match PAM00024.
+  assertEquals(
+    answer(run({ brand: "Panerai", model_family: "Luminor Marina", optional_candidate_refs: ["24"] }, pamRefs)),
+    "panerai-luminor-marina",
+  );
 });
 
 Deno.test("one clear name is sure, and nothing read stays unknown", () => {

@@ -27,6 +27,9 @@ const BRAND_KEYS: Record<string, string> = {
 /** Drops accents, so Glashütte and Glashutte share a key. */
 export const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
+/** Lowercased accent-free alphanumeric words, keeping contractions like "Pilot's" together. */
+export const wordsOf = (s: string): string[] => plain(s).replace(/['’]/g, "").match(/[a-z0-9]+/g) ?? [];
+
 export function brandKey(brand: string): string {
   const key = plain(brand).replace(/[^a-z0-9]/g, "");
   return BRAND_KEYS[key] ?? key;

@@ -36,9 +36,67 @@ Deno.test("another model steps in when the first fails, but not when the account
   const spare = provider({ "gpt-6.2-sol": () => reply("not json"), "gpt-6.1-terra": GOOD });
   const read = await readPhoto(PHOTO, [], spare.config);
   assertEquals([read.model, read.fallbackUsed], ["gpt-6.1-terra", true]);
+  // Primary (gpt-6.2-sol: 1000*2 + 200*10 = $0.004) + fallback (gpt-6.1-terra: 1000*1 + 200*5 = $0.002).
+  assertEquals(Number(read.usd.toFixed(6)), 0.006);
   const broke = provider({ "gpt-6.2-sol": () => new Response("insufficient_quota", { status: 429 }), "gpt-6.1-terra": GOOD });
   await assertRejects(() => readPhoto(PHOTO, [], broke.config), AiError);
   assertEquals(broke.asked, ["gpt-6.2-sol"]);
+});
+
+Deno.test("fallback spend is preserved on timeout, rate limit, and double failure", async () => {
+  // Primary timeout + fallback succeeds: conservative extra spend counted.
+  const timedOut = provider({
+    "gpt-6.2-sol": () => Promise.reject(new DOMException("late", "TimeoutError")),
+    "gpt-6.1-terra": GOOD,
+  });
+  const afterTimeout = await readPhoto(PHOTO, [], timedOut.config);
+  assertEquals(Number(afterTimeout.usd.toFixed(6)), 0.004);
+
+  // Primary rate_limited ($0) + fallback succeeds: only fallback spend counted.
+  const throttled = provider({
+    "gpt-6.2-sol": () => new Response("slow down", { status: 429 }),
+    "gpt-6.1-terra": GOOD,
+  });
+  const afterLimit = await readPhoto(PHOTO, [], throttled.config);
+  assertEquals(Number(afterLimit.usd.toFixed(6)), 0.002);
+
+  // Primary timeout (unknown cost) + fallback rate_limited ($0): total cost stays unknown (null), not $0.
+  const bothTimeoutFirst = provider({
+    "gpt-6.2-sol": () => Promise.reject(new DOMException("late", "TimeoutError")),
+    "gpt-6.1-terra": () => new Response("slow down", { status: 429 }),
+  });
+  const errTimeout = await assertRejects(() => readPhoto(PHOTO, [], bothTimeoutFirst.config), AiError);
+  assertEquals(aiFailure(errTimeout).costUsd, null);
+
+  // Primary billed bad_reply ($0.004) + fallback rate_limited ($0): exact primary spend is kept.
+  const bothBadFirst = provider({
+    "gpt-6.2-sol": () => reply("not json"),
+    "gpt-6.1-terra": () => new Response("slow down", { status: 429 }),
+  });
+  const errBad = await assertRejects(() => readPhoto(PHOTO, [], bothBadFirst.config), AiError);
+  assertEquals(Number((aiFailure(errBad).costUsd ?? 0).toFixed(6)), 0.004);
+});
+
+Deno.test("fallback is skipped when primary and fallback name the same model", async () => {
+  const same = provider({ "gpt-6.2-sol": () => reply("not json") });
+  await assertRejects(
+    () => readPhoto(PHOTO, [], { ...same.config, fallbackModel: same.config.model }),
+    AiError,
+  );
+  assertEquals(same.asked, ["gpt-6.2-sol"]);
+});
+
+Deno.test("readPhoto forwards search pages on the second look", async () => {
+  let body = "";
+  const config: ScanAiConfig = {
+    ...scanAiConfig((name) => name === "OPENAI_API_KEY" ? "test" : undefined),
+    fetchFn: (_url, init) => {
+      body = String(init?.body);
+      return Promise.resolve(GOOD());
+    },
+  };
+  await readPhoto(PHOTO, [], config, { same: ["Rolex Submariner review"], similar: [] });
+  assertEquals(body.includes("Rolex Submariner review"), true);
 });
 
 Deno.test("both models down is one error, never a made-up watch", async () => {

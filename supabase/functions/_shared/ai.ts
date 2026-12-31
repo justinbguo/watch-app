@@ -1,6 +1,7 @@
+import { logStructured } from "./http.ts";
 import type { EbayConfig } from "./scan/ebay.ts";
 import type { LookupConfig } from "./scan/lookup.ts";
-import { AiError, type Reading, readTraits } from "./scan/read.ts";
+import { AiError, type PhotoPages, type Reading, readTraits } from "./scan/read.ts";
 
 type Env = (name: string) => string | undefined;
 const fromDeno: Env = (name) => Deno.env.get(name)?.trim() || undefined;
@@ -60,20 +61,44 @@ export async function readPhoto(
   photo: { readonly mime: string; readonly bytes: Uint8Array },
   ocr: readonly string[],
   config: ScanAiConfig,
+  pages?: PhotoPages,
 ): Promise<ScanReading> {
   const read = async (model: string, fallbackUsed: boolean): Promise<ScanReading> => ({
-    ...await readTraits(photo, ocr, { ...config, model }),
+    ...await readTraits(photo, ocr, { ...config, model }, pages),
     provider: model.includes("/") ? "openrouter" : "openai",
     fallbackUsed,
   });
   try {
     return await read(config.model, false);
-  } catch (e) {
+  } catch (primaryErr) {
     // Another model meets the same refusal when the key or the credits are the problem.
-    if (e instanceof AiError && ["no_key", "bad_key", "no_credits"].includes(e.code)) throw e;
-    const spare = await read(config.fallbackModel, true);
-    console.warn(JSON.stringify({ level: "warn", event: "ai_scan_fallback", answered: spare.model, reason: e instanceof AiError ? e.code : "failed" }));
-    return spare;
+    if (primaryErr instanceof AiError && ["no_key", "bad_key", "no_credits"].includes(primaryErr.code)) {
+      throw primaryErr;
+    }
+    if (config.fallbackModel === config.model) throw primaryErr;
+    const primaryCost = aiFailure(primaryErr).costUsd;
+    try {
+      const spare = await read(config.fallbackModel, true);
+      logStructured("warn", "ai_scan_fallback", {
+        answered: spare.model,
+        reason: primaryErr instanceof AiError ? primaryErr.code : "failed",
+      });
+      // Include exact billed cost from the first call, or a conservative estimate when it timed out.
+      const extraUsd = primaryCost === null ? spare.usd : primaryCost;
+      return extraUsd > 0 ? { ...spare, usd: spare.usd + extraUsd } : spare;
+    } catch (fallbackErr) {
+      const fallbackFail = aiFailure(fallbackErr);
+      // Never drop primary spend when the fallback fails with $0 (for example, rate limited).
+      if (primaryCost === null || (primaryCost > 0 && fallbackFail.costUsd !== null)) {
+        const totalCost = primaryCost === null || fallbackFail.costUsd === null
+          ? null
+          : primaryCost + fallbackFail.costUsd;
+        const code = fallbackErr instanceof AiError ? fallbackErr.code : "failed";
+        const status = fallbackErr instanceof AiError ? fallbackErr.status : undefined;
+        throw new AiError(code, fallbackFail.detail, status, totalCost);
+      }
+      throw fallbackErr;
+    }
   }
 }
 
@@ -88,10 +113,13 @@ export interface AiFailure {
 
 export function aiFailure(e: unknown): AiFailure {
   const reason = e instanceof AiError ? e.code : "failed";
+  const costUsd = e instanceof AiError && e.costUsd !== undefined
+    ? e.costUsd
+    : reason === "timeout" || reason === "bad_reply" ? null : 0;
   return {
     reason,
     timedOut: reason === "timeout",
-    costUsd: reason === "timeout" || reason === "bad_reply" ? null : 0,
+    costUsd,
     detail: e instanceof Error ? e.message : String(e),
   };
 }

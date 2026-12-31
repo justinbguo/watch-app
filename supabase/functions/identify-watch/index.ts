@@ -10,20 +10,20 @@ import {
   parseJsonBody,
 } from "../_shared/http.ts";
 import { lookKey, lookOf } from "../_shared/scan/artwork.ts";
-import { foundOnPages, LOOKUP_USD, needsLookup, searchByPhoto } from "../_shared/scan/lookup.ts";
+import {
+  canSearch, confirmedOnPages, foundOnPages, LOOKUP_USD, searchByPhoto, showsWatch,
+} from "../_shared/scan/lookup.ts";
 import { matchModel } from "../_shared/scan/match.ts";
-import { type PhotoPages, readTraits } from "../_shared/scan/read.ts";
-import { Artwork, Match, ScanResponse, Traits } from "../_shared/scan/types.ts";
+import type { PhotoPages } from "../_shared/scan/read.ts";
+import { Artwork, CanonicalModel, Match, ScanResponse, Traits } from "../_shared/scan/types.ts";
 import {
   artworkState,
   artworkUrl,
-  drawableModelIds,
   estimateValue,
   loadArtwork,
   loadCatalog,
   loadFoundPrice,
   loadMemory,
-  loadModel,
   priceSubject,
   privateArtworkKey,
   privateArtworkUrl,
@@ -32,6 +32,7 @@ import {
   scanPhotoPath,
   sha256Hex,
   sweepOldScanPhotos,
+  type WatchMemory,
 } from "../_shared/scan_store.ts";
 import { createAdminClient, requireUser } from "../_shared/supabase.ts";
 import { ApiError, err, ok, Result } from "../_shared/types.ts";
@@ -44,6 +45,7 @@ import {
 } from "../_shared/validation.ts";
 
 const MAX_REQUEST_BODY_BYTES = 14 * 1024 * 1024; // 10 MiB image in base64 (~13.3 MiB)
+const SWEEP_SAMPLE_RATE = 0.05;
 
 type Admin = ReturnType<typeof createAdminClient>;
 interface Photo {
@@ -55,11 +57,12 @@ const fail = (code: ApiError["code"], message: string, status: number): Result<n
   err({ code, message, status });
 
 async function artworkFor(
-  admin: Admin, userId: string, scanId: string, match: Match, traits: Traits, canDraw: boolean,
+  admin: Admin, scanId: string, match: Match, traits: Traits, canDraw: boolean,
+  memoryLoad: Promise<WatchMemory | null>,
 ): Promise<Artwork> {
   if (match.kind === "unlisted") {
     // The collector's own picture of this name is shown again, so a rescan draws nothing new.
-    const memory = match.name ? await loadMemory(admin, userId, match) : null;
+    const memory = await memoryLoad;
     if (memory?.picture_path) {
       return { status: "ready", key: privateArtworkKey(scanId), url: await privateArtworkUrl(admin, memory.picture_path) };
     }
@@ -70,30 +73,33 @@ async function artworkFor(
   return artworkState(await loadArtwork(admin, key), key, canDraw, (path) => artworkUrl(admin, path));
 }
 
-/** skipped: the name was sure enough, or search is off. capped: this month's searches are used up. */
-type LookupResult = "skipped" | "capped" | "failed" | "no_pages" | "kept" | "replaced";
+/**
+ * skipped: no watch in photo, or search is off.
+ * capped: this month's searches or today's budget are used up.
+ * confirmed: the pages confirmed the first read, so no second read ran.
+ */
+type LookupResult = "skipped" | "capped" | "failed" | "no_pages" | "confirmed" | "kept" | "replaced";
+type WebLookup =
+  | { readonly status: "skipped" | "capped" | "failed" }
+  | { readonly status: "ok"; readonly pages: PhotoPages };
 interface Named {
   readonly read: ScanReading;
   readonly match: Match;
   readonly lookup: LookupResult;
 }
 
-/**
- * Looks the photo up on the web when the AI is not sure of the name, then has it look again.
- * It never throws: without a better name, the first reading stands.
- */
-async function nameFromWeb(
-  admin: Admin, userId: string, photo: Photo, ocr: readonly string[], ai: ScanAiConfig, first: ScanReading,
-  match: Match, matchOf: (traits: Traits) => Match, requestId: string,
-): Promise<Named> {
+/** Starts reverse image search in parallel with the first read. Never throws. */
+async function startWebLookup(
+  admin: Admin, userId: string, photo: Photo, requestId: string,
+): Promise<WebLookup> {
   const config = lookupConfig();
-  if (!config || !needsLookup(photo, first.traits)) return { read: first, match, lookup: "skipped" };
+  if (!config || !canSearch(photo)) return { status: "skipped" };
   const { data: callId, error } = await admin.rpc("reserve_web_lookup", { p_user_id: userId });
   if (error) {
     logStructured("error", "web_lookup_reserve_failed", { request_id: requestId, error: error.message });
-    return { read: first, match, lookup: "failed" };
+    return { status: "failed" };
   }
-  if (!callId) return { read: first, match, lookup: "capped" };
+  if (!callId) return { status: "capped" };
 
   const started = performance.now();
   const closeLookup = async (fields: Record<string, unknown>) => {
@@ -101,28 +107,53 @@ async function nameFromWeb(
       .update({ latency_ms: Math.round(performance.now() - started), ...fields }).eq("id", callId);
     if (error) logStructured("error", "ai_call_update_failed", { request_id: requestId, error: error.message });
   };
-  let pages: PhotoPages;
   try {
-    pages = await searchByPhoto(photo, config);
-    await closeLookup({ status: "ok", cost_usd: LOOKUP_USD });
+    const pages = await searchByPhoto(photo, config);
+    runInBackground(closeLookup({ status: "ok", cost_usd: LOOKUP_USD }));
+    return { status: "ok", pages };
   } catch (e) {
     const failure = aiFailure(e);
-    await closeLookup({ status: failure.timedOut ? "timeout" : "error", error_code: failure.reason, cost_usd: failure.costUsd });
-    logStructured("error", "web_lookup_failed", { request_id: requestId, reason: failure.reason, detail: failure.detail });
-    return { read: first, match, lookup: "failed" };
+    runInBackground(closeLookup({
+      status: failure.timedOut ? "timeout" : "error",
+      error_code: failure.reason,
+      cost_usd: failure.costUsd,
+    }));
+    logStructured("error", "web_lookup_failed", {
+      request_id: requestId, reason: failure.reason, detail: failure.detail,
+    });
+    return { status: "failed" };
   }
+}
+
+/**
+ * Uses the parallel web lookup to confirm the first read or run a second read with the page titles.
+ * Never throws: without a better name on the pages, the first reading stands.
+ */
+async function nameFromWeb(
+  lookupLoad: Promise<WebLookup>, photo: Photo, ocr: readonly string[], ai: ScanAiConfig, first: ScanReading,
+  match: Match, models: readonly CanonicalModel[], matchOf: (traits: Traits) => Match, requestId: string,
+): Promise<Named> {
+  if (!showsWatch(first.traits)) return { read: first, match, lookup: "skipped" };
+  const found = await lookupLoad;
+  if (found.status !== "ok") return { read: first, match, lookup: found.status };
+  const { pages } = found;
   if (!pages.same.length && !pages.similar.length) return { read: first, match, lookup: "no_pages" };
+  if (confirmedOnPages(first.traits, match, pages, models)) {
+    return { read: first, match, lookup: "confirmed" };
+  }
 
   try {
-    const second = await readTraits(photo, ocr, { ...ai, model: first.model }, pages);
+    const second = await readPhoto(photo, ocr, { ...ai, model: first.model }, pages);
     // Both looks belong to one scan, so its row holds the cost of both.
     const spent = {
       usd: first.usd + second.usd,
       input_tokens: first.input_tokens + second.input_tokens,
       output_tokens: first.output_tokens + second.output_tokens,
+      fallbackUsed: first.fallbackUsed || second.fallbackUsed,
     };
-    return foundOnPages(second.traits, pages)
-      ? { read: { ...first, ...second, ...spent }, match: matchOf(second.traits), lookup: "replaced" }
+    const secondMatch = matchOf(second.traits);
+    return foundOnPages(second.traits, pages, secondMatch, models)
+      ? { read: { ...first, ...second, ...spent }, match: secondMatch, lookup: "replaced" }
       : { read: { ...first, ...spent }, match, lookup: "kept" };
   } catch (e) {
     const failure = aiFailure(e);
@@ -133,16 +164,17 @@ async function nameFromWeb(
 }
 
 /** Null when the options are different models: the price waits for the person's pick. */
-async function estimateFor(admin: Admin, userId: string, match: Match, traits: Traits) {
-  const ids = drawableModelIds(match);
-  if (ids.length > 1) return null;
-  const model = match.kind === "sure" ? match.model : ids[0] ? await loadModel(admin, ids[0]) : null;
+async function estimateFor(
+  admin: Admin, match: Match, traits: Traits, memoryLoad: Promise<WatchMemory | null>,
+) {
+  if (match.kind === "choose") return null;
+  const model = match.kind === "sure" ? match.model : null;
   const subject = priceSubject(match, traits, model, null);
   const found = subject && await loadFoundPrice(admin, subject);
   if (found) return found;
   if (!model && match.kind === "unlisted" && subject) {
     // The collector's last price for this name, when the dial still matches. Otherwise watch-price searches.
-    const memory = await loadMemory(admin, userId, match);
+    const memory = await memoryLoad;
     return memory?.estimate && memory.dial_color === (subject.dial_color ?? null) ? memory.estimate : null;
   }
   // Our list holds one or two versions of a model, so with eBay on the app asks watch-price for the wider range.
@@ -192,7 +224,6 @@ function identifiedEvent(userId: string, match: Match) {
   };
 }
 
-/** The app's demo watches. No AI call and no quota. */
 async function scanPhoto(
   admin: Admin,
   userId: string,
@@ -233,6 +264,9 @@ async function scanPhoto(
   const catalogLoad = loadCatalog(admin);
   // A failed load is reported where it is awaited. Until then it must not stop the worker.
   catalogLoad.catch(() => {});
+  const lookupLoad = startWebLookup(admin, userId, photo, requestId);
+  // Keep the worker alive to close the lookup row even if the first AI read fails.
+  runInBackground(lookupLoad);
   let read: ScanReading;
   try {
     read = await readPhoto(photo, ocr, config);
@@ -266,7 +300,9 @@ async function scanPhoto(
   try {
     const { models, references } = await catalogLoad;
     const matchOf = (t: Traits) => matchModel(t, models, references);
-    const named = await nameFromWeb(admin, userId, photo, ocr, config, read, matchOf(read.traits), matchOf, requestId);
+    const named = await nameFromWeb(
+      lookupLoad, photo, ocr, config, read, matchOf(read.traits), models, matchOf, requestId,
+    );
     read = named.read;
     const { match } = named, { traits } = read;
     if (match.kind === "unlisted" && match.name) {
@@ -278,13 +314,17 @@ async function scanPhoto(
 
     const canDraw = Boolean(config.openaiKey) && isDrawableMime(photo.mime);
     const scanId = crypto.randomUUID();
+    const memoryLoad = match.kind === "unlisted" && match.name
+      ? loadMemory(admin, userId, match)
+      : Promise.resolve(null);
+    memoryLoad.catch(() => {});
     const save = async () => {
-      const artwork = await artworkFor(admin, userId, scanId, match, traits, canDraw);
+      const artwork = await artworkFor(admin, scanId, match, traits, canDraw, memoryLoad);
       const keepPhoto = canDraw && (match.kind === "choose" || artwork.status === "pending");
       await saveScan(admin, userId, { id: scanId, traits, match, modelUsed: read.model, photo: keepPhoto ? photo : null });
       return artwork;
     };
-    const [artwork, estimate] = await Promise.all([save(), estimateFor(admin, userId, match, traits)]);
+    const [artwork, estimate] = await Promise.all([save(), estimateFor(admin, match, traits, memoryLoad)]);
     const response: ScanResponse = {
       scan_id: scanId, match, traits, estimate, artwork,
       model_used: read.model,
@@ -336,7 +376,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const body = parsed.value;
   const { userId } = auth.value;
   const admin = createAdminClient();
-  runInBackground(sweepOldScanPhotos(admin, 20));
+  if (Math.random() < SWEEP_SAMPLE_RATE) runInBackground(sweepOldScanPhotos(admin, 20));
 
   try {
     if (typeof body.image_base64 !== "string" || !body.image_base64) {
@@ -345,6 +385,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // Image checks come before the quota, so a bad file never costs a scan.
     const photo = decodeValidatedBase64Image(body.image_base64, BUCKET_LIMITS["watch-photos"]);
     if (!photo.ok) return errorResponse(photo.error, requestId);
+    if (photo.value.mime === "image/heic") {
+      return errorResponse(
+        { code: "bad_request", message: "HEIC photos are not supported. Send JPEG, PNG, or WebP.", status: 400 },
+        requestId,
+      );
+    }
     const result = await scanPhoto(admin, userId, photo.value, parseOcrText(body.ocr_text), requestId);
     return result.ok ? jsonResponse(result.value, 200, requestId) : errorResponse(result.error, requestId);
   } catch (e) {

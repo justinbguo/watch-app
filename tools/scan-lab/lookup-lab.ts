@@ -4,7 +4,7 @@
 //   Names right before and after the search, and every name that changed. No network.
 import { knownList, labelsOf, savedAnswers, savedPath, type Result, scoreOne } from "./bench.ts";
 import { said } from "./score.ts";
-import { foundOnPages, searchByPhoto } from "../../supabase/functions/_shared/scan/lookup.ts";
+import { confirmedOnPages, foundOnPages, searchByPhoto } from "../../supabase/functions/_shared/scan/lookup.ts";
 import { AiError, type PhotoPages, readTraits } from "../../supabase/functions/_shared/scan/read.ts";
 import type { Traits } from "../../supabase/functions/_shared/scan/types.ts";
 
@@ -49,19 +49,23 @@ async function run() {
 
 async function score() {
   const after = new Map((await rows()).map((r) => [`${r.set}/${r.file}`, r]));
-  const count = { photos: 0, before: 0, after: 0, tapBefore: 0, tapAfter: 0, wrongBefore: 0, wrongAfter: 0, same: 0, used: 0 }, ms: number[] = [];
+  const count = { photos: 0, before: 0, after: 0, tapBefore: 0, tapAfter: 0, wrongBefore: 0, wrongAfter: 0, same: 0, used: 0, skipped: 0 }, ms: number[] = [];
   const changed: string[] = [];
   for (const set of Object.keys(SETS)) {
     const saved = await savedAnswers(savedPath(set, FIRST, "rated"));
     for (const l of await labelsOf(set, known)) {
       const s = saved.find((r) => r.file === l.file), row = after.get(`${set}/${l.file}`);
       if (!s || !row || !l.models.length) continue;
-      const used = foundOnPages(row.traits, row.pages);
-      const a = scoreOne(l, s, known), b = used ? scoreOne(l, { ...s, traits: row.traits }, known) : a;
+      const a = scoreOne(l, s, known), second = scoreOne(l, { ...s, traits: row.traits }, known);
+      const hasPages = row.pages.same.length + row.pages.similar.length > 0;
+      const skip = hasPages && confirmedOnPages(s.traits, a.match, row.pages, known.models);
+      const used = !skip && hasPages && foundOnPages(row.traits, row.pages, second.match, known.models);
+      const b = used ? second : a;
       const unlisted = l.models[0] === "unlisted";
       const ok = (r: Result) => unlisted ? !r.sure : r.right, wrong = (r: Result) => r.sure && !r.right;
       ms.push(row.ms);
       if (row.pages.same.length) count.same++;
+      if (skip) count.skipped++;
       if (used) count.used++;
       if (!unlisted) {
         count.photos++;

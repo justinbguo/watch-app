@@ -1,12 +1,10 @@
 // Turns what the AI read into one model, a short choice, or an honest "not in our list".
 // Pure: no network, no clock, no storage.
-import { brandKey, plain, sameBrand } from "./models.ts";
+import { brandKey, plain, sameBrand, wordsOf } from "./models.ts";
 import type { CanonicalModel, KnownReference, Match, Traits } from "./types.ts";
 
 type Models = readonly CanonicalModel[];
 type References = readonly KnownReference[];
-
-const wordsOf = (s: string): string[] => plain(s).replace(/['’]/g, "").match(/[a-z0-9]+/g) ?? [];
 
 /** Brand key, then every name with its spaces removed, so GMT Master II and GMT-Master II are one. */
 type NameIndex = Map<string, Map<string, CanonicalModel>>;
@@ -103,7 +101,11 @@ function sameReference(brand: string, a: string, b: string): boolean {
   let short = cleanRef(brand, a), long = cleanRef(brand, b);
   if (compact(short).length > compact(long).length) [short, long] = [long, short];
   const key = compact(short);
-  if (key.length < 4 || !/\d/.test(key) || !compact(long).startsWith(key)) return false;
+  const isPanerai = brandKey(brand) === "panerai";
+  const isShortPam = isPanerai && /^pam\s*\d+/i.test(plain(a).trim()) && /^pam\s*\d+/i.test(plain(b).trim());
+  if ((key.length < (isPanerai ? 3 : 4) && !isShortPam) || !/\d/.test(key) || !compact(long).startsWith(key)) {
+    return false;
+  }
   if (key === compact(long)) return true;
   if (brandKey(brand) === "iwc" && key.length === 4) return true; // IW3714 is the family of IW371446.
   let seen = 0, i = 0;
@@ -113,7 +115,7 @@ function sameReference(brand: string, a: string, b: string): boolean {
 }
 
 /** Known references that a number could mean. An exact hit rules out looser ones. */
-export function findReferences(brand: string, reference: string, models: Models, refs: References): KnownReference[] {
+function findReferences(brand: string, reference: string, models: Models, refs: References): KnownReference[] {
   const ids = new Set(models.filter((m) => sameBrand(m.brand, brand)).map((m) => m.id));
   const close = refs.filter((r) => ids.has(r.model_id) && sameReference(brand, reference, r.reference));
   const key = compact(cleanRef(brand, reference));
@@ -193,7 +195,10 @@ const ENOUGH_VOTES = 2;
 
 /** Grand Seiko is a brand of its own on our list, and readers often file it under Seiko. */
 const placed = (t: Traits): Traits =>
-  sameBrand(t.brand, "Seiko") && /\bgrand seiko\b/i.test(`${t.model_family} ${t.variant}`) ? { ...t, brand: "Grand Seiko" } : t;
+  sameBrand(t.brand, "Seiko") &&
+    /\bgrand seiko\b/i.test(`${t.model_family} ${t.variant} ${t.visible_dial_text.join(" ")}`)
+    ? { ...t, brand: "Grand Seiko" }
+    : t;
 
 /** `models` may hold every brand. Only the watch's own brand is ever matched. */
 export function matchModel(read: Traits, models: Models, refs: References): Match {
