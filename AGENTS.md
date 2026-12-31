@@ -31,7 +31,7 @@ Annual: $119.88/year, shown as $9.99/mo with "Billed $119.88/year" and a Save 50
 | Push migrations (staging) | `supabase db push --remote=<staging ref>` |
 | Serve Edge Functions | `supabase functions serve` |
 | Postgres RLS + RPC tests | `./supabase/scripts/verify-db.sh` |
-| Edge Function unit tests | `(cd supabase/functions && deno check */index.ts _shared/*.ts && deno test --allow-env _shared/*.test.ts)` |
+| Edge Function unit tests | `(cd supabase/functions && deno check */index.ts _shared && deno test --allow-env _shared)` then `(cd tools/scan-lab && deno test)` |
 | Edge Function live HTTP tests | `./supabase/scripts/verify-functions.sh` |
 | Regenerate Xcode project | `apps/ios/scripts/generate-project.sh` |
 | Open iOS app | `./apps/ios/scripts/generate-project.sh` then `open apps/ios/WatchApp.xcodeproj` |
@@ -62,7 +62,7 @@ If a change makes any of those files wrong, the PR is not done.
 
 ## Rules
 
-1. Run the relevant checks before done. iOS: `WatchAppTests` (including `SchemaContractTests`) and, for UI changes, `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh`. That script runs only the journeys the diff can affect. Do not widen a page-specific change to `--all`; use `--all` only when the user asks or before a release. Read screenshots only for the screens it selects. When you add a screen or a journey, update `SCREENS` in `affected-tests.py`. SQL: apply migrations on a local Supabase (`supabase db reset`). GitHub Actions runs `WatchAppTests` on Mac Catalyst for every pull request and on the iPhone simulator for pushes to `main` (`.github/workflows/ios-ci.yml`).
+1. Run the relevant checks before done. iOS: `WatchAppTests` (including `SchemaContractTests`) and, for UI changes, `.cursor/skills/verify-watch-app/scripts/run-ui-tests.sh`. That script runs only the journeys the diff can affect. Do not widen a page-specific change to `--all`; use `--all` only when the user asks or before a release. Read screenshots only for the screens it selects. When you add a screen or a journey, update `SCREENS` in `affected-tests.py`. SQL: apply migrations on a local Supabase (`supabase db reset`). GitHub Actions runs `WatchAppTests` on Mac Catalyst for every pull request and on the iPhone simulator for pushes to `main` (`.github/workflows/ios-ci.yml`). Supabase CI type-checks `_shared` recursively and runs every `*.test.ts` under `supabase/functions/_shared/` plus `tools/scan-lab` tests (`.github/workflows/supabase-ci.yml`).
 2. Ask before adding dependencies or vendors. Do not introduce a second backend, a second auth provider stack, or an ORM.
 3. Keep database, auth, and storage calls behind thin service boundaries so a future backend migration stays localized.
 4. AI keys never ship in the iOS app. Stream or return identification results from the server. Log every AI call (`ai_call`) with cost.
