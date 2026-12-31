@@ -17,6 +17,7 @@
 - `supabase/migrations/0017_live_messaging.sql`: participant-only messaging RLS, blocked-thread hiding, report target checks, `get_thread_messages`, and Realtime on `message_threads`.
 - `supabase/migrations/0018_admin_dashboard.sql`: `admins`, `app_config`, `app_config_audit`, and admin RPCs for the internal dashboard.
 - `supabase/migrations/0019_candidate_match_and_price_groups.sql`: `match_watch_candidates`, `price_group_id`, and `distinguishing_traits`.
+- `supabase/migrations/0020_daily_price_counts.sql`: daily estimates also return `sample_count` and `confidence`.
 - `supabase/seed.sql`: idempotent seed for `watch_catalog`, 13-month `catalog_price_history`, and bundled market prices.
 - `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `watch-artwork`, `superwall-webhook`, `delete-account`, `watch-price`, `ebay-account-deletion`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.
@@ -42,7 +43,7 @@ To test on a second stack, copy `supabase/` to a folder that Docker can mount, c
 
 See `docs/decisions/0065-model-first-scan.md` for the decision and `supabase/functions/_shared/scan/types.ts` for the request and response types.
 
-`identify-watch` reserves a daily scan, reads traits with one AI model, matches them to `watch_models`, and prices the match with `estimate_watch_value` first. Online listings fill in only when that daily cache has no value. See `docs/decisions/0084-daily-price-first-and-owner-multipliers.md`.
+`identify-watch` reserves a daily scan, reads traits with one AI model, matches them to `watch_models`, and prices the match with `estimate_watch_value` first. Online listings fill in only when that daily cache has no value. See `docs/decisions/0085-daily-price-first-and-owner-multipliers.md`.
 
 With `GOOGLE_VISION_API_KEY` set, a JPEG, PNG or WebP photo up to 7 MB goes to Google Cloud Vision Web Detection only after the first read, and only when `lookupGate` finds the name unsure or the matched model's priced versions more than 10% apart. When the pages confirm a listed model, the scan answers from that read. Otherwise the AI reads the photo again with the page titles, after `reserve_ai_second_look` takes a daily-cap slot of kind `look`. A name counts only when one page contains all of its words. The AI's confidence score is not used to decide. `reserve_web_lookup` allows 1,000 searches a calendar month (`web_lookup_month` in `private.ai_limit_settings`). Searches and second looks count toward the daily cap and never use up a scan. The `ai_call` event holds `name_confidence`, `final_confidence` and `lookup` (`skipped`, `capped`, `failed`, `no_pages`, `confirmed`, `kept` or `replaced`). No key means no photo goes to Google. See `docs/decisions/0077-photo-search-for-unsure-names.md` and `docs/decisions/0080-gated-photo-search-and-cross-vendor-fallback.md`.
 

@@ -1,4 +1,4 @@
-# 0084: Daily prices come first, and owner condition adjusts the saved value
+# 0085: Daily prices come first, and owner condition adjusts the saved value
 
 Status: proposed December 31, 2026. Adds to 0064 and 0066. Not deployed.
 
