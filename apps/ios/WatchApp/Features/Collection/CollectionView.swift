@@ -392,18 +392,22 @@ struct CollectionView: View {
         VStack(spacing: 0) {
             let visible = visibleWatches
             ForEach(Array(visible.enumerated()), id: \.element.id) { index, watch in
-                NavigationLink(value: watch) {
-                    WatchListRow(
-                        watch: watch,
-                        valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents,
-                        gainCents: appState.gainLoss(for: watch)?.cents,
-                        tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
-                        showsDivider: index < visible.count - 1,
-                        locksPrices: appState.locksMarketPrices,
-                        unlockPrices: { appState.presentPaywall(.priceLock) }
-                    )
+                ZStack(alignment: .topLeading) {
+                    NavigationLink(value: watch) {
+                        WatchListRow(
+                            watch: watch,
+                            valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents,
+                            gainCents: appState.gainLoss(for: watch)?.cents,
+                            tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
+                            showsDivider: index < visible.count - 1,
+                            locksPrices: appState.locksMarketPrices,
+                            unlockPrices: { appState.presentPaywall(.priceLock) },
+                            publishesAccessibilityID: false
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    AccessibilityStageMarker(identifier: "watch-row-\(watch.brand ?? "watch")")
                 }
-                .buttonStyle(.plain)
             }
         }
     }
@@ -414,18 +418,22 @@ struct CollectionView: View {
             spacing: AppTheme.Space.xs
         ) {
             ForEach(visibleWatches) { watch in
-                NavigationLink(value: watch) {
-                    CollectionWatchCard(
-                        watch: watch,
-                        valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents,
-                        gainCents: appState.gainLoss(for: watch)?.cents,
-                        tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
-                        mode: viewMode,
-                        locksPrices: appState.locksMarketPrices,
-                        unlockPrices: { appState.presentPaywall(.priceLock) }
-                    )
+                ZStack(alignment: .topLeading) {
+                    NavigationLink(value: watch) {
+                        CollectionWatchCard(
+                            watch: watch,
+                            valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents,
+                            gainCents: appState.gainLoss(for: watch)?.cents,
+                            tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
+                            mode: viewMode,
+                            locksPrices: appState.locksMarketPrices,
+                            unlockPrices: { appState.presentPaywall(.priceLock) },
+                            publishesAccessibilityID: false
+                        )
+                    }
+                    .buttonStyle(TactileButtonStyle())
+                    AccessibilityStageMarker(identifier: "watch-card-\(watch.brand ?? "watch")")
                 }
-                .buttonStyle(TactileButtonStyle())
             }
         }
         .padding(.horizontal, AppTheme.Space.md)

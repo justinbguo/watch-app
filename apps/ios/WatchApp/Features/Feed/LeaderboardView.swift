@@ -141,7 +141,6 @@ private struct LeaderboardCard: View {
             LockedPrice(locked: appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }) {
                 MoneyText(cents: entry.collectionValueCents, font: AppTheme.Typography.mono(size: 16, weight: .medium))
                     .fixedSize()
-                    .accessibilityHidden(appState.locksMarketPrices)
             }
         }
         .padding(AppTheme.Space.sm)

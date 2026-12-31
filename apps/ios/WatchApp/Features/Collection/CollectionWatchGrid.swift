@@ -40,6 +40,7 @@ struct CollectionWatchCard: View {
     var mode: CollectionViewMode
     var locksPrices: Bool = false
     var unlockPrices: (() -> Void)? = nil
+    var publishesAccessibilityID: Bool = true
 
     private var deltaText: String {
         gainCents.map { PortfolioChartFormatting.deltaLine(cents: $0, tenthsOfPercent: tenthsOfPercent) } ?? ""
@@ -95,7 +96,9 @@ struct CollectionWatchCard: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(locksPrices ? "\(watch.displayName), Unlock" : "\(watch.displayName), \(priceText), \(deltaText)")
         .background(alignment: .topLeading) {
-            AccessibilityStageMarker(identifier: accessibilityID)
+            if publishesAccessibilityID {
+                AccessibilityStageMarker(identifier: accessibilityID)
+            }
         }
     }
 

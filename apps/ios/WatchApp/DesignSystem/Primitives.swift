@@ -105,6 +105,7 @@ struct WatchListRow<Primary: View, Secondary: View>: View {
     var accessibilityLabel: String
     var locksPrices: Bool = false
     var unlockPrices: (() -> Void)? = nil
+    var publishesAccessibilityID: Bool = true
     @ViewBuilder var primary: Primary
     @ViewBuilder var secondary: Secondary
 
@@ -166,7 +167,9 @@ struct WatchListRow<Primary: View, Secondary: View>: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(accessibilityLabel)
             .background(alignment: .topLeading) {
-                AccessibilityStageMarker(identifier: accessibilityID)
+                if publishesAccessibilityID {
+                    AccessibilityStageMarker(identifier: accessibilityID)
+                }
             }
 
             if showsDivider {
@@ -193,7 +196,8 @@ extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMe
         tenthsOfPercent: Int?,
         showsDivider: Bool,
         locksPrices: Bool = false,
-        unlockPrices: (() -> Void)? = nil
+        unlockPrices: (() -> Void)? = nil,
+        publishesAccessibilityID: Bool = true
     ) {
         self.title = WatchNameFormatting.displayTitle(brand: watch.brand, model: watch.model)
         self.reference = watch.reference
@@ -204,6 +208,7 @@ extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMe
         self.accessibilityLabel = watch.displayName
         self.locksPrices = locksPrices
         self.unlockPrices = unlockPrices
+        self.publishesAccessibilityID = publishesAccessibilityID
         self.primary = WatchListMoney(cents: valueCents, missing: WatchValueCopy.none)
         self.secondary = WatchListMetric(
             text: gainCents.map { PortfolioChartFormatting.deltaLine(cents: $0, tenthsOfPercent: tenthsOfPercent) } ?? "",
@@ -223,6 +228,7 @@ extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMe
         self.accessibilityLabel = item.displayName
         self.locksPrices = false
         self.unlockPrices = nil
+        self.publishesAccessibilityID = true
         if let price = item.estimatedPriceCents {
             self.primary = WatchListMoney(cents: price)
         } else {
@@ -927,6 +933,7 @@ struct LockedPrice<Content: View>: View {
                     .blur(radius: 7)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
+                    .accessibilityElement(children: .ignore)
                 if showsUnlock {
                     Button(action: unlock) {
                         HairlineGhostLabel(content: .text("Unlock"), size: .compact)
@@ -939,6 +946,7 @@ struct LockedPrice<Content: View>: View {
             }
             .padding(2)
             .fixedSize(horizontal: true, vertical: false)
+            .accessibilityElement(children: .contain)
         } else {
             content
         }
