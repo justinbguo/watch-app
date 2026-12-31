@@ -1176,9 +1176,10 @@ final class WatchAppUITests: XCTestCase {
                 app.descendants(matching: .any)["message-watch-context"].waitForExistence(timeout: 5),
                 "Julian's thread should show the seeded watch card"
             )
+            let watchCard = app.descendants(matching: .any)["message-watch-context"]
             XCTAssertTrue(
-                app.staticTexts["Omega Speedmaster Professional"].waitForExistence(timeout: 3),
-                "Watch card should show the full model name when it fits"
+                watchCard.label.contains("Omega Speedmaster Professional"),
+                "Watch card should keep the full model name for VoiceOver"
             )
             attachScreenshot(named: "message-watch-context-\(look)")
         }
