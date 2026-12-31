@@ -415,7 +415,11 @@ struct AddWatchSheet: View {
             estimatedMarketValueCents: isPricing ? nil : ConfirmWatchPresentation.watchValueCents(
                 estimatedValue: estimatedValue,
                 identification: confirmed
-            ),
+            ).map {
+                WatchCondition.applyOwnerMultipliers(
+                    cents: $0, condition: condition, hasBox: hasBox, hasPapers: hasPapers
+                )
+            },
             historicalSeries: identification?.historicalSeries ?? [],
             hasBox: hasBox,
             hasPapers: hasPapers,

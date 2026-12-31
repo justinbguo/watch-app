@@ -1,5 +1,5 @@
 import {
-  aiFailure, lookupConfig, priceAiConfig, readPhoto, type ScanAiConfig, scanAiConfig, type ScanReading,
+  aiFailure, lookupConfig, readPhoto, type ScanAiConfig, scanAiConfig, type ScanReading,
 } from "../_shared/ai.ts";
 import {
   createRequestId,
@@ -15,6 +15,7 @@ import {
 } from "../_shared/scan/lookup.ts";
 import { matchModel } from "../_shared/scan/match.ts";
 import { runPipeline } from "../_shared/scan/pipeline.ts";
+import { matchRationale } from "../_shared/scan/rationale.ts";
 import type { PhotoPages } from "../_shared/scan/read.ts";
 import { Artwork, CanonicalModel, Match, ScanResponse, Traits } from "../_shared/scan/types.ts";
 import {
@@ -24,8 +25,10 @@ import {
   loadArtwork,
   loadCandidates,
   loadFoundPrice,
+  loadLiquidityTier,
   loadMemory,
   loadModelReferenceValues,
+  priceTtlDays,
   priceSubject,
   privateArtworkKey,
   privateArtworkUrl,
@@ -199,16 +202,20 @@ async function estimateFor(
   if (match.kind === "choose") return null;
   const model = match.kind === "sure" ? match.model : null;
   const subject = priceSubject(match, traits, model, null);
-  const found = subject && await loadFoundPrice(admin, subject);
+  // Daily cache is the first source, even when eBay can search.
+  if (model) {
+    const daily = await estimateValue(admin, model.id, { traits });
+    if (daily) return daily;
+  }
+  const ttl = model ? priceTtlDays(await loadLiquidityTier(admin, model.id)) : undefined;
+  const found = subject && await loadFoundPrice(admin, subject, ttl);
   if (found) return found;
   if (!model && match.kind === "unlisted" && subject) {
     // The collector's last price for this name, when the dial still matches. Otherwise watch-price searches.
     const memory = await memoryLoad;
     return memory?.estimate && memory.dial_color === (subject.dial_color ?? null) ? memory.estimate : null;
   }
-  // Our list holds one or two versions of a model, so with eBay on the app asks watch-price for the wider range.
-  if (!model || priceAiConfig().ebay) return null;
-  return await estimateValue(admin, model.id, { traits });
+  return null;
 }
 
 /** Saves the scan, and a copy of the photo only when a picture may still be drawn from it. */
@@ -384,6 +391,7 @@ async function scanPhoto(
       modified: finished.evidence.modified,
       aftermarket: finished.evidence.aftermarket,
       homage: finished.evidence.homage,
+      rationale: match.kind === "sure" ? matchRationale(traits) : undefined,
     };
 
     // The person does not wait for our own records.

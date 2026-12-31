@@ -12,6 +12,13 @@ const ARTWORK_BUCKET = "watch-artwork";
 const PHOTO_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const PRIVATE_URL_SECONDS = 7 * 24 * 60 * 60;
 export const PRICE_MAX_AGE_DAYS = 30;
+
+/** High-liquidity watches go stale sooner. Low-liquidity watches keep the old 30-day window. */
+export function priceTtlDays(tier: string | null | undefined): number {
+  if (tier === "high") return 7;
+  if (tier === "low") return 30;
+  return 14;
+}
 export const MAX_ARTWORK_ATTEMPTS = 3;
 /** Must stay longer than the slowest draw, or two people pay for one picture. */
 export const CLAIM_STALE_MINUTES = 4;
@@ -128,11 +135,35 @@ export function drawableModelIds(match: Match): string[] {
   return [];
 }
 
+/** Liquidity of one reference, or of the model's first priced version. */
+export async function loadLiquidityTier(
+  admin: SupabaseClient, modelId: string, reference?: string | null,
+): Promise<string | null> {
+  let query = admin.from("watch_references").select("liquidity_tier").eq("model_id", modelId);
+  if (reference) query = query.eq("reference_number", reference);
+  const { data, error } = await query.limit(1).maybeSingle<{ liquidity_tier: string }>();
+  if (error) throw new Error(error.message);
+  return data?.liquidity_tier ?? null;
+}
+
+/** The price group of one known reference, when siblings share a value. */
+export async function loadPriceGroupId(
+  admin: SupabaseClient, modelId: string, reference: string,
+): Promise<string | null> {
+  const { data, error } = await admin.from("watch_references").select("price_group_id, reference:reference_number")
+    .eq("model_id", modelId).returns<{ price_group_id: string | null; reference: string }[]>();
+  if (error) throw new Error(error.message);
+  const known = data.find((r) => refKey(r.reference) === refKey(reference));
+  return known?.price_group_id ?? null;
+}
+
 /** The shared price found online, or null when nobody has found one in time. */
-export async function loadFoundPrice(admin: SupabaseClient, subject: PriceSubject): Promise<Estimate | null> {
+export async function loadFoundPrice(
+  admin: SupabaseClient, subject: PriceSubject, maxAgeDays = PRICE_MAX_AGE_DAYS,
+): Promise<Estimate | null> {
   const { data, error } = await admin.from("watch_online_prices").select("estimate")
     .eq("key", priceKey(subject)).eq("status", "ready")
-    .gte("checked_at", new Date(Date.now() - PRICE_MAX_AGE_DAYS * 86_400_000).toISOString())
+    .gte("checked_at", new Date(Date.now() - maxAgeDays * 86_400_000).toISOString())
     .maybeSingle<{ estimate: Estimate }>();
   if (error) throw new Error(error.message);
   return data?.estimate ?? null;

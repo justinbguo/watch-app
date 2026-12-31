@@ -10,6 +10,8 @@ struct ScanResponse: Decodable, Equatable, Sendable {
     var artwork: ScanArtwork
     var modelUsed: String
     var quotaRemaining24h: Int
+    /// One line on what the photo matched. `nil` when the server sent none.
+    var rationale: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case scanID = "scan_id"
@@ -19,6 +21,7 @@ struct ScanResponse: Decodable, Equatable, Sendable {
         case artwork
         case modelUsed = "model_used"
         case quotaRemaining24h = "quota_remaining_24h"
+        case rationale
     }
 }
 
@@ -154,6 +157,9 @@ struct ScanEstimate: Codable, Hashable, Sendable {
     var pricedOn: String? = nil
     /// True when too few listings had this watch's color, so other colors of the model count too.
     var hasOtherColors: Bool? = nil
+    var sampleCount: Int? = nil
+    var sellerCount: Int? = nil
+    var confidence: Double? = nil
 
     enum CodingKeys: String, CodingKey {
         case valueCents = "value_cents"
@@ -164,6 +170,15 @@ struct ScanEstimate: Codable, Hashable, Sendable {
         case sources
         case pricedOn = "priced_on"
         case hasOtherColors = "has_other_colors"
+        case sampleCount = "sample_count"
+        case sellerCount = "seller_count"
+        case confidence
+    }
+
+    /// `based on 12 listings` when a count is present.
+    var sampleCaption: String? {
+        guard let sampleCount, sampleCount > 0 else { return nil }
+        return sampleCount == 1 ? "based on 1 listing" : "based on \(sampleCount) listings"
     }
 }
 
@@ -324,6 +339,8 @@ struct ScanDetails: Codable, Hashable, Sendable {
     var sources: [PriceSource] = []
     var pricedOn: String?
     var hasOtherColors: Bool?
+    var sampleCount: Int? = nil
+    var rationale: String? = nil
     var picture: WatchPicture
     /// The reference the person typed.
     var reference: String?
@@ -373,7 +390,8 @@ enum ScanAnswer {
                     scanID: response.scanID,
                     traits: response.traits,
                     picture: picture(bundledID: nil, artwork: response.artwork, scanID: response.scanID, modelID: nil),
-                    scanEstimate: response.estimate
+                    scanEstimate: response.estimate,
+                    rationale: response.rationale
                 )
             ).priced(response.estimate)
         case .choose, .unknown:
@@ -423,7 +441,8 @@ enum ScanAnswer {
                 modelAliases: aliases,
                 traits: response.traits,
                 picture: picture(bundledID: bundled, artwork: response.artwork, scanID: response.scanID, modelID: modelID),
-                scanEstimate: estimate
+                scanEstimate: estimate,
+                rationale: response.rationale
             )
         ).priced(estimate)
     }
@@ -456,6 +475,7 @@ extension WatchIdentificationResult {
         copy.scan?.sources = estimate.sources ?? []
         copy.scan?.pricedOn = estimate.pricedOn
         copy.scan?.hasOtherColors = estimate.hasOtherColors
+        copy.scan?.sampleCount = estimate.sampleCount
         copy.scan?.isTypicalPrice = estimate.basis == "model"
         return copy
     }

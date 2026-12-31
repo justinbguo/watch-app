@@ -9,6 +9,7 @@ final class WatchScanDecodingTests: XCTestCase {
         XCTAssertEqual(model.name, "Datejust 41")
         XCTAssertEqual(response.estimate?.valueCents, 1_120_000)
         XCTAssertEqual(response.artwork, .pending(key: "look"))
+        XCTAssertNil(response.estimate?.sampleCount)
 
         let result = try XCTUnwrap(ScanAnswer.identification(from: response))
         XCTAssertEqual(result.brand, "Rolex")
@@ -43,6 +44,17 @@ final class WatchScanDecodingTests: XCTestCase {
         XCTAssertEqual(shown.estimatedMarketValueCents, exact.valueCents)
         XCTAssertEqual(shown.scan?.isTypicalPrice, false)
         XCTAssertEqual(shown.choosing(reference: "").scan?.price { $0.reference == nil ? nil : exact }, response.estimate)
+    }
+
+    func testSampleCountAndRationaleDecodeWhenPresent() throws {
+        let estimate = try JSONDecoder().decode(
+            ScanEstimate.self,
+            from: Data(#"{"value_cents":62500,"low_cents":55000,"high_cents":72500,"currency_code":"USD","basis":"listings","sample_count":12,"seller_count":4,"confidence":0.8}"#.utf8)
+        )
+        XCTAssertEqual(estimate.sampleCount, 12)
+        XCTAssertEqual(estimate.sampleCaption, "based on 12 listings")
+        let response = try ScanJSON.response(match: ScanJSON.sure)
+        XCTAssertNil(response.rationale)
     }
 
     func testAWatchSavedBeforeVersionsStillDecodes() throws {

@@ -112,6 +112,35 @@ struct WatchDraft: Hashable {
 enum WatchCondition {
     static let standard = ["Unworn", "Excellent", "Good", "Fair"]
 
+    /// Excellent is the market baseline. Unknown text leaves the price unchanged.
+    static func multiplier(for condition: String?) -> Double {
+        switch condition?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "unworn": 1.08
+        case "excellent": 1
+        case "good": 0.92
+        case "fair": 0.82
+        default: 1
+        }
+    }
+
+    static func boxPapersMultiplier(hasBox: Bool?, hasPapers: Bool?) -> Double {
+        switch (hasBox == true, hasPapers == true) {
+        case (true, true): 1.08
+        case (false, true): 1.04
+        case (true, false): 1.03
+        default: 1
+        }
+    }
+
+    static func applyOwnerMultipliers(
+        cents: Int,
+        condition: String?,
+        hasBox: Bool?,
+        hasPapers: Bool?
+    ) -> Int {
+        Int((Double(cents) * multiplier(for: condition) * boxPapersMultiplier(hasBox: hasBox, hasPapers: hasPapers)).rounded())
+    }
+
     /// Conditions were free text, so a saved value outside the standard list keeps its own choice.
     static func options(including saved: String?) -> [String] {
         let saved = saved?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""

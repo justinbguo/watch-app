@@ -251,6 +251,8 @@ final class FeedSocialTests: XCTestCase {
         XCTAssertEqual(WatchCondition.options(including: "excellent"), WatchCondition.standard)
         XCTAssertEqual(WatchCondition.options(including: "Polished"), ["Polished"] + WatchCondition.standard)
         XCTAssertEqual(WatchCondition.options(including: nil), WatchCondition.standard)
+        XCTAssertEqual(WatchCondition.applyOwnerMultipliers(cents: 10_000, condition: "Good", hasBox: true, hasPapers: true), 9_936)
+        XCTAssertEqual(WatchCondition.applyOwnerMultipliers(cents: 10_000, condition: "Excellent", hasBox: false, hasPapers: false), 10_000)
     }
 
     // MARK: - Follows

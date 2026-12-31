@@ -18,10 +18,12 @@ import {
   estimateReference,
   estimateValue,
   loadBrandModels,
+  loadLiquidityTier,
   loadModel,
   loadModels,
+  loadPriceGroupId,
   loadReport,
-  PRICE_MAX_AGE_DAYS,
+  priceTtlDays,
   rememberWatch,
   runInBackground,
   ScanRow,
@@ -189,13 +191,14 @@ async function sharedPrice(
     }
   }
 
+  const ttl = model ? priceTtlDays(await loadLiquidityTier(admin, model.id, subject.reference)) : 14;
   const { data: claim, error } = await admin.rpc("claim_watch_price", {
     p_user_id: userId,
     p_key: priceKey(subject),
     p_subject: subject,
     p_ai_model: config.model,
     p_daily_limit: config.dailyLimit,
-    p_max_age: `${PRICE_MAX_AGE_DAYS} days`,
+    p_max_age: `${ttl} days`,
   });
   if (error) throw new Error(error.message);
   const old: Price | null = claim.old_estimate && { status: "ready", estimate: claim.old_estimate };
@@ -230,7 +233,12 @@ async function priceForScan(
   admin: Admin, userId: string, scan: PriceScanRow, modelId: string | null, reference: string | null,
 ): Promise<PriceResponse> {
   const model = scan.match.kind === "sure" ? scan.match.model : modelId ? await loadModel(admin, modelId) : null;
-  const subject = priceSubject(scan.match, scan.traits, model, null);
+  const withGroup = async (subject: PriceSubject | null): Promise<PriceSubject | null> => {
+    if (!subject || !model || !subject.reference) return subject;
+    const group = await loadPriceGroupId(admin, model.id, subject.reference);
+    return group ? { ...subject, price_group_id: group } : subject;
+  };
+  const subject = await withGroup(priceSubject(scan.match, scan.traits, model, null));
   if (!subject) return { price: NONE, report: null };
   const answer = (a: Answer, asked: PriceSubject, before: Answer | null = null): PriceResponse => {
     const report: PriceReport = {
@@ -246,7 +254,7 @@ async function priceForScan(
   };
   let exact: Answer | null = null;
   if (model && reference) {
-    const picked = priceSubject(scan.match, scan.traits, model, reference)!;
+    const picked = (await withGroup(priceSubject(scan.match, scan.traits, model, reference)))!;
     const [{ error }, known] = await Promise.all([
       admin.from("watch_scans").update({ chosen_model_id: model.id, chosen_reference: reference }).eq("id", scan.id),
       estimateReference(admin, model, reference),
@@ -257,7 +265,12 @@ async function priceForScan(
     if (exact.price.status !== "none") return answer(exact, picked);
   }
   const loadSpare = () => model ? estimateValue(admin, model.id, { traits: scan.traits }) : Promise.resolve(null);
-  const response = answer(await sharedPrice(admin, userId, subject, model, loadSpare), subject, exact);
+  // Daily cache first. Listings only fill in when that cache has no value.
+  if (model) {
+    const daily = await loadSpare();
+    if (daily) return answer({ price: { status: "ready", estimate: daily }, report: null, isSaved: true, isOwn: true }, subject!);
+  }
+  const response = answer(await sharedPrice(admin, userId, subject!, model, loadSpare), subject!, exact);
   const price = response.price;
   if (!model && scan.match.kind === "unlisted" && scan.match.name && price.status === "ready") {
     // Kept for this collector's next scan of the name, so it skips the search when the dial still matches.
