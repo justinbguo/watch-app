@@ -69,6 +69,8 @@ eBay allows 5,000 searches a day. `take_ebay_call` counts each one before it is 
 
 `watch-price` also returns `report`: what the photo said, each search, and each listing with the reason it was left out. The dial color is part of the search and of the saved price. `has_other_colors` marks a price that needed other colors. The saved report never holds eBay listings, so they come back only from the search that found them. See `docs/decisions/0074-color-in-prices-and-a-price-report.md`.
 
+`scan_watch_memory` (`0012_scan_watch_memory.sql`) keeps each collector's own unlisted names: the private picture and the last price for the dial color. It is written by `watch-artwork` and `watch-price`, and read by `identify-watch`, so a rescan shows the same picture and price even after the watch is deleted. It is never shared, and account deletion removes it. Prices are still shared by brand, name, metal and dial, as before.
+
 To review names that scans could not place, run this in the SQL editor:
 
 ```sql

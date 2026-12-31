@@ -19,6 +19,7 @@ import {
   loadReport,
   PRICE_MAX_AGE_DAYS,
   priceSubject,
+  rememberWatch,
   runInBackground,
   ScanRow,
   StoredReport,
@@ -216,7 +217,15 @@ async function priceForScan(
     if (exact.price.status !== "none") return answer(exact, picked);
   }
   const spare = model ? await estimateValue(admin, model.id, { traits: scan.traits }) : null;
-  return answer(await sharedPrice(admin, userId, subject, model, spare), subject, exact);
+  const response = answer(await sharedPrice(admin, userId, subject, model, spare), subject, exact);
+  const price = response.price;
+  if (!model && scan.match.kind === "unlisted" && scan.match.name && price.status === "ready") {
+    // Kept for this collector's next scan of the name, so it skips the search when the dial still matches.
+    await rememberWatch(admin, userId, { brand: scan.match.brand, name: scan.match.name }, {
+      dial_color: scan.traits.dial_color ?? null, estimate: price.estimate,
+    });
+  }
+  return response;
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {

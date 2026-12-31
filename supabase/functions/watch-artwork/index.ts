@@ -21,6 +21,7 @@ import {
   MAX_ARTWORK_ATTEMPTS,
   privateArtworkKey,
   privateArtworkUrl,
+  rememberWatch,
   runInBackground,
   saveArtwork,
   savePrivateArtwork,
@@ -92,6 +93,10 @@ async function draw(
     await (isPrivate ? savePrivateArtwork : saveArtwork)(admin, path, drawn.webp);
     const { error } = await finish({ status: "ready", storage_path: path, cost_usd: usd });
     if (error) throw new Error(error.message);
+    if (isPrivate && scan.match.kind === "unlisted" && scan.match.name) {
+      // Kept for this collector's later scans of the same name, even after the watch is deleted.
+      await rememberWatch(admin, userId, { brand: scan.match.brand, name: scan.match.name }, { picture_path: path });
+    }
     await closeCall({ status: "ok", cost_usd: usd });
     await admin.from("events").insert({
       user_id: userId,

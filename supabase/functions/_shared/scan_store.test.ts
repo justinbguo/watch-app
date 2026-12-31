@@ -1,6 +1,12 @@
 import { assertEquals } from "@std/assert";
 import { CanonicalModel, CloseMatch } from "./scan/types.ts";
-import { ArtworkRow, artworkState, drawableModelIds } from "./scan_store.ts";
+import { ArtworkRow, artworkState, drawableModelIds, memoryKey } from "./scan_store.ts";
+
+Deno.test("a name is remembered under lowercase words, one row per brand and name", () => {
+  assertEquals(memoryKey("Timex", "T80"), "timex.t80");
+  assertEquals(memoryKey("Seiko", "Prospex Diver"), "seiko.prospex-diver");
+  assertEquals(memoryKey("Timex", "T80"), memoryKey("  TIMEX ", "t80"));
+});
 
 const NOW = Date.parse("2026-12-28T12:00:00Z");
 const row = (fields: Partial<ArtworkRow>): ArtworkRow => ({

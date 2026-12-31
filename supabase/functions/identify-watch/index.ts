@@ -18,9 +18,11 @@ import {
   loadArtwork,
   loadCatalog,
   loadFoundPrice,
+  loadMemory,
   loadModel,
   priceSubject,
   privateArtworkKey,
+  privateArtworkUrl,
   runInBackground,
   saveScanPhoto,
   scanPhotoPath,
@@ -49,23 +51,36 @@ const fail = (code: ApiError["code"], message: string, status: number): Result<n
   err({ code, message, status });
 
 async function artworkFor(
-  admin: Admin, scanId: string, match: Match, traits: Traits, canDraw: boolean,
+  admin: Admin, userId: string, scanId: string, match: Match, traits: Traits, canDraw: boolean,
 ): Promise<Artwork> {
-  if (match.kind === "unlisted" && canDraw) return { status: "pending", key: privateArtworkKey(scanId) };
+  if (match.kind === "unlisted") {
+    // The collector's own picture of this name is shown again, so a rescan draws nothing new.
+    const memory = match.name ? await loadMemory(admin, userId, match) : null;
+    if (memory?.picture_path) {
+      return { status: "ready", key: privateArtworkKey(scanId), url: await privateArtworkUrl(admin, memory.picture_path) };
+    }
+    return canDraw ? { status: "pending", key: privateArtworkKey(scanId) } : { status: "none" };
+  }
   if (match.kind !== "sure") return { status: "none" };
   const key = lookKey(lookOf(match.model.id, traits));
   return artworkState(await loadArtwork(admin, key), key, canDraw, (path) => artworkUrl(admin, path));
 }
 
 /** Null when the options are different models: the price waits for the person's pick. */
-async function estimateFor(admin: Admin, match: Match, traits: Traits) {
+async function estimateFor(admin: Admin, userId: string, match: Match, traits: Traits) {
   const ids = drawableModelIds(match);
   if (ids.length > 1) return null;
   const model = match.kind === "sure" ? match.model : ids[0] ? await loadModel(admin, ids[0]) : null;
   const subject = priceSubject(match, traits, model, null);
   const found = subject && await loadFoundPrice(admin, subject);
+  if (found) return found;
+  if (!model && match.kind === "unlisted" && subject) {
+    // The collector's last price for this name, when the dial still matches. Otherwise watch-price searches.
+    const memory = await loadMemory(admin, userId, match);
+    return memory?.estimate && memory.dial_color === (subject.dial_color ?? null) ? memory.estimate : null;
+  }
   // Our list holds one or two versions of a model, so with eBay on the app asks watch-price for the wider range.
-  if (found || !model || priceAiConfig().ebay) return found;
+  if (!model || priceAiConfig().ebay) return null;
   return await estimateValue(admin, model.id, { traits });
 }
 
@@ -194,12 +209,12 @@ async function scanPhoto(
     const canDraw = Boolean(config.openaiKey) && isDrawableMime(photo.mime);
     const scanId = crypto.randomUUID();
     const save = async () => {
-      const artwork = await artworkFor(admin, scanId, match, traits, canDraw);
+      const artwork = await artworkFor(admin, userId, scanId, match, traits, canDraw);
       const keepPhoto = canDraw && (match.kind === "choose" || artwork.status === "pending");
       await saveScan(admin, userId, { id: scanId, traits, match, modelUsed: read.model, photo: keepPhoto ? photo : null });
       return artwork;
     };
-    const [artwork, estimate] = await Promise.all([save(), estimateFor(admin, match, traits)]);
+    const [artwork, estimate] = await Promise.all([save(), estimateFor(admin, userId, match, traits)]);
     const response: ScanResponse = {
       scan_id: scanId, match, traits, estimate, artwork,
       model_used: read.model,

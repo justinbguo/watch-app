@@ -107,7 +107,7 @@ export const storable = (ls: readonly Listing[]) => ls.filter((l) => !l.seller);
 /** Matches by name, so chrono24.co.uk is caught as well. */
 const isBlocked = (url: string) => siteOf(url).split(".").some((part) => BLOCKED_NAMES.has(part));
 
-const words = (s: string): string[] =>
+export const words = (s: string): string[] =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]+/g) ?? [];
 /** Every word of the model name must be in the listing's title. */
 function isNamed(name: string, title: string): boolean {

@@ -1,7 +1,7 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { logStructured } from "./http.ts";
 import { editionIn } from "./scan/looks.ts";
-import { PriceSubject, priceKey, VersionPrice, VersionPrices } from "./scan/price.ts";
+import { PriceSubject, priceKey, VersionPrice, VersionPrices, words } from "./scan/price.ts";
 import { refKey } from "./scan/references.ts";
 import { Artwork, CanonicalModel, Estimate, KnownReference, Match, PriceReport, Traits } from "./scan/types.ts";
 import { extensionForMime, AllowedImageMime } from "./validation.ts";
@@ -207,6 +207,45 @@ export async function privateArtworkUrl(admin: SupabaseClient, path: string): Pr
 }
 
 export const privateArtworkKey = (scanId: string) => `scan.${scanId}`;
+
+/** `brand.name` in lowercase words, e.g. `timex.t80`. Matches the check in the migration. */
+export function memoryKey(brand: string, name: string): string {
+  return `${words(brand).join("-")}.${words(name).join("-")}`;
+}
+
+export interface WatchMemory {
+  readonly picture_path: string | null;
+  readonly dial_color: string | null;
+  readonly estimate: Estimate | null;
+}
+
+/** What this collector's own scans have kept for one unlisted name. Null when they never scanned it. */
+export async function loadMemory(admin: SupabaseClient, userId: string, name: { brand: string; name: string }): Promise<WatchMemory | null> {
+  const { data, error } = await admin.from("scan_watch_memory")
+    .select("picture_path, dial_color, estimate")
+    .eq("user_id", userId).eq("name_key", memoryKey(name.brand, name.name))
+    .maybeSingle<WatchMemory>();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+/** Keeps a picture or a price for later scans. A failed write only costs the next scan a redraw or a search. */
+export async function rememberWatch(
+  admin: SupabaseClient,
+  userId: string,
+  name: { brand: string; name: string },
+  fields: { picture_path?: string; dial_color?: string | null; estimate?: Estimate },
+): Promise<void> {
+  const { error } = await admin.from("scan_watch_memory").upsert({
+    user_id: userId,
+    name_key: memoryKey(name.brand, name.name),
+    brand: name.brand,
+    name: name.name,
+    ...fields,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "user_id,name_key" });
+  if (error) logStructured("error", "scan_memory_save_failed", { error: error.message });
+}
 
 export async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes)));
