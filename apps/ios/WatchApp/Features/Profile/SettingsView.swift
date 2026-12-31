@@ -49,13 +49,15 @@ struct SettingsView: View {
                     .minimumScaleFactor(0.75)
                     .accessibilityIdentifier("profile-membership-copy")
                 Spacer(minLength: AppTheme.Space.sm)
-                CompactHeaderPillButton(
-                    title: "Upgrade",
-                    systemImage: "crown.fill",
-                    accessibilityID: "profile-upgrade",
-                    accessibilityLabel: "Upgrade"
-                ) {
-                    appState.presentPaywall(.settingsUpgrade)
+                if appState.entitlementState.plan != .lifetime {
+                    CompactHeaderPillButton(
+                        title: "Upgrade",
+                        systemImage: "crown.fill",
+                        accessibilityID: "profile-upgrade",
+                        accessibilityLabel: "Upgrade"
+                    ) {
+                        appState.presentPaywall(.settingsUpgrade)
+                    }
                 }
             }
             .padding(.horizontal, AppTheme.Space.md)

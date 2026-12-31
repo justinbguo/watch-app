@@ -11,7 +11,7 @@ The approved business model replaces the old Annual `$119.88` / Monthly `$19.99`
 
 - Monthly is `$9.99/mo`, a quiet anchor with no free trial.
 - Annual is `$49.99/year` (`$4.16/mo`) with a `Save 58%` pill, pre-selected, and a 7-day free trial.
-- Lifetime is a `$149.99` non-consumable. Restore Purchases restores it. It stays paid with a null expiry until a refund or revoke.
+- Lifetime is a `$149.99` non-consumable. Restore Purchases restores it. It stays paid with a null expiry until a refund or revoke. Settings hides the Upgrade pill on Lifetime.
 - The rescue offer is 50% off the first Annual year: `$24.99/year` (`$2.08/mo`).
 - Placeholder App Store product IDs: `watchapp.standard.monthly`, `watchapp.standard.annual`, `watchapp.standard.annual.rescue`, `watchapp.standard.lifetime`.
 - The tester-only Premium product leaves `PricingCatalog`. Old local stores can still decode `premiumAnnual`.

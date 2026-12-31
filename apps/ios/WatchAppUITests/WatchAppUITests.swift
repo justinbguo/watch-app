@@ -1668,6 +1668,13 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["paywall-annual"].exists)
         XCTAssertTrue(app.buttons["paywall-monthly"].exists)
         XCTAssertTrue(app.buttons["paywall-lifetime"].exists)
+        XCTAssertTrue(app.buttons["paywall-monthly"].isHittable, "Monthly stays fully visible above the trial CTA")
+        XCTAssertTrue(app.buttons["paywall-lifetime"].isHittable, "Lifetime stays fully visible above the trial CTA")
+        XCTAssertLessThan(
+            app.buttons["paywall-lifetime"].frame.maxY,
+            app.buttons["paywall-start-trial"].frame.minY,
+            "All three plan cards sit above the sticky trial CTA"
+        )
         attachScreenshot(named: "paywall-primary-annual")
 
         XCTAssertTrue(app.buttons["paywall-close"].waitForExistence(timeout: 5))
@@ -1701,6 +1708,18 @@ final class WatchAppUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Annual plan rescue"].waitForExistence(timeout: 5))
         attachScreenshot(named: "profile-annual-rescue")
+    }
+
+    func testLifetimePlanHidesTheSettingsUpgradePill() throws {
+        launchSkippingOnboarding()
+        openSettings()
+        let lifetime = app.buttons["tester-tier-lifetime"]
+        for _ in 0..<6 where !lifetime.isHittable { app.swipeUp() }
+        XCTAssertTrue(lifetime.waitForExistence(timeout: 5))
+        lifetime.tap()
+        XCTAssertTrue(app.staticTexts["Lifetime plan"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["profile-upgrade"].exists, "Lifetime is the top tier, so Settings hides Upgrade")
+        attachScreenshot(named: "settings-lifetime-no-upgrade")
     }
 
     func testCaptureTenCoreScreens() throws {

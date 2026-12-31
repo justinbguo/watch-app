@@ -65,6 +65,7 @@ FOLLOW = ["testFollowCollectorAndSeeFollowLists"]
 PAYWALL = [
     "testPrimaryPaywallDismissOpensTheGiftAndXKeepsFree",
     "testRescuePaywallClaimRecordsDiscountedStandard",
+    "testLifetimePlanHidesTheSettingsUpgradePill",
 ]
 CORE_SCREENS = ["testCaptureTenCoreScreens"]
 # One pass over the app, for a change that reaches most screens. `--all` before a release covers the rest.

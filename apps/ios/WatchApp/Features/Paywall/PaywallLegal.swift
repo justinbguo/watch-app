@@ -201,7 +201,7 @@ struct PaywallPlanPicker: View {
             }
         }
         // Room for the badge that sits on the top edge.
-        .padding(.top, AppTheme.Space.sm)
+        .padding(.top, AppTheme.Space.xs)
     }
 
     private func planCard(
@@ -326,9 +326,9 @@ struct PaywallTimeline: View {
         layout {
             ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
                 let mark = Image(systemName: step.symbolName)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(index == 0 ? AppTheme.Color.buttonLabel : AppTheme.Color.accent)
-                    .frame(width: 32, height: 32)
+                    .frame(width: 24, height: 24)
                     .background(index == 0 ? AppTheme.Color.buttonFill : AppTheme.Color.accentMuted, in: Circle())
                     .accessibilityHidden(true)
                 Group {
@@ -338,7 +338,7 @@ struct PaywallTimeline: View {
                             words(step, index, alignment: .leading)
                         }
                     } else {
-                        VStack(spacing: AppTheme.Space.xs) {
+                        VStack(spacing: AppTheme.Space.xxs) {
                             mark
                                 .frame(maxWidth: .infinity)
                                 .background { connector(index) }

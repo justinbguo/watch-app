@@ -69,18 +69,20 @@ struct PaywallView: View {
                 // Clears the close button.
                 .padding(.trailing, AppTheme.TapTarget.minimum + AppTheme.Space.md)
                 WatchFan(watches: fanWatches, front: $frontWatch, reach: 2)
-                    .frame(minHeight: 120, maxHeight: 260)
+                    .frame(minHeight: 88, maxHeight: 148)
                     .accessibilityLabel("Watches")
             }
         } sheet: {
-            VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+                // Plan cards stay above the trial timeline so Monthly and Lifetime
+                // remain fully visible above the sticky CTA on short phones.
+                PaywallPlanPicker(selection: $selectedPlan)
                 if selectedPlan == .standardAnnual {
                     PaywallTimeline(
                         steps: timeline(for: selectedPricing),
                         sizing: [timeline(for: PricingCatalog.annual), timeline(for: PricingCatalog.annual, offer: .rescue)]
                     )
                 }
-                PaywallPlanPicker(selection: $selectedPlan)
             }
         } footer: {
             PrimaryButton(
