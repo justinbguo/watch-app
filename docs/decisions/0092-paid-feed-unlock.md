@@ -1,4 +1,4 @@
-# 0091: Paid plans unlock the Feed
+# 0092: Paid plans unlock the Feed
 
 Date: 2026-12-31
 Status: Accepted
