@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreMedia
 import PhotosUI
 import UIKit
 import SwiftUI
@@ -630,6 +631,7 @@ struct AddWatchCaptureView: View {
     @State private var libraryThumbnail: UIImage?
     @State private var previewFrame: CGRect = .zero
     @State private var reticleRect: CGRect = .zero
+    @State private var watchInFrame = false
 
     private var reticleFrame: ReticleFrame {
         ReticleFrame(
@@ -703,7 +705,7 @@ struct AddWatchCaptureView: View {
             if usesSimulatorCapture {
                 Color.black
             } else if cameraAuthorized {
-                CameraPreviewView(torchOn: torchOn) { data in
+                CameraPreviewView(torchOn: torchOn, onWatchInFrame: { watchInFrame = $0 }) { data in
                     if let data {
                         onPhoto(data, reticleFrame)
                     } else {
@@ -758,7 +760,7 @@ struct AddWatchCaptureView: View {
     private var reticle: some View {
         VStack(spacing: AppTheme.Space.sm) {
             RoundedRectangle(cornerRadius: AppTheme.Layout.cameraReticleRadius, style: .continuous)
-                .stroke(Color.white.opacity(0.42), lineWidth: AppTheme.Layout.cameraReticleStroke)
+                .stroke(watchInFrame ? AppTheme.Color.emerald : Color.white.opacity(0.42), lineWidth: AppTheme.Layout.cameraReticleStroke)
                 .frame(width: AppTheme.Layout.cameraReticle, height: AppTheme.Layout.cameraReticle)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { reticleRect = $0 }
                 .accessibilityHidden(true)
@@ -940,11 +942,13 @@ extension Notification.Name {
 /// Live camera preview for device capture. One session owns preview and stills.
 struct CameraPreviewView: UIViewRepresentable {
     var torchOn: Bool = false
+    var onWatchInFrame: ((Bool) -> Void)? = nil
     var onPhoto: ((Data?) -> Void)? = nil
 
     func makeUIView(context: Context) -> PreviewView {
         let view = PreviewView()
         context.coordinator.onPhoto = onPhoto
+        context.coordinator.onWatchInFrame = onWatchInFrame
         context.coordinator.attach(to: view)
         context.coordinator.setTorch(torchOn)
         return view
@@ -952,6 +956,7 @@ struct CameraPreviewView: UIViewRepresentable {
 
     func updateUIView(_ uiView: PreviewView, context: Context) {
         context.coordinator.onPhoto = onPhoto
+        context.coordinator.onWatchInFrame = onWatchInFrame
         context.coordinator.setTorch(torchOn)
     }
 
@@ -963,11 +968,16 @@ struct CameraPreviewView: UIViewRepresentable {
         Coordinator()
     }
 
-    final class Coordinator: NSObject, AVCapturePhotoCaptureDelegate {
+    final class Coordinator: NSObject, AVCapturePhotoCaptureDelegate, AVCaptureVideoDataOutputSampleBufferDelegate {
         var onPhoto: ((Data?) -> Void)?
+        var onWatchInFrame: ((Bool) -> Void)?
         private let session = AVCaptureSession()
         private let output = AVCapturePhotoOutput()
+        private let videoOutput = AVCaptureVideoDataOutput()
         private let sessionQueue = DispatchQueue(label: "timebox.camera.session")
+        private let visionQueue = DispatchQueue(label: "timebox.camera.vision")
+        private var lastVisionAt = Date.distantPast
+        private var lastInFrame: Bool?
         private var observer: NSObjectProtocol?
         private var device: AVCaptureDevice?
         private var lastTorchOn: Bool?
@@ -996,6 +1006,11 @@ struct CameraPreviewView: UIViewRepresentable {
                 }
                 if session.canAddOutput(output) {
                     session.addOutput(output)
+                }
+                videoOutput.alwaysDiscardsLateVideoFrames = true
+                videoOutput.setSampleBufferDelegate(self, queue: visionQueue)
+                if session.canAddOutput(videoOutput) {
+                    session.addOutput(videoOutput)
                 }
                 session.commitConfiguration()
                 if !session.isRunning {
@@ -1045,6 +1060,23 @@ struct CameraPreviewView: UIViewRepresentable {
                 if session.isRunning {
                     session.stopRunning()
                 }
+            }
+        }
+
+        func captureOutput(
+            _ output: AVCaptureOutput,
+            didOutput sampleBuffer: CMSampleBuffer,
+            from connection: AVCaptureConnection
+        ) {
+            let now = Date()
+            guard now.timeIntervalSince(lastVisionAt) >= 0.2 else { return }
+            lastVisionAt = now
+            guard let buffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+            let inFrame = WatchInFrame.detect(pixelBuffer: buffer)
+            guard inFrame != lastInFrame else { return }
+            lastInFrame = inFrame
+            DispatchQueue.main.async { [weak self] in
+                self?.onWatchInFrame?(inFrame)
             }
         }
 

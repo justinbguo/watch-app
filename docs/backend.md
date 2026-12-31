@@ -19,6 +19,7 @@
 - `supabase/migrations/0019_candidate_match_and_price_groups.sql`: `match_watch_candidates`, `price_group_id`, and `distinguishing_traits`.
 - `supabase/migrations/0020_daily_price_counts.sql`: daily estimates also return `sample_count` and `confidence`.
 - `supabase/migrations/0021_scan_feedback.sql`: `watch_scan_feedback`, `record_scan_feedback`, and `watch_scan_accuracy_weekly`.
+- `supabase/migrations/0022_watch_model_fun_fact.sql`: optional curated `watch_models.fun_fact`.
 - `supabase/seed.sql`: idempotent seed for `watch_catalog`, 13-month `catalog_price_history`, and bundled market prices.
 - `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `watch-artwork`, `superwall-webhook`, `delete-account`, `watch-price`, `ebay-account-deletion`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.

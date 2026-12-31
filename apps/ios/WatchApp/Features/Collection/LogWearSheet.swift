@@ -28,6 +28,7 @@ struct LogWearSheet: View {
     @State private var photoData: Data?
     @State private var prefilledPhotoData: Data?
     @State private var torchOn = false
+    @State private var watchInFrame = false
     @State private var note = ""
     @State private var prefilledNote = ""
     @State private var postsToFeed = false
@@ -208,7 +209,8 @@ struct LogWearSheet: View {
     private var cameraBackground: some View {
         WristShotCameraPreview(
             torchOn: torchOn,
-            deniedMessage: "Choose a photo from your library or skip for now."
+            deniedMessage: "Choose a photo from your library or skip for now.",
+            watchInFrame: $watchInFrame
         ) { data in
             photoData = data
             advance()
@@ -227,6 +229,7 @@ struct LogWearSheet: View {
                 trailingTitle: photoData == nil ? "Skip" : "Keep",
                 onTrailing: advance,
                 onLibrary: { showPhotoPicker = true },
+                watchInFrame: watchInFrame,
                 onSimulatorPhoto: { data in
                     photoData = data
                     advance()

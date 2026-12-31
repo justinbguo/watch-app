@@ -37,6 +37,7 @@ struct WristShotCameraPreview: View {
     var torchOn: Bool
     var deniedMessage: String
     var onPhoto: (Data) -> Void
+    @Binding var watchInFrame: Bool
 
     @State private var cameraAuthorized = false
 
@@ -50,7 +51,7 @@ struct WristShotCameraPreview: View {
                     endPoint: .bottom
                 )
             } else if cameraAuthorized {
-                CameraPreviewView(torchOn: torchOn) { data in
+                CameraPreviewView(torchOn: torchOn, onWatchInFrame: { watchInFrame = $0 }) { data in
                     guard let data else { return }
                     Haptics.mediumImpact()
                     onPhoto(data)
@@ -108,6 +109,7 @@ struct WristShotCameraHUD: View {
     var onTrailing: () -> Void = {}
     var onLibrary: () -> Void
     /// Simulator only. A device delivers its photo through `WristShotCameraPreview`.
+    var watchInFrame = false
     var onSimulatorPhoto: (Data?) -> Void
 
     var body: some View {
@@ -141,7 +143,7 @@ struct WristShotCameraHUD: View {
 
             VStack(spacing: AppTheme.Space.sm) {
                 RoundedRectangle(cornerRadius: AppTheme.Layout.cameraReticleRadius, style: .continuous)
-                    .stroke(Color.white.opacity(0.55), lineWidth: AppTheme.Layout.cameraReticleStroke)
+                    .stroke(watchInFrame ? AppTheme.Color.emerald : Color.white.opacity(0.55), lineWidth: AppTheme.Layout.cameraReticleStroke)
                     .frame(width: AppTheme.Layout.cameraReticle, height: AppTheme.Layout.cameraReticle)
                     .accessibilityHidden(true)
 

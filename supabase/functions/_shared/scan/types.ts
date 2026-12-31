@@ -144,6 +144,8 @@ export interface ScanResponse {
   homage?: boolean;
   /** One line on what the photo matched, such as `matched on dial text and bezel`. */
   rationale?: string;
+  /** A curated sentence from `watch_models.fun_fact`. Never AI-generated. */
+  fun_fact?: string;
 }
 
 /** POST /functions/v1/watch-artwork. Starts or checks a picture. Repeat until it is not pending. */

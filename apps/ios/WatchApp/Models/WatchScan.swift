@@ -45,6 +45,8 @@ struct ScanResponse: Decodable, Equatable, Sendable {
     var quotaRemaining24h: Int
     /// One line on what the photo matched. `nil` when the server sent none.
     var rationale: String? = nil
+    /// A curated model fact. `nil` when the server sent none.
+    var funFact: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case scanID = "scan_id"
@@ -55,6 +57,7 @@ struct ScanResponse: Decodable, Equatable, Sendable {
         case modelUsed = "model_used"
         case quotaRemaining24h = "quota_remaining_24h"
         case rationale
+        case funFact = "fun_fact"
     }
 }
 
@@ -381,6 +384,7 @@ struct ScanDetails: Codable, Hashable, Sendable {
     var isTypicalPrice: Bool?
     var sampleCount: Int? = nil
     var rationale: String? = nil
+    var funFact: String? = nil
 
     var ticket: PriceTicket { PriceTicket(scanID: scanID, modelID: modelID, reference: reference) }
     var modelTicket: PriceTicket { PriceTicket(scanID: scanID, modelID: modelID) }
@@ -424,7 +428,8 @@ enum ScanAnswer {
                     traits: response.traits,
                     picture: picture(bundledID: nil, artwork: response.artwork, scanID: response.scanID, modelID: nil),
                     scanEstimate: response.estimate,
-                    rationale: response.rationale
+                    rationale: response.rationale,
+                    funFact: response.funFact
                 )
             ).priced(response.estimate)
         case .choose, .unknown:
@@ -475,7 +480,8 @@ enum ScanAnswer {
                 traits: response.traits,
                 picture: picture(bundledID: bundled, artwork: response.artwork, scanID: response.scanID, modelID: modelID),
                 scanEstimate: estimate,
-                rationale: response.rationale
+                rationale: response.rationale,
+                funFact: response.funFact
             )
         ).priced(estimate)
     }
