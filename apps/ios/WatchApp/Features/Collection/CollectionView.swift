@@ -299,10 +299,11 @@ struct CollectionView: View {
                     ) {
                         MoneyText(
                             cents: displayedValueCents,
-                            font: AppTheme.Typography.moneyLarge,
+                            font: AppTheme.Typography.collectionTotal,
+                            tracking: AppTheme.Tracking.collectionTotal,
+                            usesTabularDigits: false,
                             accessibilityName: appState.locksMarketPrices ? LockedPriceCopy.accessibilityLabel : nil
                         )
-                            .tracking(AppTheme.Tracking.hero)
                             .accessibilityIdentifier("portfolio-value")
                     }
                 }

@@ -11,7 +11,7 @@
 - Tabs: `profile-tab-collection` (`profile-watch` opens Watch Detail), `profile-tab-wishlist` (`profile-wishlist-watch` opens Wishlist detail), and `profile-tab-posts` (`collector-post`, `profile-post-menu`).
 - Settings, Plan: `profile-membership-copy` (`Free plan · up to 10 watches`, `Monthly plan`, `Annual plan`, or `Annual plan rescue`), `profile-upgrade`, `profile-restore`.
 - Settings, Account: `profile-public`, `profile-stat-friends` (`X/3`), `profile-blocked-users`.
-- Settings, Sign in and Preferences: `profile-continue-apple`, `profile-continue-google`, `profile-appearance`, `profile-haptics`, and a plain Currency row.
+- Settings, Sign in and Preferences: `profile-continue-apple`, `profile-continue-google`, `profile-appearance`, `profile-haptics`, a plain Currency row, and `profile-font-licenses`, which opens the OFL notices.
 - Settings, Delete Account: two alerts, then local state is wiped and the onboarding hook returns.
 - Settings, Tester controls: feed lock, tier switcher, `tester-feed-activity`, `tester-add-follower`, `tester-load-demo`, `tester-reset-onboarding`.
 

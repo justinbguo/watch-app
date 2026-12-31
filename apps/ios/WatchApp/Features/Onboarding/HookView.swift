@@ -72,7 +72,7 @@ struct HookView: View {
                 .scaledToFit()
                 .frame(width: 36, height: 36)
             Text("TimeBox")
-                .font(AppTheme.Typography.inter(size: 24, weight: .bold, relativeTo: .title2))
+                .font(AppTheme.Typography.inter(size: 24, weight: .semibold, relativeTo: .title2))
                 .tracking(AppTheme.Tracking.title)
                 .foregroundStyle(AppTheme.WatchStage.ink)
         }

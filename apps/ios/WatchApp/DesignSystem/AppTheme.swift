@@ -275,11 +275,17 @@ enum AppTheme {
     }
 
     enum Typography {
-        static let display = inter(size: 34, weight: .bold, relativeTo: .largeTitle)
-        static let largeTitle = inter(size: 34, weight: .bold, relativeTo: .largeTitle)
-        static let title = inter(size: 22, weight: .bold, relativeTo: .title2)
-        /// One headline per onboarding step, and the paywall headline.
-        static let stepTitle = inter(size: 28, weight: .bold, relativeTo: .title)
+        static let display = inter(size: 34, weight: .semibold, relativeTo: .largeTitle)
+        static let largeTitle = inter(size: 34, weight: .semibold, relativeTo: .largeTitle)
+        static let title = inter(size: 22, weight: .semibold, relativeTo: .title2)
+        /// One headline per onboarding step. Paywall headlines use `paywallHeadline`.
+        static let stepTitle = inter(size: 28, weight: .semibold, relativeTo: .title)
+        /// Paywall headlines only. Instrument Serif is slender, so it sits a step above `stepTitle`.
+        static let paywallHeadline = instrumentSerif(size: 32, relativeTo: .title)
+        /// Rescue offer hero, such as `50% off`.
+        static let paywallDisplay = instrumentSerif(size: 80, relativeTo: .largeTitle)
+        /// Collection portfolio total only. Other prices stay on JetBrains Mono.
+        static let collectionTotal = instrumentSerif(size: 48, relativeTo: .largeTitle)
         static let title3 = inter(size: 20, weight: .semibold, relativeTo: .title3)
         static let headline = inter(size: 17, weight: .semibold, relativeTo: .headline)
         static let body = inter(size: 17, weight: .regular, relativeTo: .body)
@@ -328,6 +334,7 @@ enum AppTheme {
         static let interBoldName = "Inter-Bold"
         static let jetBrainsMonoMediumName = "JetBrainsMono-Medium"
         static let jetBrainsMonoBoldName = "JetBrainsMono-Bold"
+        static let instrumentSerifRegularName = "InstrumentSerif-Regular"
 
         enum Weight {
             case regular
@@ -386,6 +393,19 @@ enum AppTheme {
             return UIFont(name: name, size: 16) != nil
         }
 
+        /// Instrument Serif Regular for the paywall headline and the Collection total.
+        /// Falls back to the system serif when the bundled cut is missing.
+        static func instrumentSerif(size: CGFloat, relativeTo textStyle: Font.TextStyle) -> Font {
+            if UIFont(name: instrumentSerifRegularName, size: size) != nil {
+                return .custom(instrumentSerifRegularName, size: size, relativeTo: textStyle)
+            }
+            return .system(size: size, weight: .regular, design: .serif)
+        }
+
+        static func isCustomInstrumentSerifAvailable() -> Bool {
+            UIFont(name: instrumentSerifRegularName, size: 16) != nil
+        }
+
         private static func fallbackWeight(_ weight: Weight) -> Font.Weight {
             switch weight {
             case .regular: return .regular
@@ -399,8 +419,14 @@ enum AppTheme {
     enum Tracking {
         /// Large hero balances, about -1.1 pt.
         static let hero: CGFloat = -1.1
-        /// 28 pt step headlines in onboarding and on the paywall.
+        /// Collection portfolio total in Instrument Serif. Milder than mono hero tracking.
+        static let collectionTotal: CGFloat = -0.8
+        /// 28 pt step headlines in onboarding.
         static let stepTitle: CGFloat = -1.1
+        /// Paywall headlines in Instrument Serif. Serifs collide under Inter's tight tracking.
+        static let paywallHeadline: CGFloat = -0.4
+        /// Rescue `50% off` display.
+        static let paywallDisplay: CGFloat = -1.6
         /// Screen titles and section headers. Tighter than body headlines.
         static let title: CGFloat = -0.6
         /// Prices, deltas, and watch references.
@@ -607,7 +633,7 @@ enum AppTheme {
 
     static func applyChrome() {
         let titleFont = UIFont(name: Typography.interSemiBoldName, size: 17) ?? .boldSystemFont(ofSize: 17)
-        let largeTitleFont = UIFont(name: Typography.interBoldName, size: 34) ?? .boldSystemFont(ofSize: 34)
+        let largeTitleFont = UIFont(name: Typography.interSemiBoldName, size: 34) ?? .systemFont(ofSize: 34, weight: .semibold)
         let bodyFont = UIFont(name: Typography.interRegularName, size: 17) ?? .systemFont(ofSize: 17)
 
         let navigation = UINavigationBarAppearance()

@@ -950,6 +950,8 @@ struct EmptyState: View {
 struct MoneyText: View {
     let cents: Int
     var font: Font = Tokens.Typography.money
+    var tracking: CGFloat = Tokens.Tracking.numeric
+    var usesTabularDigits: Bool = true
     var signed: Bool = false
     var color: Color = Tokens.Color.textPrimary
     var accessibilityName: String? = nil
@@ -957,12 +959,24 @@ struct MoneyText: View {
     var body: some View {
         Text(signed ? CurrencyMath.formatSignedUSD(cents: cents) : CurrencyMath.formatUSD(cents: cents))
             .font(font)
-            .monospacedDigit()
-            .tracking(Tokens.Tracking.numeric)
+            .modifier(TabularDigitsIfNeeded(enabled: usesTabularDigits))
+            .tracking(tracking)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
             .foregroundStyle(signed ? (cents >= 0 ? Tokens.Color.positive : Tokens.Color.negative) : color)
             .accessibilityLabel(accessibilityName ?? (signed ? CurrencyMath.formatSignedUSD(cents: cents) : CurrencyMath.formatUSD(cents: cents)))
+    }
+}
+
+private struct TabularDigitsIfNeeded: ViewModifier {
+    var enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.monospacedDigit()
+        } else {
+            content
+        }
     }
 }
 

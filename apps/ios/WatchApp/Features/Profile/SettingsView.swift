@@ -6,6 +6,7 @@ struct SettingsView: View {
     @State private var showDeleteStepOne = false
     @State private var showDeleteStepTwo = false
     @State private var restoreMessage: String?
+    @State private var showFontLicenses = false
 
     var body: some View {
         SettingsPage(title: "Settings", stageID: "settings") {
@@ -17,6 +18,14 @@ struct SettingsView: View {
             TesterControls()
         }
         .onAppear { appState.track("settings_opened") }
+        .customPopup(
+            isPresented: $showFontLicenses,
+            style: .card,
+            accessibilityID: "font-licenses-popup",
+            closeAccessibilityID: "font-licenses-close"
+        ) {
+            FontLicensesCard()
+        }
         .alert("Delete account?", isPresented: $showDeleteStepOne) {
             Button("Continue", role: .destructive) {
                 showDeleteStepTwo = true
@@ -166,9 +175,17 @@ struct SettingsView: View {
                 title: "Currency",
                 subtitle: "TimeBox prices collections in US dollars.",
                 systemImage: "dollarsign.circle",
-                showsDivider: false
+                showsDivider: true
             ) {
                 SettingsValue(text: appState.preferences.currencyCode, isNumeric: true)
+            }
+            SettingsRow(
+                title: "Font licenses",
+                systemImage: "textformat",
+                showsDivider: false,
+                accessibilityID: "profile-font-licenses"
+            ) {
+                showFontLicenses = true
             }
         }
     }
@@ -198,6 +215,48 @@ struct SettingsView: View {
     private var planLabel: String {
         let label = appState.entitlementState.plan.profilePlanLabel
         return appState.entitlementState.isRescueOffer ? "\(label) rescue" : label
+    }
+}
+
+/// Bundled OFL notices for Inter, JetBrains Mono, and Instrument Serif.
+struct FontLicensesCard: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+            Text("Font licenses")
+                .font(AppTheme.Typography.title3)
+                .tracking(AppTheme.Tracking.title)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("font-licenses-title")
+            ScrollView {
+                Text(FontLicenseCopy.combinedNotice)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("font-licenses-body")
+            }
+            .scrollIndicators(.hidden)
+            .frame(maxHeight: 360)
+        }
+    }
+}
+
+enum FontLicenseCopy {
+    static var combinedNotice: String {
+        [
+            notice(named: "Inter-OFL", fallback: "Inter is licensed under the SIL Open Font License, Version 1.1."),
+            notice(named: "OFL", fallback: "JetBrains Mono is licensed under the SIL Open Font License, Version 1.1."),
+            notice(named: "InstrumentSerif-OFL", fallback: "Instrument Serif is licensed under the SIL Open Font License, Version 1.1.")
+        ].joined(separator: "\n\n")
+    }
+
+    private static func notice(named resource: String, fallback: String) -> String {
+        guard let url = Bundle.main.url(forResource: resource, withExtension: "txt"),
+              let text = try? String(contentsOf: url, encoding: .utf8),
+              !text.isEmpty else {
+            return fallback
+        }
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 

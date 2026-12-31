@@ -85,6 +85,7 @@ final class WatchArtworkAssetTests: XCTestCase {
             XCTAssertTrue(AppTheme.Typography.isCustomInterAvailable(weight: weight), "Inter \(weight)")
             XCTAssertTrue(AppTheme.Typography.isCustomMonoAvailable(weight: weight), "JetBrains Mono \(weight)")
         }
+        XCTAssertTrue(AppTheme.Typography.isCustomInstrumentSerifAvailable(), "Instrument Serif Regular")
     }
 
     func testLaunchLogoResolvesAtSplashPointSize() {

@@ -125,12 +125,14 @@ struct OnboardingStageHeader: View {
     let title: String
     var subtitle: String?
     let titleID: String
+    var titleFont: Font = AppTheme.Typography.stepTitle
+    var titleTracking: CGFloat = AppTheme.Tracking.stepTitle
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
             Text(title)
-                .font(AppTheme.Typography.stepTitle)
-                .tracking(AppTheme.Tracking.stepTitle)
+                .font(titleFont)
+                .tracking(titleTracking)
                 .foregroundStyle(AppTheme.WatchStage.ink)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier(titleID)
