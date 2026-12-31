@@ -1,4 +1,4 @@
-# 0086: The camera shows when a watch is in frame, and models may carry a curated fact
+# 0087: The camera shows when a watch is in frame, and models may carry a curated fact
 
 Status: proposed December 31, 2026. Not deployed.
 
