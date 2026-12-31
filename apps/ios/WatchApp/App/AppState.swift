@@ -1,6 +1,19 @@
 import Foundation
 import Combine
+import Observation
 import UIKit
+
+/// Holds in-flight scan pictures, prices, and reports apart from `AppState` so polling updates
+/// only redraw the scan views that read them instead of every mounted tab.
+@MainActor
+@Observable
+final class ScanProgressStore {
+    var pictures: [String: WatchPicture] = [:]
+    var prices: [PriceTicket: ScanEstimate] = [:]
+    /// Kept in memory only, because eBay's listings may not be saved.
+    var reports: [PriceTicket: PriceReport] = [:]
+    var pricing: Set<PriceTicket> = []
+}
 
 @MainActor
 final class AppState: ObservableObject {
@@ -46,12 +59,8 @@ final class AppState: ObservableObject {
     let purchases: PurchaseCoordinator
     private let scanner: WatchScanning
     private let polling: ScanPolling
-    @Published private var scanPictures: [String: WatchPicture] = [:]
+    private let scanProgress = ScanProgressStore()
     private var pictureRequests: [String: Task<Void, Never>] = [:]
-    @Published private var scanPrices: [PriceTicket: ScanEstimate] = [:]
-    /// Kept in memory only, because eBay's listings may not be saved.
-    @Published private var priceReports: [PriceTicket: PriceReport] = [:]
-    @Published private var priceRequests: Set<PriceTicket> = []
     @Published var lastPurchaseError: String?
     private var cloudSync: CloudSync?
     private var feedSync: FeedSync?
@@ -504,7 +513,7 @@ final class AppState: ObservableObject {
     /// The newest picture for a scan. Saved watches carry their own copy.
     func picture(for details: ScanDetails) -> WatchPicture {
         guard details.picture.bundledID == nil else { return details.picture }
-        return scanPictures[details.scanID] ?? details.picture
+        return scanProgress.pictures[details.scanID] ?? details.picture
     }
 
     /// Asks for the generated picture until it is ready. It outlives the Add Watch screens, so the answer never waits.
@@ -525,11 +534,13 @@ final class AppState: ObservableObject {
                 _ = await WatchPictureStore.shared.load(key: key, url: url)
             }
             track("watch_picture_resolved", properties: ["result": resolved.url == nil ? "unavailable" : "ready"])
-            scanPictures[scanID] = resolved
+            scanProgress.pictures[scanID] = resolved
+            var updatedWatch = false
             for watch in watches where watch.picture?.scanID == scanID && watch.picture?.isPending == true {
                 service.setPicture(resolved, watchID: watch.id)
+                updatedWatch = true
             }
-            refresh()
+            if updatedWatch { refresh() }
         }
     }
 
@@ -541,38 +552,42 @@ final class AppState: ObservableObject {
         }
     }
 
-    func price(for ticket: PriceTicket) -> ScanEstimate? { scanPrices[ticket] }
+    func price(for ticket: PriceTicket) -> ScanEstimate? { scanProgress.prices[ticket] }
 
-    func isPricing(_ ticket: PriceTicket) -> Bool { priceRequests.contains(ticket) }
+    func isPricing(_ ticket: PriceTicket) -> Bool { scanProgress.pricing.contains(ticket) }
 
-    func priceReport(for ticket: PriceTicket) -> PriceReport? { priceReports[ticket] }
+    func priceReport(for ticket: PriceTicket) -> PriceReport? { scanProgress.reports[ticket] }
 
     /// The server answers from its last search when there is one, so this rarely starts a new one.
     func loadPriceReport(_ ticket: PriceTicket) {
-        if priceReports[ticket] == nil { startPriceRequest(ticket) }
+        if scanProgress.reports[ticket] == nil { startPriceRequest(ticket) }
     }
 
     /// Looks for a price online. It outlives the Add Watch screens, so nobody waits for it to save.
     func requestPrice(_ ticket: PriceTicket) {
-        if scanPrices[ticket] == nil { startPriceRequest(ticket) }
+        if scanProgress.prices[ticket] == nil { startPriceRequest(ticket) }
     }
 
     private func startPriceRequest(_ ticket: PriceTicket) {
-        guard priceRequests.insert(ticket).inserted else { return }
+        guard scanProgress.pricing.insert(ticket).inserted else { return }
         let start = ContinuousClock.now
         Task { [weak self, scanner, polling] in
             let answer = await polling.price(ticket, scanner: scanner)
             guard let self else { return }
-            priceRequests.remove(ticket)
-            if let report = answer?.report { priceReports[ticket] = report }
+            scanProgress.pricing.remove(ticket)
+            if let report = answer?.report { scanProgress.reports[ticket] = report }
             guard case .ready(let estimate) = answer?.price, estimate.valueCents > 0 else {
                 track("watch_price_resolved", properties: ["result": "none", "duration_ms": Self.milliseconds(since: start)])
                 return
             }
             track("watch_price_resolved", properties: ["result": "ready", "duration_ms": Self.milliseconds(since: start)])
-            scanPrices[ticket] = estimate
-            for watch in watches where watch.price?.ticket == ticket { service.setPrice(estimate, watchID: watch.id) }
-            refresh()
+            scanProgress.prices[ticket] = estimate
+            var updatedWatch = false
+            for watch in watches where watch.price?.ticket == ticket {
+                service.setPrice(estimate, watchID: watch.id)
+                updatedWatch = true
+            }
+            if updatedWatch { refresh() }
         }
     }
 
