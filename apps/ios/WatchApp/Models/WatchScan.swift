@@ -339,8 +339,6 @@ struct ScanDetails: Codable, Hashable, Sendable {
     var sources: [PriceSource] = []
     var pricedOn: String?
     var hasOtherColors: Bool?
-    var sampleCount: Int? = nil
-    var rationale: String? = nil
     var picture: WatchPicture
     /// The reference the person typed.
     var reference: String?
@@ -348,6 +346,8 @@ struct ScanDetails: Codable, Hashable, Sendable {
     var scanEstimate: ScanEstimate?
     /// True while the shown price comes from similar watches instead of a known version.
     var isTypicalPrice: Bool?
+    var sampleCount: Int? = nil
+    var rationale: String? = nil
 
     var ticket: PriceTicket { PriceTicket(scanID: scanID, modelID: modelID, reference: reference) }
     var modelTicket: PriceTicket { PriceTicket(scanID: scanID, modelID: modelID) }
