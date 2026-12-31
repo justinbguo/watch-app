@@ -190,6 +190,7 @@ enum AddWatchStage: String, Equatable, CaseIterable {
     case choose
     case result
     case confirm
+    case saved
 }
 
 enum AddWatchFlow {
@@ -204,6 +205,8 @@ enum AddWatchFlow {
     static func stageAfterIdentification() -> AddWatchStage { .result }
 
     static func stageAfterResult() -> AddWatchStage { .confirm }
+
+    static func stageAfterSave() -> AddWatchStage { .saved }
 
     /// Search is a list, so it keeps the card. Every other stage fills the screen.
     static func usesFullScreenChrome(for stage: AddWatchStage) -> Bool {

@@ -100,12 +100,9 @@ struct AddWatchSheet: View {
                     onReference: identification?.scan?.modelID == nil ? nil : openReference,
                     onReport: identification?.scan == nil ? nil : { showsReport = true },
                     onFix: identification?.scan?.modelID == nil ? nil : rejectAnswer,
+                    onClose: close,
                     onContinue: { move(to: AddWatchFlow.stageAfterResult()) }
                 )
-                .overlay(alignment: .topTrailing) {
-                    CloseIconButton(accessibilityID: "add-watch-close", action: close)
-                        .padding(AppTheme.Space.md)
-                }
             case .confirm:
                 AhaMomentView(
                     identification: confirmed,
@@ -123,9 +120,28 @@ struct AddWatchSheet: View {
                     hasPapers: $hasPapers,
                     errorMessage: errorMessage,
                     onReport: identification?.scan == nil || isRenamed ? nil : { showsReport = true },
+                    onClose: close,
                     onConfirm: save
                 )
-                .modifier(StageChrome(onClose: close))
+            case .saved:
+                WatchSavedView(
+                    brand: brand,
+                    model: model,
+                    reference: reference,
+                    slug: confirmed?.catalogID,
+                    picture: picture,
+                    photoData: photoData,
+                    collectionTotalCents: appState.collectionValueCents,
+                    watchValueCents: isPricing ? nil : ConfirmWatchPresentation.watchValueCents(
+                        estimatedValue: estimatedValue,
+                        identification: confirmed
+                    ),
+                    watchLowCents: confirmed?.scan?.lowCents,
+                    watchHighCents: confirmed?.scan?.highCents,
+                    purchasePriceCents: CurrencyMath.cents(fromDollarString: purchasePrice),
+                    onDone: close,
+                    onScanAnother: resetForAnotherScan
+                )
             }
         }
         .animation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion), value: stage)
@@ -397,11 +413,36 @@ struct AddWatchSheet: View {
         )
         do {
             try appState.addWatch(draft)
-            close()
+            Haptics.success()
+            move(to: AddWatchFlow.stageAfterSave())
         } catch {
             errorMessage = "This plan is at its watch limit."
             appState.presentPaywall(.featureGate)
         }
+    }
+
+    private func resetForAnotherScan() {
+        work?.cancel()
+        work = nil
+        identification = nil
+        photoData = nil
+        photo = nil
+        response = nil
+        prompt = nil
+        sampleID = nil
+        query = ""
+        brand = ""
+        model = ""
+        reference = ""
+        purchasePrice = ""
+        estimatedValue = ""
+        notes = ""
+        condition = nil
+        hasBox = nil
+        hasPapers = nil
+        identifyingFinished = false
+        errorMessage = nil
+        move(to: .camera)
     }
 
     private func close() {

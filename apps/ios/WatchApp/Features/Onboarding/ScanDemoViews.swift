@@ -34,6 +34,7 @@ struct WatchScanResultView: View {
     var onReport: (() -> Void)? = nil
     /// Opens Search. `nil` for a watch the person picked by name.
     var onFix: (() -> Void)? = nil
+    var onClose: (() -> Void)? = nil
     var onContinue: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -41,6 +42,11 @@ struct WatchScanResultView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var labelCount = 0
     @State private var isShown = false
+    @State private var showsDetails = false
+
+    private var hasDetails: Bool {
+        onReference != nil || (onReport != nil && !isPricing) || onFix != nil
+    }
 
     /// Labels need a cutout to point at and room to sit.
     private var showsLabels: Bool { artworkSample != nil && !typeSize.isAccessibilitySize }
@@ -64,14 +70,29 @@ struct WatchScanResultView: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            OnboardingFooter(background: AppTheme.ScanPage.ground, bottomPadding: onFix == nil ? AppTheme.Space.lg : 0) {
+            OnboardingFooter(background: AppTheme.ScanPage.ground, bottomPadding: AppTheme.Space.lg) {
                 PrimaryButton(title: "Continue", accessibilityID: "scan-result-continue", action: onContinue)
-                if let onFix { link("Not the right watch?", id: "scan-result-fix", action: onFix) }
             }
         }
         // Daylight uses an emerald button; Evening, on the green stage, uses a white one.
         .environment(\.primaryButtonKind, colorScheme == .dark ? .white : .emerald)
         .background { ScanPageBackground().ignoresSafeArea() }
+        .overlay(alignment: .topTrailing) {
+            if let onClose {
+                CloseIconButton(accessibilityID: "add-watch-close", action: onClose)
+                    .padding(AppTheme.Space.md)
+            }
+        }
+        .customPopup(isPresented: $showsDetails, style: .tray, accessibilityID: "scan-details-tray") {
+            ScanDetailsTray(
+                hasReference: result.scan?.reference != nil,
+                hasPrice: result.estimatedMarketValueCents != nil,
+                onReference: onReference.map { action in { showsDetails = false; action() } },
+                onReport: (onReport != nil && !isPricing) ? { showsDetails = false; onReport?() } : nil,
+                onFix: onFix.map { action in { showsDetails = false; action() } },
+                onClose: { showsDetails = false }
+            )
+        }
         .task { await reveal() }
     }
 
@@ -209,14 +230,38 @@ struct WatchScanResultView: View {
                 if !showsLabels, !facts.isEmpty { caption(facts) }
             }
             if let cents = result.estimatedMarketValueCents { worth(cents) } else { noEstimate }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: AppTheme.Space.lg) { questions }
-                VStack(spacing: 0) { questions }
-            }
+            if hasDetails { detailsRow }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, AppTheme.Space.lg)
+    }
+
+    private var detailsRow: some View {
+        Button {
+            Haptics.lightImpact()
+            showsDetails = true
+        } label: {
+            VStack(spacing: 0) {
+                Rectangle()
+                    .fill(AppTheme.ScanPage.ink.opacity(0.16))
+                    .frame(height: 1)
+                HStack {
+                    Text("Details and corrections")
+                        .font(AppTheme.Typography.inter(size: 15, weight: .medium, relativeTo: .subheadline))
+                        .foregroundStyle(AppTheme.ScanPage.ink)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(AppTheme.ScanPage.dim)
+                }
+                .frame(minHeight: AppTheme.TapTarget.minimum)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, AppTheme.Space.xs)
+        .accessibilityIdentifier("scan-result-details")
     }
 
     /// "Green dial, steel case, fluted bezel".
@@ -227,20 +272,6 @@ struct WatchScanResultView: View {
             .map { "\($0.value.lowercased()) \($0.label.lowercased())" }
             .joined(separator: ", ")
         return words.prefix(1).uppercased() + words.dropFirst()
-    }
-
-    @ViewBuilder
-    private var questions: some View {
-        if let onReference {
-            link(result.scan?.reference == nil ? "Know the reference?" : "Change the reference", id: "scan-result-reference", action: onReference)
-        }
-        if let onReport, !isPricing {
-            link(PriceReportCopy.link(hasPrice: result.estimatedMarketValueCents != nil), id: "price-report-open", action: onReport)
-        }
-    }
-
-    private func link(_ title: String, id: String, action: @escaping () -> Void) -> some View {
-        TextLinkButton(title: title, tint: AppTheme.ScanPage.ink.opacity(0.8), accessibilityID: id, action: action)
     }
 
     private func caption(_ text: String) -> some View {
@@ -485,5 +516,80 @@ struct WatchScanHeroArtwork: View {
         .frame(maxWidth: fillsWidth ? .infinity : size)
         .frame(width: fillsWidth ? nil : size, height: size)
         .accessibilityHidden(true)
+    }
+}
+
+/// Secondary actions for the scan result, tucked under one row so the price page stays calm.
+private struct ScanDetailsTray: View {
+    let hasReference: Bool
+    let hasPrice: Bool
+    var onReference: (() -> Void)?
+    var onReport: (() -> Void)?
+    var onFix: (() -> Void)?
+    var onClose: () -> Void
+
+    var body: some View {
+        EditTray(
+            title: "Details and corrections",
+            saveTitle: "Done",
+            titleID: "scan-details-title",
+            closeID: "scan-details-close",
+            saveID: "scan-details-done",
+            onClose: onClose,
+            onSave: onClose
+        ) {
+            VStack(spacing: 0) {
+                if let onReference {
+                    row(
+                        title: hasReference ? "Change the reference" : "Know the reference?",
+                        subtitle: "Enter the reference number for a tighter estimate.",
+                        id: "scan-result-reference",
+                        action: onReference
+                    )
+                }
+                if let onReport {
+                    row(
+                        title: PriceReportCopy.link(hasPrice: hasPrice),
+                        subtitle: "See what we read and which listings counted.",
+                        id: "price-report-open",
+                        action: onReport
+                    )
+                }
+                if let onFix {
+                    row(
+                        title: "Not the right watch?",
+                        subtitle: "Search the catalog by name instead.",
+                        id: "scan-result-fix",
+                        action: onFix
+                    )
+                }
+            }
+        }
+    }
+
+    private func row(title: String, subtitle: String, id: String, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.lightImpact()
+            action()
+        } label: {
+            HStack(spacing: AppTheme.Space.md) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(AppTheme.Typography.headline)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                    Text(subtitle)
+                        .font(AppTheme.Typography.feedMeta)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(AppTheme.Color.textTertiary)
+            }
+            .padding(.vertical, AppTheme.Space.md)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
     }
 }

@@ -196,6 +196,19 @@ enum AppTheme {
         static let ink = FlatButton.adaptive(light: 0x1B2620, dark: 0xF2F7F4)
         static let dim = FlatButton.adaptive(light: 0x5D625A, dark: 0xB3C2BA)
         static let accent = FlatButton.adaptive(light: 0x006039, dark: 0x9FF0C6)
+        /// Inverted ink for text sitting on an `ink`-filled pill (like the selected Condition segment).
+        static let invertedInk = FlatButton.adaptive(light: 0xFFFFFF, dark: 0x0B1F17)
+        /// Checkmark ink on an `accent`-filled circle.
+        static let accentInk = FlatButton.adaptive(light: 0xFFFFFF, dark: 0x0B1F17)
+        /// Soft panel fill for tiles and the condition bar.
+        static let panel = SwiftUI.Color(uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(hex: 0xF2F7F4, alpha: 0.08)
+                : UIColor(hex: 0xFFFFFF, alpha: 0.62)
+        })
+        /// Recessed watch-box slot on the Saved page.
+        static let slotTop = FlatButton.adaptive(light: 0xD1C6B4, dark: 0x041510)
+        static let slotBottom = FlatButton.adaptive(light: 0xE2D9CA, dark: 0x0C2F22)
         /// The page edge under the footer, matching the bottom of the background.
         static let ground = FlatButton.adaptive(light: 0xDDD4C5, dark: 0x061C14)
         static let stoneTop = SwiftUI.Color(uiColor: UIColor(hex: 0xF3EEE5))
