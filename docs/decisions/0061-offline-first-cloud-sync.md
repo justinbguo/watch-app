@@ -19,7 +19,7 @@ A sync runs at launch, on foreground, 1 second after an edit, and when the app e
 
 ## Synced columns
 
-`SyncTables` lists them. `SchemaContractTests` checks each one against the migrations. `invite_code`, `feed_unlocked_at`, and onboarding progress do not travel through `CloudSync`. `FeedSync` owns the invite gate and Social Feed; see `docs/decisions/0063-social-feed-sync-uploads-and-referrals.md`. Wear-log history and messages stay local.
+`SyncTables` lists them. `SchemaContractTests` checks each one against the migrations. `invite_code`, `feed_unlocked_at`, and onboarding progress do not travel through `CloudSync`. `FeedSync` owns the invite gate and Social Feed; see `docs/decisions/0063-social-feed-sync-uploads-and-referrals.md`. Wear-log history syncs through `CloudSync`; see `docs/decisions/0088-wear-log-cloud-sync.md`. Messages stay local.
 
 ## Consequences
 

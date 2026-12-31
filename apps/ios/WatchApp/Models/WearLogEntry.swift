@@ -1,7 +1,8 @@
 import Foundation
 
-/// Local-only wear history. There is no `wear_logs` table in `0001_initial_schema.sql`.
-/// `LocalWatchAppService` persists these entries in the on-device JSON store.
+/// Wear history. `LocalWatchAppService` writes these to the on-device JSON store first.
+/// `CloudSync` copies them to `public.wear_logs`. `feedPostID` stays on the device:
+/// `FeedSync` owns the wear-to-post link.
 struct WearLogEntry: Identifiable, Codable, Hashable {
     var id: UUID
     var watchID: UUID

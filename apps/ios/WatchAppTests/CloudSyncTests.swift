@@ -99,6 +99,51 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertTrue(tablet.store.watches.isEmpty)
         XCTAssertTrue(tablet.store.valuations.isEmpty)
         XCTAssertTrue(tablet.store.wearLogs.isEmpty)
+        let wearCount = await phone.server.count("wear_logs")
+        XCTAssertEqual(wearCount, 0)
+    }
+
+    func testWearLogReachesASecondDevice() async throws {
+        let (phone, tablet, id) = try await twoDevicesWithOneWatch()
+        let wear = try phone.service.logWear(watchID: id, on: Date(), note: "Desk day")
+        try await expectSynced(phone)
+        try await expectSynced(tablet)
+
+        let copy = try XCTUnwrap(tablet.store.wearLogs.first)
+        XCTAssertEqual(copy.id, wear.id)
+        XCTAssertEqual(copy.watchID, id)
+        XCTAssertEqual(copy.note, "Desk day")
+        XCTAssertTrue(SyncMerge.pending(in: phone.store).isEmpty)
+        XCTAssertTrue(SyncMerge.pending(in: tablet.store).isEmpty)
+    }
+
+    func testWearNoteEditsReachTheOtherDevice() async throws {
+        let (phone, tablet, id) = try await twoDevicesWithOneWatch()
+        _ = try phone.service.logWear(watchID: id, on: Date(), note: "Morning")
+        try await expectSynced(phone)
+        try await expectSynced(tablet)
+        _ = try tablet.service.logWear(watchID: id, on: Date(), note: "Evening")
+        try await expectSynced(tablet)
+        try await expectSynced(phone)
+
+        XCTAssertEqual(phone.store.wearLogs.first?.note, "Evening")
+        XCTAssertEqual(tablet.store.wearLogs.count, 1)
+    }
+
+    func testWearPhotoUploadsAndDownloads() async throws {
+        let server = FakeServer()
+        let phone = makeDevice(server)
+        let tablet = makeDevice(server)
+        let watch = try phone.service.addWatch(draft("Rolex"))
+        try await expectSynced(phone)
+        let wear = try phone.service.logWear(
+            watchID: watch.id, on: Date(), note: nil, photoData: Data([9, 8, 7])
+        )
+        try await expectSynced(phone)
+        try await expectSynced(tablet)
+        let path = try XCTUnwrap(wear.photoPath)
+        XCTAssertEqual(tablet.store.wearLogs.first?.photoPath, path)
+        XCTAssertEqual(tablet.service.photoData(path: path), Data([9, 8, 7]))
     }
 
     func testAnEditBeatsADeleteFromEitherSide() async throws {
@@ -223,6 +268,7 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertEqual(phone.store.wearLogs.first?.watchID, moved.id)
         XCTAssertFalse(phone.store.valuations.isEmpty)
         XCTAssertTrue(SyncMerge.pending(in: phone.store).isEmpty)
+        XCTAssertEqual(phone.store.wearLogs.count, 1)
     }
 
     func testAppleDataNeverUploadsToAnotherAccount() async throws {
@@ -280,6 +326,17 @@ final class CloudSyncTests: XCTestCase {
         json["sync"] = nil
         let decoded = try JSONDecoder().decode(LocalStore.self, from: JSONSerialization.data(withJSONObject: json))
         XCTAssertNil(decoded.sync.ownerID)
+
+        var synced = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: encoder.encode(LocalStore.fresh())) as? [String: Any]
+        )
+        var sync = try XCTUnwrap(synced["sync"] as? [String: Any])
+        sync.removeValue(forKey: "wearLogs")
+        synced["sync"] = sync
+        let withoutWears = try JSONDecoder().decode(
+            LocalStore.self, from: JSONSerialization.data(withJSONObject: synced)
+        )
+        XCTAssertTrue(withoutWears.sync.wearLogs.isEmpty)
     }
 
     /// Needs a local stack:
@@ -305,9 +362,11 @@ final class CloudSyncTests: XCTestCase {
         var photographed = draft("Rolex", cents: 1_085_001)
         photographed.photoPath = path
         let watch = try phone.service.addWatch(photographed)
+        _ = try phone.service.logWear(watchID: watch.id, on: Date(), note: "Desk day")
         let wishes = try ["A", "B", "C"].map { try phone.service.addWishlistItem(wish($0)).id }
         try await expectSynced(phone)
         try await expectSynced(tablet)
+        XCTAssertEqual(tablet.store.wearLogs.first?.note, "Desk day")
         XCTAssertEqual(tablet.store.profile.handle, "@\(handle)")
         XCTAssertEqual(tablet.store.watches.first?.costCents, 1_085_001)
         XCTAssertEqual(tablet.store.valuations.count, phone.store.valuations.count)
@@ -347,6 +406,10 @@ final class CloudSyncTests: XCTestCase {
             $0["watch_id"]?.uuid == watch.id
         }
         XCTAssertTrue(left.isEmpty)
+        let wears = try await client.fetchAll("wear_logs").filter {
+            $0["watch_id"]?.uuid == watch.id
+        }
+        XCTAssertTrue(wears.isEmpty)
     }
 
     // MARK: - Helpers
@@ -497,6 +560,16 @@ private actor FakeServer: CloudSyncRemote {
             }
             let owned = (tables[table] ?? [:]).keys.filter { owners[$0] == user }.count
             if table == "watches", let cap, owned >= cap { throw rejection("P0001", status: 400) }
+            if table == "wear_logs" {
+                let watchID = row["watch_id"]?.string
+                let day = row["worn_on"]?.string
+                let clash = (tables[table] ?? [:]).contains { key, existing in
+                    owners[key] == user
+                        && existing["watch_id"]?.string == watchID
+                        && existing["worn_on"]?.string == day
+                }
+                if clash { throw rejection("23505", status: 409) }
+            }
             var saved = row
             saved["updated_at"] = tick()
             if saved["created_at"] == nil { saved["created_at"] = saved["updated_at"] }
@@ -529,6 +602,7 @@ private actor FakeServer: CloudSyncRemote {
         guard tables[table]?[rowID]?["updated_at"]?.string == version else { return false }
         tables[table]?[rowID] = nil
         tables["watch_valuations"] = tables["watch_valuations"]?.filter { $0.value["watch_id"]?.string != rowID }
+        tables["wear_logs"] = tables["wear_logs"]?.filter { $0.value["watch_id"]?.string != rowID }
         return true
     }
 

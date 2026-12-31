@@ -29,5 +29,5 @@ Accepted. Reverses the wear-log removal in 0020 and supersedes 0040: Brushed Ste
 ## Consequences
 
 - `WearLogEntry` gains optional `note`, `photo_path`, and `feed_post_id`. Older `store.json` files decode without it.
-- Wears stay on the device. `0001_initial_schema.sql` has no `wear_logs` table, so a live backend needs a migration.
-- Deleting a watch deletes its wears. Replacing the demo collection clears demo wears.
+- Wears sync through `CloudSync` to `public.wear_logs`; see `docs/decisions/0088-wear-log-cloud-sync.md`.
+- Deleting a watch deletes its wears on the device and on the server. Replacing the demo collection clears demo wears.
