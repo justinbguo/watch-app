@@ -1,7 +1,8 @@
-// deno run --env-file=../../.env --allow-env --allow-read --allow-write=data --allow-net=api.openai.com bench.ts read <practice|held|labels|fresh|pairs|nowatch|unlisted> <model> [note]
+// deno run --env-file=../../.env --allow-env --allow-read --allow-write=data --allow-net=api.openai.com,openrouter.ai bench.ts read <practice|held|labels|fresh|pairs|nowatch|unlisted> <model> [note] [--reader google/gemini-4-hydrogen] [--max-side 1024] [--quality 0.78]
 //   Reads the app's own crops once and saves each answer. Costs money. Saved answers are never read again.
-// deno run --allow-read --allow-write=data bench.ts score <set> <model> [note] [--quiet]
-//   Scores brand, model, dial and metal through the server's own rules. No network.
+//   --reader overrides the model. --max-side and --quality re-encode the JPEG first (needs sips or magick, plus --allow-run --allow-write=/tmp).
+// deno run --allow-read --allow-write=data bench.ts score <set> <model> [note] [--quiet] [--prices fixtures/price-error.json]
+//   Scores brand, model, dial and metal through the server's own rules. --prices adds the share of picks whose value is more than 10% off the true reference.
 import { encodeBase64 } from "@std/encoding/base64";
 import { matchModel, nameModel } from "../../supabase/functions/_shared/scan/match.ts";
 import { sameBrand } from "../../supabase/functions/_shared/scan/models.ts";
@@ -10,6 +11,9 @@ import { namesReference } from "../../supabase/functions/_shared/scan/references
 import type { Match, Traits } from "../../supabase/functions/_shared/scan/types.ts";
 import { buildKnown, type Known, storedWatches } from "./known.ts";
 import { heldLabels, type Label, said, truthOf } from "./score.ts";
+import { parseLabFlags, uploadNote } from "./flags.ts";
+import { priceErrorSummary, type PriceTable, scorePriceError } from "./price-error.ts";
+import { prepareUpload } from "./upload.ts";
 
 const DIR = "data/eval/";
 export interface BenchLabel {
@@ -77,7 +81,9 @@ const ideaFetch = (idea: string, file: string): typeof fetch => async (url, init
   return await fetch(url, { ...init, body: JSON.stringify(body) });
 };
 
-async function read(set: string, model: string, note = "") {
+async function read(
+  set: string, model: string, note = "", upload: { maxSide?: number; quality?: number } = {}, idea = "",
+) {
   if (set === "sealed") throw new Error("Only final.ts may read the sealed photos.");
   const path = savedPath(set, model, note), photos = DIR + FOLDER[set];
   const text = JSON.parse(await Deno.readTextFile(`${photos}text.json`));
@@ -90,8 +96,8 @@ async function read(set: string, model: string, note = "") {
         // Per try, so waiting for a busy provider is not counted as reading time.
         const start = performance.now();
         try {
-          const bytes = await Deno.readFile(photos + j.file);
-          const r = await readTraits({ mime: "image/jpeg", bytes }, text[j.file] ?? [], { model, openaiKey: Deno.env.get("OPENAI_API_KEY"), openrouterKey: Deno.env.get("OPENROUTER_API_KEY"), ...(note && { fetchFn: ideaFetch(note, j.file) }) });
+          const bytes = await prepareUpload(await Deno.readFile(photos + j.file), upload.maxSide, upload.quality);
+          const r = await readTraits({ mime: "image/jpeg", bytes }, text[j.file] ?? [], { model, openaiKey: Deno.env.get("OPENAI_API_KEY"), openrouterKey: Deno.env.get("OPENROUTER_API_KEY"), ...(idea && { fetchFn: ideaFetch(idea, j.file) }) });
           usd += r.usd;
           await Deno.writeTextFile(path, JSON.stringify({ file: j.file, traits: r.traits, name_confidence: r.name_confidence, usd: r.usd, ms: Math.round(performance.now() - start) }) + "\n", { append: true });
           break;
@@ -173,12 +179,17 @@ async function compare(sets: string, names: string[]) {
 }
 
 if (import.meta.main) {
-  const isQuiet = Deno.args.includes("--quiet"), [verb, set, model, ...rest] = Deno.args.filter((a) => a !== "--quiet");
-  if (verb === "read") await read(set!, model!, rest[0]);
+  const isQuiet = Deno.args.includes("--quiet");
+  const flags = parseLabFlags(Deno.args.filter((a) => a !== "--quiet"));
+  const [verb, set, modelArg, ...rest] = flags.rest;
+  const model = flags.reader ?? modelArg;
+  const idea = rest[0] ?? "";
+  const note = uploadNote(flags, idea);
+  if (verb === "read") await read(set!, model!, note, { maxSide: flags.maxSide, quality: flags.quality }, idea);
   else if (verb === "compare") await compare(set!, [model!, ...rest]);
   else {
     const known = knownList(), labels = await labelsOf(set!, known);
-    const saved = await savedAnswers(savedPath(set!, model!, rest[0]));
+    const saved = await savedAnswers(savedPath(set!, model!, note || idea));
     const rs = labels.flatMap((l) => {
       const s = saved.find((r) => r.file === l.file);
       return s ? [scoreOne(l, s, known)] : [];
@@ -189,6 +200,16 @@ if (import.meta.main) {
         if (r.dial === false || r.metal === false) console.log(`   look ${r.file} dial ${r.label.dial}→${r.traits.dial_color} metal ${r.label.metal}→${r.traits.case_material}`);
       }
     }
-    console.log(`${set} ${model} ${rest[0] ?? ""}\n${summary(rs)}`);
+    console.log(`${set} ${model} ${note || idea}\n${summary(rs)}`);
+    if (flags.prices) {
+      const raw = JSON.parse(await Deno.readTextFile(flags.prices)) as PriceTable | { prices: PriceTable };
+      const prices = raw && typeof raw === "object" && "prices" in raw && raw.prices && typeof raw.prices === "object"
+        ? raw.prices
+        : raw as PriceTable;
+      const scored = rs.map((r) => scorePriceError({
+        file: r.file, truthReference: r.label.reference, match: r.match, traits: r.traits,
+      }, prices));
+      console.log(priceErrorSummary(scored));
+    }
   }
 }

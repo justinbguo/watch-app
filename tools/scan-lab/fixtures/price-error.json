@@ -1,0 +1,34 @@
+{
+  "prices": {
+    "124060": 10850,
+    "126610LN": 12800,
+    "126500LN": 31500,
+    "310.30.42.50.01.001": 6400
+  },
+  "cases": [
+    {
+      "file": "same-value.jpg",
+      "truthReference": "124060",
+      "match": { "kind": "sure", "model": { "id": "rolex-submariner", "brand": "Rolex", "name": "Submariner", "aliases": [], "rank": 2 } },
+      "traits": { "brand": "Rolex", "model_family": "Submariner", "variant": "", "dial_color": "black", "bezel_type": "dive", "bezel_color": "black", "complications": [], "case_shape": "round", "case_material": "steel", "strap_type": "metal_bracelet", "visible_dial_text": [], "optional_candidate_refs": ["124060"] }
+    },
+    {
+      "file": "near-sibling.jpg",
+      "truthReference": "124060",
+      "match": { "kind": "sure", "model": { "id": "rolex-submariner", "brand": "Rolex", "name": "Submariner", "aliases": [], "rank": 2 } },
+      "traits": { "brand": "Rolex", "model_family": "Submariner", "variant": "", "dial_color": "black", "bezel_type": "dive", "bezel_color": "black", "complications": [], "case_shape": "round", "case_material": "steel", "strap_type": "metal_bracelet", "visible_dial_text": [], "optional_candidate_refs": ["126610LN"] }
+    },
+    {
+      "file": "wrong-model.jpg",
+      "truthReference": "124060",
+      "match": { "kind": "sure", "model": { "id": "rolex-daytona", "brand": "Rolex", "name": "Daytona", "aliases": [], "rank": 2 } },
+      "traits": { "brand": "Rolex", "model_family": "Daytona", "variant": "", "dial_color": "black", "bezel_type": "tachymeter", "bezel_color": "black", "complications": ["chronograph"], "case_shape": "round", "case_material": "steel", "strap_type": "metal_bracelet", "visible_dial_text": [], "optional_candidate_refs": ["126500LN"] }
+    },
+    {
+      "file": "no-price.jpg",
+      "truthReference": "UNKNOWNREF",
+      "match": { "kind": "unlisted", "brand": "Kurono", "name": "Toki" },
+      "traits": { "brand": "Kurono", "model_family": "Toki", "variant": "", "dial_color": "white", "bezel_type": "unknown", "bezel_color": "unknown", "complications": [], "case_shape": "round", "case_material": "steel", "strap_type": "leather", "visible_dial_text": [], "optional_candidate_refs": [] }
+    }
+  ]
+}
