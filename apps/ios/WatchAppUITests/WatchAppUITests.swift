@@ -1744,7 +1744,10 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "first-watch-reveal-paywall")
         continueFreeThroughRescuePaywall()
 
-        XCTAssertTrue(app.buttons["price-unlock"].waitForExistence(timeout: 5), "After the reveal, free prices lock")
+        let lock = app.buttons["price-unlock"]
+        XCTAssertTrue(lock.waitForExistence(timeout: 5), "After the reveal, free prices lock")
+        XCTAssertEqual(lock.label, "Locked, unlock with Pro")
+        XCTAssertFalse(app.buttons["Unlock"].exists, "Locked prices use a quiet lock, not an Unlock pill")
         attachScreenshot(named: "collection-prices-locked")
         let row = collectionWatchRow("Rolex")
         XCTAssertTrue(row.waitForExistence(timeout: 5), "The locked row keeps its watch-row identifier")
@@ -1758,6 +1761,7 @@ final class WatchAppUITests: XCTestCase {
         tapTab("Collection")
         XCTAssertFalse(app.buttons["paywall-close"].waitForExistence(timeout: 2), "The reveal paywall does not open a second time")
         XCTAssertTrue(app.buttons["price-unlock"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Unlock"].exists)
     }
 
     func testCaptureTenCoreScreens() throws {

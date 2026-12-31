@@ -138,11 +138,11 @@ private struct LeaderboardCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(TactileButtonStyle())
-            LockedPrice(locked: appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }) {
+            LockedPrice(locked: appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }, lockSize: 10) {
                 MoneyText(
                     cents: entry.collectionValueCents,
                     font: AppTheme.Typography.mono(size: 16, weight: .medium),
-                    accessibilityName: appState.locksMarketPrices ? "Unlock" : nil
+                    accessibilityName: appState.locksMarketPrices ? LockedPriceCopy.accessibilityLabel : nil
                 )
                     .fixedSize()
             }
@@ -158,7 +158,7 @@ private struct LeaderboardCard: View {
                 "Rank \(entry.rank)",
                 entry.collector.resolvedHandle,
                 "\(entry.watchCount) \(entry.watchCount == 1 ? "watch" : "watches")",
-                appState.locksMarketPrices ? "Unlock" : CurrencyMath.formatUSD(cents: entry.collectionValueCents)
+                appState.locksMarketPrices ? LockedPriceCopy.accessibilityLabel : CurrencyMath.formatUSD(cents: entry.collectionValueCents)
             ].joined(separator: ", ")
         )
         .background(alignment: .topLeading) {

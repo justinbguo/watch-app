@@ -68,8 +68,8 @@ struct CollectionWatchCard: View {
                 .truncationMode(.tail)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }) {
-                VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
+            VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
+                LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }, lockSize: isThreeColumn ? 9 : 10) {
                     Text(priceText)
                         .font(priceText.contains(where: \.isNumber)
                             ? AppTheme.Typography.mono(size: isThreeColumn ? 13 : 14, weight: .medium)
@@ -79,8 +79,10 @@ struct CollectionWatchCard: View {
                         .foregroundStyle(AppTheme.Color.textPrimary.opacity(0.78))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                        .accessibilityLabel(locksPrices ? "Unlock" : priceText)
-                    if !deltaText.isEmpty {
+                        .accessibilityLabel(locksPrices ? LockedPriceCopy.accessibilityLabel : priceText)
+                }
+                if !deltaText.isEmpty {
+                    LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }, showsLock: false) {
                         Text(deltaText)
                             .font(AppTheme.Typography.mono(size: isThreeColumn ? 11 : 12, weight: .medium))
                             .monospacedDigit()
@@ -88,15 +90,15 @@ struct CollectionWatchCard: View {
                             .foregroundStyle(gainCents.map { $0 >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative } ?? AppTheme.Color.textSecondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
-                            .accessibilityLabel(locksPrices ? "Unlock" : deltaText)
+                            .accessibilityLabel(locksPrices ? LockedPriceCopy.accessibilityLabel : deltaText)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .top)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(locksPrices ? "\(watch.displayName), Unlock" : "\(watch.displayName), \(priceText), \(deltaText)")
+        .accessibilityLabel(locksPrices ? "\(watch.displayName), \(LockedPriceCopy.accessibilityLabel)" : "\(watch.displayName), \(priceText), \(deltaText)")
         .background(alignment: .topLeading) {
             if publishesAccessibilityID {
                 AccessibilityStageMarker(identifier: accessibilityID)

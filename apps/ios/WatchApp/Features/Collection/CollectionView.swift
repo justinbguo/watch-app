@@ -27,13 +27,12 @@ struct CollectionView: View {
                     if isEmpty {
                         EmptyPortfolioChart().padding(.top, AppTheme.Space.sm)
                     } else {
-                        LockedPrice(locked: appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }, hugsContent: false) {
-                            PortfolioChartView(
-                                points: chartPoints,
-                                isNegative: PortfolioChartFormatting.isNegative(in: chartPoints, selected: scrubbedPoint),
-                                selectedPoint: $scrubbedPoint
-                            )
-                        }
+                        PortfolioChartView(
+                            points: chartPoints,
+                            isNegative: PortfolioChartFormatting.isNegative(in: chartPoints, selected: scrubbedPoint),
+                            selectedPoint: $scrubbedPoint
+                        )
+                        .allowsHitTesting(!appState.locksMarketPrices)
                         .padding(.top, AppTheme.Space.sm)
                     }
 
@@ -294,11 +293,16 @@ struct CollectionView: View {
                         .foregroundStyle(AppTheme.Color.textPrimary)
                         .accessibilityIdentifier("portfolio-value")
                 } else {
-                    LockedPrice(locked: appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }) {
+                    LockedPrice(
+                        locked: appState.locksMarketPrices,
+                        unlock: { appState.presentPaywall(.priceLock) },
+                        lockSize: 13,
+                        accessibilityID: "price-unlock"
+                    ) {
                         MoneyText(
                             cents: displayedValueCents,
                             font: AppTheme.Typography.moneyLarge,
-                            accessibilityName: appState.locksMarketPrices ? "Unlock" : nil
+                            accessibilityName: appState.locksMarketPrices ? LockedPriceCopy.accessibilityLabel : nil
                         )
                             .tracking(AppTheme.Tracking.hero)
                             .accessibilityIdentifier("portfolio-value")
@@ -311,13 +315,13 @@ struct CollectionView: View {
 
             HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
                 if !appState.lacksAnyValue {
-                    LockedPrice(locked: appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }) {
+                    LockedPrice(locked: appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }, showsLock: false) {
                         Text(PortfolioChartFormatting.deltaLine(cents: deltaCents, tenthsOfPercent: deltaTenths))
                             .font(AppTheme.Typography.mono(size: 13, weight: .medium))
                             .monospacedDigit()
                             .tracking(AppTheme.Tracking.numeric)
                             .foregroundStyle(deltaCents >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative)
-                            .accessibilityLabel(appState.locksMarketPrices ? "Unlock" : PortfolioChartFormatting.deltaLine(cents: deltaCents, tenthsOfPercent: deltaTenths))
+                            .accessibilityLabel(appState.locksMarketPrices ? LockedPriceCopy.accessibilityLabel : PortfolioChartFormatting.deltaLine(cents: deltaCents, tenthsOfPercent: deltaTenths))
                             .accessibilityIdentifier("portfolio-gain-loss")
                     }
                 }

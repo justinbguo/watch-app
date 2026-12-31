@@ -133,7 +133,7 @@ struct WatchListRow<Primary: View, Secondary: View>: View {
                             .lineLimit(1)
                             .truncationMode(.tail)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }) {
+                        LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }, lockSize: 10) {
                             primary
                         }
                         .fixedSize(horizontal: true, vertical: false)
@@ -153,7 +153,7 @@ struct WatchListRow<Primary: View, Secondary: View>: View {
                         } else {
                             Spacer(minLength: 0)
                         }
-                        LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }, showsUnlock: false) {
+                        LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }, showsLock: false) {
                             secondary
                         }
                         .fixedSize(horizontal: true, vertical: false)
@@ -212,12 +212,12 @@ extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMe
         self.primary = WatchListMoney(
             cents: valueCents,
             missing: WatchValueCopy.none,
-            accessibilityName: locksPrices ? "Unlock" : nil
+            accessibilityName: locksPrices ? LockedPriceCopy.accessibilityLabel : nil
         )
         self.secondary = WatchListMetric(
             text: gainCents.map { PortfolioChartFormatting.deltaLine(cents: $0, tenthsOfPercent: tenthsOfPercent) } ?? "",
             cents: gainCents,
-            accessibilityName: locksPrices ? "Unlock" : nil
+            accessibilityName: locksPrices ? LockedPriceCopy.accessibilityLabel : nil
         )
     }
 }
@@ -447,6 +447,8 @@ struct EditorialFloatingCaption: View {
     var deltaText: String? = nil
     var deltaCents: Int? = nil
     var compact: Bool = false
+    var locksPrices: Bool = false
+    var unlockPrices: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
@@ -458,25 +460,29 @@ struct EditorialFloatingCaption: View {
                 .truncationMode(.tail)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(priceText)
-                .font(hasPrice
-                    ? AppTheme.Typography.mono(size: compact ? 13 : 14, weight: .medium)
-                    : AppTheme.Typography.inter(size: compact ? 13 : 14, weight: .regular, relativeTo: .footnote))
-                .monospacedDigit()
-                .tracking(hasPrice ? AppTheme.Tracking.numeric : 0)
-                .foregroundStyle(AppTheme.Color.textPrimary.opacity(0.78))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let deltaText, !deltaText.isEmpty {
-                Text(deltaText)
-                    .font(AppTheme.Typography.mono(size: compact ? 11 : 12, weight: .medium))
+            LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }, lockSize: compact ? 9 : 10) {
+                Text(priceText)
+                    .font(hasPrice
+                        ? AppTheme.Typography.mono(size: compact ? 13 : 14, weight: .medium)
+                        : AppTheme.Typography.inter(size: compact ? 13 : 14, weight: .regular, relativeTo: .footnote))
                     .monospacedDigit()
-                    .tracking(AppTheme.Tracking.numeric)
-                    .foregroundStyle(deltaColor)
+                    .tracking(hasPrice ? AppTheme.Tracking.numeric : 0)
+                    .foregroundStyle(AppTheme.Color.textPrimary.opacity(0.78))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let deltaText, !deltaText.isEmpty {
+                LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }, showsLock: false) {
+                    Text(deltaText)
+                        .font(AppTheme.Typography.mono(size: compact ? 11 : 12, weight: .medium))
+                        .monospacedDigit()
+                        .tracking(AppTheme.Tracking.numeric)
+                        .foregroundStyle(deltaColor)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -928,38 +934,62 @@ struct MessageComposerBar: View {
     }
 }
 
-/// Blurs a market price and puts an Unlock control on top. Hairline Ghost, never a native alert.
+enum LockedPriceCopy {
+    static let accessibilityLabel = "Locked, unlock with Pro"
+}
+
+/// Blurs a locked market value and marks it with a quiet lock. Never a pill.
 struct LockedPrice<Content: View>: View {
     var locked: Bool
     var unlock: () -> Void
-    var showsUnlock: Bool = true
+    /// Header totals and row prices show the lock. Gain and secondary metrics do not.
+    var showsLock: Bool = true
+    /// Charts keep their line and area readable.
+    var blursContent: Bool = true
     /// Price labels hug their text. Charts and other flexible content must keep the proposed width.
     var hugsContent: Bool = true
+    var lockSize: CGFloat = 11
+    var accessibilityID: String? = nil
     @ViewBuilder var content: Content
 
     var body: some View {
         if locked {
-            ZStack {
-                content
-                    .blur(radius: 7)
-                    .allowsHitTesting(false)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Unlock")
-                    .accessibilityHidden(true)
-                if showsUnlock {
-                    Button(action: unlock) {
-                        HairlineGhostLabel(content: .text("Unlock"), size: .compact)
+            Button(action: unlock) {
+                HStack(alignment: .center, spacing: AppTheme.Space.xxs) {
+                    content
+                        .blur(radius: blursContent ? 6 : 0)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                    if showsLock {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: lockSize, weight: .medium))
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                            .accessibilityHidden(true)
                     }
-                    .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true))
-                    .fixedSize()
-                    .accessibilityIdentifier("price-unlock")
-                    .accessibilityLabel("Unlock")
                 }
+                .contentShape(Rectangle())
             }
-            .padding(2)
+            .buttonStyle(QuietButtonStyle())
             .fixedSize(horizontal: hugsContent, vertical: false)
-            .frame(maxWidth: hugsContent ? nil : .infinity)
-            .accessibilityElement(children: .contain)
+            .frame(maxWidth: hugsContent ? nil : .infinity, alignment: .leading)
+            .accessibilityLabel(LockedPriceCopy.accessibilityLabel)
+            .modifier(OptionalAccessibilityIdentifier(accessibilityID))
+        } else {
+            content
+        }
+    }
+}
+
+private struct OptionalAccessibilityIdentifier: ViewModifier {
+    var identifier: String?
+
+    init(_ identifier: String?) {
+        self.identifier = identifier
+    }
+
+    func body(content: Content) -> some View {
+        if let identifier {
+            content.accessibilityIdentifier(identifier)
         } else {
             content
         }

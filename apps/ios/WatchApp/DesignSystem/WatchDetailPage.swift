@@ -140,23 +140,28 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
 
     @ViewBuilder
     private func valuation(latestCents: Int, points: [PortfolioPoint]) -> some View {
-        LockedPrice(locked: locksMarketPrices, unlock: { onUnlockPrices?() }, hugsContent: false) {
-            VStack(alignment: .leading, spacing: locksMarketPrices ? AppTheme.Space.lg : AppTheme.Space.xs) {
+        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+            LockedPrice(
+                locked: locksMarketPrices,
+                unlock: { onUnlockPrices?() },
+                hugsContent: false,
+                lockSize: 13,
+                accessibilityID: "price-unlock"
+            ) {
                 valueRow(latestCents: latestCents, change: change(points))
                     .padding(.horizontal, AppTheme.Space.md)
-                PortfolioChartView(
-                    points: points,
-                    height: AppTheme.Layout.watchDetailChartHeight,
-                    isNegative: PortfolioChartFormatting.isNegative(in: points),
-                    selectedPoint: $scrubbedPoint,
-                    accessibilityID: "watch-valuation-chart",
-                    accessibilityLabel: "Watch value chart"
-                )
             }
-            .padding(.top, AppTheme.Space.md)
-            .padding(.bottom, locksMarketPrices ? AppTheme.Space.sm : 0)
-            .clipped()
+            PortfolioChartView(
+                points: points,
+                height: AppTheme.Layout.watchDetailChartHeight,
+                isNegative: PortfolioChartFormatting.isNegative(in: points),
+                selectedPoint: $scrubbedPoint,
+                accessibilityID: "watch-valuation-chart",
+                accessibilityLabel: "Watch value chart"
+            )
+            .allowsHitTesting(!locksMarketPrices)
         }
+        .padding(.top, AppTheme.Space.md)
         EditorialRailRow(
             options: Array(PortfolioRange.allCases),
             selection: $range,
@@ -175,7 +180,7 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
             MoneyText(
                 cents: scrubbedPoint?.valueCents ?? latestCents,
                 font: AppTheme.Typography.moneyLarge,
-                accessibilityName: locksMarketPrices ? "Unlock" : nil
+                accessibilityName: locksMarketPrices ? LockedPriceCopy.accessibilityLabel : nil
             )
                 .tracking(AppTheme.Tracking.hero)
                 .lineLimit(1)
