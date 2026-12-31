@@ -97,7 +97,7 @@ Look the watch up before you approve it. Scans use the new name at once. Add it 
 
 `CloudSync` syncs `watches`, `watch_valuations`, `wishlist_items`, `profiles`, and `user_settings` over PostgREST. It uses `updated_at` as the row version, so keep the `set_updated_at` triggers. See `docs/decisions/0061-offline-first-cloud-sync.md`.
 
-After Sign in with Apple, `retire-guest-account` deletes the leftover anonymous user once the Apple session presents that guest's access token. Guest rows, including a public leaderboard profile, cascade away. See `docs/decisions/0082-retire-guest-account.md`.
+After Sign in with Apple, `retire-guest-account` deletes the leftover anonymous user once the Apple session presents that guest's access token. Guest rows, including a public leaderboard profile, cascade away. See `docs/decisions/0085-retire-guest-account.md`.
 
 `FeedSync` pulls `get_invite_gate`, `get_feed`, and `get_feed_comments`, then pushes posts, likes, comments, follows, reports, and blocks. Wrist shots upload through `create-upload-url` into `feed-photos`. See `docs/decisions/0063-social-feed-sync-uploads-and-referrals.md`.
 

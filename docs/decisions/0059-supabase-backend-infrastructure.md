@@ -34,7 +34,7 @@ Build the full Supabase backend across Postgres migrations, atomic RPCs, Deno Ed
 - `identify-watch`: validates image magic bytes, atomically reserves a per-user 24h quota slot under an advisory lock, calls OpenRouter (`deepseek/deepseek-vl2`) with timeout and OpenAI (`gpt-4o-mini`) fallback, matches `watch_catalog`, and logs cost to `ai_calls` and `events`.
 - `superwall-webhook`: verifies Svix / HMAC-SHA256 signatures with a 5-minute replay window, acknowledges non-entitlement event types with 200, rejects unknown product IDs, and applies idempotency + out-of-order timestamp protection + `entitlements` upsert in one atomic SQL RPC (`apply_superwall_webhook_event`). Canceled subscriptions retain paid access through `expires_at`.
 - `delete-account`: requires explicit `{"confirm":"DELETE"}`, purges all three Storage buckets for the caller, records an anonymized event, and deletes the `auth.users` row so relational data cascades.
-- `retire-guest-account`: after Sign in with Apple, deletes the leftover anonymous user when the Apple session presents that guest token. See `docs/decisions/0082-retire-guest-account.md`.
+- `retire-guest-account`: after Sign in with Apple, deletes the leftover anonymous user when the Apple session presents that guest token. See `docs/decisions/0085-retire-guest-account.md`.
 
 ### iOS boundary and CI
 
