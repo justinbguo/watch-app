@@ -514,7 +514,8 @@ enum AppTheme {
         /// Three-column Collection cards: square studio tiles with a generously filled cutout.
         static let collectionThreeColumnArtwork: CGFloat = 100
         static let collectionThreeColumnTileHeight: CGFloat = 115
-        static let collectionThreeColumnCardHeight: CGFloat = 168
+        /// Extra caption room so a two-line Brand + Model title stays inside the equal-height card.
+        static let collectionThreeColumnCardHeight: CGFloat = 186
         /// Modest horizontal inset so wide cases stay off the tile edge and heart.
         static let studioTileHorizontalPadding: CGFloat = 8
         /// Tight vertical inset so the watch fills ~94–96% of the tile height.

@@ -43,6 +43,7 @@ struct FeedView: View {
                 feedContent
             }
             .watchScreenBackground()
+            .watchStatusBarMask()
             .toolbar(.hidden, for: .navigationBar)
             .socialDestinations()
             .background {

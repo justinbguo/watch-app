@@ -1046,6 +1046,27 @@ struct ScreenBackground: ViewModifier {
     }
 }
 
+/// Opaque strip over the status bar so scrolled tab content never sits behind the clock.
+struct StatusBarMask: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) {
+                AppTheme.Color.background
+                    .frame(height: Self.topInset)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+    }
+
+    private static var topInset: CGFloat {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow) ?? scenes.first?.windows.first
+        return window?.safeAreaInsets.top ?? 59
+    }
+}
+
 struct TabBarClearance: ViewModifier {
     func body(content: Content) -> some View {
         content
@@ -1217,6 +1238,10 @@ struct TabScreenHeader: View {
 extension View {
     func watchScreenBackground() -> some View {
         modifier(ScreenBackground())
+    }
+
+    func watchStatusBarMask() -> some View {
+        modifier(StatusBarMask())
     }
 
     func watchTabBarClearance() -> some View {

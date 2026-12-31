@@ -46,6 +46,7 @@ struct WishlistView: View {
                 }
             }
             .watchScreenBackground()
+            .watchStatusBarMask()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: WishlistWatch.self) { watch in
                 WishlistDetailView(watch: watch, saved: watch.savedItem(in: appState.wishlist))

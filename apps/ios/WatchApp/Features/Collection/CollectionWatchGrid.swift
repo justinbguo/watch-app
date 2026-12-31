@@ -64,10 +64,10 @@ struct CollectionWatchCard: View {
                 .font(isThreeColumn ? AppTheme.Typography.editorialCardTitleCompact : AppTheme.Typography.editorialCardTitle)
                 .tracking(AppTheme.Tracking.tight)
                 .foregroundStyle(AppTheme.Color.textPrimary)
-                .lineLimit(1)
+                .lineLimit(isThreeColumn ? 2 : 1)
                 .truncationMode(.tail)
                 .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: isThreeColumn ? 32 : nil, alignment: .topLeading)
             VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
                 LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }, lockSize: isThreeColumn ? 9 : 10) {
                     Text(priceText)

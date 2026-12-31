@@ -32,6 +32,7 @@ struct ProfileView: View {
             }
             .scrollIndicators(.hidden)
             .watchScreenBackground()
+            .watchStatusBarMask()
             .toolbar(.hidden, for: .navigationBar)
             .socialDestinations()
             .background {

@@ -15,6 +15,7 @@ struct LeaderboardView: View {
                 ranking
             }
             .watchScreenBackground()
+            .watchStatusBarMask()
             .toolbar(.hidden, for: .navigationBar)
             .socialDestinations()
             .background {
