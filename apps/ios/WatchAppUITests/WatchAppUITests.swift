@@ -1260,7 +1260,7 @@ final class WatchAppUITests: XCTestCase {
         app.buttons["profile-edit-close"].tap()
 
         openSettings()
-        XCTAssertTrue(app.staticTexts["Free plan"].exists)
+        XCTAssertTrue(app.staticTexts["Free plan · up to 10 watches"].exists)
         attachScreenshot(named: "settings")
         app.buttons["profile-appearance"].tap()
         XCTAssertTrue(app.buttons["profile-appearance-dark"].waitForExistence(timeout: 5))
@@ -1682,7 +1682,7 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "paywall-rescue-annual")
 
         app.buttons["rescue-close"].tap()
-        XCTAssertTrue(app.staticTexts["Free plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Free plan · up to 10 watches"].waitForExistence(timeout: 5))
         attachScreenshot(named: "profile-after-rescue")
     }
 

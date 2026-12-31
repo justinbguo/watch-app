@@ -73,7 +73,7 @@ struct EntitlementState: Codable, Hashable {
 
         var profilePlanLabel: String {
             switch self {
-            case .free: return "Free plan"
+            case .free: return "Free plan · up to 10 watches"
             case .standardMonthly: return "Monthly plan"
             case .standardAnnual: return "Annual plan"
             case .premiumAnnual: return "Premium plan"

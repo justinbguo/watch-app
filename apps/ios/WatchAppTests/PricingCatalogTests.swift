@@ -81,7 +81,7 @@ final class PricingCatalogTests: XCTestCase {
         var monthly = EntitlementState.free()
         monthly.startTrial(plan: .standardMonthly, offer: .listPrice)
         XCTAssertEqual(monthly.membershipCopy, "Monthly plan · $19.99/mo · billed monthly · unlimited watches")
-        XCTAssertEqual(EntitlementState.free().plan.profilePlanLabel, "Free plan")
+        XCTAssertEqual(EntitlementState.free().plan.profilePlanLabel, "Free plan · up to 10 watches")
         XCTAssertEqual(EntitlementState.free().membershipCopy, "Free plan · up to 10 watches")
     }
 

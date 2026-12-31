@@ -21,7 +21,7 @@ final class ProfilePreferencesTests: XCTestCase {
         XCTAssertEqual(snapshot.preferences.appearance, .system)
         XCTAssertFalse(snapshot.preferences.signedInWithApple)
         XCTAssertFalse(snapshot.preferences.signedInWithGoogle)
-        XCTAssertEqual(snapshot.entitlementState.plan.profilePlanLabel, "Free plan")
+        XCTAssertEqual(snapshot.entitlementState.plan.profilePlanLabel, "Free plan · up to 10 watches")
     }
 
     func testPreferencesAndMockSignInPersistAcrossReinit() {

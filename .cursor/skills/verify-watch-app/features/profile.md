@@ -9,7 +9,7 @@
 - Collection value: `profile-stat-value`, captioned `Collection value`, with a lock when `profile-edit-show-value` is off.
 - `profile-edit` opens `profile-edit-popup`. It rejects a taken handle with `profile-edit-handle-error`. `profile-edit-photo` opens the system photo picker and `profile-edit-photo-remove` clears the picture.
 - Tabs: `profile-tab-collection` (`profile-watch` opens Watch Detail), `profile-tab-wishlist` (`profile-wishlist-watch` opens Wishlist detail), and `profile-tab-posts` (`collector-post`, `profile-post-menu`).
-- Settings, Plan: `profile-membership-copy` (`Free plan`, `Monthly plan`, `Annual plan`, or `Annual plan rescue`), `profile-upgrade`, `profile-restore`.
+- Settings, Plan: `profile-membership-copy` (`Free plan · up to 10 watches`, `Monthly plan`, `Annual plan`, or `Annual plan rescue`), `profile-upgrade`, `profile-restore`.
 - Settings, Account: `profile-public`, `profile-stat-friends` (`X/3`), `profile-blocked-users`.
 - Settings, Sign in and Preferences: `profile-continue-apple`, `profile-continue-google`, `profile-appearance`, `profile-haptics`, and a plain Currency row.
 - Settings, Delete Account: two alerts, then local state is wiped and the onboarding hook returns.
@@ -28,7 +28,7 @@ app.buttons["profile-edit"].tap()
 XCTAssertTrue(app.staticTexts["Edit Profile"].waitForExistence(timeout: 5))
 app.buttons["profile-save"].tap()
 app.buttons["profile-settings"].tap()
-XCTAssertTrue(app.staticTexts["Free plan"].waitForExistence(timeout: 5))
+XCTAssertTrue(app.staticTexts["Free plan · up to 10 watches"].waitForExistence(timeout: 5))
 app.buttons["profile-delete-account"].tap() // scroll to it first
 app.alerts.buttons["Continue"].tap()
 app.alerts.buttons["Delete Account"].tap()
