@@ -145,6 +145,40 @@ enum WatchPhotoPreparer {
         return Array((lines.filter(isName) + lines.filter { !isName($0) }).prefix(PhotoCheckLimits.maxTextLines))
     }
 
+    /// Reads reference-like codes from a caseback or lug photo, on device.
+    static func readReferences(in data: Data) async -> [String] {
+        await Task.detached(priority: .userInitiated) {
+            guard let image = uprightImage(data) else { return [] }
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.usesLanguageCorrection = false
+            try? VNImageRequestHandler(cgImage: image).perform([request])
+            let lines = (request.results ?? [])
+                .compactMap { $0.topCandidates(1).first }
+                .filter { $0.confidence >= PhotoCheckLimits.minimumTextConfidence }
+                .map(\.string)
+            return extractReferences(from: lines)
+        }.value
+    }
+
+    /// Picks reference-like tokens from OCR lines: 4–24 chars, at least 3 digits, no plain years or water-resistance ratings.
+    static func extractReferences(from lines: [String]) -> [String] {
+        var found: [String] = []
+        var seen: Set<String> = []
+        let pattern = /[A-Za-z0-9][A-Za-z0-9.\-\/]{2,22}[A-Za-z0-9]/
+        for line in lines {
+            for match in line.matches(of: pattern) {
+                let raw = String(match.output).uppercased()
+                let digits = raw.filter(\.isNumber).count
+                guard digits >= 3 else { continue }
+                if raw.count == 4, raw.allSatisfy(\.isNumber), let year = Int(raw), (1900...2099).contains(year) { continue }
+                if raw.hasSuffix("M") || raw.hasSuffix("FT") || raw.hasSuffix("ATM") || raw.hasSuffix("BAR") { continue }
+                if seen.insert(raw).inserted { found.append(raw) }
+            }
+        }
+        return Array(found.prefix(4))
+    }
+
     // MARK: Check
 
     struct GrayPixels {

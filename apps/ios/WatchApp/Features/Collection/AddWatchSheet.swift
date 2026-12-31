@@ -154,6 +154,7 @@ struct AddWatchSheet: View {
         ) {
             ReferenceTray(
                 current: reference,
+                suggestions: Array((identification?.scan?.traits.optionalCandidateRefs ?? []).prefix(3)),
                 onSave: setReference,
                 onClose: { showsReference = false }
             )

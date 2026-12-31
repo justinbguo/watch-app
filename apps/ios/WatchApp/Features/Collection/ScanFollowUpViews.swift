@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 /// Everything the scan can say besides an answer. The words live here so they keep one voice.
@@ -202,15 +203,31 @@ struct ScanChooseView: View {
 
 /// Takes the exact version from a collector who knows it. Nobody has to.
 struct ReferenceTray: View {
+    var suggestions: [String] = []
     var onSave: (String) -> Void
     var onClose: () -> Void
 
     @State private var typed: String
+    @State private var pickedPhoto: PhotosPickerItem?
+    @State private var scannedRefs: [String] = []
+    @State private var isReadingPhoto = false
+    @State private var scanNote: String?
 
-    init(current: String, onSave: @escaping (String) -> Void, onClose: @escaping () -> Void) {
+    init(
+        current: String,
+        suggestions: [String] = [],
+        onSave: @escaping (String) -> Void,
+        onClose: @escaping () -> Void
+    ) {
+        self.suggestions = suggestions
         self.onSave = onSave
         self.onClose = onClose
         _typed = State(initialValue: current)
+    }
+
+    private var chips: [String] {
+        var seen: Set<String> = []
+        return (scannedRefs + suggestions).filter { seen.insert($0.uppercased()).inserted }
     }
 
     var body: some View {
@@ -224,6 +241,67 @@ struct ReferenceTray: View {
             onSave: { onSave(String(typed.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))) }
         ) {
             TrayField(title: "Reference", text: $typed, usesMono: true, accessibilityID: "reference-field")
+            if !chips.isEmpty {
+                VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                    Text(scannedRefs.isEmpty ? "Likely references" : "Found on photo & likely matches")
+                        .font(AppTheme.Typography.caption)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
+                    ScrollView(.horizontal) {
+                        HStack(spacing: AppTheme.Space.xs) {
+                            ForEach(chips, id: \.self) { ref in
+                                Button {
+                                    Haptics.selection()
+                                    typed = ref
+                                } label: {
+                                    Text(ref)
+                                        .font(AppTheme.Typography.mono(size: 13, weight: .medium))
+                                        .padding(.horizontal, AppTheme.Space.sm)
+                                        .padding(.vertical, AppTheme.Space.xs)
+                                }
+                                .buttonStyle(HairlineGhostButtonStyle())
+                                .accessibilityIdentifier("reference-chip-\(ref)")
+                            }
+                        }
+                    }
+                    .scrollIndicators(.hidden)
+                }
+            }
+            PhotosPicker(selection: $pickedPhoto, matching: .images) {
+                HStack(spacing: AppTheme.Space.xs) {
+                    Image(systemName: "text.viewfinder")
+                    Text(isReadingPhoto ? "Reading photo..." : "Read from caseback photo")
+                }
+                .font(AppTheme.Typography.inter(size: 14, weight: .medium, relativeTo: .callout))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, AppTheme.Space.sm)
+            }
+            .buttonStyle(HairlineGhostButtonStyle())
+            .disabled(isReadingPhoto)
+            .accessibilityIdentifier("reference-scan-caseback")
+            .onChange(of: pickedPhoto) { _, item in
+                guard let item else { return }
+                isReadingPhoto = true
+                scanNote = nil
+                Task {
+                    defer { isReadingPhoto = false; pickedPhoto = nil }
+                    guard let data = try? await item.loadTransferable(type: Data.self) else {
+                        scanNote = "Could not open that photo."
+                        return
+                    }
+                    let refs = await WatchPhotoPreparer.readReferences(in: data)
+                    scannedRefs = refs
+                    if let first = refs.first {
+                        typed = first
+                    } else {
+                        scanNote = "No reference number found in that photo."
+                    }
+                }
+            }
+            if let scanNote {
+                Text(scanNote)
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+            }
             Text("It’s on your papers, between the lugs, or on the caseback. The number on the movement is a different one.")
                 .font(AppTheme.Typography.caption)
                 .foregroundStyle(AppTheme.Color.textSecondary)
