@@ -479,6 +479,67 @@ d = json.load(sys.stdin)
 assert d["tier"] == "standard" and d["offer"] == "rescue" and d["watch_limit"] is None, d
 '
 
+echo "==> 6b. POST /functions/v1/retire-guest-account (guest leftovers leave the leaderboard)"
+GUEST_JSON="$(curl -fsS -X POST "$API_URL/auth/v1/signup" \
+  -H "apikey: $ANON_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{}')"
+GUEST_TOKEN="$(printf '%s' "$GUEST_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')"
+GUEST_ID="$(printf '%s' "$GUEST_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin)["user"]["id"])')"
+GUEST_WATCH="aaaaaaaa-0000-4000-8000-000000000001"
+curl -fsS -X POST "$API_URL/rest/v1/watches" \
+  -H "apikey: $ANON_KEY" \
+  -H "Authorization: Bearer $GUEST_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Prefer: return=minimal" \
+  -d "{\"id\":\"$GUEST_WATCH\",\"user_id\":\"$GUEST_ID\",\"brand\":\"Rolex\",\"model\":\"Submariner\",\"reference\":\"124060\"}" >/dev/null
+
+APPLE_EMAIL="retire-$(python3 -c 'import uuid; print(uuid.uuid4().hex[:10])')@example.com"
+APPLE_PASS="retire-guest-pass"
+curl -fsS -X POST "$API_URL/auth/v1/admin/users" \
+  -H "apikey: $SERVICE_ROLE_KEY" \
+  -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+  -H "Content-Type: application/json" \
+  -d "{\"email\":\"$APPLE_EMAIL\",\"password\":\"$APPLE_PASS\",\"email_confirm\":true}" >/dev/null
+APPLE_AUTH="$(curl -fsS -X POST "$API_URL/auth/v1/token?grant_type=password" \
+  -H "apikey: $ANON_KEY" \
+  -H "Content-Type: application/json" \
+  -d "{\"email\":\"$APPLE_EMAIL\",\"password\":\"$APPLE_PASS\"}")"
+APPLE_TOKEN="$(printf '%s' "$APPLE_AUTH" | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')"
+
+ANON_RETIRE_CODE="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API_URL/functions/v1/retire-guest-account" \
+  -H "Authorization: Bearer $GUEST_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d "{\"guest_access_token\":\"$GUEST_TOKEN\"}")"
+[[ "$ANON_RETIRE_CODE" == "403" ]] || { echo "anonymous caller must not retire a guest, got $ANON_RETIRE_CODE" >&2; exit 1; }
+
+RETIRE_OK="$(curl -fsS -X POST "$API_URL/functions/v1/retire-guest-account" \
+  -H "Authorization: Bearer $APPLE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d "{\"guest_access_token\":\"$GUEST_TOKEN\"}")"
+echo "$RETIRE_OK" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["retired"] is True, d
+'
+GUEST_PROFILE="$(curl -fsS "$API_URL/rest/v1/profiles?id=eq.$GUEST_ID&select=id" \
+  -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY")"
+assert_json "$GUEST_PROFILE" 'd == []'
+GUEST_WATCHES="$(curl -fsS "$API_URL/rest/v1/watches?id=eq.$GUEST_WATCH&select=id" \
+  -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY")"
+assert_json "$GUEST_WATCHES" 'd == []'
+BOARD="$(curl -fsS "$API_URL/rest/v1/rpc/get_leaderboard" \
+  -H "apikey: $ANON_KEY" \
+  -H "Authorization: Bearer $APPLE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"p_country_code":"US","p_limit":100}')"
+python3 -c '
+import json, sys
+guest = sys.argv[1]
+rows = json.loads(sys.argv[2])
+assert all(row.get("user_id") != guest for row in rows), rows
+' "$GUEST_ID" "$BOARD"
+
 echo "==> 7. POST /functions/v1/delete-account (wrong confirm -> 400, valid DELETE -> 200 & user removed)"
 BAD_DEL_CODE="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API_URL/functions/v1/delete-account" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \

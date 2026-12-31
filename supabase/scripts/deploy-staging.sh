@@ -93,6 +93,7 @@ supabase functions deploy create-upload-url "$REMOTE" --yes
 supabase functions deploy identify-watch "$REMOTE" --yes
 supabase functions deploy watch-artwork "$REMOTE" --yes
 supabase functions deploy delete-account "$REMOTE" --yes
+supabase functions deploy retire-guest-account "$REMOTE" --yes
 supabase functions deploy watch-price "$REMOTE" --yes
 
 echo "==> 6. Verifying live health endpoint"

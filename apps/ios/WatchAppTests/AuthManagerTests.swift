@@ -53,7 +53,11 @@ final class AuthManagerTests: XCTestCase {
             return (404, Data())
         }
 
-        let manager = AuthManager(client: client, sessionStore: store)
+        let manager = AuthManager(
+            client: client,
+            sessionStore: store,
+            pendingGuestStore: InMemorySessionStore()
+        )
         let state = await manager.restoreOrStartAnonymousSession()
 
         XCTAssertEqual(state, .anonymous(userID: userID))
@@ -83,7 +87,11 @@ final class AuthManagerTests: XCTestCase {
             return (404, Data())
         }
 
-        let manager = AuthManager(client: client, sessionStore: store)
+        let manager = AuthManager(
+            client: client,
+            sessionStore: store,
+            pendingGuestStore: InMemorySessionStore()
+        )
         let state = await manager.restoreOrStartAnonymousSession()
 
         XCTAssertEqual(state, .authenticated(userID: userID, provider: .apple))
@@ -101,7 +109,11 @@ final class AuthManagerTests: XCTestCase {
             isAnonymous: true
         )
         let (client, store) = try makeMockClient(initialSession: stored) { _ in (503, Data()) }
-        let state = await AuthManager(client: client, sessionStore: store).restoreOrStartAnonymousSession()
+        let state = await AuthManager(
+            client: client,
+            sessionStore: store,
+            pendingGuestStore: InMemorySessionStore()
+        ).restoreOrStartAnonymousSession()
         XCTAssertEqual(state, .anonymous(userID: stored.userID))
         XCTAssertEqual(store.load()?.refreshToken, "old_ref")
     }
@@ -121,7 +133,11 @@ final class AuthManagerTests: XCTestCase {
             """
             return (200, Data(json.utf8))
         }
-        await AuthManager(client: client, sessionStore: store).restoreOrStartAnonymousSession()
+        await AuthManager(
+            client: client,
+            sessionStore: store,
+            pendingGuestStore: InMemorySessionStore()
+        ).restoreOrStartAnonymousSession()
         _ = try await client.refreshSession()
         XCTAssertEqual(store.load()?.refreshToken, "new_ref")
     }
@@ -140,7 +156,11 @@ final class AuthManagerTests: XCTestCase {
             return (404, Data())
         }
 
-        let manager = AuthManager(client: client, sessionStore: store)
+        let manager = AuthManager(
+            client: client,
+            sessionStore: store,
+            pendingGuestStore: InMemorySessionStore()
+        )
         let ok = await manager.signInWithApple(
             payload: AppleSignInPayload(idToken: "jwt.apple.token", nonce: "raw-nonce", fullName: "Sam Lee")
         )
@@ -148,6 +168,50 @@ final class AuthManagerTests: XCTestCase {
         XCTAssertTrue(ok)
         XCTAssertEqual(manager.state, .authenticated(userID: userID, provider: .apple))
         XCTAssertEqual(store.load()?.accessToken, "apple_tok")
+    }
+
+    @MainActor
+    func testAppleSignInRetiresThePreviousAnonymousAccount() async throws {
+        let guestID = UUID()
+        let appleID = UUID()
+        var retiredToken: String?
+        let guestSession = SupabaseSession(
+            accessToken: "guest_tok",
+            refreshToken: "guest_ref",
+            userID: guestID,
+            expiresAt: Date().addingTimeInterval(3600),
+            isAnonymous: true,
+            provider: "anonymous"
+        )
+        let pending = InMemorySessionStore()
+        let (client, store) = try makeMockClient(initialSession: guestSession) { request in
+            if request.url?.path == "/auth/v1/token",
+               request.url?.query == "grant_type=id_token" {
+                let json = """
+                {"access_token":"apple_tok","refresh_token":"apple_ref","expires_at":\(Date().timeIntervalSince1970 + 3600),"user":{"id":"\(appleID.uuidString)","is_anonymous":false}}
+                """
+                return (200, Data(json.utf8))
+            }
+            if request.url?.path == "/functions/v1/retire-guest-account" {
+                if let body = request.httpBody,
+                   let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any] {
+                    retiredToken = json["guest_access_token"] as? String
+                }
+                return (200, Data(#"{"retired":true,"purged_files":0}"#.utf8))
+            }
+            return (404, Data())
+        }
+
+        let manager = AuthManager(client: client, sessionStore: store, pendingGuestStore: pending)
+        store.save(guestSession)
+        let ok = await manager.signInWithApple(
+            payload: AppleSignInPayload(idToken: "jwt.apple.token", nonce: "raw-nonce", fullName: "Sam Lee")
+        )
+
+        XCTAssertTrue(ok)
+        XCTAssertEqual(retiredToken, "guest_tok")
+        XCTAssertNil(pending.load())
+        XCTAssertEqual(manager.state, .authenticated(userID: appleID, provider: .apple))
     }
 
     @MainActor
@@ -182,7 +246,11 @@ final class AuthManagerTests: XCTestCase {
             return (404, Data())
         }
 
-        let manager = AuthManager(client: client, sessionStore: store)
+        let manager = AuthManager(
+            client: client,
+            sessionStore: store,
+            pendingGuestStore: InMemorySessionStore()
+        )
         await manager.signOut()
 
         XCTAssertEqual(manager.state, .signedOut)

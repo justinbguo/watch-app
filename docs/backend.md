@@ -20,7 +20,7 @@
 - `supabase/migrations/0020_daily_price_counts.sql`: daily estimates also return `sample_count` and `confidence`.
 - `supabase/migrations/0021_scan_feedback.sql`: `watch_scan_feedback`, `record_scan_feedback`, and `watch_scan_accuracy_weekly`.
 - `supabase/seed.sql`: idempotent seed for `watch_catalog`, 13-month `catalog_price_history`, and bundled market prices.
-- `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `watch-artwork`, `superwall-webhook`, `delete-account`, `watch-price`, `ebay-account-deletion`) and `_shared/` modules.
+- `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `watch-artwork`, `superwall-webhook`, `delete-account`, `retire-guest-account`, `watch-price`, `ebay-account-deletion`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.
 - `supabase/scripts/`: `verify-db.sh`, `verify-functions.sh`, `deploy-staging.sh`, `model-seed.ts`, and `ai-standin.py`.
 - `.github/workflows/supabase-ci.yml` pins Supabase CLI `3.8.0` and retries `supabase start` once if the local stack fails to bind its ports.
@@ -97,6 +97,8 @@ Look the watch up before you approve it. Scans use the new name at once. Add it 
 
 `CloudSync` syncs `watches`, `watch_valuations`, `wishlist_items`, `profiles`, and `user_settings` over PostgREST. It uses `updated_at` as the row version, so keep the `set_updated_at` triggers. See `docs/decisions/0061-offline-first-cloud-sync.md`.
 
+After Sign in with Apple, `retire-guest-account` deletes the leftover anonymous user once the Apple session presents that guest's access token. Guest rows, including a public leaderboard profile, cascade away. See `docs/decisions/0082-retire-guest-account.md`.
+
 `FeedSync` pulls `get_invite_gate`, `get_feed`, and `get_feed_comments`, then pushes posts, likes, comments, follows, reports, and blocks. Wrist shots upload through `create-upload-url` into `feed-photos`. See `docs/decisions/0063-social-feed-sync-uploads-and-referrals.md`.
 
 The iOS client reads Pro status from `GET /functions/v1/me-entitlements` after launch, purchase, and restore. `entitlements` stays writable only by the verified Superwall webhook. See `docs/decisions/0062-storekit-entitlement-sync.md`.
@@ -144,7 +146,7 @@ Do not deploy this dashboard or point it at a hosted project until Auth redirect
 ## Staging deployment checklist
 
 1. Create `.env.staging` (gitignored) with `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD` (optional if saved in CLI), `OPENAI_API_KEY` (scans, pictures and prices), `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET` (listings), `EBAY_VERIFICATION_TOKEN`, `OPENROUTER_API_KEY` (required for the default Gemini fallback, and whenever a scan model has a `/`), `GOOGLE_VISION_API_KEY` (optional, turns on photo search), and `SUPERWALL_WEBHOOK_SECRET`.
-2. Run `./supabase/scripts/deploy-staging.sh` (links project, pushes migrations, seeds catalog idempotently, checks for the OpenAI and eBay keys, sets secrets, removes AI settings that are not in the env file so the server defaults apply, deploys all 9 functions, and verifies `/functions/v1/health`).
+2. Run `./supabase/scripts/deploy-staging.sh` (links project, pushes migrations, seeds catalog idempotently, checks for the OpenAI and eBay keys, sets secrets, removes AI settings that are not in the env file so the server defaults apply, deploys all 10 functions, and verifies `/functions/v1/health`).
    On a new project, also turn on `Allow anonymous sign-ins` under Authentication. It is off by default, and nobody can scan without it.
 3. Schedule the daily photo sweep described under Watch scan.
 4. Configure Superwall webhook URL to `https://<project-ref>.supabase.co/functions/v1/superwall-webhook`.

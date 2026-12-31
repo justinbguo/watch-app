@@ -42,15 +42,18 @@ final class AuthManager: ObservableObject {
 
     let client: SupabaseHTTPClient?
     private let sessionStore: AuthSessionStoring
+    private let pendingGuestStore: AuthSessionStoring
 
     var isRemoteConfigured: Bool { client != nil }
 
     init(
         client: SupabaseHTTPClient?,
-        sessionStore: AuthSessionStoring = KeychainSessionStore()
+        sessionStore: AuthSessionStoring = KeychainSessionStore(),
+        pendingGuestStore: AuthSessionStoring = KeychainSessionStore(account: "supabase.pending-guest")
     ) {
         self.client = client
         self.sessionStore = sessionStore
+        self.pendingGuestStore = pendingGuestStore
         if let stored = sessionStore.load() {
             self.state = Self.authState(from: stored)
         }
@@ -73,7 +76,11 @@ final class AuthManager: ObservableObject {
             initialSession: own.load(),
             onRefresh: { [own] in own.save($0) }
         )
-        return AuthManager(client: client, sessionStore: own)
+        return AuthManager(
+            client: client,
+            sessionStore: own,
+            pendingGuestStore: KeychainSessionStore(account: "supabase.pending-guest")
+        )
     }
 
     /// Restores a Keychain session (refreshing if expiring) or starts an anonymous Supabase session.
@@ -92,6 +99,7 @@ final class AuthManager: ObservableObject {
                 do {
                     let refreshed = try await client.refreshSession(refreshToken: stored.refreshToken)
                     persist(refreshed)
+                    await retirePendingGuestIfNeeded()
                     return state
                 } catch let error as SupabaseBackendError where [400, 401, 403].contains(error.statusCode) {
                     // The server rejected the token; clear it and start a fresh anonymous session.
@@ -105,6 +113,7 @@ final class AuthManager: ObservableObject {
                 }
             } else {
                 state = Self.authState(from: stored)
+                await retirePendingGuestIfNeeded()
                 return state
             }
         }
@@ -139,8 +148,13 @@ final class AuthManager: ObservableObject {
         if let idToken = payload.idToken, !idToken.isEmpty,
            let nonce = payload.nonce, !nonce.isEmpty {
             do {
+                let guest = await client.currentSession()
                 let session = try await client.signInWithApple(idToken: idToken, nonce: nonce)
                 persist(session)
+                if let guest, guest.isAnonymous, guest.userID != session.userID {
+                    pendingGuestStore.save(guest)
+                    await retirePendingGuestIfNeeded()
+                }
                 return true
             } catch {
                 lastError = Self.describe(error)
@@ -165,6 +179,7 @@ final class AuthManager: ObservableObject {
             try? await client.signOut()
         }
         sessionStore.clear()
+        pendingGuestStore.clear()
         state = .signedOut
     }
 
@@ -177,7 +192,20 @@ final class AuthManager: ObservableObject {
             try? await client.deleteAccount()
         }
         sessionStore.clear()
+        pendingGuestStore.clear()
         state = .signedOut
+    }
+
+    /// Guest data already lives on the Apple account after CloudSync. This removes the leftover anonymous user.
+    private func retirePendingGuestIfNeeded() async {
+        guard let client, let guest = pendingGuestStore.load(), guest.isAnonymous else { return }
+        guard case .authenticated = state else { return }
+        do {
+            try await client.retireGuestAccount(guestAccessToken: guest.accessToken)
+            pendingGuestStore.clear()
+        } catch {
+            // Keep the guest token and retry on the next launch or foreground restore.
+        }
     }
 
     private func persist(_ session: SupabaseSession) {
