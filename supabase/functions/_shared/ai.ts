@@ -1,7 +1,7 @@
 import { logStructured } from "./http.ts";
 import type { EbayConfig } from "./scan/ebay.ts";
 import type { LookupConfig } from "./scan/lookup.ts";
-import { AiError, type PhotoPages, type Reading, readTraits } from "./scan/read.ts";
+import { AiError, type PhotoPages, type Reading, readTraits, scanVendor } from "./scan/read.ts";
 
 type Env = (name: string) => string | undefined;
 const fromDeno: Env = (name) => Deno.env.get(name)?.trim() || undefined;
@@ -40,10 +40,16 @@ export function aiFetch(env: Env = fromDeno): typeof fetch {
   };
 }
 
+/** Other vendor's reader, so one account outage does not stop every scan. */
+export function defaultFallbackModel(model: string): string {
+  return scanVendor(model) === "openrouter" ? "gpt-6.2-sol" : "google/gemini-4-hydrogen";
+}
+
 export function scanAiConfig(env: Env = fromDeno): ScanAiConfig {
+  const model = env("AI_SCAN_MODEL") ?? "gpt-6.2-sol";
   return {
-    model: env("AI_SCAN_MODEL") ?? "gpt-6.2-sol",
-    fallbackModel: env("AI_SCAN_FALLBACK_MODEL") ?? "gpt-6.1-terra",
+    model,
+    fallbackModel: env("AI_SCAN_FALLBACK_MODEL") ?? defaultFallbackModel(model),
     openaiKey: env("OPENAI_API_KEY"),
     openrouterKey: env("OPENROUTER_API_KEY"),
     timeoutMs: Math.max(1000, number(env("AI_TIMEOUT_MS"), 15_000)),
@@ -51,7 +57,7 @@ export function scanAiConfig(env: Env = fromDeno): ScanAiConfig {
   };
 }
 
-/** Undefined with no Google key, so no photo leaves for Google until a project sets one. Every scan with a watch in it is searched. */
+/** Undefined with no Google key, so no photo leaves for Google until a project sets one. */
 export function lookupConfig(env: Env = fromDeno): LookupConfig | undefined {
   const key = env("GOOGLE_VISION_API_KEY");
   return key ? { key, timeoutMs: 8_000, fetchFn: aiFetch(env) } : undefined;
@@ -71,8 +77,13 @@ export async function readPhoto(
   try {
     return await read(config.model, false);
   } catch (primaryErr) {
-    // Another model meets the same refusal when the key or the credits are the problem.
-    if (primaryErr instanceof AiError && ["no_key", "bad_key", "no_credits"].includes(primaryErr.code)) {
+    // Same vendor: another model meets the same refused key or empty balance.
+    // The other vendor can still answer, so a cross-vendor fallback still runs.
+    const sameVendor = scanVendor(config.model) === scanVendor(config.fallbackModel);
+    if (
+      sameVendor && primaryErr instanceof AiError &&
+      ["no_key", "bad_key", "no_credits"].includes(primaryErr.code)
+    ) {
       throw primaryErr;
     }
     if (config.fallbackModel === config.model) throw primaryErr;

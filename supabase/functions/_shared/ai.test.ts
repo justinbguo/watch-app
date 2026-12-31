@@ -20,7 +20,9 @@ function provider(answers: Record<string, () => Response | Promise<Response>>) {
     return await answers[model]!();
   };
   const config: ScanAiConfig = {
-    ...scanAiConfig((name) => name === "OPENAI_API_KEY" ? "test" : undefined),
+    ...scanAiConfig((name) =>
+      name === "OPENAI_API_KEY" ? "test" : name === "OPENROUTER_API_KEY" ? "or-test" : undefined
+    ),
     fetchFn,
   };
   return { asked, config };
@@ -32,14 +34,26 @@ Deno.test("by default one model reads the photo", async () => {
   assertEquals([asked, read.model, read.traits.brand, read.fallbackUsed], [["gpt-6.2-sol"], "gpt-6.2-sol", "Rolex", false]);
 });
 
-Deno.test("another model steps in when the first fails, but not when the account is refused", async () => {
-  const spare = provider({ "gpt-6.2-sol": () => reply("not json"), "gpt-6.1-terra": GOOD });
+Deno.test("the other vendor steps in when the first fails, including a refused account", async () => {
+  const spare = provider({ "gpt-6.2-sol": () => reply("not json"), "google/gemini-4-hydrogen": GOOD });
   const read = await readPhoto(PHOTO, [], spare.config);
-  assertEquals([read.model, read.fallbackUsed], ["gpt-6.1-terra", true]);
-  // Primary (gpt-6.2-sol: 1000*2 + 200*10 = $0.004) + fallback (gpt-6.1-terra: 1000*1 + 200*5 = $0.002).
-  assertEquals(Number(read.usd.toFixed(6)), 0.006);
+  assertEquals([read.model, read.fallbackUsed, read.provider], ["google/gemini-4-hydrogen", true, "openrouter"]);
+  // Primary (gpt-6.2-sol: 1000*2 + 200*10 = $0.004) + fallback (gemini: 1000*1.50 + 200*7.50 = $0.003).
+  assertEquals(Number(read.usd.toFixed(6)), 0.007);
+  const broke = provider({
+    "gpt-6.2-sol": () => new Response("insufficient_quota", { status: 429 }),
+    "google/gemini-4-hydrogen": GOOD,
+  });
+  const afterBroke = await readPhoto(PHOTO, [], broke.config);
+  assertEquals([afterBroke.model, afterBroke.fallbackUsed, broke.asked], ["google/gemini-4-hydrogen", true, ["gpt-6.2-sol", "google/gemini-4-hydrogen"]]);
+});
+
+Deno.test("same-vendor fallback still stops when the account is refused", async () => {
   const broke = provider({ "gpt-6.2-sol": () => new Response("insufficient_quota", { status: 429 }), "gpt-6.1-terra": GOOD });
-  await assertRejects(() => readPhoto(PHOTO, [], broke.config), AiError);
+  await assertRejects(
+    () => readPhoto(PHOTO, [], { ...broke.config, fallbackModel: "gpt-6.1-terra" }),
+    AiError,
+  );
   assertEquals(broke.asked, ["gpt-6.2-sol"]);
 });
 
@@ -47,23 +61,23 @@ Deno.test("fallback spend is preserved on timeout, rate limit, and double failur
   // Primary timeout + fallback succeeds: conservative extra spend counted.
   const timedOut = provider({
     "gpt-6.2-sol": () => Promise.reject(new DOMException("late", "TimeoutError")),
-    "gpt-6.1-terra": GOOD,
+    "google/gemini-4-hydrogen": GOOD,
   });
   const afterTimeout = await readPhoto(PHOTO, [], timedOut.config);
-  assertEquals(Number(afterTimeout.usd.toFixed(6)), 0.004);
+  assertEquals(Number(afterTimeout.usd.toFixed(6)), 0.006);
 
   // Primary rate_limited ($0) + fallback succeeds: only fallback spend counted.
   const throttled = provider({
     "gpt-6.2-sol": () => new Response("slow down", { status: 429 }),
-    "gpt-6.1-terra": GOOD,
+    "google/gemini-4-hydrogen": GOOD,
   });
   const afterLimit = await readPhoto(PHOTO, [], throttled.config);
-  assertEquals(Number(afterLimit.usd.toFixed(6)), 0.002);
+  assertEquals(Number(afterLimit.usd.toFixed(6)), 0.003);
 
   // Primary timeout (unknown cost) + fallback rate_limited ($0): total cost stays unknown (null), not $0.
   const bothTimeoutFirst = provider({
     "gpt-6.2-sol": () => Promise.reject(new DOMException("late", "TimeoutError")),
-    "gpt-6.1-terra": () => new Response("slow down", { status: 429 }),
+    "google/gemini-4-hydrogen": () => new Response("slow down", { status: 429 }),
   });
   const errTimeout = await assertRejects(() => readPhoto(PHOTO, [], bothTimeoutFirst.config), AiError);
   assertEquals(aiFailure(errTimeout).costUsd, null);
@@ -71,7 +85,7 @@ Deno.test("fallback spend is preserved on timeout, rate limit, and double failur
   // Primary billed bad_reply ($0.004) + fallback rate_limited ($0): exact primary spend is kept.
   const bothBadFirst = provider({
     "gpt-6.2-sol": () => reply("not json"),
-    "gpt-6.1-terra": () => new Response("slow down", { status: 429 }),
+    "google/gemini-4-hydrogen": () => new Response("slow down", { status: 429 }),
   });
   const errBad = await assertRejects(() => readPhoto(PHOTO, [], bothBadFirst.config), AiError);
   assertEquals(Number((aiFailure(errBad).costUsd ?? 0).toFixed(6)), 0.004);
@@ -101,7 +115,7 @@ Deno.test("readPhoto forwards search pages on the second look", async () => {
 
 Deno.test("both models down is one error, never a made-up watch", async () => {
   const down = () => new Response("insufficient_quota", { status: 429 });
-  const { config } = provider({ "gpt-6.2-sol": down, "gpt-6.1-terra": down });
+  const { config } = provider({ "gpt-6.2-sol": down, "google/gemini-4-hydrogen": down });
   const error = await assertRejects(() => readPhoto(PHOTO, [], config), AiError);
   assertEquals([aiFailure(error).reason, aiFailure(error).timedOut], ["no_credits", false]);
 });
@@ -116,6 +130,14 @@ Deno.test("only a refused account keeps a picture's tries", () => {
   assertEquals(isAccountFailure(new AiError("no_credits", "")), true);
   assertEquals(isAccountFailure(new AiError("bad_reply", "")), false);
   assertEquals(isAccountFailure(new Error("storage")), false);
+});
+
+Deno.test("the default fallback is the other vendor", () => {
+  assertEquals(scanAiConfig(() => undefined).fallbackModel, "google/gemini-4-hydrogen");
+  assertEquals(
+    scanAiConfig((name) => name === "AI_SCAN_MODEL" ? "google/gemini-3.8-flash" : undefined).fallbackModel,
+    "gpt-6.2-sol",
+  );
 });
 
 Deno.test("the local stand-in is ignored on a hosted project", () => {

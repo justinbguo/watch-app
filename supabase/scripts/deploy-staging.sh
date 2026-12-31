@@ -41,7 +41,9 @@ is_known() { [[ -n "${!1:-}" ]] || is_stored "$1"; }
 
 # Checked before anything changes. A missing key would not stop the deploy, only the scans.
 KEYS=(OPENAI_API_KEY EBAY_CLIENT_ID EBAY_CLIENT_SECRET)
-[[ "${AI_SCAN_MODEL:-}${AI_SCAN_FALLBACK_MODEL:-}" == */* ]] && KEYS+=(OPENROUTER_API_KEY)
+# Default fallback is google/gemini-4-hydrogen on OpenRouter.
+FALLBACK="${AI_SCAN_FALLBACK_MODEL:-google/gemini-4-hydrogen}"
+[[ "${AI_SCAN_MODEL:-}$FALLBACK" == */* ]] && KEYS+=(OPENROUTER_API_KEY)
 for name in "${KEYS[@]}"; do
   is_known "$name" || { echo "error: $name is not in $ENV_FILE and not on the project" >&2; exit 1; }
 done

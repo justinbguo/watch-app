@@ -1,5 +1,6 @@
-// Reverse image search for every scan. Google finds pages with matching photos.
-// The AI then looks at the photo again and picks a name from those pages, or none.
+// Reverse image search when the first read is unsure or sibling versions differ in value.
+// Google finds pages with matching photos. The AI then looks at the photo again
+// and picks a name from those pages, or none.
 import { nameModel, namingWords } from "./match.ts";
 import { brandKey, MODELS, sameBrand, wordsOf } from "./models.ts";
 import { AiError, callProvider, type PhotoPages, toBase64 } from "./read.ts";
@@ -26,6 +27,40 @@ export const showsWatch = (t: Traits) =>
 
 export function needsLookup(photo: { mime: string; bytes: Uint8Array }, t: Traits): boolean {
   return canSearch(photo) && showsWatch(t);
+}
+
+/** Sibling versions whose values sit more than this far apart need a closer look. */
+export const VALUE_GAP = 0.10;
+
+/** True when the highest priced version is more than 10% above the lowest. */
+export function valuesDifferByMoreThan(values: readonly number[], gap = VALUE_GAP): boolean {
+  const priced = values.filter((v) => Number.isFinite(v) && v > 0);
+  if (priced.length < 2) return false;
+  return Math.max(...priced) / Math.min(...priced) > 1 + gap;
+}
+
+/**
+ * skipped: photo cannot be searched, or no watch.
+ * sure_value_clear: one listed model, and its priced versions sit within 10%.
+ * unsure: no sure listed name, or only an umbrella name.
+ * value_ambiguous: sure name, but sibling versions differ by more than 10%.
+ */
+export type LookupGate =
+  | { readonly run: false; readonly reason: "cannot_search" | "no_watch" | "sure_value_clear" }
+  | { readonly run: true; readonly reason: "unsure" | "value_ambiguous" };
+
+/** Photo search runs only after the first read, and only when the name or the value is still open. */
+export function lookupGate(
+  photo: { mime: string; bytes: Uint8Array },
+  t: Traits,
+  match: Match,
+  siblingValues: readonly number[],
+): LookupGate {
+  if (!canSearch(photo)) return { run: false, reason: "cannot_search" };
+  if (!showsWatch(t)) return { run: false, reason: "no_watch" };
+  if (match.kind !== "sure" || match.model.rank === 0) return { run: true, reason: "unsure" };
+  if (valuesDifferByMoreThan(siblingValues)) return { run: true, reason: "value_ambiguous" };
+  return { run: false, reason: "sure_value_clear" };
 }
 
 interface Page {

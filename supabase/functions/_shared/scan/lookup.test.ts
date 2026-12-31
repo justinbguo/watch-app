@@ -1,10 +1,10 @@
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import { lookupConfig } from "../ai.ts";
-import { confirmedOnPages, foundOnPages, needsLookup, searchByPhoto } from "./lookup.ts";
+import { confirmedOnPages, foundOnPages, lookupGate, needsLookup, searchByPhoto, valuesDifferByMoreThan } from "./lookup.ts";
 import { matchModel, namingWords } from "./match.ts";
 import { MODELS } from "./models.ts";
 import { AiError } from "./read.ts";
-import type { Traits } from "./types.ts";
+import type { CanonicalModel, Match, Traits } from "./types.ts";
 
 const photo = { mime: "image/jpeg", bytes: new Uint8Array([1, 2, 3]) };
 const traits = (t: Partial<Traits>): Traits => ({
@@ -13,9 +13,34 @@ const traits = (t: Partial<Traits>): Traits => ({
   optional_candidate_refs: [], ...t,
 });
 
-Deno.test("every photo of a watch is searched, whatever the AI's confidence", () => {
+Deno.test("every photo of a watch can be searched, whatever the AI's confidence", () => {
   assertEquals(needsLookup(photo, traits({ model_family: "Prospex" })), true);
   assertEquals(needsLookup(photo, traits({ model_family: "Selection" })), true);
+});
+
+const sure = (id: string, rank: 0 | 1 | 2 = 2): Match => ({
+  kind: "sure",
+  model: { id, brand: "Rolex", name: "Submariner", aliases: [], rank } satisfies CanonicalModel,
+});
+
+Deno.test("photo search runs only when the name is unsure or sibling values differ by more than 10%", () => {
+  const watch = traits({ brand: "Rolex", model_family: "Submariner" });
+  assertEquals(lookupGate(photo, watch, sure("rolex-submariner"), [1000, 1050]), {
+    run: false, reason: "sure_value_clear",
+  });
+  assertEquals(lookupGate(photo, watch, sure("rolex-submariner"), [1000, 1200]), {
+    run: true, reason: "value_ambiguous",
+  });
+  assertEquals(lookupGate(photo, watch, { kind: "choose", options: [] }, []), { run: true, reason: "unsure" });
+  assertEquals(lookupGate(photo, watch, { kind: "unlisted", brand: "Kurono", name: "Toki" }, []), {
+    run: true, reason: "unsure",
+  });
+  assertEquals(lookupGate(photo, watch, sure("rolex-oyster-perpetual", 0), [1000, 1010]), {
+    run: true, reason: "unsure",
+  });
+  assertEquals(valuesDifferByMoreThan([1000, 1100]), false);
+  assertEquals(valuesDifferByMoreThan([1000, 1101]), true);
+  assertEquals(valuesDifferByMoreThan([1000]), false);
 });
 
 Deno.test("a photo with no watch, or one Google cannot read, is never sent", () => {
