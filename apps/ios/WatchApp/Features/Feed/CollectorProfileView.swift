@@ -97,7 +97,8 @@ struct CollectorProfileView: View {
                 collector: profile.collector,
                 bio: profile.bio,
                 nameAccessibilityID: "collector-name",
-                handleAccessibilityID: "collector-handle"
+                handleAccessibilityID: "collector-handle",
+                showsProBadge: profile.isPaid || (isMe && appState.entitlementState.grantsPaidAccess)
             ) {
                 if let cents = profile.collectionValueCents {
                     ProfileValue(cents: cents, accessibilityID: "collector-value")

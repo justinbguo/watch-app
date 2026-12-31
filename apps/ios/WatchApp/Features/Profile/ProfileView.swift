@@ -59,7 +59,8 @@ struct ProfileView: View {
                     collector: appState.currentCollector,
                     bio: appState.profile.bio,
                     nameAccessibilityID: "profile-display-name",
-                    handleAccessibilityID: "profile-handle"
+                    handleAccessibilityID: "profile-handle",
+                    showsProBadge: appState.entitlementState.grantsPaidAccess
                 ) {
                     LockedPrice(
                         locked: appState.locksMarketPrices,

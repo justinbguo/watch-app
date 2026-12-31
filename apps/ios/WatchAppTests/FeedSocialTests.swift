@@ -511,4 +511,29 @@ final class FeedSocialTests: XCTestCase {
         }
         XCTAssertTrue(state.isFeedUnlocked)
     }
+
+    @MainActor
+    func testPaidPlanUnlocksTheFeedUntilThePlanLapses() throws {
+        let service = LocalWatchAppService(directory: directory)
+        let state = AppState(service: service)
+        XCTAssertFalse(state.isFeedUnlocked)
+
+        state.setTesterPlan(.standardAnnual)
+        XCTAssertTrue(state.isFeedUnlocked)
+        XCTAssertNil(state.profile.feedUnlockedAt)
+        XCTAssertNoThrow(try state.createFeedPost(FeedPostDraft(caption: "Paid take", ratingTenths: 80)))
+        XCTAssertTrue(state.collectorProfile(id: state.profile.id)?.isPaid == true)
+
+        state.setTesterPlan(.lifetime)
+        XCTAssertTrue(state.isFeedUnlocked)
+
+        state.setTesterPlan(.free)
+        XCTAssertFalse(state.isFeedUnlocked)
+        XCTAssertThrowsError(
+            try state.createFeedPost(FeedPostDraft(caption: "Lapsed take", ratingTenths: 80))
+        ) { error in
+            XCTAssertEqual(error as? LocalStoreError, .feedLocked)
+        }
+        XCTAssertFalse(state.collectorProfile(id: state.profile.id)?.isPaid == true)
+    }
 }

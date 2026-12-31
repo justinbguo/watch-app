@@ -15,6 +15,7 @@ struct CollectorIdentity<Trailing: View>: View {
     var bio: String?
     var nameAccessibilityID: String
     var handleAccessibilityID: String
+    var showsProBadge: Bool = false
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
@@ -34,11 +35,20 @@ struct CollectorIdentity<Trailing: View>: View {
                             .lineLimit(2)
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier(nameAccessibilityID)
-                        Text(collector.resolvedHandle)
-                            .font(AppTheme.Typography.callout)
-                            .foregroundStyle(AppTheme.Color.textSecondary)
-                            .lineLimit(1)
-                            .accessibilityIdentifier(handleAccessibilityID)
+                        HStack(spacing: AppTheme.Space.xs) {
+                            Text(collector.resolvedHandle)
+                                .font(AppTheme.Typography.callout)
+                                .foregroundStyle(AppTheme.Color.textSecondary)
+                                .lineLimit(1)
+                                .accessibilityIdentifier(handleAccessibilityID)
+                            if showsProBadge {
+                                Text("Pro")
+                                    .font(AppTheme.Typography.caption)
+                                    .foregroundStyle(AppTheme.Color.textSecondary)
+                                    .accessibilityLabel("Pro")
+                                    .accessibilityIdentifier("profile-pro-badge")
+                            }
+                        }
                     }
                 }
                 Spacer(minLength: AppTheme.Space.xs)

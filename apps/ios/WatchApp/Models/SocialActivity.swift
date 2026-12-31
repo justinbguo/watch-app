@@ -80,6 +80,8 @@ struct CollectorProfile: Identifiable, Hashable {
     var collectionValueCents: Int?
     /// Today's wrist check, if there is one.
     var wearingToday: CollectorWatch?
+    /// Paid Monthly, Annual, or Lifetime. Shown as a quiet Pro badge.
+    var isPaid: Bool = false
 
     var id: UUID { collector.id }
 }

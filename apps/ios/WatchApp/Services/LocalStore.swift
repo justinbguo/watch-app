@@ -203,7 +203,7 @@ struct LocalStore: Codable {
     }
 
     var isFeedUnlocked: Bool {
-        profile.feedUnlockedAt != nil || inviteGate.isUnlocked
+        profile.feedUnlockedAt != nil || inviteGate.isUnlocked || entitlementState.grantsPaidAccess
     }
 }
 
