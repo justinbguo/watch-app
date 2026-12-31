@@ -139,7 +139,11 @@ private struct LeaderboardCard: View {
             }
             .buttonStyle(TactileButtonStyle())
             LockedPrice(locked: appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }) {
-                MoneyText(cents: entry.collectionValueCents, font: AppTheme.Typography.mono(size: 16, weight: .medium))
+                MoneyText(
+                    cents: entry.collectionValueCents,
+                    font: AppTheme.Typography.mono(size: 16, weight: .medium),
+                    accessibilityName: appState.locksMarketPrices ? "Unlock" : nil
+                )
                     .fixedSize()
             }
         }

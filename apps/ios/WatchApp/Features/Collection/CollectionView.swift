@@ -292,7 +292,11 @@ struct CollectionView: View {
                         .accessibilityIdentifier("portfolio-value")
                 } else {
                     LockedPrice(locked: appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }) {
-                        MoneyText(cents: displayedValueCents, font: AppTheme.Typography.moneyLarge)
+                        MoneyText(
+                            cents: displayedValueCents,
+                            font: AppTheme.Typography.moneyLarge,
+                            accessibilityName: appState.locksMarketPrices ? "Unlock" : nil
+                        )
                             .tracking(AppTheme.Tracking.hero)
                             .accessibilityIdentifier("portfolio-value")
                     }
@@ -310,6 +314,7 @@ struct CollectionView: View {
                             .monospacedDigit()
                             .tracking(AppTheme.Tracking.numeric)
                             .foregroundStyle(deltaCents >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative)
+                            .accessibilityLabel(appState.locksMarketPrices ? "Unlock" : PortfolioChartFormatting.deltaLine(cents: deltaCents, tenthsOfPercent: deltaTenths))
                             .accessibilityIdentifier("portfolio-gain-loss")
                     }
                 }

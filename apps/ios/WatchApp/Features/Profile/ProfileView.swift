@@ -64,7 +64,8 @@ struct ProfileView: View {
                         ProfileValue(
                             cents: appState.lacksAnyValue ? nil : appState.collectionValueCents,
                             isHidden: !appState.profile.showCollectionValue,
-                            accessibilityID: "profile-stat-value"
+                            accessibilityID: "profile-stat-value",
+                            accessibilityName: appState.locksMarketPrices ? "Unlock" : nil
                         )
                     }
                 }

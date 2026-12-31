@@ -168,7 +168,11 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
     /// point's value and date. Both slots keep their height.
     private func valueRow(latestCents: Int, change: WatchDetailChange) -> some View {
         HStack(alignment: .center, spacing: AppTheme.Space.sm) {
-            MoneyText(cents: scrubbedPoint?.valueCents ?? latestCents, font: AppTheme.Typography.moneyLarge)
+            MoneyText(
+                cents: scrubbedPoint?.valueCents ?? latestCents,
+                font: AppTheme.Typography.moneyLarge,
+                accessibilityName: locksMarketPrices ? "Unlock" : nil
+            )
                 .tracking(AppTheme.Tracking.hero)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

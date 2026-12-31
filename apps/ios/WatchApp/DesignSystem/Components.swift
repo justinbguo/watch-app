@@ -952,6 +952,7 @@ struct MoneyText: View {
     var font: Font = Tokens.Typography.money
     var signed: Bool = false
     var color: Color = Tokens.Color.textPrimary
+    var accessibilityName: String? = nil
 
     var body: some View {
         Text(signed ? CurrencyMath.formatSignedUSD(cents: cents) : CurrencyMath.formatUSD(cents: cents))
@@ -961,6 +962,7 @@ struct MoneyText: View {
             .lineLimit(1)
             .minimumScaleFactor(0.75)
             .foregroundStyle(signed ? (cents >= 0 ? Tokens.Color.positive : Tokens.Color.negative) : color)
+            .accessibilityLabel(accessibilityName ?? (signed ? CurrencyMath.formatSignedUSD(cents: cents) : CurrencyMath.formatUSD(cents: cents)))
     }
 }
 

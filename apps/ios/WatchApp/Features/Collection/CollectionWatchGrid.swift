@@ -79,6 +79,7 @@ struct CollectionWatchCard: View {
                         .foregroundStyle(AppTheme.Color.textPrimary.opacity(0.78))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
+                        .accessibilityLabel(locksPrices ? "Unlock" : priceText)
                     if !deltaText.isEmpty {
                         Text(deltaText)
                             .font(AppTheme.Typography.mono(size: isThreeColumn ? 11 : 12, weight: .medium))
@@ -87,6 +88,7 @@ struct CollectionWatchCard: View {
                             .foregroundStyle(gainCents.map { $0 >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative } ?? AppTheme.Color.textSecondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
+                            .accessibilityLabel(locksPrices ? "Unlock" : deltaText)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

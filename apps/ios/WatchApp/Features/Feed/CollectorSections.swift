@@ -409,12 +409,18 @@ struct ProfileValue: View {
     let cents: Int?
     var isHidden = false
     var accessibilityID: String
+    var accessibilityName: String? = nil
 
     var body: some View {
         VStack(alignment: .trailing, spacing: AppTheme.Space.xxs) {
             Group {
                 if let cents {
-                    MoneyText(cents: cents, font: AppTheme.Typography.mono(size: 18, weight: .medium), color: AppTheme.Color.accent)
+                    MoneyText(
+                        cents: cents,
+                        font: AppTheme.Typography.mono(size: 18, weight: .medium),
+                        color: AppTheme.Color.accent,
+                        accessibilityName: accessibilityName
+                    )
                 } else {
                     Text(WatchValueCopy.none).font(AppTheme.Typography.callout)
                 }
