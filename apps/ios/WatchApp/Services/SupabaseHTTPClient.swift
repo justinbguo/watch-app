@@ -399,6 +399,19 @@ actor SupabaseHTTPClient {
         authSession = nil
     }
 
+    /// Deletes the leftover anonymous account after guest data has moved to this session.
+    func retireGuestAccount(guestAccessToken: String) async throws {
+        struct Payload: Encodable { let guest_access_token: String }
+        struct Response: Decodable { let retired: Bool }
+        let body = try encoder.encode(Payload(guest_access_token: guestAccessToken))
+        let _: Response = try await send(
+            path: "/functions/v1/retire-guest-account",
+            method: "POST",
+            body: body,
+            requiresAuth: true
+        )
+    }
+
     // MARK: - Transport
 
     private func send<Output: Decodable>(

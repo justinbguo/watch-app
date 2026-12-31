@@ -150,6 +150,9 @@ verify_jwt = true
 [functions.delete-account]
 verify_jwt = true
 
+[functions.retire-guest-account]
+verify_jwt = true
+
 [functions.watch-price]
 verify_jwt = true
 

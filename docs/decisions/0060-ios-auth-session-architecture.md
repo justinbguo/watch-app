@@ -16,3 +16,4 @@
 - Sessions persist across app restarts and refresh automatically without logging users out.
 - Local-first and `-UITestMode` runs remain unaffected.
 - Enabling native Sign in with Apple on a paid Apple Developer team requires only adding the entitlement and defining `SIGN_IN_WITH_APPLE_ENABLED`.
+- After a live Apple sign-in, the previous anonymous session is retired through `retire-guest-account`. See `docs/decisions/0087-retire-guest-account.md`.
