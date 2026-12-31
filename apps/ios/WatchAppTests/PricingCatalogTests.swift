@@ -82,15 +82,15 @@ final class PricingCatalogTests: XCTestCase {
         monthly.startTrial(plan: .standardMonthly, offer: .listPrice)
         XCTAssertEqual(monthly.membershipCopy, "Monthly plan · $19.99/mo · billed monthly · unlimited watches")
         XCTAssertEqual(EntitlementState.free().plan.profilePlanLabel, "Free plan")
-        XCTAssertEqual(EntitlementState.free().membershipCopy, "Free plan · up to 3 watches")
+        XCTAssertEqual(EntitlementState.free().membershipCopy, "Free plan · up to 10 watches")
     }
 
     func testPaywallTitleFollowsTheGoalAndBulletsOnlySellRoom() {
         let titles = CollectorGoal.allCases.map { PaywallCopy.title(goal: $0) }
         XCTAssertEqual(Set(titles).count, CollectorGoal.allCases.count)
         XCTAssertEqual(PaywallCopy.title(goal: nil), PaywallCopy.defaultTitle)
-        XCTAssertEqual(EntitlementState.Plan.free.watchLimit, 3)
-        XCTAssertTrue(PaywallCopy.valueLine.hasSuffix("Free holds 3."))
+        XCTAssertEqual(EntitlementState.Plan.free.watchLimit, 10)
+        XCTAssertTrue(PaywallCopy.valueLine.hasSuffix("Free holds 10."))
     }
 
     func testPaywallTimelineShowsTheReminderAndTheChargeDates() throws {

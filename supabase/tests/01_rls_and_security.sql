@@ -1,5 +1,5 @@
 begin;
-select plan(33);
+select plan(36);
 
 -- Helper: switch execution context to a specific authenticated user (simulating PostgREST JWT).
 create or replace function pg_temp.act_as(p_user_id uuid)
@@ -139,14 +139,48 @@ values ('11111111-1111-1111-1111-111111111111', 'Patek Philippe', 'Nautilus', '5
 
 select public.log_wear('aaaaaaaa-0000-0000-0000-000000000001', current_date, 'Private wrist note', null);
 
--- 9. Free-tier 3-watch cap blocks 4th watch insert in Postgres.
+-- 9. Free-tier 10-watch cap allows watches 4-10 and blocks the 11th insert.
+insert into public.watches (user_id, brand, model, reference)
+values
+  ('11111111-1111-1111-1111-111111111111', 'Seiko', 'SKX007', 'SKX007K2'),
+  ('11111111-1111-1111-1111-111111111111', 'Casio', 'G-Shock GA-2100', 'GA-2100-1A1'),
+  ('11111111-1111-1111-1111-111111111111', 'Cartier', 'Santos Medium', 'WSSA0029'),
+  ('11111111-1111-1111-1111-111111111111', 'Grand Seiko', 'Snowflake', 'SBGA211'),
+  ('11111111-1111-1111-1111-111111111111', 'Omega', 'Seamaster', '210.30.42.20.01.001'),
+  ('11111111-1111-1111-1111-111111111111', 'Tudor', 'Pelagos', 'M25600TN-0001'),
+  ('11111111-1111-1111-1111-111111111111', 'Rolex', 'Explorer', '124270');
+
+select is(
+  (select count(*)::integer from public.watches where user_id = '11111111-1111-1111-1111-111111111111'),
+  10,
+  'Free tier can own 10 watches'
+);
+select is(
+  (public.get_my_entitlement_summary() ->> 'watch_limit')::integer,
+  10,
+  'me-entitlements summary reports Free watch_limit 10'
+);
+select is(
+  (public.get_my_entitlement_summary() ->> 'can_add_watch')::boolean,
+  false,
+  'Free entitlement summary blocks adding past 10 watches'
+);
 select throws_ok(
   $$insert into public.watches (user_id, brand, model, reference)
-    values ('11111111-1111-1111-1111-111111111111', 'Seiko', 'SKX007', 'SKX007K2')$$,
+    values ('11111111-1111-1111-1111-111111111111', 'IWC', 'Portugieser', 'IW371605')$$,
   'P0001',
   'watch_limit_reached',
-  'Free tier blocks 4th owned watch at the database layer'
+  'Free tier blocks 11th owned watch at the database layer'
 );
+
+-- Restore Alice to the original 3 watches so later collection-value checks stay stable.
+delete from public.watches
+where user_id = '11111111-1111-1111-1111-111111111111'
+  and id not in (
+    'aaaaaaaa-0000-0000-0000-000000000001',
+    'aaaaaaaa-0000-0000-0000-000000000002',
+    'aaaaaaaa-0000-0000-0000-000000000003'
+  );
 
 -- 10. Alice cannot forge feed_unlocked_at on profiles.
 select throws_ok(
@@ -244,7 +278,7 @@ select is(
   'Hidden collection value excludes collector from leaderboard'
 );
 
--- 28. Paid entitlement upgrade (service_role) lifts 3-watch cap.
+-- 28. Paid entitlement upgrade (service_role) lifts 10-watch cap.
 select pg_temp.reset_role();
 update public.entitlements
 set tier = 'standard', plan = 'standard_annual', status = 'active', source = 'superwall'

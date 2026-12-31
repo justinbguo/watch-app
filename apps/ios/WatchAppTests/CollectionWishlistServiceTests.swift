@@ -148,7 +148,7 @@ final class CollectionWishlistServiceTests: XCTestCase {
 
     func testMoveWishlistItemToCollectionIsAtomicAndHonorsCap() throws {
         let service = LocalWatchAppService(directory: directory)
-        try addSampleWatches(count: 3, to: service)
+        try addSampleWatches(count: 10, to: service)
         let item = try service.addWishlistItem(draft(for: SampleWatchCatalog.cartierSantos))
 
         XCTAssertThrowsError(
@@ -166,7 +166,7 @@ final class CollectionWishlistServiceTests: XCTestCase {
             XCTAssertEqual(error as? LocalStoreError, .watchLimitReached)
         }
         XCTAssertEqual(service.loadSnapshot().wishlist.count, 1)
-        XCTAssertEqual(service.loadSnapshot().watches.count, 3)
+        XCTAssertEqual(service.loadSnapshot().watches.count, 10)
 
         service.startTrial(plan: .standardAnnual, offer: .listPrice)
         let moved = try service.moveWishlistItemToCollection(
@@ -184,7 +184,7 @@ final class CollectionWishlistServiceTests: XCTestCase {
         XCTAssertEqual(moved.costCents, 700_000)
         XCTAssertEqual(moved.hasBox, true)
         XCTAssertEqual(moved.hasPapers, false)
-        XCTAssertEqual(snapshot.watches.count, 4)
+        XCTAssertEqual(snapshot.watches.count, 11)
         XCTAssertTrue(snapshot.wishlist.isEmpty)
         XCTAssertTrue(snapshot.events.contains(where: { $0.name == "wishlist_moved_to_collection" }))
     }
@@ -222,11 +222,10 @@ final class CollectionWishlistServiceTests: XCTestCase {
             )
         )
 
-        try addSample(SampleWatchCatalog.seikoSKX, to: service)
-        try addSample(SampleWatchCatalog.grandSeikoSnowflake, to: service)
-        XCTAssertEqual(service.loadSnapshot().watches.count, 3)
+        try addSampleWatches(count: 9, to: service)
+        XCTAssertEqual(service.loadSnapshot().watches.count, 10)
         XCTAssertThrowsError(try addSample(SampleWatchCatalog.casioGShock, to: service))
-        XCTAssertEqual(service.loadSnapshot().watches.count, 3)
+        XCTAssertEqual(service.loadSnapshot().watches.count, 10)
     }
 
     func testMoveKeepsMarketValueWhenTheTargetIsLower() throws {

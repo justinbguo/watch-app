@@ -32,8 +32,8 @@ final class PurchaseCoordinatorTests: XCTestCase {
 
     func testStubPurchaseStartsAnnualTrialAndUnlocksTheFreeCap() async throws {
         let service = LocalWatchAppService(directory: directory)
-        try addWatches(count: 3, to: service)
-        XCTAssertFalse(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 3))
+        try addWatches(count: 10, to: service)
+        XCTAssertFalse(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 10))
 
         let stub = StubPurchaseService()
         let coordinator = makeCoordinator(service: service, purchases: stub)
@@ -44,9 +44,9 @@ final class PurchaseCoordinatorTests: XCTestCase {
         let state = service.loadSnapshot().entitlementState
         XCTAssertEqual(state.plan, .standardAnnual)
         XCTAssertEqual(state.status, .trialing)
-        XCTAssertTrue(state.canAddWatch(currentCount: 3))
+        XCTAssertTrue(state.canAddWatch(currentCount: 10))
         try addWatches(count: 1, to: service)
-        XCTAssertEqual(service.loadSnapshot().watches.count, 4)
+        XCTAssertEqual(service.loadSnapshot().watches.count, 11)
     }
 
     func testRescuePurchaseUsesTheDiscountedAnnualProduct() async throws {
@@ -145,7 +145,7 @@ final class PurchaseCoordinatorTests: XCTestCase {
         XCTAssertEqual(refreshed, .refreshed)
         XCTAssertEqual(service.loadSnapshot().entitlementState.plan, .standardAnnual)
         XCTAssertEqual(service.loadSnapshot().entitlementState.offer, .rescue)
-        XCTAssertTrue(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 3))
+        XCTAssertTrue(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 10))
 
         remote.error = URLError(.notConnectedToInternet)
         service.applyEntitlementState(.free())
@@ -178,8 +178,8 @@ final class PurchaseCoordinatorTests: XCTestCase {
             expiresAt: nil,
             trialEndsAt: nil,
             source: "system",
-            watchLimit: 3,
-            watchCount: 3,
+            watchLimit: 10,
+            watchCount: 10,
             canAddWatch: false,
             aiScansUsed24h: 0,
             aiScansLimit24h: 5,
@@ -224,8 +224,8 @@ final class PurchaseCoordinatorTests: XCTestCase {
             expiresAt: Date().addingTimeInterval(-60),
             trialEndsAt: nil,
             source: "superwall",
-            watchLimit: 3,
-            watchCount: 4,
+            watchLimit: 10,
+            watchCount: 11,
             canAddWatch: false,
             aiScansUsed24h: 0,
             aiScansLimit24h: 5,
@@ -241,7 +241,7 @@ final class PurchaseCoordinatorTests: XCTestCase {
         )
         _ = await sync.refresh()
         XCTAssertEqual(service.loadSnapshot().entitlementState.plan, .free)
-        XCTAssertFalse(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 3))
+        XCTAssertFalse(service.loadSnapshot().entitlementState.canAddWatch(currentCount: 10))
     }
 
     func testDemoWatchesStayOffTheFreeCapAfterEntitlementRefresh() throws {
@@ -256,7 +256,8 @@ final class PurchaseCoordinatorTests: XCTestCase {
             0
         )
         XCTAssertTrue(snapshot.entitlementState.canAddWatch(currentCount: 0))
-        XCTAssertFalse(EntitlementState.free().canAddWatch(currentCount: 3))
+        XCTAssertFalse(EntitlementState.free().canAddWatch(currentCount: 10))
+        XCTAssertTrue(EntitlementState.free().canAddWatch(currentCount: 9))
     }
 
     func testCanceledPlanKeepsPaidAccessUntilExpiry() {
@@ -266,7 +267,7 @@ final class PurchaseCoordinatorTests: XCTestCase {
         state.expiresAt = Date().addingTimeInterval(3_600)
         XCTAssertTrue(state.canAddWatch(currentCount: 10))
         state.expiresAt = Date().addingTimeInterval(-10)
-        XCTAssertFalse(state.canAddWatch(currentCount: 3))
+        XCTAssertFalse(state.canAddWatch(currentCount: 10))
     }
 
     func testRemoteSummaryDecodesServerPlanNames() throws {

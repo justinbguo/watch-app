@@ -34,7 +34,7 @@ Launch arguments:
 - `-UITestSkipOnboarding` marks onboarding complete and opens the tab shell.
 - `-UITestCollectionCount N` seeds N sample watches on the unlimited plan. It needs `-UITestMode`.
 - `-UITestScan <name>` scripts the photo scan with no server. Names: `sure`, `pending`, `no-estimate`, `pricing`, `choose`, `unlisted`, `unknown`, `glare`, `blur`, `offline`, `daily-limit`. It needs `-UITestMode`. The shutter then sends a drawn photo through the real crop and checks. Without it, the shutter picks a sample Submariner. Debug builds only.
-- `-UITestFreePlan` keeps those seeded watches on the Free plan. Use it to start at or near the 3-watch cap.
+- `-UITestFreePlan` keeps those seeded watches on the Free plan. Use it to start at or near the 10-watch cap.
 
 Tab and Feed tests pass both arguments. The onboarding tests pass only `-UITestMode`.
 

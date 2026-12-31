@@ -10,7 +10,7 @@ enum PaywallCopy {
     static let privacy = "Privacy"
     static let footerSeparator = "·"
 
-    static let valueLine = "Add every watch you own and see what they’re all worth. Free holds 3."
+    static let valueLine = "Add every watch you own and see what they’re all worth. Free holds 10."
 
     static func title(goal: CollectorGoal?) -> String {
         switch goal {

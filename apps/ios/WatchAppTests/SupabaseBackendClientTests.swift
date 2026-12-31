@@ -61,7 +61,7 @@ final class SupabaseBackendClientTests: XCTestCase {
                 XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer tok_123")
                 XCTAssertEqual(request.value(forHTTPHeaderField: "apikey"), "sb_publishable_test")
                 let json = """
-                {"user_id":"\(userID.uuidString)","tier":"free","plan":"free","offer":"list_price","status":"active","product_id":null,"expires_at":null,"trial_ends_at":null,"source":"system","watch_limit":3,"owned_watch_count":1,"can_add_watch":true,"accepted_invite_count":0,"feed_unlocked":false,"ai_scans_used_24h":0,"ai_scans_limit_24h":5,"ai_scans_remaining_24h":5}
+                {"user_id":"\(userID.uuidString)","tier":"free","plan":"free","offer":"list_price","status":"active","product_id":null,"expires_at":null,"trial_ends_at":null,"source":"system","watch_limit":10,"owned_watch_count":1,"can_add_watch":true,"accepted_invite_count":0,"feed_unlocked":false,"ai_scans_used_24h":0,"ai_scans_limit_24h":5,"ai_scans_remaining_24h":5}
                 """
                 return (200, Data(json.utf8))
             case "/functions/v1/create-upload-url":
@@ -91,7 +91,7 @@ final class SupabaseBackendClientTests: XCTestCase {
 
         let summary = try await client.fetchEntitlementSummary()
         XCTAssertEqual(summary.tier, "free")
-        XCTAssertEqual(summary.watchLimit, 3)
+        XCTAssertEqual(summary.watchLimit, 10)
         XCTAssertEqual(summary.aiScansRemaining24h, 5)
 
         let grant = try await client.createUploadURL(bucket: "feed-photos", contentType: "image/jpeg", byteSize: 2048)
