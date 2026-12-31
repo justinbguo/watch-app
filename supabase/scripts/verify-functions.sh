@@ -223,7 +223,7 @@ COSTS="$(curl -fsS "$API_URL/rest/v1/ai_calls?user_id=eq.$USER_ID&kind=in.(scan,
 # First reads sit on scan rows. A second look has its own look row. No watch reads once and skips search.
 # Fallback: gpt-6.2-sol bad reply $0.0041 plus Gemini $0.003075.
 assert_json "$COSTS" 'sorted(c["cost_usd"] for c in d if c["kind"]=="scan") == [0.0041, 0.0041, 0.0041, 0.0041, 0.007175]'
-assert_json "$COSTS" 'sorted(c["cost_usd"] for c in d if c["kind"]=="look") == [0.0041, 0.0041, 0.0041, 0.003075]'
+assert_json "$COSTS" 'sorted(c["cost_usd"] for c in d if c["kind"]=="look") == [0.003075, 0.0041, 0.0041, 0.0041]'
 
 LOOKUP_USER="$(new_user)"
 OBSCURE="$(expect 200 "$(scan "$(field "$LOOKUP_USER" '["access_token"]')" obscure)")"
