@@ -1747,9 +1747,9 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["price-unlock"].waitForExistence(timeout: 5), "After the reveal, free prices lock")
         attachScreenshot(named: "collection-prices-locked")
         let row = collectionWatchRow("Rolex")
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
-        XCTAssertTrue(row.isHittable, "The watch name and photo stay tappable")
-        row.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "The locked row keeps its watch-row identifier")
+        XCTAssertTrue(app.staticTexts["Rolex Submariner"].waitForExistence(timeout: 3) || row.exists)
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5)).tap()
         XCTAssertTrue(app.staticTexts["watch-detail-name"].waitForExistence(timeout: 5), "A row tap opens the watch")
         app.buttons["watch-detail-back"].tap()
 

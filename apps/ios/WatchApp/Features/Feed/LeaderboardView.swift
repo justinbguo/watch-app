@@ -141,6 +141,7 @@ private struct LeaderboardCard: View {
             LockedPrice(locked: appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }) {
                 MoneyText(cents: entry.collectionValueCents, font: AppTheme.Typography.mono(size: 16, weight: .medium))
                     .fixedSize()
+                    .accessibilityHidden(appState.locksMarketPrices)
             }
         }
         .padding(AppTheme.Space.sm)
@@ -157,6 +158,8 @@ private struct LeaderboardCard: View {
                 appState.locksMarketPrices ? "Unlock" : CurrencyMath.formatUSD(cents: entry.collectionValueCents)
             ].joined(separator: ", ")
         )
-        .accessibilityIdentifier("leaderboard-row-\(entry.collector.resolvedHandle)")
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "leaderboard-row-\(entry.collector.resolvedHandle)")
+        }
     }
 }

@@ -165,7 +165,9 @@ struct WatchListRow<Primary: View, Secondary: View>: View {
             .padding(.vertical, AppTheme.Layout.watchRowVerticalPadding)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(accessibilityLabel)
-            .accessibilityIdentifier(accessibilityID)
+            .background(alignment: .topLeading) {
+                AccessibilityStageMarker(identifier: accessibilityID)
+            }
 
             if showsDivider {
                 HairlineDivider()

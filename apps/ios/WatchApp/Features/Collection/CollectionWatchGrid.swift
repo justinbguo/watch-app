@@ -92,9 +92,11 @@ struct CollectionWatchCard: View {
             }
         }
         .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .top)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(watch.displayName), \(priceText), \(deltaText)")
-        .accessibilityIdentifier(accessibilityID)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(locksPrices ? "\(watch.displayName), Unlock" : "\(watch.displayName), \(priceText), \(deltaText)")
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: accessibilityID)
+        }
     }
 
     private var isThreeColumn: Bool { mode == .threeColumn }
