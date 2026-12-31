@@ -65,12 +65,12 @@ fi
 
 echo "==> 4. Syncing Edge Function secrets"
 SECRET_ARGS=()
-for name in OPENAI_API_KEY OPENROUTER_API_KEY EBAY_CLIENT_ID EBAY_CLIENT_SECRET EBAY_VERIFICATION_TOKEN SUPERWALL_WEBHOOK_SECRET; do
+for name in OPENAI_API_KEY OPENROUTER_API_KEY GOOGLE_VISION_API_KEY EBAY_CLIENT_ID EBAY_CLIENT_SECRET EBAY_VERIFICATION_TOKEN SUPERWALL_WEBHOOK_SECRET; do
   if [[ -n "${!name:-}" ]]; then SECRET_ARGS+=("$name=${!name}"); fi
 done
 # The defaults live in _shared/ai.ts. A setting left empty here is removed, so an old value cannot override them.
 OLD_SETTINGS=()
-for name in AI_SCAN_MODEL AI_SCAN_FALLBACK_MODEL AI_TIMEOUT_MS AI_ARTWORK_MODEL AI_ARTWORK_QUALITY AI_ARTWORK_DAILY_LIMIT AI_PRICE_MODEL AI_PRICE_DAILY_LIMIT; do
+for name in AI_SCAN_MODEL AI_SCAN_FALLBACK_MODEL AI_LOOKUP_BELOW AI_TIMEOUT_MS AI_ARTWORK_MODEL AI_ARTWORK_QUALITY AI_ARTWORK_DAILY_LIMIT AI_PRICE_MODEL AI_PRICE_DAILY_LIMIT; do
   if [[ -n "${!name:-}" ]]; then
     SECRET_ARGS+=("$name=${!name}")
     echo "    $name=${!name} replaces the default"

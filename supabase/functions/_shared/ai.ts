@@ -1,4 +1,5 @@
 import type { EbayConfig } from "./scan/ebay.ts";
+import type { LookupConfig } from "./scan/lookup.ts";
 import { AiError, type Reading, readTraits } from "./scan/read.ts";
 
 type Env = (name: string) => string | undefined;
@@ -47,6 +48,12 @@ export function scanAiConfig(env: Env = fromDeno): ScanAiConfig {
     timeoutMs: Math.max(1000, number(env("AI_TIMEOUT_MS"), 15_000)),
     fetchFn: aiFetch(env),
   };
+}
+
+/** Undefined with no Google key, so no photo leaves for Google until a project sets one. */
+export function lookupConfig(env: Env = fromDeno): LookupConfig | undefined {
+  const key = env("GOOGLE_VISION_API_KEY");
+  return key ? { key, below: number(env("AI_LOOKUP_BELOW"), 0.9), timeoutMs: 8_000, fetchFn: aiFetch(env) } : undefined;
 }
 
 export async function readPhoto(

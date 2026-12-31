@@ -21,7 +21,7 @@ export interface BenchLabel {
   dial: string;
   metal: string;
 }
-interface Saved { file: string; traits: Traits; usd: number; ms: number }
+interface Saved { file: string; traits: Traits; usd: number; ms: number; name_confidence?: number }
 
 export const knownList = (): Known => buildKnown(storedWatches(`${DIR}scan-lab.db`));
 const json = async (f: string) => JSON.parse(await Deno.readTextFile(DIR + f));
@@ -49,6 +49,8 @@ const picture = async (path: string) => `data:image/jpeg;base64,${encodeBase64(a
 // deno-lint-ignore no-explicit-any
 const IDEAS: Record<string, (body: any, zoom: () => Promise<string>, small: () => Promise<string>) => Promise<void> | void> = {
   again: () => {},
+  // The first run in which the reader rates its own name.
+  rated: () => {},
   small: async (b, _, small) => { b.messages[0].content[1].image_url.url = await small(); },
   largest: (b) => {
     const t = b.messages[0].content[0];
@@ -91,7 +93,7 @@ async function read(set: string, model: string, note = "") {
           const bytes = await Deno.readFile(photos + j.file);
           const r = await readTraits({ mime: "image/jpeg", bytes }, text[j.file] ?? [], { model, openaiKey: Deno.env.get("OPENAI_API_KEY"), openrouterKey: Deno.env.get("OPENROUTER_API_KEY"), ...(note && { fetchFn: ideaFetch(note, j.file) }) });
           usd += r.usd;
-          await Deno.writeTextFile(path, JSON.stringify({ file: j.file, traits: r.traits, usd: r.usd, ms: Math.round(performance.now() - start) }) + "\n", { append: true });
+          await Deno.writeTextFile(path, JSON.stringify({ file: j.file, traits: r.traits, name_confidence: r.name_confidence, usd: r.usd, ms: Math.round(performance.now() - start) }) + "\n", { append: true });
           break;
         } catch (e) {
           if (!(e instanceof AiError)) throw e;

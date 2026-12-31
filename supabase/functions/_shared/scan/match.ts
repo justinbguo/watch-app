@@ -178,10 +178,16 @@ function choice(options: CanonicalModel[], refs: References): Match {
 
 // Words for a kind of watch. Alone, they name no model.
 export const GENERIC = new Set(
-  ("analog automatic casual chrono chronograph classic date day digital diver divers dive dress field gmt hand " +
-    "manual mechanical men mens model ladies quartz sport sports vintage watch wind winding wound wristwatch unknown " +
+  ("analog automatic calendar caliber calibre casual chrono chronograph classic date day digital diver divers dive dress field gmt hand " +
+    "indicator jewel jewels manual mechanical men mens model movement ladies power quartz reserve resistant self sport sports " +
+    "steel stainless vintage watch water wind winding wound wristwatch unknown " +
     "unidentified").split(" "),
 );
+/** The words that could name a model. "21 jewels" and "Automatic Power Reserve" have none. */
+export function namingWords(brand: string, name: string): string[] {
+  const own = new Set(wordsOf(brand));
+  return wordsOf(name.replace(/\b\d+[\s-]*jewels?\b/gi, " ")).filter((w) => !own.has(w) && !GENERIC.has(w));
+}
 /** Two references that agree carry a model when no clear name does. One could be a slip. */
 const ENOUGH_VOTES = 2;
 
@@ -208,8 +214,7 @@ export function matchModel(read: Traits, models: Models, refs: References): Matc
   }
 
   if (!model) {
-    const read = wordsOf(t.model_family).filter((w) => !wordsOf(t.brand).includes(w));
-    const isNamed = read.some((w) => !GENERIC.has(w));
+    const isNamed = namingWords(t.brand, t.model_family).length > 0;
     const first = votes[0];
     if (!isNamed && first && votes.some((v) => v !== first)) return choice(votes, refs);
     if (!isNamed && first && votes.length >= ENOUGH_VOTES) return sure(first);

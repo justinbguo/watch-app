@@ -38,7 +38,9 @@ To test on a second stack, copy `supabase/` to a folder that Docker can mount, c
 
 See `docs/decisions/0065-model-first-scan.md` for the decision and `supabase/functions/_shared/scan/types.ts` for the request and response types.
 
-`identify-watch` reserves a daily scan, reads traits with two AI models at once, matches each reading to `watch_models`, and prices the match with `estimate_watch_value`. A scan is `sure` only when both readings name the same model; otherwise the person picks.
+`identify-watch` reserves a daily scan, reads traits with one AI model, matches them to `watch_models`, and prices the match with `estimate_watch_value`.
+
+With `GOOGLE_VISION_API_KEY` set, a photo with no usable name, or a name rated under `AI_LOOKUP_BELOW` (0.9), goes to Google Cloud Vision Web Detection. The AI then reads the photo again with the page titles. The new name counts only when a page contains it. `reserve_web_lookup` allows 1,000 searches a calendar month (`web_lookup_month` in `private.ai_limit_settings`), which is Google's free allowance. Searches are `ai_calls` rows with kind `lookup`, count toward the daily cap, and never use up a scan. The `ai_call` event holds `name_confidence`, `final_confidence` and `lookup` (`skipped`, `capped`, `failed`, `no_pages`, `kept` or `replaced`). No key means no photo goes to Google. See `docs/decisions/0077-photo-search-for-unsure-names.md`.
 
 - A failed AI call gives the scan back. Only `ok` calls and `pending` calls under 5 minutes old count against the limit.
 - `estimate_watch_value` takes the median of the latest `watch_price_daily` values. It tries references that fit the metal and dial, then the metal, then the whole model. It returns null when it has no price.
@@ -118,7 +120,7 @@ xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp \
 
 ## Staging deployment checklist
 
-1. Create `.env.staging` (gitignored) with `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD` (optional if saved in CLI), `OPENAI_API_KEY` (scans, pictures and prices), `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET` (listings), `EBAY_VERIFICATION_TOKEN`, `OPENROUTER_API_KEY` (only when a scan model has a `/`), and `SUPERWALL_WEBHOOK_SECRET`.
+1. Create `.env.staging` (gitignored) with `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD` (optional if saved in CLI), `OPENAI_API_KEY` (scans, pictures and prices), `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET` (listings), `EBAY_VERIFICATION_TOKEN`, `OPENROUTER_API_KEY` (only when a scan model has a `/`), `GOOGLE_VISION_API_KEY` (optional, turns on photo search), and `SUPERWALL_WEBHOOK_SECRET`.
 2. Run `./supabase/scripts/deploy-staging.sh` (links project, pushes migrations, seeds catalog idempotently, checks for the OpenAI and eBay keys, sets secrets, removes AI settings that are not in the env file so the server defaults apply, deploys all 9 functions, and verifies `/functions/v1/health`).
    On a new project, also turn on `Allow anonymous sign-ins` under Authentication. It is off by default, and nobody can scan without it.
 3. Schedule the daily photo sweep described under Watch scan.

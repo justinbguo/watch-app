@@ -9,7 +9,7 @@ import base64, http.server, json, re, struct, sys, threading, time
 TRAITS = {
     "brand": "", "model_family": "", "variant": "", "dial_color": "unknown", "bezel_type": "unknown",
     "complications": [], "case_shape": "unknown", "case_material": "unknown", "strap_type": "unknown",
-    "visible_dial_text": [], "optional_candidate_refs": [],
+    "visible_dial_text": [], "optional_candidate_refs": [], "name_confidence": 0.95,
 }
 STEEL_DIVER = {
     "dial_color": "black", "bezel_type": "dive", "case_shape": "round", "case_material": "steel",
@@ -19,7 +19,9 @@ REPLIES = {
     "sure": {"brand": "Rolex", "model_family": "Submariner", **STEEL_DIVER},
     "choose": {"brand": "Rolex", "model_family": "Submariner", "optional_candidate_refs": ["126500LN"], **STEEL_DIVER},
     "unlisted": {"brand": "Kurono", "model_family": "Toki", "dial_color": "white"},
-    "unknown": {},
+    "unknown": {"name_confidence": 0},
+    # Named only on the second look, once the image search has answered.
+    "obscure": {"brand": "Seiko", "model_family": "Automatic Power Reserve", "dial_color": "white", "name_confidence": 0.3},
     # The pictures of these two never succeed. See image_reply.
     "bad-picture": {"brand": "Cartier", "model_family": "Crash", "dial_color": "cream"},
     "no-credits": {"brand": "Tissot", "model_family": "PRX", "dial_color": "blue",
@@ -27,7 +29,7 @@ REPLIES = {
 }
 REPLIES["fallback"] = REPLIES["sure"]
 
-calls = {"scans": 0, "images": 0, "searches": 0}
+calls = {"scans": 0, "images": 0, "searches": 0, "lookups": 0}
 lock = threading.Lock()
 
 
@@ -43,13 +45,21 @@ def scan_reply(body):
     name = found.group(1).decode() if found else "unknown"
     if name == "down":
         return 503, {"error": {"message": "stand-in is down"}}
-    text = json.dumps({**TRAITS, **REPLIES[name]})
+    traits = {**TRAITS, **REPLIES[name]}
+    if name == "obscure" and b"An image search found" in body:
+        traits.update(model_family="Zaratsu Moonrise", name_confidence=0.9)
+    text = json.dumps(traits)
     if name == "fallback" and json.loads(body)["model"] == "gpt-6.2-sol":
         text = "not json"
     return 200, {
         "choices": [{"message": {"content": text}}],
         "usage": {"prompt_tokens": 1300, "completion_tokens": 150},
     }
+
+
+def lookup_reply(_):
+    return 200, {"responses": [{"webDetection": {"pagesWithMatchingImages": [
+        {"url": "https://shop.example/w", "pageTitle": "<b>Seiko</b> Zaratsu Moonrise review"}]}}]}
 
 
 def image_reply(body):
@@ -110,13 +120,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("content-length", 0)))
-        kind = {"/v1/chat/completions": "scans", "/api/v1/chat/completions": "scans", "/v1/images/edits": "images", "/v1/responses": "searches"}.get(self.path)
+        kind = {"/v1/chat/completions": "scans", "/api/v1/chat/completions": "scans", "/v1/images/edits": "images", "/v1/responses": "searches", "/v1/images:annotate": "lookups"}.get(self.path)
         if self.path == "/identity/v1/oauth2/token":
             self.reply(200, {"access_token": "standin", "expires_in": 7200})
         elif kind:
             with lock:
                 calls[kind] += 1
-            self.reply(*{"scans": scan_reply, "images": image_reply, "searches": search_reply}[kind](body))
+            self.reply(*{"scans": scan_reply, "images": image_reply, "searches": search_reply, "lookups": lookup_reply}[kind](body))
         else:
             self.reply(404, {"error": {"message": "no such path"}})
 

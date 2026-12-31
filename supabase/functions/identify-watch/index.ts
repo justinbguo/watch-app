@@ -1,4 +1,6 @@
-import { aiFailure, priceAiConfig, readPhoto, scanAiConfig } from "../_shared/ai.ts";
+import {
+  aiFailure, lookupConfig, priceAiConfig, readPhoto, type ScanAiConfig, scanAiConfig, type ScanReading,
+} from "../_shared/ai.ts";
 import {
   createRequestId,
   errorResponse,
@@ -8,7 +10,9 @@ import {
   parseJsonBody,
 } from "../_shared/http.ts";
 import { lookKey, lookOf } from "../_shared/scan/artwork.ts";
+import { isBetterName, LOOKUP_USD, needsLookup, searchByPhoto } from "../_shared/scan/lookup.ts";
 import { matchModel } from "../_shared/scan/match.ts";
+import { readTraits } from "../_shared/scan/read.ts";
 import { Artwork, Match, ScanResponse, Traits } from "../_shared/scan/types.ts";
 import {
   artworkState,
@@ -64,6 +68,69 @@ async function artworkFor(
   if (match.kind !== "sure") return { status: "none" };
   const key = lookKey(lookOf(match.model.id, traits));
   return artworkState(await loadArtwork(admin, key), key, canDraw, (path) => artworkUrl(admin, path));
+}
+
+/** skipped: the name was sure enough, or search is off. capped: this month's searches are used up. */
+type LookupResult = "skipped" | "capped" | "failed" | "no_pages" | "kept" | "replaced";
+interface Named {
+  readonly read: ScanReading;
+  readonly match: Match;
+  readonly lookup: LookupResult;
+}
+
+/**
+ * Looks the photo up on the web when the AI is not sure of the name, then has it look again.
+ * It never throws: without a better name, the first reading stands.
+ */
+async function nameFromWeb(
+  admin: Admin, userId: string, photo: Photo, ocr: readonly string[], ai: ScanAiConfig, first: ScanReading,
+  match: Match, matchOf: (traits: Traits) => Match, requestId: string,
+): Promise<Named> {
+  const config = lookupConfig();
+  if (!config || !needsLookup(photo, first, match, config.below)) return { read: first, match, lookup: "skipped" };
+  const { data: callId, error } = await admin.rpc("reserve_web_lookup", { p_user_id: userId });
+  if (error) {
+    logStructured("error", "web_lookup_reserve_failed", { request_id: requestId, error: error.message });
+    return { read: first, match, lookup: "failed" };
+  }
+  if (!callId) return { read: first, match, lookup: "capped" };
+
+  const started = performance.now();
+  const closeLookup = async (fields: Record<string, unknown>) => {
+    const { error } = await admin.from("ai_calls")
+      .update({ latency_ms: Math.round(performance.now() - started), ...fields }).eq("id", callId);
+    if (error) logStructured("error", "ai_call_update_failed", { request_id: requestId, error: error.message });
+  };
+  let pages: string[];
+  try {
+    pages = await searchByPhoto(photo, config);
+    await closeLookup({ status: "ok", cost_usd: LOOKUP_USD });
+  } catch (e) {
+    const failure = aiFailure(e);
+    await closeLookup({ status: failure.timedOut ? "timeout" : "error", error_code: failure.reason, cost_usd: failure.costUsd });
+    logStructured("error", "web_lookup_failed", { request_id: requestId, reason: failure.reason, detail: failure.detail });
+    return { read: first, match, lookup: "failed" };
+  }
+  if (!pages.length) return { read: first, match, lookup: "no_pages" };
+
+  try {
+    const second = await readTraits(photo, ocr, { ...ai, model: first.model }, pages);
+    // Both looks belong to one scan, so its row holds the cost of both.
+    const spent = {
+      usd: first.usd + second.usd,
+      input_tokens: first.input_tokens + second.input_tokens,
+      output_tokens: first.output_tokens + second.output_tokens,
+    };
+    const isNameless = match.kind === "unknown" || (match.kind === "unlisted" && !match.name);
+    return isBetterName(first, second, pages, isNameless)
+      ? { read: { ...first, ...second, ...spent }, match: matchOf(second.traits), lookup: "replaced" }
+      : { read: { ...first, ...spent }, match, lookup: "kept" };
+  } catch (e) {
+    const failure = aiFailure(e);
+    logStructured("error", "second_look_failed", { request_id: requestId, reason: failure.reason, detail: failure.detail });
+    // A call that may have been billed counts as much as the first one did.
+    return { read: { ...first, usd: first.usd + (failure.costUsd ?? first.usd) }, match, lookup: "failed" };
+  }
 }
 
 /** Null when the options are different models: the price waits for the person's pick. */
@@ -167,7 +234,7 @@ async function scanPhoto(
   const catalogLoad = loadCatalog(admin);
   // A failed load is reported where it is awaited. Until then it must not stop the worker.
   catalogLoad.catch(() => {});
-  let read;
+  let read: ScanReading;
   try {
     read = await readPhoto(photo, ocr, config);
   } catch (e) {
@@ -188,17 +255,21 @@ async function scanPhoto(
       : fail("upstream_error", "Watch scanning is unavailable right now. Try again later.", 503);
   }
 
-  const cost = {
-    provider: read.provider,
-    model: read.model,
-    fallback_used: read.fallbackUsed,
-    input_tokens: read.input_tokens,
-    output_tokens: read.output_tokens,
-    cost_usd: read.usd,
-  };
+  const costOf = (r: ScanReading) => ({
+    provider: r.provider,
+    model: r.model,
+    fallback_used: r.fallbackUsed,
+    input_tokens: r.input_tokens,
+    output_tokens: r.output_tokens,
+    cost_usd: r.usd,
+  });
+  const firstConfidence = read.name_confidence;
   try {
-    const { traits } = read, { models, references } = await catalogLoad;
-    const match = matchModel(traits, models, references);
+    const { models, references } = await catalogLoad;
+    const matchOf = (t: Traits) => matchModel(t, models, references);
+    const named = await nameFromWeb(admin, userId, photo, ocr, config, read, matchOf(read.traits), matchOf, requestId);
+    read = named.read;
+    const { match } = named, { traits } = read;
     if (match.kind === "unlisted" && match.name) {
       runInBackground((async () => {
         const { error } = await admin.rpc("queue_unlisted_model", { p_brand: match.brand, p_name: match.name });
@@ -223,7 +294,7 @@ async function scanPhoto(
 
     // The person does not wait for our own records.
     runInBackground(Promise.all([
-      closeCall({ ...cost, status: "ok" }),
+      closeCall({ ...costOf(read), status: "ok" }),
       admin.from("events").insert([
         {
           user_id: userId,
@@ -234,6 +305,9 @@ async function scanPhoto(
             fallback_used: String(read.fallbackUsed),
             latency_ms: String(Math.round(performance.now() - started)),
             cost_usd: read.usd.toFixed(6),
+            name_confidence: firstConfidence.toFixed(2),
+            final_confidence: read.name_confidence.toFixed(2),
+            lookup: named.lookup,
           },
         },
         identifiedEvent(userId, match),
@@ -241,7 +315,7 @@ async function scanPhoto(
     ]));
     return ok(response);
   } catch (e) {
-    await closeCall({ ...cost, status: "error", error_code: "save_failed" });
+    await closeCall({ ...costOf(read), status: "error", error_code: "save_failed" });
     throw e;
   }
 }

@@ -40,6 +40,7 @@ cat >"$ENV_FILE" <<EOF
 SUPERWALL_WEBHOOK_SECRET=$TEST_WEBHOOK_SECRET
 LOCAL_AI_STANDIN_URL=http://host.docker.internal:$STANDIN_PORT
 OPENAI_API_KEY=local-standin
+GOOGLE_VISION_API_KEY=local-standin
 EBAY_CLIENT_ID=local-standin
 EBAY_CLIENT_SECRET=local-standin
 EOF
@@ -217,6 +218,16 @@ sleep 1 # Costs are written after the answer is sent.
 COSTS="$(curl -fsS "$API_URL/rest/v1/ai_calls?user_id=eq.$USER_ID&kind=eq.scan&status=eq.ok&select=cost_usd" \
   -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY")"
 assert_json "$COSTS" 'sorted(c["cost_usd"] for c in d) == [0.00205] + [0.0041] * 4'
+
+LOOKUPS="$(field "$(curl -fsS "http://127.0.0.1:$STANDIN_PORT/calls")" '["lookups"]')"
+[[ "$LOOKUPS" == "0" ]] || { echo "a sure name or a photo with no watch must not go to Google, got $LOOKUPS" >&2; exit 1; }
+LOOKUP_USER="$(new_user)"
+OBSCURE="$(expect 200 "$(scan "$(field "$LOOKUP_USER" '["access_token"]')" obscure)")"
+assert_json "$OBSCURE" 'd["match"]["kind"] == "unlisted" and d["match"]["name"] == "Zaratsu Moonrise"'
+sleep 1
+LOOKUP_COSTS="$(curl -fsS "$API_URL/rest/v1/ai_calls?user_id=eq.$(field "$LOOKUP_USER" '["user"]["id"]')&select=kind,status,cost_usd" \
+  -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY")"
+assert_json "$LOOKUP_COSTS" 'sorted((c["kind"], c["status"], c["cost_usd"]) for c in d) == [("lookup", "ok", 0.0035), ("scan", "ok", 0.0082)]'
 
 echo "==> 5b. POST /functions/v1/watch-artwork (shared, drawn once, photo deleted)"
 OTHER_JSON="$(new_user)"
