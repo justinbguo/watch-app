@@ -1,5 +1,5 @@
 begin;
-select plan(10);
+select plan(16);
 
 create or replace function pg_temp.act_as(p_user_id uuid)
 returns void
@@ -91,6 +91,59 @@ select is(
   (select count(*)::integer from public.get_feed_comments(array['aaaaaaaa-0000-0000-0000-000000000001']::uuid[])),
   1,
   'Locked collector can read comments on a preview post'
+);
+
+-- Paid Monthly unlocks Ben without three invites, and a lapse locks him again.
+select pg_temp.reset_role();
+update public.entitlements
+set tier = 'standard', plan = 'standard_monthly', status = 'active',
+    expires_at = now() + interval '30 days', source = 'superwall'
+where user_id = '20000000-0000-0000-0000-000000000002';
+
+select pg_temp.act_as('20000000-0000-0000-0000-000000000002');
+select is(
+  (public.get_invite_gate() ->> 'feed_unlocked')::boolean,
+  true,
+  'Paid Monthly unlocks the Feed without three invites'
+);
+select lives_ok(
+  $$insert into public.feed_posts (author_id, description)
+    values ('20000000-0000-0000-0000-000000000002', 'Paid take')$$,
+  'Paid collector can publish while the invite gate is otherwise locked'
+);
+select is(
+  (public.get_collector_profile('20000000-0000-0000-0000-000000000002') ->> 'is_paid')::boolean,
+  true,
+  'Collector profile reports paid access for the Pro badge'
+);
+
+select pg_temp.reset_role();
+update public.entitlements
+set tier = 'standard', plan = 'lifetime', status = 'active',
+    expires_at = null, source = 'superwall'
+where user_id = '20000000-0000-0000-0000-000000000002';
+select pg_temp.act_as('20000000-0000-0000-0000-000000000002');
+select is(
+  public.feed_is_unlocked('20000000-0000-0000-0000-000000000002'),
+  true,
+  'Lifetime unlocks the Feed without three invites'
+);
+
+select pg_temp.reset_role();
+update public.entitlements
+set tier = 'free', plan = 'free', status = 'expired',
+    expires_at = now() - interval '1 day', source = 'superwall'
+where user_id = '20000000-0000-0000-0000-000000000002';
+select pg_temp.act_as('20000000-0000-0000-0000-000000000002');
+select is(
+  (public.get_invite_gate() ->> 'feed_unlocked')::boolean,
+  false,
+  'A lapsed plan locks the Feed again without three invites'
+);
+select is(
+  (public.get_collector_profile('20000000-0000-0000-0000-000000000002') ->> 'is_paid')::boolean,
+  false,
+  'Collector profile drops paid access after a lapse'
 );
 
 select pg_temp.reset_role();

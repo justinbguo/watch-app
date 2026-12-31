@@ -15,7 +15,7 @@
 - Moderation: Report works on posts, comments, and profiles and records a reason in the local store. Block User hides that collector's posts, comments, and notifications.
 - Messages: `feed-messages` opens the inbox from locked or unlocked Feed. Inbox rows show collector, preview, and unread dot. `feed-message-@maya.wrist` opens Maya Chen's collector thread (`message-thread`) with no watch context card. `message-composer-send` appends the outgoing bubble. Tap a bubble to react.
 
-The feed unlocks when `profile.feedUnlockedAt` is set or three invites are accepted (`AppState.isFeedUnlocked`). The tester controls in Settings can set `0/3`, `2/3`, or `3/3`. To test the unlock itself, tap `tester-simulate-friend` in the tray three times (Debug builds).
+The feed unlocks when `profile.feedUnlockedAt` is set, three invites are accepted, or the collector has paid Monthly, Annual, or Lifetime access (`AppState.isFeedUnlocked`). A lapsed plan locks it again unless three friends already joined. Paid profiles show a quiet `Pro` label (`profile-pro-badge`) beside the handle. The tester controls in Settings can set `0/3`, `2/3`, or `3/3`. To test the unlock itself, tap `tester-simulate-friend` in the tray three times (Debug builds).
 
 ## How to get to it (user POV)
 
@@ -41,7 +41,7 @@ Covered by `testMessagesInboxAndSendFromFeedPost`, `testFeedUnlockComposeReportA
 ## Gotchas
 
 - A fresh store has zero accepted invites and no `feedUnlockedAt`, so Feed stays gated after the three-post preview. Unlock tests use the tester controls in Settings. Do not weaken the gate test to get past it.
-- The same unlock rule lives in SQL as `public.feed_is_unlocked`. Changes to one side need a matching change to the other.
+- The same unlock rule lives in SQL as `public.feed_is_unlocked`, including paid access. Changes to one side need a matching change to the other. A paid unlock must not stamp `feedUnlockedAt`, or a lapse would leave the Feed open.
 - Ratings display as tenths (`8.4`). Postgres still stores `feed_posts.rating` as a 1...10 smallint; `rating_tenths` is client-only.
 - After Block User, that author's posts leave the feed immediately. Unblock lives on Profile → Settings → Blocked Users.
 - If every author is blocked, Feed shows "Your feed is quiet" and `feed-manage-blocked`. Do not treat that as a blank screen.

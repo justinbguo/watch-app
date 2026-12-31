@@ -73,6 +73,19 @@ final class FeedSyncTests: XCTestCase {
         XCTAssertNotNil(phone.store.profile.feedUnlockedAt)
     }
 
+    func testPaidServerUnlockDoesNotStampTheInviteUnlock() async throws {
+        let server = FakeFeedServer()
+        let phone = makeDevice(server)
+        await server.setGate(accepted: 0, unlocked: true, code: "paidcode1234")
+        try await expectSynced(phone)
+        XCTAssertEqual(phone.store.inviteGate.acceptedCount, 0)
+        XCTAssertNil(phone.store.profile.feedUnlockedAt)
+        XCTAssertTrue(phone.store.isFeedUnlocked)
+
+        phone.service.setTesterPlan(.free, offer: .listPrice)
+        XCTAssertFalse(phone.store.isFeedUnlocked)
+    }
+
     func testRedeemingAFriendCodeDoesNotUnlockUntilThreeFriendsJoin() async throws {
         let server = FakeFeedServer()
         let phone = makeDevice(server)

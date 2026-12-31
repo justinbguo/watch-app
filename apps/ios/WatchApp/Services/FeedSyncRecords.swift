@@ -209,7 +209,9 @@ enum FeedMerge {
         store.profile.inviteCode = gate.inviteCode
         store.inviteGate.inviteCode = gate.inviteCode
         store.inviteGate.setAcceptedCount(gate.acceptedCount, inviteeIDs: gate.invitees.map(\.inviteeID))
-        if gate.feedUnlocked {
+        // Paid access can unlock the Feed without three invites. Do not stamp
+        // feedUnlockedAt for that path, or a lapsed plan would stay unlocked.
+        if gate.feedUnlockedAt != nil || gate.acceptedCount >= 3 {
             store.profile.feedUnlockedAt = gate.feedUnlockedAt ?? store.profile.feedUnlockedAt ?? Date()
         } else {
             store.profile.feedUnlockedAt = nil

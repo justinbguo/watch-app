@@ -237,7 +237,7 @@ final class AppState: ObservableObject {
     }
 
     var isFeedUnlocked: Bool {
-        profile.feedUnlockedAt != nil || inviteGate.isUnlocked
+        profile.feedUnlockedAt != nil || inviteGate.isUnlocked || entitlementState.grantsPaidAccess
     }
 
     var unreadMessageCount: Int {
@@ -1027,7 +1027,8 @@ final class AppState: ObservableObject {
                 watches: watches.map(CollectorWatch.init(watch:)),
                 wishlist: wishlist.map(CollectorWatch.init(item:)),
                 collectionValueCents: profile.showCollectionValue && !watches.isEmpty && !lacksAnyValue ? collectionValueCents : nil,
-                wearingToday: todaysWear.map { CollectorWatch(watch: $0.watch) }
+                wearingToday: todaysWear.map { CollectorWatch(watch: $0.watch) },
+                isPaid: entitlementState.grantsPaidAccess
             )
         }
         guard otherCollectors.contains(where: { $0.id == id }) else { return nil }

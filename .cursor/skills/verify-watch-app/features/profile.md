@@ -2,7 +2,7 @@
 
 ## Sub-features
 
-- Header: avatar, display name, handle, bio, and `profile-settings` (gear). `tab-header-profile` stays on this row. There is no `Your Profile` title.
+- Header: avatar, display name, handle, a quiet `Pro` label (`profile-pro-badge`) on paid Monthly, Annual, and Lifetime plans, bio, and `profile-settings` (gear). `tab-header-profile` stays on this row. There is no `Your Profile` title.
 - Counts: `profile-post-count`, `profile-followers`, `profile-following`. The last two open the follow list.
 - Rank: `profile-rank` switches to the Leaderboard tab.
 - Today's watch: `profile-wearing` opens Watch Detail. With no wear today, `profile-log-wear` opens Log Wear, or Add Watch when the collection is empty. Other profiles use `collector-wearing` and `collector-no-wear`.
