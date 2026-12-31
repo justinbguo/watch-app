@@ -40,9 +40,11 @@ final class MockMessagingStore: MessagingServing {
     private var threadList: [MessageThread]
     private var messagesByThread: [UUID: [DirectMessage]]
     private var blockedIDs: Set<UUID> = []
+    private let failsSends: Bool
 
-    init(currentUserID: UUID, now: Date = Date()) {
+    init(currentUserID: UUID, now: Date = Date(), failsSends: Bool = false) {
         self.currentUserID = currentUserID
+        self.failsSends = failsSends
         let seeded = MessageSeed.inbox(currentUserID: currentUserID, now: now)
         self.threadList = seeded.threads
         self.messagesByThread = seeded.messagesByThread
@@ -112,7 +114,8 @@ final class MockMessagingStore: MessagingServing {
             threadID: threadID,
             senderID: currentUserID,
             body: trimmed,
-            createdAt: now
+            createdAt: now,
+            delivery: failsSends ? .failed : .sent
         )
         var messages = messagesByThread[threadID] ?? []
         messages.append(message)
@@ -143,6 +146,19 @@ final class MockMessagingStore: MessagingServing {
         }
         messagesByThread[threadID] = messages
         return messages[index]
+    }
+
+    func retryFailedSends() {
+        for threadID in messagesByThread.keys {
+            messagesByThread[threadID] = messagesByThread[threadID]?.map { message in
+                var copy = message
+                if copy.delivery == .failed {
+                    copy.delivery = .sent
+                }
+                return copy
+            }
+        }
+        onChange?()
     }
 
     func reset(currentUserID: UUID, now: Date = Date()) {

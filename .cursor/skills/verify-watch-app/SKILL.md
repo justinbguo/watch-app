@@ -35,6 +35,7 @@ Launch arguments:
 - `-UITestCollectionCount N` seeds N sample watches on the unlimited plan. It needs `-UITestMode`.
 - `-UITestScan <name>` scripts the photo scan with no server. Names: `sure`, `pending`, `no-estimate`, `pricing`, `choose`, `unlisted`, `unknown`, `glare`, `blur`, `offline`, `daily-limit`. It needs `-UITestMode`. The shutter then sends a drawn photo through the real crop and checks. Without it, the shutter picks a sample Submariner. Debug builds only.
 - `-UITestFreePlan` keeps those seeded watches on the Free plan. Use it to start at or near the 10-watch cap.
+- `-UITestMessagingSendFails` makes mock sends land as failed so the thread can show `Couldn't send. Tap to retry.` It needs `-UITestMode`.
 
 Tab and Feed tests pass both arguments. The onboarding tests pass only `-UITestMode`.
 
@@ -66,7 +67,7 @@ The harness is XCUITest (`apps/ios/WatchAppUITests/WatchAppUITests.swift`). Sele
 - Leaderboard: `tab-leaderboard`, `tab-header-leaderboard`, `leaderboard-my-rank` (`#N` or `Not ranked`), `leaderboard-row-<handle>`.
 - Unlock flow: tap `tester-simulate-friend` in the tray three times (Debug builds).
 - Feed blocked empty: `feed-manage-blocked`, `feed-empty-compose`
-- Messages: `feed-messages`, inbox title `Messages`, `messages-search`, `message-thread-@maya.wrist`, `message-thread-header`, `message-composer-input`, `message-composer-send`, `message-react-🔥`
+- Messages: `feed-messages`, inbox title `Messages`, `messages-search`, `message-thread-@maya.wrist`, `message-thread-@julian.collects`, `message-thread-header`, `message-thread-menu`, `message-report`, `message-composer-input`, `message-composer-send`, `message-react-🔥`, `message-retry`, `message-watch-context`
 - Collection: `collection-log-wear` (the whole `What are you wearing?` card; its value is the last-worn caption), `collection-add` (bare `plus` left of the view switcher), `collection-share` (bare icon right of the view switcher), `collection-empty-add`, `collection-demo-pill`, `collection-view-switcher` (one cycling button at the trailing edge; tap to move list → two-column → three-column → list), `watch-card-<brand>` (two-column captions read Brand + Model on one line; three-column captions may wrap to two lines), `collection-share-popup`, `collection-share-card`, `collection-share-value`, `collection-share-privacy`, `collection-share-edit`, `collection-share-editor`, `collection-share-action`, `collection-share-close`. After the one-time Free reveal, `saved-collection-total` shows the unblurred total, `saved-done` opens the paywall once, then `price-unlock` is the quiet lock beside the blurred Collection total. There is no `Unlock` pill. The chart stays visible. A row tap still opens Watch Detail.
 - Add Watch: camera-first Halide HUD `add-watch-camera-stage`, caption `Align watch dial`, `add-watch-shutter`, `add-watch-open-search`, `add-watch-torch`, `add-watch-close`. Search: `add-watch-search`, `add-watch-search-back`, `enter-manually` (top-right `plus`), and no `add-watch-close`.
 - Log Wear: `log-wear-popup`, `log-wear-title`, `log-wear-watch-<brand>`, `log-wear-next`, `log-wear-back`, `log-wear-shutter`, `log-wear-photo-pick`, `log-wear-photo-preview`, `log-wear-retake`, `log-wear-note`, `log-wear-post` (value `Checked` / `Not checked`, disabled once posted), `log-wear-save`, `log-wear-close`.

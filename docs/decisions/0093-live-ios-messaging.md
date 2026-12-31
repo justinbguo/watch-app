@@ -16,8 +16,9 @@ The inbox shipped on `MockMessagingStore`. Decision 0081 tightened server RLS, r
 - Blocked collectors leave the inbox. A thread overflow opens a custom pop-up with Report Message and Block User. Report still uses `ReportContentSheet`.
 - `WatchContextCard` appears only when a thread already carries `watch_context`.
 - Previews, unit tests, and UI tests keep `MockMessagingStore`.
+- `-UITestMessagingSendFails` makes mock sends land as failed. Julian Park's seeded thread carries a Speedmaster `watch_context` so the card can be checked.
 
 ## Consequences
 
-- Unconfigured and UI-test launches behave as before, including the four seeded collector threads.
+- Unconfigured and UI-test launches keep the four seeded collector threads. Julian's thread shows the watch card.
 - APNs stays in `docs/later.md`.

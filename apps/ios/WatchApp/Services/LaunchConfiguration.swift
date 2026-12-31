@@ -48,6 +48,12 @@ enum LaunchConfiguration {
         arguments.contains("-UITestFreePlan")
     }
 
+    /// `-UITestMessagingSendFails` makes the mock inbox mark the next sends as failed.
+    /// Honored only with `-UITestMode`.
+    static var messagingSendFails: Bool {
+        isUITestMode && arguments.contains("-UITestMessagingSendFails")
+    }
+
     /// Cold-start overlay hold. UI tests skip the splash so journeys stay deterministic.
     static var splashHoldNanoseconds: UInt64 {
         isUITestMode ? 0 : 600_000_000

@@ -36,7 +36,7 @@ struct ReportContentSheet: View {
                     close()
                 }
             } else {
-                Text("Choose a reason. The report stays in your local store for review.")
+                Text("Choose a reason. Our team reviews every report.")
                     .font(AppTheme.Typography.callout)
                     .foregroundStyle(AppTheme.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

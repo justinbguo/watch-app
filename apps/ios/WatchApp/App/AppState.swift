@@ -139,7 +139,10 @@ final class AppState: ObservableObject {
         guard !LaunchConfiguration.isUITestMode,
               let client = authManager.client,
               let configuration = SupabaseConfiguration.current() else {
-            return MockMessagingStore(currentUserID: currentUserID)
+            return MockMessagingStore(
+                currentUserID: currentUserID,
+                failsSends: LaunchConfiguration.messagingSendFails
+            )
         }
         return LiveMessagingStore(
             currentUserID: currentUserID,
