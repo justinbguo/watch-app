@@ -45,6 +45,8 @@ struct SettingsView: View {
                     .font(AppTheme.Typography.headline)
                     .tracking(AppTheme.Tracking.headline)
                     .foregroundStyle(AppTheme.Color.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .accessibilityIdentifier("profile-membership-copy")
                 Spacer(minLength: AppTheme.Space.sm)
                 CompactHeaderPillButton(
