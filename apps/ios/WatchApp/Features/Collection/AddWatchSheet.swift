@@ -266,7 +266,9 @@ struct AddWatchSheet: View {
         clearScan()
         move(to: AddWatchFlow.stageAfterCapture())
         work = Task {
+            let started = ContinuousClock.now
             let prepared = await WatchPhotoPreparer.prepare(data, reticle: reticle)
+            appState.notePrepareMs(Int((ContinuousClock.now - started) / .milliseconds(1)))
             guard !Task.isCancelled else { return }
             guard let prepared else {
                 return show(.failure(.unreadablePhoto))
@@ -432,6 +434,16 @@ struct AddWatchSheet: View {
         )
         do {
             try appState.addWatch(draft)
+            if let scan = identification?.scan {
+                appState.recordScanFeedback(
+                    scanID: scan.scanID,
+                    brand: brand,
+                    model: model,
+                    reference: reference,
+                    scannedBrand: identification?.brand ?? brand,
+                    scannedModel: identification?.model ?? model
+                )
+            }
             Haptics.success()
             move(to: AddWatchFlow.stageAfterSave())
         } catch {

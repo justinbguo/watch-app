@@ -69,6 +69,8 @@ final class AppState: ObservableObject {
     private let scanProgress = ScanProgressStore()
     private var pictureRequests: [String: Task<Void, Never>] = [:]
     private var priceRequests: [PriceTicket: Task<Void, Never>] = [:]
+    /// Last scan timings, written with feedback on save.
+    private(set) var lastScanTimings = ScanTimings()
     @Published var lastPurchaseError: String?
     private var cloudSync: CloudSync?
     private var feedSync: FeedSync?
@@ -493,17 +495,23 @@ final class AppState: ObservableObject {
         )
     }
 
+    func notePrepareMs(_ ms: Int) { lastScanTimings.prepareMs = ms }
+
     /// Throws `ScanFailure`. It never answers with a watch the server did not name.
     func scan(_ photo: PreparedWatchPhoto) async throws -> ScanResponse {
         track("scan_started", properties: ["source": photo.source.rawValue, "dial_text_count": "\(photo.dialText.count)"])
         let start = ContinuousClock.now
         do {
             let response = try await scanner.scan(jpeg: photo.jpeg, dialText: photo.dialText)
+            let ms = Int(Self.milliseconds(since: start)) ?? 0
+            // The photo is the request body, so upload and identify share one round trip.
+            lastScanTimings.uploadMs = ms
+            lastScanTimings.idMs = ms
             track("watch_identified", properties: [
                 "source": "photo",
                 "match": response.match.kindName,
                 "has_estimate": "\(response.estimate != nil)",
-                "duration_ms": Self.milliseconds(since: start),
+                "duration_ms": "\(ms)",
                 "quota_remaining": "\(response.quotaRemaining24h)"
             ])
             return response
@@ -589,6 +597,7 @@ final class AppState: ObservableObject {
                 track("watch_price_resolved", properties: ["result": "none", "duration_ms": Self.milliseconds(since: start)])
                 return
             }
+            lastScanTimings.priceMs = Int(Self.milliseconds(since: start))
             track("watch_price_resolved", properties: ["result": "ready", "duration_ms": Self.milliseconds(since: start)])
             scanProgress.prices[ticket] = estimate
             var updatedWatch = false
@@ -630,6 +639,34 @@ final class AppState: ObservableObject {
         let watch = try service.addWatch(draft)
         refresh()
         return watch
+    }
+
+    /// Best-effort. A failed write must not undo a saved watch.
+    func recordScanFeedback(
+        scanID: String,
+        brand: String,
+        model: String,
+        reference: String,
+        scannedBrand: String,
+        scannedModel: String
+    ) {
+        guard let client = authManager.client else { return }
+        let corrected = brand.trimmingCharacters(in: .whitespacesAndNewlines).localizedCaseInsensitiveCompare(scannedBrand) != .orderedSame
+            || model.trimmingCharacters(in: .whitespacesAndNewlines).localizedCaseInsensitiveCompare(scannedModel) != .orderedSame
+        let feedback = ScanFeedback(
+            scanID: scanID,
+            confirmedBrand: brand,
+            confirmedModel: model,
+            confirmedReference: reference.isEmpty ? nil : reference,
+            wasCorrected: corrected,
+            prepareMs: lastScanTimings.prepareMs,
+            uploadMs: lastScanTimings.uploadMs,
+            idMs: lastScanTimings.idMs,
+            priceMs: lastScanTimings.priceMs
+        )
+        Task {
+            try? await client.recordScanFeedback(feedback)
+        }
     }
 
     func updateWatch(_ watch: Watch) throws {

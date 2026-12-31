@@ -116,6 +116,11 @@ final class WatchPhotoPreparerTests: XCTestCase {
         XCTAssertNil(prepared)
     }
 
+    func testScanUploadUsesTheSmallerDefault() {
+        XCTAssertEqual(PhotoCheckLimits.longestSide, 1024)
+        XCTAssertEqual(PhotoCheckLimits.jpegQuality, 0.78)
+    }
+
     // MARK: Helpers
 
     private func pixels(_ size: Int, _ value: (Int, Int) -> UInt8) -> WatchPhotoPreparer.GrayPixels {

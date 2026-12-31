@@ -367,6 +367,16 @@ actor SupabaseHTTPClient {
         return response.artwork
     }
 
+    func recordScanFeedback(_ feedback: ScanFeedback) async throws {
+        _ = try await sendRaw(
+            path: "/rest/v1/rpc/record_scan_feedback",
+            method: "POST",
+            body: try encoder.encode(feedback),
+            requiresAuth: true,
+            allowRefreshRetry: true
+        )
+    }
+
     func watchPrice(_ ticket: PriceTicket) async throws -> PriceAnswer {
         try await send(
             path: "/functions/v1/watch-price",
