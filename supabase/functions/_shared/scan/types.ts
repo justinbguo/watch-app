@@ -105,6 +105,12 @@ export interface Estimate {
   priced_on?: string;
   /** True when too few listings had this color, so the price also uses other colors of the model. */
   has_other_colors?: boolean;
+  /** How many listings or comps sat behind the price. */
+  sample_count?: number;
+  /** Distinct sellers, when the search named them. */
+  seller_count?: number;
+  /** 0 to 1. Daily cache confidence, or a listings share of a full sample. */
+  confidence?: number;
 }
 
 /** One generated picture per look, shared by everyone whose watch looks like this.
@@ -136,6 +142,8 @@ export interface ScanResponse {
   modified?: boolean;
   aftermarket?: boolean;
   homage?: boolean;
+  /** One line on what the photo matched, such as `matched on dial text and bezel`. */
+  rationale?: string;
 }
 
 /** POST /functions/v1/watch-artwork. Starts or checks a picture. Repeat until it is not pending. */

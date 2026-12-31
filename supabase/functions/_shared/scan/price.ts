@@ -36,6 +36,8 @@ export interface PriceSubject {
   guesses?: readonly string[];
   /** The partner printed on the watch, such as "space invaders". */
   edition?: string;
+  /** Sibling versions within 10% share one online lookup. */
+  price_group_id?: string;
 }
 export interface FoundPrice {
   /** Null when too few listings survive the checks. */
@@ -271,6 +273,9 @@ export function priceFrom(
         ...storable(ok).map((l) => ({ site: siteOf(l.url), url: l.url })),
       ],
       priced_on: new Date().toISOString().slice(0, 10),
+      sample_count: ok.length,
+      seller_count: sellersIn(ok).length,
+      confidence: Math.min(1, Math.round((ok.length / 8) * 1000) / 1000),
       ...(anyColor && ok.some((l) => isOtherColor(subject, l.title)) && { has_other_colors: true }),
     },
     listings: ok,
@@ -373,6 +378,7 @@ async function searchOnce(input: string, cfg: PriceConfig) {
 
 /** One price per reference, or per name, metal and (for broad models) dial color and first guess. */
 export function priceKey(s: PriceSubject): string {
+  if (s.price_group_id) return `group.${s.price_group_id}`;
   if (s.reference) return `${words(s.brand).join("-")}.ref.${refKey(s.reference)}`;
   const parts = [s.brand, s.name, s.case_material].map((part) => words(part).join("-"));
   if (s.edition) parts.push(words(s.edition).join("-"));

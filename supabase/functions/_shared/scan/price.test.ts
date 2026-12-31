@@ -15,6 +15,14 @@ Deno.test("the price is the middle of listings that agree, with links to them", 
   const { estimate } = run([l(1, 90), l(2, 100), l(3, 120)]);
   assertEquals([estimate?.low_cents, estimate?.value_cents, estimate?.high_cents], [9000, 10000, 12000]);
   assertEquals(estimate?.sources?.map((s) => s.site), ["shop1.com", "shop2.com", "shop3.com"]);
+  assertEquals([estimate?.sample_count, estimate?.seller_count], [3, 3]);
+});
+
+Deno.test("sibling versions in one price group share a lookup key", () => {
+  assertEquals(
+    priceKey({ ...T80, reference: "124060", price_group_id: "rolex-submariner:a" }),
+    "group.rolex-submariner:a",
+  );
 });
 
 Deno.test("too few listings, or one seller alone, give no price", () => {

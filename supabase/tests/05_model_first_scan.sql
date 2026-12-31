@@ -62,7 +62,7 @@ values
 
 select is(
   public.estimate_watch_value('t-model', 'black', 'steel'),
-  '{"value_cents": 100000, "low_cents": 90000, "high_cents": 110000, "currency_code": "USD", "basis": "model"}'::jsonb,
+  '{"value_cents": 100000, "low_cents": 90000, "high_cents": 110000, "currency_code": "USD", "basis": "model", "sample_count": 0, "confidence": 0}'::jsonb,
   'an estimate uses the latest price of the versions that fit metal and dial'
 );
 select is(

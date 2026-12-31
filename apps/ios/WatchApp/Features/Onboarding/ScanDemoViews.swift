@@ -233,6 +233,9 @@ struct WatchScanResultView: View {
                     .accessibilityIdentifier("scan-result-name")
                 // The labels already say this on a watch with a cutout.
                 if !showsLabels, !facts.isEmpty { caption(facts) }
+                if let rationale = result.scan?.rationale, !rationale.isEmpty {
+                    caption(rationale).accessibilityIdentifier("scan-result-rationale")
+                }
             }
             if let cents = result.estimatedMarketValueCents { worth(cents) } else { noEstimate }
             if hasDetails { detailsRow }
@@ -333,6 +336,11 @@ struct WatchScanResultView: View {
                 }
             }
             if let bounds { range(low: bounds.low, high: bounds.high, middle: cents) }
+            if let sample = result.scan?.sampleCount.flatMap({ count in
+                count > 0 ? (count == 1 ? "based on 1 listing" : "based on \(count) listings") : nil
+            }) {
+                caption(sample).accessibilityIdentifier("scan-result-sample")
+            }
             if isTypical, let reference = result.scan?.reference {
                 caption(isPricing
                     ? "Looking for a price for \(reference)"

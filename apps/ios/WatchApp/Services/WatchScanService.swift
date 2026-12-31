@@ -47,7 +47,7 @@ struct DisconnectedWatchScanner: WatchScanning {
 /// How often to ask for a picture or a price that is not ready.
 struct ScanPolling: Sendable {
     /// Waits before each check, about 90 seconds in total.
-    var waits: [Duration] = [2, 3, 5, 5, 5, 8, 8, 8, 10, 10, 12, 14].map { .seconds($0) }
+    var waits: [Duration] = [.milliseconds(500)] + [2, 3, 5, 5, 5, 8, 8, 8, 10, 10, 12, 14].map { .seconds($0) }
 
     /// `nil` when time runs out. The caller may ask again on a later launch.
     func result(scanID: String, modelID: String?, scanner: WatchScanning) async -> ScanArtwork? {
