@@ -319,6 +319,9 @@ struct HairlineGhostLabel: View {
             }
         }
         .foregroundStyle(ink ?? AppTheme.Color.hairlineGhostLabel)
+        .padding(.horizontal, size == .compact ? AppTheme.HairlineGhost.compactHorizontalPadding : 0)
+        .padding(.vertical, size == .compact ? AppTheme.HairlineGhost.compactVerticalPadding : 0)
+        .frame(minHeight: size == .compact ? AppTheme.HairlineGhost.compactHeight : nil)
         .accessibilityHidden(isLoading)
     }
 
@@ -736,7 +739,6 @@ struct IconActionButton: View {
                 content: .iconAndText(icon: systemImage, title: title),
                 size: .compact
             )
-            .padding(.horizontal, AppTheme.Space.sm)
             .frame(minHeight: AppTheme.TapTarget.minimum)
         }
         .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true))
@@ -769,7 +771,6 @@ struct CompactGhostButton: View {
             action()
         } label: {
             HairlineGhostLabel(content: .text(title), size: .compact)
-                .padding(.horizontal, AppTheme.HairlineGhost.compactHorizontalPadding)
                 .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: AppTheme.TapTarget.feedMessage)
         }
         .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true))
@@ -951,6 +952,7 @@ struct MoneyText: View {
     var font: Font = Tokens.Typography.money
     var signed: Bool = false
     var color: Color = Tokens.Color.textPrimary
+    var accessibilityName: String? = nil
 
     var body: some View {
         Text(signed ? CurrencyMath.formatSignedUSD(cents: cents) : CurrencyMath.formatUSD(cents: cents))
@@ -960,6 +962,7 @@ struct MoneyText: View {
             .lineLimit(1)
             .minimumScaleFactor(0.75)
             .foregroundStyle(signed ? (cents >= 0 ? Tokens.Color.positive : Tokens.Color.negative) : color)
+            .accessibilityLabel(accessibilityName ?? (signed ? CurrencyMath.formatSignedUSD(cents: cents) : CurrencyMath.formatUSD(cents: cents)))
     }
 }
 
@@ -1040,6 +1043,27 @@ struct ScreenBackground: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background(Tokens.Color.background.ignoresSafeArea())
+    }
+}
+
+/// Opaque strip over the status bar so scrolled tab content never sits behind the clock.
+struct StatusBarMask: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) {
+                AppTheme.Color.background
+                    .frame(height: Self.topInset)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+    }
+
+    private static var topInset: CGFloat {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow) ?? scenes.first?.windows.first
+        return window?.safeAreaInsets.top ?? 59
     }
 }
 
@@ -1214,6 +1238,10 @@ struct TabScreenHeader: View {
 extension View {
     func watchScreenBackground() -> some View {
         modifier(ScreenBackground())
+    }
+
+    func watchStatusBarMask() -> some View {
+        modifier(StatusBarMask())
     }
 
     func watchTabBarClearance() -> some View {

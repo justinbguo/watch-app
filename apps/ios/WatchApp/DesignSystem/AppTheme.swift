@@ -82,7 +82,8 @@ enum AppTheme {
         static let darkLabelHex: UInt32 = 0xE6EAE7
         static let lightLabelHex: UInt32 = 0x102018
         static let compactHeight: CGFloat = 32
-        static let compactHorizontalPadding: CGFloat = 10
+        static let compactHorizontalPadding: CGFloat = 12
+        static let compactVerticalPadding: CGFloat = 7
 
         static let label = FlatButton.adaptive(light: lightLabelHex, dark: darkLabelHex)
 
@@ -513,7 +514,8 @@ enum AppTheme {
         /// Three-column Collection cards: square studio tiles with a generously filled cutout.
         static let collectionThreeColumnArtwork: CGFloat = 100
         static let collectionThreeColumnTileHeight: CGFloat = 115
-        static let collectionThreeColumnCardHeight: CGFloat = 168
+        /// Extra caption room so a two-line Brand + Model title stays inside the equal-height card.
+        static let collectionThreeColumnCardHeight: CGFloat = 186
         /// Modest horizontal inset so wide cases stay off the tile edge and heart.
         static let studioTileHorizontalPadding: CGFloat = 8
         /// Tight vertical inset so the watch fills ~94–96% of the tile height.

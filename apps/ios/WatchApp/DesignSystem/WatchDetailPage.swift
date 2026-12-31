@@ -17,6 +17,8 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
     var reference: String?
     /// `nil` hides the price, chart, and timeframes.
     var valueCents: Int?
+    var locksMarketPrices: Bool = false
+    var onUnlockPrices: (() -> Void)? = nil
     /// Says that a price is missing, rather than hidden.
     var missingValueText: String? = nil
     var points: (PortfolioRange) -> [PortfolioPoint]
@@ -138,18 +140,28 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
 
     @ViewBuilder
     private func valuation(latestCents: Int, points: [PortfolioPoint]) -> some View {
-        valueRow(latestCents: latestCents, change: change(points))
-            .padding(.horizontal, AppTheme.Space.md)
-            .padding(.top, AppTheme.Space.md)
-        PortfolioChartView(
-            points: points,
-            height: AppTheme.Layout.watchDetailChartHeight,
-            isNegative: PortfolioChartFormatting.isNegative(in: points),
-            selectedPoint: $scrubbedPoint,
-            accessibilityID: "watch-valuation-chart",
-            accessibilityLabel: "Watch value chart"
-        )
-        .padding(.top, AppTheme.Space.xs)
+        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+            LockedPrice(
+                locked: locksMarketPrices,
+                unlock: { onUnlockPrices?() },
+                hugsContent: false,
+                lockSize: 13,
+                accessibilityID: "price-unlock"
+            ) {
+                valueRow(latestCents: latestCents, change: change(points))
+                    .padding(.horizontal, AppTheme.Space.md)
+            }
+            PortfolioChartView(
+                points: points,
+                height: AppTheme.Layout.watchDetailChartHeight,
+                isNegative: PortfolioChartFormatting.isNegative(in: points),
+                selectedPoint: $scrubbedPoint,
+                accessibilityID: "watch-valuation-chart",
+                accessibilityLabel: "Watch value chart"
+            )
+            .allowsHitTesting(!locksMarketPrices)
+        }
+        .padding(.top, AppTheme.Space.md)
         EditorialRailRow(
             options: Array(PortfolioRange.allCases),
             selection: $range,
@@ -158,13 +170,18 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
             fillsWidth: true
         )
         .padding(.horizontal, AppTheme.Space.md)
+        .padding(.top, AppTheme.Space.xs)
     }
 
     /// While a finger is on the chart, the price and the trailing slot show that
     /// point's value and date. Both slots keep their height.
     private func valueRow(latestCents: Int, change: WatchDetailChange) -> some View {
         HStack(alignment: .center, spacing: AppTheme.Space.sm) {
-            MoneyText(cents: scrubbedPoint?.valueCents ?? latestCents, font: AppTheme.Typography.moneyLarge)
+            MoneyText(
+                cents: scrubbedPoint?.valueCents ?? latestCents,
+                font: AppTheme.Typography.moneyLarge,
+                accessibilityName: locksMarketPrices ? LockedPriceCopy.accessibilityLabel : nil
+            )
                 .tracking(AppTheme.Tracking.hero)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

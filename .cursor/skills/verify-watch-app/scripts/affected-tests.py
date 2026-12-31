@@ -41,8 +41,8 @@ ADD_WATCH = SCAN + [
     "testFreeCapOpensPaywallOnAddWatch",
 ]
 CONFIRM = SCAN + ["testConfirmWatchKeepsMatchedIdentityReadOnly"]
-GRID = ["testCollectionSwitchesToThreeColumnGrid"]
-SHARE = ["testShareCollectionPopupOpensAndDismisses", "testShareStudioFitsEveryHeroLayout"]
+GRID = ["testCollectionSwitchesToThreeColumnGrid", "testFirstWatchRevealShowsTotalThenPaywallOnce"]
+SHARE = ["testShareCollectionPopupOpensAndDismisses", "testShareStudioFitsEveryHeroLayout", "testFirstWatchRevealShowsTotalThenPaywallOnce"]
 LOG_WEAR = ["testLogWearCountsOnWatchDetailAndPostsToFeed"]
 DETAIL = ["testWatchDetailAndEdit"] + LOG_WEAR
 WISHLIST = [
@@ -105,7 +105,7 @@ SCREENS = {
     "Features/Feed/CollectorSections.swift": SOCIAL + PUBLIC_PROFILE + FOLLOW + OWN_POST,
     "Features/Feed/CollectorWatchView.swift": SOCIAL,
     "Features/Feed/FollowListView.swift": FOLLOW,
-    "Features/Feed/LeaderboardView.swift": BELL + FOLLOW,
+    "Features/Feed/LeaderboardView.swift": BELL + FOLLOW + ["testFirstWatchRevealShowsTotalThenPaywallOnce"],
     "Features/Feed/NotificationsView.swift": BELL + FOLLOW,
     "Features/Feed/SocialRouter.swift": FEED + GATE + MESSAGES + SOCIAL + BELL + PUBLIC_PROFILE + OWN_POST + FOLLOW,
     "Features/Feed/": FEED + GATE + SOCIAL + DOUBLE_TAP,

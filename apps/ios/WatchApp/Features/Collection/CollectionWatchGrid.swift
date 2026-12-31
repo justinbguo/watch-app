@@ -38,6 +38,9 @@ struct CollectionWatchCard: View {
     var gainCents: Int?
     var tenthsOfPercent: Int?
     var mode: CollectionViewMode
+    var locksPrices: Bool = false
+    var unlockPrices: (() -> Void)? = nil
+    var publishesAccessibilityID: Bool = true
 
     private var deltaText: String {
         gainCents.map { PortfolioChartFormatting.deltaLine(cents: $0, tenthsOfPercent: tenthsOfPercent) } ?? ""
@@ -57,18 +60,50 @@ struct CollectionWatchCard: View {
                 )
             }
 
-            EditorialFloatingCaption(
-                title: title,
-                priceText: priceText,
-                deltaText: deltaText,
-                deltaCents: gainCents,
-                compact: isThreeColumn
-            )
+            Text(title)
+                .font(isThreeColumn ? AppTheme.Typography.editorialCardTitleCompact : AppTheme.Typography.editorialCardTitle)
+                .tracking(AppTheme.Tracking.tight)
+                .foregroundStyle(AppTheme.Color.textPrimary)
+                .lineLimit(isThreeColumn ? 2 : 1)
+                .truncationMode(.tail)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, minHeight: isThreeColumn ? 32 : nil, alignment: .topLeading)
+            VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
+                LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }, lockSize: isThreeColumn ? 9 : 10) {
+                    Text(priceText)
+                        .font(priceText.contains(where: \.isNumber)
+                            ? AppTheme.Typography.mono(size: isThreeColumn ? 13 : 14, weight: .medium)
+                            : AppTheme.Typography.inter(size: isThreeColumn ? 13 : 14, weight: .regular, relativeTo: .footnote))
+                        .monospacedDigit()
+                        .tracking(priceText.contains(where: \.isNumber) ? AppTheme.Tracking.numeric : 0)
+                        .foregroundStyle(AppTheme.Color.textPrimary.opacity(0.78))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .accessibilityLabel(locksPrices ? LockedPriceCopy.accessibilityLabel : priceText)
+                }
+                if !deltaText.isEmpty {
+                    LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }, showsLock: false) {
+                        Text(deltaText)
+                            .font(AppTheme.Typography.mono(size: isThreeColumn ? 11 : 12, weight: .medium))
+                            .monospacedDigit()
+                            .tracking(AppTheme.Tracking.numeric)
+                            .foregroundStyle(gainCents.map { $0 >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative } ?? AppTheme.Color.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .accessibilityLabel(locksPrices ? LockedPriceCopy.accessibilityLabel : deltaText)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .top)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(watch.displayName), \(priceText), \(deltaText)")
-        .accessibilityIdentifier(accessibilityID)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(locksPrices ? "\(watch.displayName), \(LockedPriceCopy.accessibilityLabel)" : "\(watch.displayName), \(priceText), \(deltaText)")
+        .background(alignment: .topLeading) {
+            if publishesAccessibilityID {
+                AccessibilityStageMarker(identifier: accessibilityID)
+            }
+        }
     }
 
     private var isThreeColumn: Bool { mode == .threeColumn }
@@ -86,10 +121,7 @@ struct CollectionWatchCard: View {
     }
 
     private var title: String {
-        if isThreeColumn {
-            return WatchNameFormatting.displayModel(brand: watch.brand, model: watch.model)
-        }
-        return WatchNameFormatting.displayTitle(brand: watch.brand, model: watch.model)
+        WatchNameFormatting.displayTitle(brand: watch.brand, model: watch.model)
     }
 
     private var accessibilityID: String {

@@ -32,6 +32,7 @@ struct ProfileView: View {
             }
             .scrollIndicators(.hidden)
             .watchScreenBackground()
+            .watchStatusBarMask()
             .toolbar(.hidden, for: .navigationBar)
             .socialDestinations()
             .background {
@@ -60,11 +61,19 @@ struct ProfileView: View {
                     nameAccessibilityID: "profile-display-name",
                     handleAccessibilityID: "profile-handle"
                 ) {
-                    ProfileValue(
-                        cents: appState.lacksAnyValue ? nil : appState.collectionValueCents,
-                        isHidden: !appState.profile.showCollectionValue,
-                        accessibilityID: "profile-stat-value"
-                    )
+                    LockedPrice(
+                        locked: appState.locksMarketPrices,
+                        unlock: { appState.presentPaywall(.priceLock) },
+                        lockSize: 12,
+                        accessibilityID: "price-unlock"
+                    ) {
+                        ProfileValue(
+                            cents: appState.lacksAnyValue ? nil : appState.collectionValueCents,
+                            isHidden: !appState.profile.showCollectionValue,
+                            accessibilityID: "profile-stat-value",
+                            accessibilityName: appState.locksMarketPrices ? LockedPriceCopy.accessibilityLabel : nil
+                        )
+                    }
                 }
             }
             CollectorStats(
@@ -89,6 +98,7 @@ struct ProfileView: View {
                         title: WatchNameFormatting.displayTitle(brand: watch.brand, model: watch.model),
                         priceText: appState.latestValuation(for: watch.id)
                             .map { CurrencyMath.formatUSD(cents: $0.estimatedValueCents) } ?? WatchValueCopy.none,
+                        locksPrices: appState.locksMarketPrices,
                         accessibilityID: "profile-watch",
                         route: .watch(watch)
                     ) {
@@ -109,6 +119,7 @@ struct ProfileView: View {
                     tile(
                         title: WatchNameFormatting.displayTitle(brand: item.brand, model: item.model),
                         priceText: item.estimatedPriceCents.map { CurrencyMath.formatUSD(cents: $0) } ?? "No target",
+                        locksPrices: appState.locksMarketPrices,
                         accessibilityID: "profile-wishlist-watch",
                         route: .wishlist(WishlistWatch(item: item))
                     ) {
@@ -142,22 +153,43 @@ struct ProfileView: View {
     private func tile<Artwork: View>(
         title: String,
         priceText: String,
+        locksPrices: Bool = false,
         accessibilityID: String,
         route: SocialRoute,
         @ViewBuilder artwork: () -> Artwork
     ) -> some View {
         let artwork = artwork()
-        return Button {
-            Haptics.lightImpact()
-            router.open(route)
-        } label: {
-            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                StudioWatchTile { artwork }
-                EditorialFloatingCaption(title: title, priceText: priceText)
+        return VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+            Button {
+                Haptics.lightImpact()
+                router.open(route)
+            } label: {
+                VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                    StudioWatchTile { artwork }
+                    Text(title)
+                        .font(AppTheme.Typography.editorialCardTitle)
+                        .tracking(AppTheme.Tracking.tight)
+                        .foregroundStyle(AppTheme.Color.textPrimary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
+            .buttonStyle(TactileButtonStyle())
+            LockedPrice(locked: locksPrices, unlock: { appState.presentPaywall(.priceLock) }, lockSize: 10) {
+                Text(priceText)
+                    .font(priceText.contains(where: \.isNumber)
+                        ? AppTheme.Typography.mono(size: 14, weight: .medium)
+                        : AppTheme.Typography.inter(size: 14, weight: .regular, relativeTo: .footnote))
+                    .monospacedDigit()
+                    .tracking(priceText.contains(where: \.isNumber) ? AppTheme.Tracking.numeric : 0)
+                    .foregroundStyle(AppTheme.Color.textPrimary.opacity(0.78))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(TactileButtonStyle())
-        .accessibilityLabel("\(title), \(priceText)")
+        .accessibilityLabel(locksPrices ? "\(title), \(LockedPriceCopy.accessibilityLabel)" : "\(title), \(priceText)")
         .accessibilityIdentifier(accessibilityID)
     }
 }

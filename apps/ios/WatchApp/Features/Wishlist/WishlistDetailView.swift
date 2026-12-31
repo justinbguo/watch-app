@@ -49,6 +49,8 @@ struct WishlistDetailView: View {
             model: watch.model,
             reference: watch.reference,
             valueCents: watch.marketValueCents,
+            locksMarketPrices: appState.locksMarketPrices,
+            onUnlockPrices: { appState.presentPaywall(.priceLock) },
             points: { range in
                 PortfolioAggregator.marketSeries(marketHistory, range: range)
             },

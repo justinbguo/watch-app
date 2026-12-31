@@ -1722,6 +1722,48 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "settings-lifetime-no-upgrade")
     }
 
+    func testFirstWatchRevealShowsTotalThenPaywallOnce() throws {
+        app.launchArguments = ["-UITestMode", "-UITestSkipOnboarding", "-UITestFreePlan"]
+        app.launch()
+        XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 8))
+        app.buttons["collection-empty-add"].tap()
+        selectWatchFromCameraFirstSearch(referenceID: "rolex-submariner-124060", query: "124060")
+        continuePastScanResultIfNeeded()
+        let save = app.buttons["aha-save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 8))
+        if !save.isHittable { app.swipeUp() }
+        save.tap()
+
+        let total = app.staticTexts["saved-collection-total"]
+        XCTAssertTrue(total.waitForExistence(timeout: 8), "The one-time reveal shows the collection total")
+        XCTAssertTrue(total.label.contains("$"), "The reveal total stays unblurred")
+        attachScreenshot(named: "first-watch-reveal-total")
+        app.buttons["saved-done"].tap()
+
+        XCTAssertTrue(app.buttons["paywall-close"].waitForExistence(timeout: 8), "See my collection opens the paywall once")
+        attachScreenshot(named: "first-watch-reveal-paywall")
+        continueFreeThroughRescuePaywall()
+
+        let lock = app.buttons["price-unlock"]
+        XCTAssertTrue(lock.waitForExistence(timeout: 5), "After the reveal, free prices lock")
+        XCTAssertEqual(lock.label, "Locked, unlock with Pro")
+        XCTAssertFalse(app.buttons["Unlock"].exists, "Locked prices use a quiet lock, not an Unlock pill")
+        attachScreenshot(named: "collection-prices-locked")
+        let row = collectionWatchRow("Rolex")
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "The locked row keeps its watch-row identifier")
+        let leakedPrice = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", #"\$[0-9,]+"#)).firstMatch
+        XCTAssertFalse(leakedPrice.exists, "A locked Collection must not expose dollar amounts")
+        app.staticTexts["Rolex Submariner"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["watch-detail-name"].waitForExistence(timeout: 5), "A row tap opens the watch")
+        app.buttons["watch-detail-back"].tap()
+
+        tapTab("Wishlist")
+        tapTab("Collection")
+        XCTAssertFalse(app.buttons["paywall-close"].waitForExistence(timeout: 2), "The reveal paywall does not open a second time")
+        XCTAssertTrue(app.buttons["price-unlock"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Unlock"].exists)
+    }
+
     func testCaptureTenCoreScreens() throws {
         app.launchArguments = ["-UITestMode"]
         app.launch()

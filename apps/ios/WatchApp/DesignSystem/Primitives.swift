@@ -103,6 +103,9 @@ struct WatchListRow<Primary: View, Secondary: View>: View {
     var showsDivider: Bool = true
     var accessibilityID: String
     var accessibilityLabel: String
+    var locksPrices: Bool = false
+    var unlockPrices: (() -> Void)? = nil
+    var publishesAccessibilityID: Bool = true
     @ViewBuilder var primary: Primary
     @ViewBuilder var secondary: Secondary
 
@@ -130,9 +133,11 @@ struct WatchListRow<Primary: View, Secondary: View>: View {
                             .lineLimit(1)
                             .truncationMode(.tail)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        primary
-                            .fixedSize(horizontal: true, vertical: false)
-                            .layoutPriority(1)
+                        LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }, lockSize: 10) {
+                            primary
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .layoutPriority(1)
                     }
 
                     HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
@@ -148,9 +153,11 @@ struct WatchListRow<Primary: View, Secondary: View>: View {
                         } else {
                             Spacer(minLength: 0)
                         }
-                        secondary
-                            .fixedSize(horizontal: true, vertical: false)
-                            .layoutPriority(1)
+                        LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }, showsLock: false) {
+                            secondary
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .layoutPriority(1)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -159,7 +166,11 @@ struct WatchListRow<Primary: View, Secondary: View>: View {
             .padding(.vertical, AppTheme.Layout.watchRowVerticalPadding)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(accessibilityLabel)
-            .accessibilityIdentifier(accessibilityID)
+            .background(alignment: .topLeading) {
+                if publishesAccessibilityID {
+                    AccessibilityStageMarker(identifier: accessibilityID)
+                }
+            }
 
             if showsDivider {
                 HairlineDivider()
@@ -183,7 +194,10 @@ extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMe
         valueCents: Int?,
         gainCents: Int?,
         tenthsOfPercent: Int?,
-        showsDivider: Bool
+        showsDivider: Bool,
+        locksPrices: Bool = false,
+        unlockPrices: (() -> Void)? = nil,
+        publishesAccessibilityID: Bool = true
     ) {
         self.title = WatchNameFormatting.displayTitle(brand: watch.brand, model: watch.model)
         self.reference = watch.reference
@@ -192,10 +206,18 @@ extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMe
         self.showsDivider = showsDivider
         self.accessibilityID = "watch-row-\(watch.brand ?? "watch")"
         self.accessibilityLabel = watch.displayName
-        self.primary = WatchListMoney(cents: valueCents, missing: WatchValueCopy.none)
+        self.locksPrices = locksPrices
+        self.unlockPrices = unlockPrices
+        self.publishesAccessibilityID = publishesAccessibilityID
+        self.primary = WatchListMoney(
+            cents: valueCents,
+            missing: WatchValueCopy.none,
+            accessibilityName: locksPrices ? LockedPriceCopy.accessibilityLabel : nil
+        )
         self.secondary = WatchListMetric(
             text: gainCents.map { PortfolioChartFormatting.deltaLine(cents: $0, tenthsOfPercent: tenthsOfPercent) } ?? "",
-            cents: gainCents
+            cents: gainCents,
+            accessibilityName: locksPrices ? LockedPriceCopy.accessibilityLabel : nil
         )
     }
 }
@@ -209,6 +231,9 @@ extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMe
         self.showsDivider = showsDivider
         self.accessibilityID = "wishlist-row-\(item.brand ?? "watch")"
         self.accessibilityLabel = item.displayName
+        self.locksPrices = false
+        self.unlockPrices = nil
+        self.publishesAccessibilityID = true
         if let price = item.estimatedPriceCents {
             self.primary = WatchListMoney(cents: price)
         } else {
@@ -221,6 +246,7 @@ extension WatchListRow where Primary == WatchListMoney, Secondary == WatchListMe
 struct WatchListMoney: View {
     var cents: Int?
     var missing: String? = nil
+    var accessibilityName: String? = nil
 
     var body: some View {
         if let cents {
@@ -230,6 +256,7 @@ struct WatchListMoney: View {
                 .tracking(AppTheme.Tracking.numeric)
                 .foregroundStyle(AppTheme.Color.textPrimary)
                 .lineLimit(1)
+                .accessibilityLabel(accessibilityName ?? CurrencyMath.formatUSD(cents: cents))
         } else if let missing {
             Text(missing)
                 .font(AppTheme.Typography.feedMeta)
@@ -242,6 +269,7 @@ struct WatchListMoney: View {
 struct WatchListMetric: View {
     var text: String
     var cents: Int?
+    var accessibilityName: String? = nil
 
     var body: some View {
         if !text.isEmpty {
@@ -251,6 +279,7 @@ struct WatchListMetric: View {
                 .tracking(AppTheme.Tracking.numeric)
                 .foregroundStyle(metricColor)
                 .lineLimit(1)
+                .accessibilityLabel(accessibilityName ?? text)
         }
     }
 
@@ -418,6 +447,8 @@ struct EditorialFloatingCaption: View {
     var deltaText: String? = nil
     var deltaCents: Int? = nil
     var compact: Bool = false
+    var locksPrices: Bool = false
+    var unlockPrices: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
@@ -429,25 +460,29 @@ struct EditorialFloatingCaption: View {
                 .truncationMode(.tail)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(priceText)
-                .font(hasPrice
-                    ? AppTheme.Typography.mono(size: compact ? 13 : 14, weight: .medium)
-                    : AppTheme.Typography.inter(size: compact ? 13 : 14, weight: .regular, relativeTo: .footnote))
-                .monospacedDigit()
-                .tracking(hasPrice ? AppTheme.Tracking.numeric : 0)
-                .foregroundStyle(AppTheme.Color.textPrimary.opacity(0.78))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let deltaText, !deltaText.isEmpty {
-                Text(deltaText)
-                    .font(AppTheme.Typography.mono(size: compact ? 11 : 12, weight: .medium))
+            LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }, lockSize: compact ? 9 : 10) {
+                Text(priceText)
+                    .font(hasPrice
+                        ? AppTheme.Typography.mono(size: compact ? 13 : 14, weight: .medium)
+                        : AppTheme.Typography.inter(size: compact ? 13 : 14, weight: .regular, relativeTo: .footnote))
                     .monospacedDigit()
-                    .tracking(AppTheme.Tracking.numeric)
-                    .foregroundStyle(deltaColor)
+                    .tracking(hasPrice ? AppTheme.Tracking.numeric : 0)
+                    .foregroundStyle(AppTheme.Color.textPrimary.opacity(0.78))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let deltaText, !deltaText.isEmpty {
+                LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }, showsLock: false) {
+                    Text(deltaText)
+                        .font(AppTheme.Typography.mono(size: compact ? 11 : 12, weight: .medium))
+                        .monospacedDigit()
+                        .tracking(AppTheme.Tracking.numeric)
+                        .foregroundStyle(deltaColor)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -896,6 +931,68 @@ struct MessageComposerBar: View {
         .padding(.bottom, AppTheme.Space.xs)
         .background(AppTheme.Color.canvas)
         .accessibilityElement(children: .contain)
+    }
+}
+
+enum LockedPriceCopy {
+    static let accessibilityLabel = "Locked, unlock with Pro"
+}
+
+/// Blurs a locked market value and marks it with a quiet lock. Never a pill.
+struct LockedPrice<Content: View>: View {
+    var locked: Bool
+    var unlock: () -> Void
+    /// Header totals and row prices show the lock. Gain and secondary metrics do not.
+    var showsLock: Bool = true
+    /// Charts keep their line and area readable.
+    var blursContent: Bool = true
+    /// Price labels hug their text. Charts and other flexible content must keep the proposed width.
+    var hugsContent: Bool = true
+    var lockSize: CGFloat = 11
+    var accessibilityID: String? = nil
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        if locked {
+            Button(action: unlock) {
+                HStack(alignment: .center, spacing: AppTheme.Space.xxs) {
+                    content
+                        .blur(radius: blursContent ? 6 : 0)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                    if showsLock {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: lockSize, weight: .medium))
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(QuietButtonStyle())
+            .fixedSize(horizontal: hugsContent, vertical: false)
+            .frame(maxWidth: hugsContent ? nil : .infinity, alignment: .leading)
+            .accessibilityLabel(LockedPriceCopy.accessibilityLabel)
+            .modifier(OptionalAccessibilityIdentifier(accessibilityID))
+        } else {
+            content
+        }
+    }
+}
+
+private struct OptionalAccessibilityIdentifier: ViewModifier {
+    var identifier: String?
+
+    init(_ identifier: String?) {
+        self.identifier = identifier
+    }
+
+    func body(content: Content) -> some View {
+        if let identifier {
+            content.accessibilityIdentifier(identifier)
+        } else {
+            content
+        }
     }
 }
 

@@ -31,6 +31,8 @@ struct CollectorPreferences: Codable, Hashable {
     var signedInWithGoogle: Bool
     /// Note tags the collector made. Offered on every watch they add.
     var customNoteTags: [String] = []
+    /// Set the first time a free collector sees the collection total. Nil means the reveal is still unused.
+    var collectionValueRevealedAt: Date? = nil
 
     static let `default` = CollectorPreferences(
         hapticsEnabled: true,
@@ -47,6 +49,7 @@ struct CollectorPreferences: Codable, Hashable {
         case signedInWithApple
         case signedInWithGoogle
         case customNoteTags
+        case collectionValueRevealedAt
     }
 
     init(
@@ -71,5 +74,6 @@ struct CollectorPreferences: Codable, Hashable {
         signedInWithApple = try container.decodeIfPresent(Bool.self, forKey: .signedInWithApple) ?? false
         signedInWithGoogle = try container.decodeIfPresent(Bool.self, forKey: .signedInWithGoogle) ?? false
         customNoteTags = try container.decodeIfPresent([String].self, forKey: .customNoteTags) ?? []
+        collectionValueRevealedAt = try container.decodeIfPresent(Date.self, forKey: .collectionValueRevealedAt)
     }
 }

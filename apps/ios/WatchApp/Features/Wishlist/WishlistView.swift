@@ -46,6 +46,7 @@ struct WishlistView: View {
                 }
             }
             .watchScreenBackground()
+            .watchStatusBarMask()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: WishlistWatch.self) { watch in
                 WishlistDetailView(watch: watch, saved: watch.savedItem(in: appState.wishlist))
@@ -159,6 +160,8 @@ struct WishlistView: View {
                     watch: watch,
                     title: WatchNameFormatting.displayTitle(brand: item.brand, model: item.model),
                     priceText: item.estimatedPriceCents.map { CurrencyMath.formatUSD(cents: $0) } ?? "Set target",
+                    locksPrices: appState.locksMarketPrices,
+                    unlockPrices: { appState.presentPaywall(.priceLock) },
                     isSaved: true,
                     accessibilityID: "wishlist-row-\(item.brand ?? "watch")",
                     heartAccessibilityID: "wishlist-row-heart-\(item.brand ?? "watch")"
@@ -199,6 +202,8 @@ struct WishlistView: View {
                     watch: watch,
                     title: WatchNameFormatting.discoveryCardTitle(brand: sample.brand, model: sample.model, omitBrand: omitBrand),
                     priceText: CurrencyMath.formatUSD(cents: saved?.estimatedPriceCents ?? sample.estimatedMarketValueCents),
+                    locksPrices: appState.locksMarketPrices,
+                    unlockPrices: { appState.presentPaywall(.priceLock) },
                     isSaved: saved != nil,
                     accessibilityID: "wishlist-discover-\(sample.id)",
                     heartAccessibilityID: "wishlist-heart-\(sample.id)"
@@ -292,6 +297,8 @@ struct WishlistCard: View {
     let watch: WishlistWatch
     var title: String
     var priceText: String
+    var locksPrices: Bool = false
+    var unlockPrices: (() -> Void)? = nil
     var isSaved: Bool
     var accessibilityID: String
     var heartAccessibilityID: String
@@ -310,12 +317,17 @@ struct WishlistCard: View {
                         presentation: .studio
                     )
                 }
-                EditorialFloatingCaption(title: title, priceText: priceText)
+                EditorialFloatingCaption(
+                    title: title,
+                    priceText: priceText,
+                    locksPrices: locksPrices,
+                    unlockPrices: unlockPrices
+                )
             }
             .frame(maxWidth: .infinity, minHeight: AppTheme.Layout.wishlistDiscoverCardHeight, alignment: .topLeading)
         }
         .buttonStyle(TactileButtonStyle())
-        .accessibilityLabel("\(watch.brand) \(watch.model), \(priceText)\(isSaved ? ", saved" : "")")
+        .accessibilityLabel("\(watch.brand) \(watch.model), \(locksPrices ? LockedPriceCopy.accessibilityLabel : priceText)\(isSaved ? ", saved" : "")")
         .accessibilityIdentifier(accessibilityID)
         // A sibling of the link, so each keeps its own tap target.
         .overlay(alignment: .topTrailing) {
@@ -391,7 +403,6 @@ struct WishlistToastView: View {
                 onAction()
             } label: {
                 HairlineGhostLabel(content: .text(toast.actionTitle), size: .compact)
-                    .padding(.horizontal, AppTheme.Space.sm)
                     .frame(minHeight: AppTheme.TapTarget.feedMessage)
             }
             .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true))

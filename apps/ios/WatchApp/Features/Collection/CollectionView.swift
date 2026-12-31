@@ -32,6 +32,7 @@ struct CollectionView: View {
                             isNegative: PortfolioChartFormatting.isNegative(in: chartPoints, selected: scrubbedPoint),
                             selectedPoint: $scrubbedPoint
                         )
+                        .allowsHitTesting(!appState.locksMarketPrices)
                         .padding(.top, AppTheme.Space.sm)
                     }
 
@@ -64,12 +65,20 @@ struct CollectionView: View {
             .scrollIndicators(.hidden)
             .contentMargins(.bottom, AppTheme.Space.sm, for: .scrollContent)
             .watchScreenBackground()
+            .watchStatusBarMask()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Watch.self) { watch in
                 WatchProfileView(watch: watch)
             }
             .onAppear {
                 Haptics.prepareSelection()
+                revealCollectionIfReady()
+            }
+            .onChange(of: appState.watches.count) { _, _ in
+                revealCollectionIfReady()
+            }
+            .onChange(of: showAddWatch) { _, showing in
+                if !showing { revealCollectionIfReady() }
             }
             .onChange(of: range) { _, newValue in
                 scrubbedPoint = nil
@@ -132,6 +141,7 @@ struct CollectionView: View {
                 collectionWatches: collectionShareWatches,
                 config: $shareConfig,
                 shareImage: shareImage,
+                locksValues: appState.locksMarketPrices,
                 onShare: {
                     appState.track("share_tapped", properties: ["surface": "collection"])
                 },
@@ -266,7 +276,7 @@ struct CollectionView: View {
         CollectionShareSnapshot.make(
             watches: appState.watches,
             valuations: appState.valuations,
-            hidesValues: shareConfig.hidesValues,
+            hidesValues: shareConfig.hidesValues || appState.locksMarketPrices,
             config: shareConfig
         )
     }
@@ -281,9 +291,20 @@ struct CollectionView: View {
                         .foregroundStyle(AppTheme.Color.textPrimary)
                         .accessibilityIdentifier("portfolio-value")
                 } else {
-                    MoneyText(cents: displayedValueCents, font: AppTheme.Typography.moneyLarge)
-                        .tracking(AppTheme.Tracking.hero)
-                        .accessibilityIdentifier("portfolio-value")
+                    LockedPrice(
+                        locked: appState.locksMarketPrices,
+                        unlock: { appState.presentPaywall(.priceLock) },
+                        lockSize: 13,
+                        accessibilityID: "price-unlock"
+                    ) {
+                        MoneyText(
+                            cents: displayedValueCents,
+                            font: AppTheme.Typography.moneyLarge,
+                            accessibilityName: appState.locksMarketPrices ? LockedPriceCopy.accessibilityLabel : nil
+                        )
+                            .tracking(AppTheme.Tracking.hero)
+                            .accessibilityIdentifier("portfolio-value")
+                    }
                 }
                 if showsDemoPill {
                     DemoPill()
@@ -292,12 +313,15 @@ struct CollectionView: View {
 
             HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
                 if !appState.lacksAnyValue {
-                    Text(PortfolioChartFormatting.deltaLine(cents: deltaCents, tenthsOfPercent: deltaTenths))
-                        .font(AppTheme.Typography.mono(size: 13, weight: .medium))
-                        .monospacedDigit()
-                        .tracking(AppTheme.Tracking.numeric)
-                        .foregroundStyle(deltaCents >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative)
-                        .accessibilityIdentifier("portfolio-gain-loss")
+                    LockedPrice(locked: appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }, showsLock: false) {
+                        Text(PortfolioChartFormatting.deltaLine(cents: deltaCents, tenthsOfPercent: deltaTenths))
+                            .font(AppTheme.Typography.mono(size: 13, weight: .medium))
+                            .monospacedDigit()
+                            .tracking(AppTheme.Tracking.numeric)
+                            .foregroundStyle(deltaCents >= 0 ? AppTheme.Color.positive : AppTheme.Color.negative)
+                            .accessibilityLabel(appState.locksMarketPrices ? LockedPriceCopy.accessibilityLabel : PortfolioChartFormatting.deltaLine(cents: deltaCents, tenthsOfPercent: deltaTenths))
+                            .accessibilityIdentifier("portfolio-gain-loss")
+                    }
                 }
 
                 Text(scrubCaption)
@@ -378,16 +402,22 @@ struct CollectionView: View {
         VStack(spacing: 0) {
             let visible = visibleWatches
             ForEach(Array(visible.enumerated()), id: \.element.id) { index, watch in
-                NavigationLink(value: watch) {
-                    WatchListRow(
-                        watch: watch,
-                        valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents,
-                        gainCents: appState.gainLoss(for: watch)?.cents,
-                        tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
-                        showsDivider: index < visible.count - 1
-                    )
+                ZStack(alignment: .topLeading) {
+                    NavigationLink(value: watch) {
+                        WatchListRow(
+                            watch: watch,
+                            valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents,
+                            gainCents: appState.gainLoss(for: watch)?.cents,
+                            tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
+                            showsDivider: index < visible.count - 1,
+                            locksPrices: appState.locksMarketPrices,
+                            unlockPrices: { appState.presentPaywall(.priceLock) },
+                            publishesAccessibilityID: false
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    AccessibilityStageMarker(identifier: "watch-row-\(watch.brand ?? "watch")")
                 }
-                .buttonStyle(.plain)
             }
         }
     }
@@ -398,19 +428,30 @@ struct CollectionView: View {
             spacing: AppTheme.Space.xs
         ) {
             ForEach(visibleWatches) { watch in
-                NavigationLink(value: watch) {
-                    CollectionWatchCard(
-                        watch: watch,
-                        valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents,
-                        gainCents: appState.gainLoss(for: watch)?.cents,
-                        tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
-                        mode: viewMode
-                    )
+                ZStack(alignment: .topLeading) {
+                    NavigationLink(value: watch) {
+                        CollectionWatchCard(
+                            watch: watch,
+                            valueCents: appState.latestValuation(for: watch.id)?.estimatedValueCents,
+                            gainCents: appState.gainLoss(for: watch)?.cents,
+                            tenthsOfPercent: appState.gainLoss(for: watch)?.tenthsOfPercent,
+                            mode: viewMode,
+                            locksPrices: appState.locksMarketPrices,
+                            unlockPrices: { appState.presentPaywall(.priceLock) },
+                            publishesAccessibilityID: false
+                        )
+                    }
+                    .buttonStyle(TactileButtonStyle())
+                    AccessibilityStageMarker(identifier: "watch-card-\(watch.brand ?? "watch")")
                 }
-                .buttonStyle(TactileButtonStyle())
             }
         }
         .padding(.horizontal, AppTheme.Space.md)
+    }
+
+    private func revealCollectionIfReady() {
+        guard !showAddWatch else { return }
+        appState.revealCollectionValueIfNeeded()
     }
 
     private func addWatch() {
@@ -444,6 +485,9 @@ struct CollectionView: View {
 
     private func openSharePopup() {
         shareConfig = SharePosterConfig.make(watches: collectionShareWatches)
+        if appState.locksMarketPrices {
+            shareConfig.hidesValues = true
+        }
         refreshShareImage()
         appState.track("collection_share_opened")
         withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion) ?? AppTheme.Motion.reveal) {
