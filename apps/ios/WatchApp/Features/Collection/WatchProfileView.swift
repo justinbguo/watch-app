@@ -17,9 +17,9 @@ struct WatchProfileView: View {
             model: current.model,
             reference: current.reference,
             valueCents: appState.latestValuation(for: current.id)?.estimatedValueCents,
-            missingValueText: isPricing ? WatchValueCopy.looking : WatchValueCopy.none,
             locksMarketPrices: appState.locksMarketPrices,
             onUnlockPrices: { appState.presentPaywall(.priceLock) },
+            missingValueText: isPricing ? WatchValueCopy.looking : WatchValueCopy.none,
             points: { range in
                 PortfolioAggregator.portfolioSeries(
                     watches: [current],
