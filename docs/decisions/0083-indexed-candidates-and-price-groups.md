@@ -1,4 +1,4 @@
-# 0082: Scan matching loads a candidate set, not the whole catalog
+# 0083: Scan matching loads a candidate set, not the whole catalog
 
 Status: proposed December 31, 2026. Prepares TB-33. Not deployed.
 
