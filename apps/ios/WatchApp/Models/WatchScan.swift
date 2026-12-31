@@ -1,5 +1,38 @@
 import Foundation
 
+/// Client timings for one scan. Upload and identify share one round trip.
+struct ScanTimings: Equatable, Sendable {
+    var prepareMs: Int?
+    var uploadMs: Int?
+    var idMs: Int?
+    var priceMs: Int?
+}
+
+/// Confirmed scan fields and client timings. The RPC checks the scan belongs to the caller.
+struct ScanFeedback: Encodable, Equatable, Sendable {
+    var scanID: String
+    var confirmedBrand: String
+    var confirmedModel: String
+    var confirmedReference: String?
+    var wasCorrected: Bool
+    var prepareMs: Int?
+    var uploadMs: Int?
+    var idMs: Int?
+    var priceMs: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case scanID = "p_scan_id"
+        case confirmedBrand = "p_confirmed_brand"
+        case confirmedModel = "p_confirmed_model"
+        case confirmedReference = "p_confirmed_reference"
+        case wasCorrected = "p_was_corrected"
+        case prepareMs = "p_prepare_ms"
+        case uploadMs = "p_upload_ms"
+        case idMs = "p_id_ms"
+        case priceMs = "p_price_ms"
+    }
+}
+
 /// Mirrors `supabase/functions/_shared/scan/types.ts`. Change that file first.
 struct ScanResponse: Decodable, Equatable, Sendable {
     var scanID: String

@@ -20,7 +20,8 @@ enum PhotoCheckLimits {
     static let glareShare = 0.12
     static let minimumTextConfidence: Float = 0.4
     static let maxTextLines = 12
-    static let longestSide = 1600
+    static let longestSide = 1024
+    static let jpegQuality = 0.78
 }
 
 /// Where the reticle sat over the preview when the shutter fired. Both use the preview's own points.
@@ -270,7 +271,7 @@ enum WatchPhotoPreparer {
             return nil
         }
         CGImageDestinationAddImage(destination, image, [
-            kCGImageDestinationLossyCompressionQuality: 0.85,
+            kCGImageDestinationLossyCompressionQuality: PhotoCheckLimits.jpegQuality,
             // ImageIO enlarges a smaller photo up to this size, so never pass more than it has.
             kCGImageDestinationImageMaxPixelSize: min(PhotoCheckLimits.longestSide, max(image.width, image.height))
         ] as CFDictionary)

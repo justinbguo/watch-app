@@ -46,6 +46,18 @@ final class WatchScanDecodingTests: XCTestCase {
         XCTAssertEqual(shown.choosing(reference: "").scan?.price { $0.reference == nil ? nil : exact }, response.estimate)
     }
 
+    func testScanFeedbackEncodesRPCArgumentNames() throws {
+        let data = try JSONEncoder().encode(ScanFeedback(
+            scanID: "s", confirmedBrand: "Rolex", confirmedModel: "Submariner",
+            confirmedReference: "124060", wasCorrected: true,
+            prepareMs: 12, uploadMs: 40, idMs: 40, priceMs: 80
+        ))
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(json["p_scan_id"] as? String, "s")
+        XCTAssertEqual(json["p_was_corrected"] as? Bool, true)
+        XCTAssertEqual(json["p_prepare_ms"] as? Int, 12)
+    }
+
     func testSampleCountAndRationaleDecodeWhenPresent() throws {
         let estimate = try JSONDecoder().decode(
             ScanEstimate.self,
