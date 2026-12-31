@@ -39,7 +39,7 @@ Build the full Supabase backend across Postgres migrations, atomic RPCs, Deno Ed
 
 - Upgrade `SchemaContractTests` to parse all ordered `supabase/migrations/*.sql` files (`CREATE TABLE` and `ALTER TABLE`).
 - Add `SupabaseConfiguration`, `MoneyConverter`, and `SupabaseHTTPClient` using Foundation only (no new third-party dependencies). Local-first mode stays the default until `SUPABASE_URL` and `SUPABASE_ANON_KEY` are configured.
-- Add `.github/workflows/supabase-ci.yml` to run Deno checks, pgTAP RLS/domain tests, and live Edge Function HTTP tests on every PR touching `supabase/`.
+- Add `.github/workflows/supabase-ci.yml` to run Deno checks, pgTAP RLS/domain tests, and live Edge Function HTTP tests on every PR touching `supabase/`. Scan unit tests under `_shared/scan/` and `tools/scan-lab` run in that same workflow; see `docs/decisions/0079-scan-unit-tests-in-ci.md`.
 
 ## Consequences
 

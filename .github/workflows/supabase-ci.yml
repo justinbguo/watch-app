@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - "supabase/**"
+      - "tools/scan-lab/**"
       - ".github/workflows/supabase-ci.yml"
   push:
     branches: [main]
     paths:
       - "supabase/**"
+      - "tools/scan-lab/**"
       - ".github/workflows/supabase-ci.yml"
 
 concurrency:
@@ -27,8 +29,11 @@ jobs:
       - name: Type-check and test Edge Functions
         working-directory: supabase/functions
         run: |
-          deno check */index.ts _shared/*.ts
-          deno test --allow-env _shared/*.test.ts
+          deno check */index.ts _shared
+          deno test --allow-env _shared
+      - name: Scan lab unit tests
+        working-directory: tools/scan-lab
+        run: deno test
 
   postgres-and-functions-integration:
     name: Postgres RLS, domain RPCs, and live Edge Functions

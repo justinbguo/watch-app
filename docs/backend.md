@@ -26,7 +26,8 @@
 supabase start
 supabase db reset
 ./supabase/scripts/verify-db.sh
-(cd supabase/functions && deno check */index.ts _shared/*.ts _shared/scan/*.ts && deno test --allow-env _shared)
+(cd supabase/functions && deno check */index.ts _shared && deno test --allow-env _shared)
+(cd tools/scan-lab && deno test)
 ./supabase/scripts/verify-functions.sh
 ```
 
