@@ -431,6 +431,10 @@ Implement from `apps/ios/WatchApp/DesignSystem/` and `@apps/ios/WatchApp/DesignS
 
 Style A icons are tactile 3D enamel and brushed metal. Keep their natural colors. Do not template-tint them into a flat SF Symbol.
 
+## Admin dashboard
+
+`apps/admin` is a private web surface, not an iOS screen. It still uses TimeBox type and color: Inter for language, JetBrains Mono for numbers, canvas `#F4F5F3`, accent `#006039`, sentence-case headers, and no nested bordered boxes. Sample screens must say `Sample data`. Do not import this web layout back into the iOS client.
+
 ## Do's and Don'ts
 
 - Do read tokens from `AppTheme` and this file. Do not hard-code a second palette.

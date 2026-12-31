@@ -15,6 +15,7 @@
 - `supabase/migrations/0010_ebay_call_budget.sql`: `take_ebay_call`, `ebay_version_prices`, and old prices from `claim_watch_price`.
 - `supabase/migrations/0011_price_reports.sql`: `watch_online_prices.report` and `ebay_version_prices.dial_color`.
 - `supabase/migrations/0017_live_messaging.sql`: participant-only messaging RLS, blocked-thread hiding, report target checks, `get_thread_messages`, and Realtime on `message_threads`.
+- `supabase/migrations/0018_admin_dashboard.sql`: `admins`, `app_config`, `app_config_audit`, and admin RPCs for the internal dashboard.
 - `supabase/seed.sql`: idempotent seed for `watch_catalog`, 13-month `catalog_price_history`, and bundled market prices.
 - `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `watch-artwork`, `superwall-webhook`, `delete-account`, `watch-price`, `ebay-account-deletion`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.
@@ -120,6 +121,22 @@ xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp \
 - `watch_artworks`, `watch_online_prices`, `ebay_version_prices`, `scan_review_queue` and `scan_review_open` are `service_role` only. The `watch-artwork` bucket is public to read, and only `service_role` can write it. Shared pictures have no owner and survive account deletion. Private ones are in `watch-photos` under their owner and do not.
 - A price search takes its name from a stored scan, never from the request, and quotes it as data.
 - `SupabaseConfiguration` refuses `service_role` JWTs and `sb_secret_` keys on iOS.
+- `admins`, `app_config`, and `app_config_audit` have no `anon` or `authenticated` table grants. Dashboard reads go through admin-checked RPCs. `apps/admin` uses only the publishable anon key.
+
+## Admin dashboard
+
+See `docs/decisions/0082-admin-dashboard.md`. Local:
+
+```bash
+supabase start
+# Sign up a local Auth user, then allowlist them:
+# insert into public.admins (user_id) values ('<user id>');
+cp apps/admin/.env.example apps/admin/.env.local
+# Set VITE_SUPABASE_ANON_KEY from `supabase status` (anon / publishable key only)
+cd apps/admin && npm install && npm run dev
+```
+
+Do not deploy this dashboard or point it at a hosted project until Auth redirect URLs, the first admin row, and a static host are chosen. Runtime still ignores `app_config` until the follow-up in `docs/later.md`.
 
 ## Staging deployment checklist
 
