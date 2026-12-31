@@ -1,4 +1,4 @@
-# 0086: Cloud sync for wear-log history
+# 0088: Cloud sync for wear-log history
 
 Date: 2026-12-31
 Status: Accepted
