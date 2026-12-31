@@ -2,10 +2,9 @@
 // Asks whether the eBay listings behind each price are the right model, using the server's own price code on saved scans.
 // Pass more copies of price.ts to score them on the same listings. Listings stay in memory: only counts, model names and references are printed.
 import { matchModel, modelOfReference, nameModel } from "../../supabase/functions/_shared/scan/match.ts";
-import type { Checked, FoundPrice, PriceConfig, PriceSubject } from "../../supabase/functions/_shared/scan/price.ts";
+import { type Checked, type FoundPrice, type PriceConfig, type PriceSubject, priceSubject } from "../../supabase/functions/_shared/scan/price.ts";
 import { namesReference } from "../../supabase/functions/_shared/scan/references.ts";
-import { editionIn } from "../../supabase/functions/_shared/scan/looks.ts";
-import type { CanonicalModel, Match, Traits } from "../../supabase/functions/_shared/scan/types.ts";
+import type { Traits } from "../../supabase/functions/_shared/scan/types.ts";
 import { type BenchLabel, knownList, labelsOf, savedAnswers, savedPath } from "./bench.ts";
 
 type Find = (s: PriceSubject, c: PriceConfig, maxSearches: number) => Promise<FoundPrice>;
@@ -36,16 +35,10 @@ const fetchFn = (async (input: string, init?: RequestInit) => {
   const page = await pages.get(input);
   return page ? Response.json(page) : new Response(null, { status: 503 });
 }) as typeof fetch;
-const config: PriceConfig = { model: "none", openaiKey: "unused", ebay: { clientId: Deno.env.get("EBAY_CLIENT_ID")!, clientSecret: Deno.env.get("EBAY_CLIENT_SECRET")!, fetchFn } };
-
-/** Same as `priceSubject` in scan_store.ts, which needs Supabase and so cannot load here. Keep the two alike. */
-function subjectOf(match: Match, t: Traits, model: CanonicalModel | null): PriceSubject | null {
-  const named = match.kind === "unlisted" ? match.name ? match : null : model, edition = editionIn([t.variant, t.model_family, ...t.visible_dial_text]);
-  return named && {
-    brand: named.brand, name: named.name, case_material: t.case_material, isBroad: true, dial_color: t.dial_color,
-    guesses: t.optional_candidate_refs.slice(0, 3), ...(edition && { edition }),
-  };
-}
+const config: PriceConfig = {
+  model: "none", openaiKey: "unused", models: known.models,
+  ebay: { clientId: Deno.env.get("EBAY_CLIENT_ID")!, clientSecret: Deno.env.get("EBAY_CLIENT_SECRET")!, fetchFn },
+};
 
 interface Case { id: string; label: BenchLabel; traits: Traits }
 const cases: Case[] = [], seen = new Set<string>();
@@ -87,7 +80,7 @@ await Promise.all(Array.from({ length: 5 }, async () => {
   for (let c = queue.shift(); c; c = queue.shift()) {
     const match = matchModel(c.traits, known.models, known.refs);
     const model = match.kind === "sure" ? match.model : match.kind === "choose" ? known.models.find((m) => m.id === match.options[0]!.model_id)! : null;
-    const subject = subjectOf(match, c.traits, model);
+    const subject = priceSubject(match, c.traits, model, null);
     if (!subject) { noName++; continue; }
     const { label } = c;
     // The live rules set the yardstick for every set of rules.

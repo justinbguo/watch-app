@@ -8,17 +8,20 @@ import {
   parseJsonBody,
 } from "../_shared/http.ts";
 import { cleanReference } from "../_shared/scan/references.ts";
-import { findPrice, isSoldAs, Listing, PriceSubject, priceKey, reportListings, storable } from "../_shared/scan/price.ts";
+import {
+  findPrice, guessesFor, isSoldAs, Listing, PriceSubject, priceKey, priceSubject, reportListings, storable,
+  storableChecked,
+} from "../_shared/scan/price.ts";
 import { CanonicalModel, Estimate, Price, PriceReport, PriceResponse } from "../_shared/scan/types.ts";
 import {
   drawableModelIds,
   estimateReference,
   estimateValue,
+  loadBrandModels,
   loadModel,
   loadModels,
   loadReport,
   PRICE_MAX_AGE_DAYS,
-  priceSubject,
   rememberWatch,
   runInBackground,
   ScanRow,
@@ -30,14 +33,17 @@ import { createAdminClient, requireUser } from "../_shared/supabase.ts";
 import { isUuid } from "../_shared/validation.ts";
 
 type Admin = ReturnType<typeof createAdminClient>;
+type PriceScanRow = Pick<ScanRow, "id" | "traits" | "match" | "chosen_model_id">;
 const NONE: Price = { status: "none" };
 /** A price with the searches behind it. `isSaved` is false only for the scan that searched. */
 interface Answer { price: Price; report: StoredReport | null; isSaved: boolean; isOwn: boolean }
 
 /** Puts an unlisted watch on the shared list once sellers confirm its name. Other names wait for a person. */
-async function addToList(admin: Admin, userId: string, subject: PriceSubject, listings: Listing[]): Promise<void> {
+async function addToList(
+  admin: Admin, userId: string, subject: PriceSubject, listings: Listing[], models: readonly CanonicalModel[],
+): Promise<void> {
   try {
-    if (!isSoldAs(subject, listings, await loadModels(admin))) return;
+    if (!isSoldAs(subject, listings, models)) return;
     const { data: modelId, error } = await admin.rpc("review_scanned_model", {
       p_brand: subject.brand,
       p_name: subject.name,
@@ -75,7 +81,7 @@ async function search(
   config: PriceAiConfig,
   model: CanonicalModel | null,
   maxSearches: number,
-): Promise<{ price: Price; report: StoredReport | null }> {
+): Promise<{ price: Price; report: StoredReport | null; isIncomplete: boolean }> {
   const started = performance.now();
   // Matching the start time keeps a slow worker from overwriting the one that replaced it.
   const finish = (fields: Record<string, unknown>) =>
@@ -84,7 +90,7 @@ async function search(
   const closeCall = (fields: Record<string, unknown>) =>
     admin.from("ai_calls")
       .update({ latency_ms: Math.round(performance.now() - started), ...fields })
-      .eq("id", claim.call_id);
+      .eq("id", claim.call_id).eq("status", "pending");
   let ebayCalls = 0;
   const takeCall = async () => {
     const isTaken = await takeEbayCall(admin, claim.old_estimate !== null);
@@ -92,14 +98,16 @@ async function search(
     return isTaken;
   };
   try {
-    const models = await loadModels(admin);
+    const needsModels = !model || Boolean(subject.reference) ||
+      (Boolean(config.ebay) && Boolean(subject.isBroad) && guessesFor(subject).length > 0);
+    const models = !needsModels ? [] : model ? await loadBrandModels(admin, model.brand) : await loadModels(admin);
     const found = await findPrice(subject, {
       ...config, ebay: config.ebay && { ...config.ebay, takeCall }, versions: versionPrices(admin), models,
     }, maxSearches);
     // "none" is kept for 30 days and "failed" for an hour. A price eBay could not answer for must not wait a month,
     // and must not erase the one we have.
     const { searches } = found, listings = reportListings(found.checked);
-    const shared = { report: { searches, listings: reportListings(found.checked.filter((c) => !c.listing.seller)) } };
+    const shared = { report: { searches, listings: reportListings(storableChecked(found.checked)) } };
     const { error } = await finish(!found.estimate && found.isIncomplete ? { status: "failed", cost_usd: found.usd, ...shared } : {
       ...shared,
       status: found.estimate ? "ready" : "none",
@@ -109,55 +117,77 @@ async function search(
       // A shared version price can be days old already.
       checked_at: found.estimate?.priced_on ?? new Date().toISOString(),
     });
-    await closeCall({ status: "ok", cost_usd: found.usd });
     if (error) throw new Error(error.message);
-    if (!model) await addToList(admin, userId, subject, found.listings);
+
+    // Bookkeeping does not need to block the collector's price response.
     const { reference } = subject;
-    if (model && reference && found.isVersionSold) {
-      await addReference(admin, userId, model.id, reference);
-    }
-    await admin.from("events").insert({
-      user_id: userId,
-      name: "watch_price_searched",
-      properties: {
-        brand: subject.brand,
-        model: subject.name,
-        reference: subject.reference ?? "",
-        found: String(Boolean(found.estimate)),
-        listings: String(found.listings.length),
-        ebay_listings: String(found.listings.length - storable(found.listings).length),
-        ebay_calls: String(ebayCalls),
-        cost_usd: found.usd.toFixed(6),
-        has_other_colors: String(found.estimate?.has_other_colors ?? false),
-      },
-    });
-    return { price: found.estimate ? { status: "ready", estimate: found.estimate } : NONE, report: { searches, listings } };
+    runInBackground(Promise.all([
+      closeCall({ status: "ok", cost_usd: found.usd }),
+      ...(!model ? [addToList(admin, userId, subject, found.listings, models)] : []),
+      ...(model && reference && found.isVersionSold ? [addReference(admin, userId, model.id, reference)] : []),
+      admin.from("events").insert({
+        user_id: userId,
+        name: "watch_price_searched",
+        properties: {
+          brand: subject.brand,
+          model: subject.name,
+          reference: subject.reference ?? "",
+          found: String(Boolean(found.estimate)),
+          listings: String(found.listings.length),
+          ebay_listings: String(found.listings.length - storable(found.listings).length),
+          ebay_calls: String(ebayCalls),
+          cost_usd: found.usd.toFixed(6),
+          has_other_colors: String(found.estimate?.has_other_colors ?? false),
+        },
+      }),
+    ]));
+    return {
+      price: found.estimate ? { status: "ready", estimate: found.estimate } : NONE,
+      report: { searches, listings },
+      isIncomplete: found.isIncomplete,
+    };
   } catch (e) {
     const failure = aiFailure(e);
-    await finish({ status: "failed" });
-    await admin.from("ai_calls").update({
-      status: failure.timedOut ? "timeout" : "error",
-      error_code: failure.reason,
-      cost_usd: failure.costUsd,
-      latency_ms: Math.round(performance.now() - started),
-    }).eq("id", claim.call_id).eq("status", "pending");
+    await Promise.all([
+      finish({ status: "failed" }),
+      closeCall({
+        status: failure.timedOut ? "timeout" : "error",
+        error_code: failure.reason,
+        cost_usd: failure.costUsd,
+      }),
+    ]);
     logStructured("error", "watch_price_failed", { reason: failure.reason, detail: failure.detail });
-    return { price: NONE, report: null };
+    return { price: NONE, report: null, isIncomplete: true };
   }
 }
 
-/** The shared price for one subject, looked up now when nobody has. `spare` is our own estimate, used when there is no better one. */
+/** The shared price for one subject, looked up now when nobody has. `loadSpare` gives our own estimate when there is no better one. */
 async function sharedPrice(
-  admin: Admin, userId: string, subject: PriceSubject, model: CanonicalModel | null, spare: Estimate | null,
+  admin: Admin, userId: string, subject: PriceSubject, model: CanonicalModel | null, loadSpare: () => Promise<Estimate | null>,
 ): Promise<Answer> {
   const config = priceAiConfig();
-  const saved = async (price: Price | null): Promise<Answer> => ({
-    price: price ?? (spare ? { status: "ready", estimate: spare } : NONE),
-    report: await loadReport(admin, subject), isSaved: true, isOwn: !price && spare !== null,
-  });
-  // A web search costs money, so it only runs when we have no estimate of our own.
-  const maxSearches = spare || !config.openaiKey ? 0 : 2;
-  if (!config.ebay && !maxSearches) return await saved(null);
+  let spareLoaded = false, cachedSpare: Estimate | null = null;
+  const getSpare = async () => {
+    if (!spareLoaded) { cachedSpare = await loadSpare(); spareLoaded = true; }
+    return cachedSpare;
+  };
+  const saved = async (price: Price | null, withReport = true): Promise<Answer> => {
+    const [spare, report] = await Promise.all([
+      price ? Promise.resolve(null) : getSpare(),
+      withReport ? loadReport(admin, subject) : Promise.resolve(null),
+    ]);
+    return {
+      price: price ?? (spare ? { status: "ready", estimate: spare } : NONE),
+      report, isSaved: true, isOwn: !price && spare !== null,
+    };
+  };
+
+  if (!config.ebay) {
+    const spare = await getSpare();
+    if (spare || !config.openaiKey) {
+      return { price: spare ? { status: "ready", estimate: spare } : NONE, report: null, isSaved: true, isOwn: spare !== null };
+    }
+  }
 
   const { data: claim, error } = await admin.rpc("claim_watch_price", {
     p_user_id: userId,
@@ -171,17 +201,25 @@ async function sharedPrice(
   const old: Price | null = claim.old_estimate && { status: "ready", estimate: claim.old_estimate };
   switch (claim.status) {
     case "claimed": {
+      const spare = await getSpare();
+      // A web search costs money, so it only runs when we have no estimate of our own.
+      const maxSearches = spare || !config.openaiKey ? 0 : 2;
       const searching = search(admin, userId, subject, claim, config, model, maxSearches);
       // The app may close before the search is done. It is already paid for, so finish it.
       runInBackground(searching);
-      const { price, report } = await searching;
+      const { price, report, isIncomplete } = await searching;
       if (price.status === "ready") return { price, report, isSaved: false, isOwn: false };
-      return { ...await saved(old), report, isSaved: false };
+      // Only serve the stale price when the refresh failed; a clean "none" intentionally cleared it.
+      const fallback = isIncomplete ? old : null;
+      return {
+        price: fallback ?? (spare ? { status: "ready", estimate: spare } : NONE),
+        report, isSaved: false, isOwn: !fallback && spare !== null,
+      };
     }
     case "ready":
       return await saved({ status: "ready", estimate: claim.estimate });
     case "pending":
-      return await saved(old ?? { status: "pending" });
+      return old ? await saved(old) : { price: { status: "pending" }, report: null, isSaved: true, isOwn: false };
     default:
       return await saved(old);
   }
@@ -189,7 +227,7 @@ async function sharedPrice(
 
 /** The price of the picked version. Without one, or when it has no price, the typical range for the model. */
 async function priceForScan(
-  admin: Admin, userId: string, scan: ScanRow, modelId: string | null, reference: string | null,
+  admin: Admin, userId: string, scan: PriceScanRow, modelId: string | null, reference: string | null,
 ): Promise<PriceResponse> {
   const model = scan.match.kind === "sure" ? scan.match.model : modelId ? await loadModel(admin, modelId) : null;
   const subject = priceSubject(scan.match, scan.traits, model, null);
@@ -208,23 +246,24 @@ async function priceForScan(
   };
   let exact: Answer | null = null;
   if (model && reference) {
-    const { error } = await admin.from("watch_scans")
-      .update({ chosen_model_id: model.id, chosen_reference: reference }).eq("id", scan.id);
-    if (error) throw new Error(error.message);
     const picked = priceSubject(scan.match, scan.traits, model, reference)!;
-    const known = await estimateReference(admin, model, reference);
+    const [{ error }, known] = await Promise.all([
+      admin.from("watch_scans").update({ chosen_model_id: model.id, chosen_reference: reference }).eq("id", scan.id),
+      estimateReference(admin, model, reference),
+    ]);
+    if (error) throw new Error(error.message);
     if (known) return answer({ price: { status: "ready", estimate: known }, report: null, isSaved: true, isOwn: true }, picked);
-    exact = await sharedPrice(admin, userId, picked, model, null);
+    exact = await sharedPrice(admin, userId, picked, model, () => Promise.resolve(null));
     if (exact.price.status !== "none") return answer(exact, picked);
   }
-  const spare = model ? await estimateValue(admin, model.id, { traits: scan.traits }) : null;
-  const response = answer(await sharedPrice(admin, userId, subject, model, spare), subject, exact);
+  const loadSpare = () => model ? estimateValue(admin, model.id, { traits: scan.traits }) : Promise.resolve(null);
+  const response = answer(await sharedPrice(admin, userId, subject, model, loadSpare), subject, exact);
   const price = response.price;
   if (!model && scan.match.kind === "unlisted" && scan.match.name && price.status === "ready") {
     // Kept for this collector's next scan of the name, so it skips the search when the dial still matches.
-    await rememberWatch(admin, userId, { brand: scan.match.brand, name: scan.match.name }, {
+    runInBackground(rememberWatch(admin, userId, { brand: scan.match.brand, name: scan.match.name }, {
       dial_color: scan.traits.dial_color ?? null, estimate: price.estimate,
-    });
+    }));
   }
   return response;
 }
@@ -249,9 +288,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   try {
     const admin = createAdminClient();
-    const { data: scan } = await admin.from("watch_scans")
-      .select("id, traits, match, chosen_model_id, photo_path, photo_sha256")
-      .eq("id", body.scan_id).eq("user_id", userId).maybeSingle<ScanRow>();
+    const { data: scan, error: scanError } = await admin.from("watch_scans")
+      .select("id, traits, match, chosen_model_id")
+      .eq("id", body.scan_id).eq("user_id", userId).maybeSingle<PriceScanRow>();
+    if (scanError) throw new Error(scanError.message);
     if (!scan) return errorResponse({ code: "not_found", message: "Scan not found.", status: 404 }, requestId);
 
     const allowed = drawableModelIds(scan.match);

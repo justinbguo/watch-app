@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import { MODELS } from "./models.ts";
 import { colorsIn, isOtherColor, isOtherEdition } from "./looks.ts";
-import { findPrice, isSoldAs, type Listing, priceFrom, priceKey, type PriceSubject, reportListings, storable, type VersionPrice, type VersionPrices } from "./price.ts";
+import { findPrice, isSoldAs, type Listing, priceFrom, priceKey, type PriceSubject, reportListings, storable, storableChecked, type VersionPrice, type VersionPrices } from "./price.ts";
 
 const T80: PriceSubject = { brand: "Timex", name: "T80", case_material: "steel" };
 const l = (n: number, price: number, over: Partial<Listing> = {}): Listing => ({
@@ -350,12 +350,12 @@ Deno.test("a guessed reference whose listings name another model falls back to t
   };
   const found = await findPrice(hydro, {
     model: "none", openaiKey: "", models,
-    ebay: { clientId: crypto.randomUUID(), clientSecret: "s", fetchFn: (async (u: string) => {
-      if (String(u).includes("oauth2")) return Response.json({ access_token: "t", expires_in: 7200 });
+    ebay: { clientId: crypto.randomUUID(), clientSecret: "s", fetchFn: ((u: string) => {
+      if (String(u).includes("oauth2")) return Promise.resolve(Response.json({ access_token: "t", expires_in: 7200 }));
       const rows = String(u).includes("L3.720")
         ? [1, 2, 3, 4].map((n) => ebayItem(n, 1900 + n * 10, { title: `Longines Conquest L3.720.4.52.6 no ${n}` }))
         : [1, 2, 3, 4].map((n) => ebayItem(n + 10, 1200 + n * 10, { title: `Longines HydroConquest Black no ${n}` }));
-      return Response.json({ itemSummaries: rows });
+      return Promise.resolve(Response.json({ itemSummaries: rows }));
     }) as typeof fetch },
   }, 0);
   assertEquals(found.estimate?.value_cents, 125000);
@@ -377,4 +377,161 @@ Deno.test("a guessed reference with over a third price outliers falls back to th
     ]);
   const found = await ask({ ...SILVER, guesses: ["TW2R79100"] });
   assertEquals(found.estimate?.value_cents, 8000);
+});
+
+Deno.test("wrong-model and noisy guesses stay rejected on version-cache hit", async () => {
+  const models = [
+    { id: "longines-hydroconquest", brand: "Longines", name: "HydroConquest", aliases: [], rank: 1 as const },
+    { id: "longines-conquest", brand: "Longines", name: "Conquest", aliases: [], rank: 1 as const },
+  ];
+  const { versions } = shelf();
+  const hydro: PriceSubject = {
+    brand: "Longines", name: "HydroConquest", case_material: "steel", dial_color: "black", isBroad: true, guesses: ["L3.720.4.52.6"],
+  };
+  const fetchFn = ((u: string) => {
+    if (String(u).includes("oauth2")) return Promise.resolve(Response.json({ access_token: "t", expires_in: 7200 }));
+    const rows = String(u).includes("L3.720")
+      ? [1, 2, 3, 4].map((n) => ebayItem(n, 1900 + n * 10, { title: `Longines Conquest L3.720.4.52.6 no ${n}` }))
+      : [1, 2, 3, 4].map((n) => ebayItem(n + 10, 1200 + n * 10, { title: `Longines HydroConquest Black no ${n}` }));
+    return Promise.resolve(Response.json({ itemSummaries: rows }));
+  }) as typeof fetch;
+  const cfg = { model: "none", openaiKey: "", models, versions, ebay: { clientId: crypto.randomUUID(), clientSecret: "s", fetchFn } };
+  assertEquals((await findPrice(hydro, cfg, 0)).estimate?.value_cents, 125000);
+  // Second scan hits ebay_version_prices and must still reject Conquest for HydroConquest.
+  assertEquals((await findPrice(hydro, cfg, 0)).estimate?.value_cents, 125000);
+  // A Conquest scan reuses the cached Conquest price.
+  const conquest: PriceSubject = { ...hydro, name: "Conquest" };
+  assertEquals((await findPrice(conquest, cfg, 0)).estimate?.value_cents, 195000);
+
+  // Noisy guess (far_price > 1/3) must also stay rejected on the second scan.
+  const { versions: v2 } = shelf();
+  const { ask } = titled((q) => q.get("q")!.includes("TW2R79100")
+    ? [["Timex T80 TW2R79100 a", 40], ["Timex T80 TW2R79100 b", 45], ["Timex T80 TW2R79100 c", 210], ["Timex T80 TW2R79100 d", 275], ["Timex T80 TW2R79100 e", 350]]
+    : [["Timex T80 Silver a", 75], ["Timex T80 Silver b", 80], ["Timex T80 Silver c", 85]]);
+  assertEquals((await ask({ ...SILVER, guesses: ["TW2R79100"] }, v2)).estimate?.value_cents, 8000);
+  assertEquals((await ask({ ...SILVER, guesses: ["TW2R79100"] }, v2)).estimate?.value_cents, 8000);
+});
+
+Deno.test("rejected guess listings never leak into fallback pricing when eBay stops early", async () => {
+  let n = 0;
+  const fetchFn = ((u: string) => {
+    if (String(u).includes("oauth2")) return Promise.resolve(Response.json({ access_token: "t", expires_in: 7200 }));
+    if (++n === 1) {
+      return Promise.resolve(Response.json({
+        itemSummaries: [40, 45, 210, 275, 350].map((p, i) => ebayItem(i, p, { title: `Timex T80 TW2R79100 no ${i}` })),
+      }));
+    }
+    return Promise.resolve(new Response("", { status: 429 }));
+  }) as typeof fetch;
+  const found = await findPrice(
+    { ...SILVER, guesses: ["TW2R79100"] },
+    { model: "none", openaiKey: "", ebay: { clientId: crypto.randomUUID(), clientSecret: "s", fetchFn } },
+    0,
+  );
+  assertEquals([found.estimate, found.isIncomplete], [null, true]);
+});
+
+Deno.test("one seller flooding listings cannot override other sellers or set the range", () => {
+  const flood: Listing[] = [
+    ...Array.from({ length: 10 }, (_, i) => ({
+      url: `https://www.ebay.com/itm/${i}`, title: "Rolex Submariner 124060", price: 2000 + i,
+      currency: "USD", condition: "used" as const, seller: "ebay:shopA",
+    })),
+    { url: "https://www.ebay.com/itm/100", title: "Rolex Submariner 124060", price: 1100, currency: "USD", condition: "used", seller: "ebay:sellerB" },
+    { url: "https://www.ebay.com/itm/101", title: "Rolex Submariner 124060", price: 1150, currency: "USD", condition: "used", seller: "ebay:sellerC" },
+  ];
+  const res = priceFrom({ brand: "Rolex", name: "Submariner", case_material: "steel", reference: "124060" }, flood, flood.map((x) => x.url));
+  assertEquals(res.estimate?.value_cents, 115000);
+});
+
+Deno.test("new retail stock cannot skew far_price median and drop used watches", () => {
+  const listings: Listing[] = [
+    l(1, 100, { condition: "used" }), l(2, 110, { condition: "used" }), l(3, 120, { condition: "used" }),
+    l(4, 350, { condition: "new" }), l(5, 360, { condition: "new" }), l(6, 370, { condition: "new" }), l(7, 380, { condition: "new" }),
+  ];
+  const res = priceFrom(T80, listings, listings.map((x) => x.url));
+  assertEquals(res.estimate?.value_cents, 11000);
+});
+
+Deno.test("web listings enforce brand, not-a-watch, and precious-metal filters", () => {
+  const seiko = [1, 2, 3].map((n) => l(n, 150 + n * 5, { title: `Seiko Tank Quartz Watch #${n}` }));
+  assertEquals(priceFrom({ brand: "Cartier", name: "Tank", case_material: "steel" }, seiko, seiko.map((x) => x.url)).estimate, null);
+  const bad = [
+    l(1, 15000, { title: "Rolex Submariner 18k Solid Gold Case Watch" }),
+    l(2, 16000, { title: "Rolex Submariner Box Only Original Green" }),
+    l(3, 17000, { title: "Rolex Submariner Replica For Parts Not Working" }),
+  ];
+  assertEquals(priceFrom({ brand: "Rolex", name: "Submariner", case_material: "steel" }, bad, bad.map((x) => x.url)).estimate, null);
+});
+
+Deno.test("non-Latin names do not match arbitrary listings and priceKey cleans guesses", () => {
+  const other = [1, 2, 3].map((n) => l(n, 100 + n * 5, { title: `Casio F-91W Watch ${n}` }));
+  assertEquals(priceFrom({ brand: "Восток", name: "Амфибия", case_material: "steel" }, other, other.map((x) => x.url)).estimate, null);
+  const gshock: PriceSubject = { brand: "Casio", name: "G-Shock", case_material: "resin", dial_color: "black", isBroad: true };
+  assertEquals(priceKey({ ...gshock, guesses: ["3208"] }), priceKey(gshock));
+  assertEquals(priceKey({ ...gshock, guesses: ["---"] }), priceKey(gshock));
+});
+
+Deno.test("realistic listing title accuracy: model color names, editions, brands, and metals", async () => {
+  // Model name color ("Black Bay") must not count as a black dial on a blue-dial watch.
+  const bbBlue = { brand: "Tudor", name: "Black Bay 58", case_material: "steel" as const, dial_color: "blue" as const, isBroad: true };
+  assertEquals(isOtherColor(bbBlue, "Tudor Black Bay 58 M79030B 39mm"), false);
+  assertEquals(isOtherColor(bbBlue, "Tudor Black Bay 58 Black 79030N 39mm"), true);
+  assertEquals(colorsIn("Seiko 5 Black Case Blue"), ["blue"]);
+
+  // X Serial, Limited Warranty, and edition accent/spacing normalization.
+  assertEquals(isOtherEdition({ name: "Submariner" }, "Rolex Submariner X Serial 1991"), false);
+  assertEquals(isOtherEdition({ name: "Submariner" }, "Rolex Submariner 124060 2 Year Limited Warranty"), false);
+  assertEquals(isOtherEdition({ name: "G-Shock", edition: "pokémon" }, "Casio G-Shock Pokemon Watch"), false);
+  assertEquals(isOtherEdition({ name: "T80", edition: "coca cola" }, "Timex T80 CocaCola"), false);
+
+  // Substring model names must not cross-match (Date vs Datejust, Conquest vs HydroConquest).
+  const dj = [1, 2, 3].map((n) => l(n, 10000 + n * 100, { title: `Rolex Datejust 126334 #${n}` }));
+  assertEquals(priceFrom({ brand: "Rolex", name: "Date", case_material: "steel" }, dj, dj.map((x) => x.url)).estimate, null);
+  const hc = [1, 2, 3].map((n) => l(n, 1200 + n * 20, { title: `Longines HydroConquest 41mm #${n}` }));
+  assertEquals(priceFrom({ brand: "Longines", name: "Conquest", case_material: "steel" }, hc, hc.map((x) => x.url)).estimate, null);
+
+  // Multi-word brands (Nomos Glashütte) and Roman numeral II <-> 2.
+  const nomos = [1, 2, 3].map((n) => ({
+    url: `https://www.ebay.com/itm/${n}`, title: `NOMOS Tangente 38mm Manual Wind #${n}`, price: 1400 + n * 20,
+    currency: "USD", condition: "used" as const, seller: `ebay:s${n}`,
+  }));
+  assertEquals(priceFrom({ brand: "Nomos Glashütte", name: "Tangente", case_material: "steel" }, nomos, nomos.map((x) => x.url)).estimate?.value_cents, 145000);
+
+  // Steel Rolex Rolesor with 18k white gold fluted bezel survives; empty box & bezel insert are dropped.
+  const { ask } = titled(() => [
+    ["Rolex Datejust 41 126334 Stainless Steel 18k White Gold Fluted Bezel Blue Dial", 12000],
+    ["Rolex Datejust 16234 Steel 18kt WG Bezel Watch", 12200],
+    ["Rolex Datejust 126334 Steel Blue Dial", 12400],
+    ["Rolex Datejust 126334 Empty Box & Papers", 350],
+    ["Rolex Datejust 126334 Ceramic Bezel Insert", 450],
+  ]);
+  const res = await ask({ brand: "Rolex", name: "Datejust", case_material: "steel", dial_color: "blue", isBroad: true });
+  assertEquals(res.estimate?.value_cents, 1220000);
+  assertEquals(res.checked.filter((c) => c.dropped === "not_a_watch").length, 2);
+
+  // A steel Yacht-Master is sold as "Steel & Platinum"; a solid platinum one is another watch.
+  const ym = ["Steel & Platinum", "Platinum Bezel", "Steel/Platinum 40mm", "Solid Platinum Case"].map((metal, n) =>
+    l(n + 1, 12000 + n * 100, { title: `Rolex Yacht-Master 116622 ${metal}` })
+  );
+  const rolesium = priceFrom({ brand: "Rolex", name: "Yacht-Master", case_material: "steel" }, ym, ym.map((x) => x.url));
+  assertEquals(rolesium.checked.map((c) => c.dropped), [null, null, null, "other_metal"]);
+});
+
+Deno.test("a cached miss logs too_few rather than saved", async () => {
+  const { versions } = shelf();
+  const { ask } = titled((q) => q.get("q")!.includes("TW2V74200") ? [] : [["Timex T80 Silver a", 60], ["Timex T80 Silver b", 70], ["Timex T80 Silver c", 80]]);
+  await ask({ ...SILVER, guesses: ["TW2V74200"] }, versions);
+  const second = await ask({ ...SILVER, guesses: ["TW2V74200"] }, versions);
+  assertEquals(second.searches[0]?.result, "too_few");
+});
+
+Deno.test("storableChecked strips eBay and international eBay or blocked sites from saved reports", () => {
+  const kept = storableChecked([
+    { listing: l(1, 100, { url: "https://www.ebay.co.uk/itm/123" }), dropped: null },
+    { listing: l(2, 100, { url: "https://www.ebay.com/itm/456" }), dropped: null },
+    { listing: l(3, 100, { url: "https://www.chrono24.com/rolex/1" }), dropped: "blocked_site" },
+    { listing: l(4, 100, { url: "https://www.jomashop.com/watch-1.html" }), dropped: null },
+  ]);
+  assertEquals(kept.map((c) => c.listing.url), ["https://www.jomashop.com/watch-1.html"]);
 });

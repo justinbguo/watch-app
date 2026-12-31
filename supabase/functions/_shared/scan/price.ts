@@ -1,11 +1,16 @@
 // Finds a price for a watch we have none for. The AI only collects listings from a web search.
 // This file checks them and works out the price, so the AI's own idea of a value is never used.
 import { aspectsOf, type EbayConfig, ebayListings, ebaySearchPage, NoCallsLeft, wordsFor } from "./ebay.ts";
-import { agreedColor, isOtherColor, isOtherEdition, isOtherVersionColor } from "./looks.ts";
+import { agreedColor, editionIn, isOtherColor, isOtherEdition, isOtherVersionColor } from "./looks.ts";
 import { GENERIC, nameModel } from "./match.ts";
-import { cleanReference, isCalibreIn, isMovementNumber, isReferenceSold, namesReference, refKey } from "./references.ts";
+import {
+  cleanReference, hasBrand, isCalibreIn, isMovementNumber, isNamed, isReferenceSold, namesReference, pageKey, refKey,
+  sellerOf, siteOf, words,
+} from "./references.ts";
 import { AiError, callProvider, textCost } from "./read.ts";
-import type { CanonicalModel, CaseMaterial, DialColor, DropReason, Estimate, PriceSearch, ReportListing } from "./types.ts";
+import type { CanonicalModel, CaseMaterial, DialColor, DropReason, Estimate, Match, PriceSearch, ReportListing, Traits } from "./types.ts";
+
+export { words };
 
 export interface Listing {
   url: string;
@@ -53,10 +58,13 @@ export interface VersionPrice {
   is_sold: boolean;
   /** The color its sellers name, so a guess in the wrong color is caught. */
   dial_color: DialColor | null;
+  /** The model name the row belongs to, so a cross-model cached guess is caught. */
+  model_name?: string;
 }
 /** Neither call may throw: a lost answer costs one more search, not the price. */
 export interface VersionPrices {
   load(subject: PriceSubject): Promise<VersionPrice | null>;
+  loadMany?(subjects: readonly PriceSubject[]): Promise<Map<string, VersionPrice>>;
   save(subject: PriceSubject, price: VersionPrice): Promise<void>;
 }
 type Look = Pick<FoundPrice, "estimate" | "listings" | "rejected" | "checked">;
@@ -84,52 +92,76 @@ const OWN_WORDS = 6;
 const MAX_SEARCHES = 3;
 // With this many listings, a few odd ones should not hide what the rest agree on.
 const CROWD = 8;
-/** Sites the web search may not use. Subdomains count too. eBay listings come only from its API. */
-export const BLOCKED_SITES = [
+// Sites the web search may not use. Subdomains count too. eBay listings come only from its API.
+const BLOCKED_SITES = [
   "chrono24.com", "watchcharts.com", "watchbase.com", "ebay.com", "reddit.com",
 ] as const;
 const BLOCKED_NAMES = new Set(BLOCKED_SITES.map((site) => site.split(".")[0]!));
 const SEARCH_USD = 0.01;
 
-const pageKey = (url: string) => {
-  try {
-    const u = new URL(url);
-    if (!/^https?:$/.test(u.protocol)) return "";
-    return u.hostname.replace(/^www\./, "") + u.pathname.replace(/\/$/, "");
-  } catch {
-    return "";
-  }
-};
-const siteOf = (url: string) => pageKey(url).split("/")[0]!;
-/** Two eBay sellers are two sellers, though they share a site. */
-const sellerOf = (l: Listing) => l.seller ?? siteOf(l.url);
-const sellersIn = (ls: readonly Listing[]) => [...new Set(ls.map(sellerOf))];
-/** eBay's listings may not be kept, so only the ones from the web search are saved. */
-export const storable = (ls: readonly Listing[]) => ls.filter((l) => !l.seller);
-/** Matches by name, so chrono24.co.uk is caught as well. */
-const isBlocked = (url: string) => siteOf(url).split(".").some((part) => BLOCKED_NAMES.has(part));
+const NOT_A_WATCH =
+  /\b(for parts|parts only|not working|for repair|empty box|bezel insert|super\s*clone|no watch|(box|dial|case|strap|band|bracelet|movement|manual) only|homage|replica)\b/i;
+const PRECIOUS = /\b(9|10|14|18)\s?(k|kt|ct)\b|\bsolid gold\b|\bplatinum\b/i;
+// Precious trim that sellers name on a steel watch: a gold fluted bezel, or a Yacht-Master's platinum.
+const STEEL_TRIM =
+  /\b(14|18)\s?(k|kt|ct)\s+(?:white\s+gold|wg)\s+(?:fluted\s+)?bezel\b|\bsteel\s*(?:and|&|\/|\+)?\s*platinum\b|\bplatinum\s+(?:bezel|dial)\b/gi;
+const PLATED = /\b(gold[\s-]*(plated|filled|cap(?:ped)?|tone)|plated|gp|gf)\b/i;
+const NON_PRECIOUS = new Set<CaseMaterial>(["steel", "titanium", "ceramic", "bronze", "carbon", "resin"]);
 
-export const words = (s: string): string[] =>
-  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]+/g) ?? [];
-/** Every word of the model name must be in the listing's title. */
-function isNamed(name: string, title: string): boolean {
-  const has = words(title), joined = has.join("");
-  return words(name).every((w) => has.includes(w) || (w.length > 3 && joined.includes(w)));
+const sellersIn = (ls: readonly Listing[]) => [...new Set(ls.map(sellerOf))];
+/** Matches by name, so chrono24.co.uk and ebay.co.uk are caught as well. */
+const isBlocked = (url: string) => siteOf(url).split(".").some((part) => BLOCKED_NAMES.has(part));
+const isEbayHost = (url: string) => siteOf(url).split(".").includes("ebay");
+/** eBay's listings (including any blocked international eBay URL) may never be kept. */
+export const storable = (ls: readonly Listing[]) => ls.filter((l) => !l.seller && !isEbayHost(l.url));
+/** Checked entries safe to store in a saved price report: never eBay listings or blocked-site URLs. */
+export const storableChecked = (cs: readonly Checked[]) =>
+  cs.filter((c) => !c.listing.seller && c.dropped !== "blocked_site" && !isEbayHost(c.listing.url));
+
+/** Null until the scan has one name to price. A name covers many versions until a reference is picked. */
+export function priceSubject(
+  match: Match, traits: Traits, model: CanonicalModel | null, reference: string | null,
+): PriceSubject | null {
+  const { case_material, dial_color } = traits;
+  const named = match.kind === "unlisted" ? match.name ? match : null : model;
+  if (!named) return null;
+  const { brand, name } = named;
+  if (reference && model) return { brand, name, case_material, reference };
+  const edition = editionIn([traits.variant, traits.model_family, ...traits.visible_dial_text]);
+  return {
+    brand, name, case_material, isBroad: true, dial_color, guesses: traits.optional_candidate_refs.slice(0, 3),
+    ...(edition && { edition }),
+  };
 }
+
+const CALIBRE_BEFORE = new Set(["cal", "caliber", "calibre", "movement", "mvmt", "module"]);
+const SPEC_AFTER = new Set(["bracelet", "oyster", "jubilee", "clasp", "vph", "bph", "ft", "m", "meters", "feet"]);
 
 /**
  * Sellers list a crown under every watch it fits: "Crown for 6263 6265". For old watches these outnumber the watches.
- * One watch has one reference, so a second one of the same length is a sign of a part too.
+ * One watch has one reference, so a second one of the same length is a sign of a part too (unless it's a calibre, bracelet code, or #SKU).
  */
 export function isPart(subject: PriceSubject, title: string): boolean {
   const own = new Set([...words(subject.brand), ...words(subject.name)]), all = words(title);
   const isYear = (w: string) => /^(19|20)\d\d$/.test(w);
   if (all.some((w, i) => all[i - 1] === "for" && (own.has(w) || (/^\d{4,6}[a-z]*$/.test(w) && !isYear(w))))) return true;
   const digits = subject.reference?.match(/^(\d{4,6})[A-Za-z]*$/)?.[1];
-  return digits !== undefined && all.some((w) => {
+  return digits !== undefined && all.some((w, i) => {
     const other = w.match(/^(\d{4,6})[a-z]{0,4}$/)?.[1];
-    return other !== undefined && other.length === digits.length && other !== digits && !isYear(other);
+    if (other === undefined || other.length !== digits.length || other === digits || isYear(other)) return false;
+    if (CALIBRE_BEFORE.has(all[i - 1] ?? "") || SPEC_AFTER.has(all[i + 1] ?? "")) return false;
+    if (new RegExp(`#${w}\\b`, "i").test(title)) return false;
+    return true;
   });
+}
+
+function isOtherMetal(subject: PriceSubject, title: string): boolean {
+  if (subject.reference) return false;
+  if (NON_PRECIOUS.has(subject.case_material)) {
+    const cleaned = subject.case_material === "steel" ? title.replace(STEEL_TRIM, " ") : title;
+    return PRECIOUS.test(cleaned);
+  }
+  return subject.case_material.includes("gold") && PLATED.test(title);
 }
 
 /** A shop can show one watch on two pages, and one person can list it on two sites. */
@@ -171,8 +203,10 @@ export function priceFrom(
     if (!opened.has(pageKey(l.url))) return "not_opened";
     if (!l.seller && isBlocked(l.url)) return "blocked_site";
     if (l.currency.toUpperCase() !== "USD" || !(l.price > 0)) return "currency";
+    if (NOT_A_WATCH.test(l.title)) return "not_a_watch";
+    if (isOtherMetal(subject, l.title)) return "other_metal";
     if (isPart(subject, l.title)) return "part";
-    if (l.seller && !isNamed(subject.brand, l.title)) return "other_model";
+    if (!hasBrand(subject.brand, l.title)) return "other_model";
     if (subject.reference) {
       // A reference already fixes the color and the edition.
       if (!namesReference(subject.reference, l.title) || isCalibreIn(subject.reference, l.title)) return "other_model";
@@ -193,31 +227,38 @@ export function priceFrom(
     for (const l of ok) if (!isKept(l)) why.set(l, dropped);
     ok = ok.filter(isKept);
   };
-  const prices = (ls: readonly Listing[]) => ls.map((l) => l.price).sort((a, b) => a - b);
-  if (ok.length) {
-    // Drops parts, deposits and typos, such as a strap priced at $300.
-    const mid = quantile(prices(ok), .5);
-    // Versions of one model really do differ by this much, so a typical range allows more.
-    const most = subject.isBroad ? 4 : 2;
-    keep((l) => l.price >= mid / most && l.price <= mid * most, "far_price");
-  }
   const isEnough = (ls: readonly Listing[]) =>
     ls.length >= MIN_LISTINGS && sellersIn(ls).length >= MIN_SELLERS;
+  const prices = (ls: readonly Listing[]) => ls.map((l) => l.price).sort((a, b) => a - b);
+  // One vote per seller, so a shop with many listings can't skew the anchor median, range, or final price.
+  const sellerMedians = (ls: readonly Listing[]) =>
+    sellersIn(ls)
+      .map((seller) => quantile(prices(ls.filter((l) => sellerOf(l) === seller)), .5))
+      .sort((a, b) => a - b);
+  // Versions of one model really do differ by this much, so a typical range allows more.
+  const most = subject.isBroad ? 4 : 2;
+  const withinFar = (ls: readonly Listing[]) => {
+    if (!ls.length) return ls;
+    const mid = quantile(sellerMedians(ls), .5);
+    return ls.filter((l) => l.price >= mid / most && l.price <= mid * most);
+  };
   const used = ok.filter((l) => l.condition === "used");
-  // New stock costs more than what a person's own watch would fetch.
-  if (isEnough(used)) keep((l) => l.condition === "used", "new_stock");
+  // Drop new stock before outlier trimming so high retail listings cannot skew the median and drop pre-owned watches.
+  if (isEnough(withinFar(used))) keep((l) => l.condition === "used", "new_stock");
+  if (ok.length) {
+    // Drops parts, deposits and typos, such as a strap priced at $300.
+    const mid = quantile(sellerMedians(ok), .5);
+    keep((l) => l.price >= mid / most && l.price <= mid * most, "far_price");
+  }
   const rejected = found.length - ok.length;
-  const all = prices(ok), isCrowd = ok.filter((l) => l.seller).length >= CROWD;
   if (!isEnough(ok)) return { estimate: null, listings: ok, rejected, checked: checked() };
+  const perSeller = sellerMedians(ok);
+  const isCrowd = sellersIn(ok.filter((l) => l.seller)).length >= CROWD;
   // The middle half fits one version. A typical range has to reach the cheap and the dear versions too.
   const edge = !isCrowd ? 0 : subject.isBroad ? .1 : .25;
-  const low = quantile(all, edge), high = quantile(all, 1 - edge);
+  const low = quantile(perSeller, edge), high = quantile(perSeller, 1 - edge);
   if (!subject.isBroad && high > low * MAX_SPREAD) return { estimate: null, listings: ok, rejected, checked: checked() };
-  // One vote per seller, so a shop with many listings can't set the price.
-  const perSeller = sellersIn(ok)
-    .map((seller) => quantile(prices(ok.filter((l) => sellerOf(l) === seller)), .5))
-    .sort((a, b) => a - b);
-  const value = Math.min(high, Math.max(low, quantile(perSeller, .5)));
+  const value = quantile(perSeller, .5);
   return {
     estimate: {
       value_cents: cents(value),
@@ -264,7 +305,7 @@ export function isSoldAs(
 ): boolean {
   if (!words(subject.name).some((w) => isTelling(w) && !words(subject.brand).includes(w))) return false;
   const proof = listings.filter((l) =>
-    isNamed(subject.brand, l.title) && isNamed(subject.name, l.title) && !nameModel(subject.brand, l.title, models)
+    hasBrand(subject.brand, l.title) && isNamed(subject.name, l.title) && !nameModel(subject.brand, l.title, models)
   );
   return proof.length >= MIN_LISTINGS && sellersIn(proof).length >= MIN_SELLERS;
 }
@@ -303,7 +344,7 @@ async function searchOnce(input: string, cfg: PriceConfig) {
       include: ["web_search_call.action.sources"],
       text: { format: { type: "json_schema", name: "listings", strict: true, schema: SCHEMA } },
     }),
-  }, { model: cfg.model, timeoutMs: cfg.timeoutMs ?? 60_000, fetchFn: cfg.fetchFn });
+  }, { model: cfg.model, timeoutMs: cfg.timeoutMs ?? 30_000, fetchFn: cfg.fetchFn });
   let reply = "", searches = 0;
   const sources: string[] = [];
   for (const item of r.output ?? []) {
@@ -330,14 +371,15 @@ async function searchOnce(input: string, cfg: PriceConfig) {
   return { listings, sources, usd };
 }
 
-/** One price per reference, or per name, metal and color. A gold case can cost ten times a steel one. */
+/** One price per reference, or per name, metal and (for broad models) dial color and first guess. */
 export function priceKey(s: PriceSubject): string {
   if (s.reference) return `${words(s.brand).join("-")}.ref.${refKey(s.reference)}`;
   const parts = [s.brand, s.name, s.case_material].map((part) => words(part).join("-"));
   if (s.edition) parts.push(words(s.edition).join("-"));
   if (!s.isBroad) return parts.join(".");
   // Two people whose photos look alike share one price.
-  return [...parts, s.dial_color ?? "unknown", ...(s.guesses?.length ? [`like-${refKey(s.guesses[0]!)}`] : [])].join(".");
+  const firstGuess = guessesFor(s)[0];
+  return [...parts, s.dial_color ?? "unknown", ...(firstGuess ? [`like-${refKey(firstGuess)}`] : [])].join(".");
 }
 
 const MAX_GUESSES = 3;
@@ -351,7 +393,13 @@ export function guessesFor(subject: PriceSubject): string[] {
   const [first, ...rest] = (subject.guesses ?? []).slice(0, MAX_GUESSES)
     .flatMap((g) => cleanReference(g) ?? []).filter((g) => !isMovementNumber(subject.brand, g));
   if (!first) return [];
-  return [...new Set([first, withoutStrapCode(first), ...rest].filter((g) => g !== null))];
+  const seen = new Set<string>(), out: string[] = [];
+  for (const g of [first, withoutStrapCode(first), ...rest]) {
+    if (!g) continue;
+    const key = refKey(g);
+    if (!seen.has(key)) { seen.add(key); out.push(g); }
+  }
+  return out;
 }
 /** The guess can be wrong, so its range is never tighter than this either way. */
 const GUESS_MARGIN = 1.25;
@@ -398,12 +446,21 @@ export function reportListings(checked: readonly Checked[]): ReportListing[] {
     .map(({ listing: l, dropped }) => ({ title: l.title, price_cents: Math.round(l.price * 100), site: siteOf(l.url).replace(/^.*(ebay\.)/, "$1"), url: l.url, dropped }));
 }
 
+function rejectLook(look: Look, reason: DropReason): Look {
+  return {
+    estimate: null,
+    listings: [],
+    rejected: look.checked.length,
+    checked: look.checked.map((c) => c.dropped ? c : { ...c, dropped: reason }),
+  };
+}
+
 /**
  * eBay's price, from the closest listings that give one. For a name that covers many versions, listings for the
  * version the AI guesses come first: they were within 25% of the true version's price for 67 of 83 watches,
  * against 41 by name alone. Then the metal and dial the photo shows, then the name.
  * One search at a time: asking the later ones together gave the same prices for 1.93 calls a watch, not 1.51.
- * `found` is every listing from the last search, for the web search to add to.
+ * `found` is every listing from the final model/reference search, for the web search to add to.
  */
 async function ebayPrice(
   subject: PriceSubject,
@@ -411,45 +468,84 @@ async function ebayPrice(
   versions: VersionPrices | undefined,
   models: readonly CanonicalModel[] | undefined,
   log: Log,
-): Promise<{ price: Look | null; found: Listing[]; isIncomplete: boolean; isVersionSold: boolean }> {
+): Promise<{ price: Look | null; found: Listing[]; last: Look; isIncomplete: boolean; isVersionSold: boolean }> {
   interface Answer { price: Look; found: Listing[]; isSold: boolean; result?: PriceSearch["result"] }
+  const { reference } = subject, noDial = { ...subject, dial_color: undefined };
+  const guessList = reference || !subject.isBroad ? [] : guessesFor(subject);
+  const prefetched = guessList.length > 1 && versions?.loadMany
+    ? await versions.loadMany(guessList.map((g) => ({ ...subject, reference: g, isBroad: false })))
+    : null;
+  const loadVersion = (s: PriceSubject) =>
+    prefetched ? Promise.resolve(prefetched.get(priceKey(s)) ?? null) : versions?.load(s) ?? Promise.resolve(null);
+
   const look = async (s: PriceSubject, isFiltered = false, isColorFixed = false, asked = s): Promise<Answer> => {
     const found = await ebayListings(asked, ebay, isFiltered), pages = found.map((l) => l.url);
     return { found, price: isColorFixed ? priceFrom(s, found, pages) : priceInColor(s, found, pages), isSold: false };
   };
+
   const version = async (s: PriceSubject & { reference: string }, isGuess: boolean): Promise<Answer> => {
-    const kept = await versions?.load(s);
-    const answer = async (): Promise<Answer & { color: DialColor | null }> => {
-      // A person who typed the reference gets a new search after a miss. A guess does not.
-      if (kept && (kept.estimate || isGuess)) {
-        return { found: [], price: { ...NOTHING, estimate: kept.estimate }, isSold: kept.is_sold, result: "saved", color: kept.dial_color };
+    const kept = await loadVersion(s);
+    // A person who typed the reference gets a new search after a miss. A guess does not.
+    if (kept && (kept.estimate || isGuess)) {
+      if (isGuess && isOtherVersionColor(subject, kept.dial_color)) {
+        return { found: [], price: NOTHING, isSold: kept.is_sold, result: "other_color" };
       }
-      const now = await look(s, false, true), isSold = isReferenceSold(s, now.price.listings);
-      const color = agreedColor(now.price.listings.map((l) => l.title));
-      await versions?.save(s, { estimate: now.price.estimate, is_sold: isSold, dial_color: color });
-      return { ...now, isSold, color };
-    };
-    const { color, ...rest } = await answer();
-    if (!isGuess || !isOtherVersionColor(subject, color)) return rest;
-    return { ...rest, price: { ...rest.price, estimate: null }, result: "other_color" };
-  };
-  const guess = (reference: string) => async () => {
-    const answer = await version({ ...subject, reference, isBroad: false }, true);
-    const ls = answer.price.listings;
-    if (models?.length && ls.length) {
-      const others = ls.filter((l) => {
-        const m = nameModel(subject.brand, l.title, models);
-        return m && m.rank > 0 && m.name !== subject.name && !isNamed(subject.name, l.title);
-      });
-      if (others.length > ls.length / 2) return { ...answer, price: { ...answer.price, estimate: null } };
+      if (isGuess && kept.estimate && kept.model_name && kept.model_name !== subject.name) {
+        return { found: [], price: NOTHING, isSold: false, result: "too_few" };
+      }
+      const price: Look = { ...NOTHING, estimate: kept.estimate };
+      return {
+        found: [],
+        price: isGuess ? asSimilar(price) : price,
+        isSold: kept.is_sold,
+        result: kept.estimate ? "saved" : "too_few",
+      };
     }
-    const c = answer.price.checked;
+
+    const now = await look(s, false, true);
+    const ls = now.price.listings;
+    const isSold = isReferenceSold(s, ls, models);
+    const color = agreedColor(ls.map((l) => l.title), s.name);
+    const c = now.price.checked;
     const far = c.filter((x) => x.dropped === "far_price").length;
-    const kept = c.filter((x) => !x.dropped || x.dropped === "new_stock").length;
-    if (far > (far + kept) / 3) return { ...answer, price: { ...answer.price, estimate: null } };
-    return { ...answer, price: asSimilar(answer.price) };
+    const keptCount = c.filter((x) => !x.dropped || x.dropped === "new_stock").length;
+    const isNoisy = far > (far + keptCount) / 3;
+
+    let actualName = s.name;
+    let isWrongModel = false;
+    if (isGuess && models?.length && ls.length) {
+      const counts = new Map<string, number>();
+      let others = 0;
+      for (const l of ls) {
+        const m = nameModel(subject.brand, l.title, models);
+        if (m && m.rank > 0) {
+          counts.set(m.name, (counts.get(m.name) ?? 0) + 1);
+          if (m.name !== subject.name && !isNamed(subject.name, l.title)) others++;
+        }
+      }
+      if (others > ls.length / 2) {
+        isWrongModel = true;
+        const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+        if (top) actualName = top;
+      }
+    }
+
+    // Do not cache a noisy guess estimate as valid; for a cross-model guess, store under the actual model name so the right model can reuse it while this model rejects it.
+    const savedEstimate = isGuess && isNoisy ? null : now.price.estimate;
+    await versions?.save(s, { estimate: savedEstimate, is_sold: isWrongModel ? false : isSold, dial_color: color, model_name: actualName });
+
+    if (isGuess && isOtherVersionColor(subject, color)) {
+      return { ...now, price: { ...now.price, estimate: null }, isSold, result: "other_color" };
+    }
+    if (isGuess && isWrongModel) {
+      return { ...now, price: rejectLook(now.price, "other_model"), isSold: false };
+    }
+    if (isGuess && isNoisy) {
+      return { ...now, price: rejectLook(now.price, "far_price"), isSold: false };
+    }
+    return { ...now, price: isGuess ? asSimilar(now.price) : now.price, isSold };
   };
-  const { reference } = subject, noDial = { ...subject, dial_color: undefined };
+
   const inWords = (isDial: boolean) =>
     [wordsFor(subject), ...(isDial ? [`${subject.dial_color} dial`] : []), ...(aspectsOf(noDial).length ? [`${subject.case_material.replaceAll("_", " ")} case`] : [])].join(", ");
   const byName: [string, () => Promise<Answer>] = [wordsFor(subject), () => look(subject)];
@@ -457,29 +553,34 @@ async function ebayPrice(
   const steps: [string, () => Promise<Answer>][] = reference
     ? [[wordsFor(subject), () => version({ ...subject, reference }, false)]]
     : !subject.isBroad ? [byName] : [
-      ...guessesFor(subject).map((g): [string, () => Promise<Answer>] => [wordsFor({ ...subject, reference: g }), guess(g)]),
+      ...guessList.map((g): [string, () => Promise<Answer>] => [
+        wordsFor({ ...subject, reference: g }), () => version({ ...subject, reference: g, isBroad: false }, true),
+      ]),
       ...(aspectsOf(subject).length > aspectsOf(noDial).length ? [[inWords(true), () => look(subject, true, true)] as [string, () => Promise<Answer>]] : []),
       ...(aspectsOf(noDial).length ? [[inWords(false), () => look(subject, true, false, noDial)] as [string, () => Promise<Answer>]] : []),
       byName,
     ];
 
-  let found: Listing[] = [], isIncomplete = false, isVersionSold = false;
-  const guesses = reference || !subject.isBroad ? 0 : guessesFor(subject).length;
+  let found: Listing[] = [], last: Look = NOTHING, isIncomplete = false, isVersionSold = false;
   for (const [i, [query, step]] of steps.entries()) {
     try {
       const answer = await step();
       isVersionSold = answer.isSold;
-      log("ebay", query, answer.price.checked, answer.result ?? (answer.price.estimate ? "priced" : "too_few"), i < guesses);
-      if (answer.price.estimate) return { price: answer.price, found: answer.found, isIncomplete, isVersionSold };
-      found = answer.found;
+      log("ebay", query, answer.price.checked, answer.result ?? (answer.price.estimate ? "priced" : "too_few"), i < guessList.length);
+      if (answer.price.estimate) return { price: answer.price, found: answer.found, last: answer.price, isIncomplete, isVersionSold };
+      // Only carry the final model/reference search forward to web fallback so rejected guesses never leak into priceInColor.
+      if (i === steps.length - 1) {
+        found = answer.found;
+        last = answer.price;
+      }
     } catch (e) {
       isIncomplete = true;
-      log("ebay", query, [], "failed", i < guesses);
+      log("ebay", query, [], "failed", i < guessList.length);
       console.warn(JSON.stringify({ level: "warn", event: "ebay_failed", error: e instanceof Error ? e.message : "failed" }));
       if (e instanceof NoCallsLeft) break;
     }
   }
-  return { price: null, found, isIncomplete, isVersionSold };
+  return { price: null, found, last, isIncomplete, isVersionSold };
 }
 
 /** Asks eBay first, which is free. Then searches the web up to twice, only while there is too little. */
@@ -496,7 +597,7 @@ export async function findPrice(subject: PriceSubject, cfg: PriceConfig, maxSear
   if (ebay?.price) return { ...ebay.price, usd: 0, isIncomplete, isVersionSold, searches, checked: checked(ebay.price.checked) };
   const found = ebay?.found ?? [], sources = found.map((l) => l.url);
   const name = [subject.brand, subject.name, subject.edition, subject.reference].filter(Boolean).join(" ");
-  let usd = 0, result = priceInColor(subject, found, sources);
+  let usd = 0, result: Look = ebay?.last ?? NOTHING;
   for (let search = 0; search < maxSearches && !result.estimate; search++) {
     const tried = [...new Set(storable(found).map((l) => siteOf(l.url)).filter(Boolean))];
     // The name can come from a photo, so it is quoted as data.
@@ -515,6 +616,7 @@ Do not use Chrono24, WatchCharts, WatchBase, eBay or Reddit.${tried.length ? ` A
   return {
     ...result, usd, isIncomplete, searches,
     checked: checked(result.checked),
-    isVersionSold: isVersionSold || (subject.reference !== undefined && isReferenceSold({ ...subject, reference: subject.reference }, result.listings)),
+    isVersionSold: isVersionSold ||
+      (subject.reference !== undefined && isReferenceSold({ ...subject, reference: subject.reference }, result.listings, cfg.models)),
   };
 }

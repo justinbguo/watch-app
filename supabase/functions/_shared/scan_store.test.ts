@@ -1,11 +1,26 @@
-import { assertEquals } from "@std/assert";
+import { assertEquals, assertRejects } from "@std/assert";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { CanonicalModel, CloseMatch } from "./scan/types.ts";
-import { ArtworkRow, artworkState, drawableModelIds, memoryKey } from "./scan_store.ts";
+import {
+  ArtworkRow,
+  artworkState,
+  drawableModelIds,
+  loadMemory,
+  loadModel,
+  loadScanPhoto,
+  memoryKey,
+  rememberWatch,
+  type ScanRow,
+  sha256Hex,
+  versionPrices,
+} from "./scan_store.ts";
 
 Deno.test("a name is remembered under lowercase words, one row per brand and name", () => {
   assertEquals(memoryKey("Timex", "T80"), "timex.t80");
   assertEquals(memoryKey("Seiko", "Prospex Diver"), "seiko.prospex-diver");
   assertEquals(memoryKey("Timex", "T80"), memoryKey("  TIMEX ", "t80"));
+  assertEquals(memoryKey("Восток", "Амфибия"), null);
+  assertEquals(memoryKey("Timex", "---"), null);
 });
 
 const NOW = Date.parse("2026-12-28T12:00:00Z");
@@ -51,4 +66,99 @@ Deno.test("a scan may only draw a model it matched", () => {
   assertEquals(drawableModelIds({ kind: "choose", options: [option("a"), option("b"), option("a")] }), ["a", "b"]);
   assertEquals(drawableModelIds({ kind: "unlisted", brand: "A", name: "B" }), []);
   assertEquals(drawableModelIds({ kind: "unknown" }), []);
+});
+
+Deno.test("loadModel throws on database error and returns null when missing", async () => {
+  const errAdmin = {
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: { message: "db down" } }) }) }) }),
+  } as unknown as SupabaseClient;
+  await assertRejects(() => loadModel(errAdmin, "rolex-submariner"), Error, "db down");
+  const okAdmin = {
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: null }) }) }) }),
+  } as unknown as SupabaseClient;
+  assertEquals(await loadModel(okAdmin, "missing"), null);
+});
+
+Deno.test("loadScanPhoto returns null for not-found or hash mismatch and throws on other storage errors", async () => {
+  const bytes = new Uint8Array([1, 2, 3, 4]);
+  const hash = await sha256Hex(bytes);
+  const scan = { id: "s1", photo_path: "u/scans/s1.jpg", photo_sha256: hash } as ScanRow;
+  const fake = (download: () => Promise<{ data: Blob | null; error: unknown }>) =>
+    ({ storage: { from: () => ({ download }) } }) as unknown as SupabaseClient;
+
+  assertEquals(await loadScanPhoto(fake(() => Promise.resolve({ data: null, error: { message: "Object not found", statusCode: "404" } })), scan), null);
+  await assertRejects(
+    () => loadScanPhoto(fake(() => Promise.resolve({ data: null, error: { message: "Internal error", statusCode: "500" } })), scan),
+    Error,
+    "Internal error",
+  );
+  assertEquals(await loadScanPhoto(fake(() => Promise.resolve({ data: new Blob([new Uint8Array([9, 9])]), error: null })), scan), null);
+  assertEquals(await loadScanPhoto(fake(() => Promise.resolve({ data: new Blob([bytes]), error: null })), scan), bytes);
+});
+
+Deno.test("rememberWatch and loadMemory skip non-Latin names that produce an empty key", async () => {
+  let called = false;
+  const admin = { from: () => { called = true; throw new Error("should not query"); } } as unknown as SupabaseClient;
+  assertEquals(await loadMemory(admin, "u1", { brand: "Восток", name: "Амфибия" }), null);
+  await rememberWatch(admin, "u1", { brand: "Восток", name: "Амфибия" }, { dial_color: "black" });
+  assertEquals(called, false);
+});
+
+Deno.test("versionPrices.save never overwrites an is_sold=true row for another model name with is_sold=false", async () => {
+  const rows = new Map<string, { key: string; name: string; estimate: unknown; is_sold: boolean; dial_color: string | null }>();
+  rows.set("rolex.ref.126334", {
+    key: "rolex.ref.126334", name: "Datejust", estimate: { value_cents: 1200000, low_cents: 1100000, high_cents: 1300000, currency_code: "USD", basis: "listings" },
+    is_sold: true, dial_color: "blue",
+  });
+  const admin = {
+    from: () => ({
+      select: () => ({
+        eq: (_col: string, key: string) => ({
+          maybeSingle: () => Promise.resolve({ data: rows.get(key) ?? null, error: null }),
+          gte: () => ({ maybeSingle: () => Promise.resolve({ data: rows.get(key) ?? null, error: null }) }),
+        }),
+      }),
+      upsert: (row: { key: string; name: string; estimate: unknown; is_sold: boolean; dial_color: string | null }) => {
+        rows.set(row.key, row);
+        return Promise.resolve({ error: null });
+      },
+    }),
+  } as unknown as SupabaseClient;
+  const vp = versionPrices(admin);
+  await vp.save(
+    { brand: "Rolex", name: "Day-Date", case_material: "steel", reference: "126334" },
+    { estimate: null, is_sold: false, dial_color: null },
+  );
+  assertEquals(rows.get("rolex.ref.126334")?.name, "Datejust");
+  assertEquals(rows.get("rolex.ref.126334")?.is_sold, true);
+});
+
+Deno.test("versionPrices.loadMany fetches multiple keys in one query", async () => {
+  let inCalls = 0;
+  const rows = new Map([
+    ["rolex.ref.126334", { key: "rolex.ref.126334", name: "Datejust", estimate: null, is_sold: true, dial_color: "blue" }],
+  ]);
+  const admin = {
+    from: () => ({
+      select: () => ({
+        in: (_col: string, keys: string[]) => {
+          inCalls++;
+          return {
+            gte: () => ({
+              returns: () => Promise.resolve({ data: keys.flatMap((k) => rows.has(k) ? [rows.get(k)!] : []), error: null }),
+            }),
+          };
+        },
+      }),
+    }),
+  } as unknown as SupabaseClient;
+  const vp = versionPrices(admin);
+  const out = await vp.loadMany!([
+    { brand: "Rolex", name: "Datejust", case_material: "steel", reference: "126334" },
+    { brand: "Rolex", name: "Submariner", case_material: "steel", reference: "124060" },
+  ]);
+  assertEquals(inCalls, 1);
+  assertEquals(out.size, 1);
+  assertEquals(out.get("rolex.ref.126334")?.is_sold, true);
+  assertEquals(out.get("rolex.ref.126334")?.model_name, "Datejust");
 });

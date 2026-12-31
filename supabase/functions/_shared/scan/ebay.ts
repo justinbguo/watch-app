@@ -17,9 +17,6 @@ export class NoCallsLeft extends Error {}
 const API = "https://api.ebay.com";
 const WRISTWATCHES = "31387";
 const PARTS_CONDITION = 7000;
-const NOT_A_WATCH =
-  /\b(for parts|parts only|not working|for repair|(box|dial|case|strap|band|bracelet|movement|manual) only|homage|replica)\b/i;
-const PRECIOUS = /\b(9|10|14|18)\s?(k|kt|ct)\b|\bsolid gold\b|\bplatinum\b/i;
 
 let token: { readonly id: string; readonly value: string; readonly until: number } | null = null;
 // Searches that start together share one request for a token. eBay limits those too.
@@ -97,11 +94,7 @@ export async function ebayListings(subject: PriceSubject, cfg: EbayConfig, isFil
   return (r.itemSummaries ?? []).flatMap((item: any): Listing[] => {
     const title = String(item.title ?? ""), condition = Number(item.conditionId);
     if (!item.itemWebUrl || !item.seller?.username || !item.price) return [];
-    const drop = condition === PARTS_CONDITION || NOT_A_WATCH.test(title)
-      ? "not_a_watch"
-      : !subject.reference && subject.case_material === "steel" && PRECIOUS.test(title)
-      ? "other_metal"
-      : undefined;
+    const drop = condition === PARTS_CONDITION ? "not_a_watch" : undefined;
     return [{
       url: item.itemWebUrl,
       title,

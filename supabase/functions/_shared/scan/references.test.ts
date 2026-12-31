@@ -7,9 +7,17 @@ Deno.test("a title names a reference only when it is that reference", () => {
   assert(namesReference("310.30.42.50.01.001", "Omega Speedmaster 310.30.42.50.01.001"));
   assert(namesReference("310.30.42.50.01.001", "Omega Speedmaster 31030425001001"));
   assert(namesReference("SKX007", "Seiko SKX 007 diver"));
+  assert(namesReference("CV2010", "TAG Heuer Carrera CV2010.BA0794 Chronograph"));
+  assert(namesReference("T137.407.11.041", "Tissot PRX T137.407.11.041.00 Blue Dial"));
+  assert(namesReference("310.30.42.50.01", "Omega Speedmaster 310.30.42.50.01.001"));
+  assert(namesReference("126334", "Rolex Datejust 126334-0001 Blue Dial"));
+  assert(namesReference("5711", "Patek Philippe Nautilus 5711/1A Blue Dial"));
+  assert(namesReference("1675", "Rolex GMT-Master 1675/0 Pepsi"));
+  assert(namesReference("116610LN", "Rolex Submariner 116610LN-0001"));
   assert(!namesReference("1675", "Rolex GMT 16750"));
   assert(!namesReference("16570", "Rolex 116570"));
   assert(!namesReference("116400", "Rolex Milgauss 116400GV"));
+  assert(!namesReference("", "Rolex Submariner 124060"));
 });
 
 Deno.test("only text that can be a reference is accepted", () => {
@@ -52,6 +60,19 @@ Deno.test("a reference joins the list only when three sellers print it on this m
   assert(isReferenceSold(subject, sold));
   assert(!isReferenceSold(subject, sold.slice(1)));
   assert(!isReferenceSold({ ...subject, name: "Explorer" }, sold));
+  // www. and bare host are one seller, and a substring model name (Date inside Datejust) must not confirm.
+  assert(!isReferenceSold(subject, [
+    { url: "https://shop1.example/a", title: "Rolex Submariner 14060M" },
+    { url: "https://www.shop1.example/b", title: "Rolex Submariner 14060M" },
+    { url: "https://shop2.example/c", title: "Rolex Submariner 14060M" },
+  ]));
+  const datejust = [1, 2, 3].map((n) => listing(n, 9000, "Rolex Datejust 126334"));
+  assert(!isReferenceSold({ brand: "Rolex", name: "Date", reference: "126334" }, datejust));
+  const hydro = [1, 2, 3].map((n) => listing(n, 1200, "Longines HydroConquest L3.781.4.56.6"));
+  assert(!isReferenceSold({ brand: "Longines", name: "Conquest", reference: "L3.781.4.56.6" }, hydro));
+  // Must also check brand so Tudor Submariner cannot confirm a Rolex Submariner reference.
+  const tudor = [1, 2, 3].map((n) => listing(n, 6000, "Tudor Submariner 79090"));
+  assert(!isReferenceSold({ brand: "Rolex", name: "Submariner", reference: "79090" }, tudor));
 });
 
 Deno.test("parts listed for a watch do not price it", () => {
@@ -76,6 +97,9 @@ Deno.test("a year, a size or a buyer is not a part", () => {
   for (const title of ["Rolex Explorer II 16570 40mm 2008 Mens", "Rolex 16570 Watch for Men 1998 Full Set", "Rolex Explorer II 16570T Polar"]) {
     assert(!isPart(subject, title), title);
   }
+  assert(!isPart({ brand: "Rolex", name: "Datejust", case_material: "steel", reference: "1601" }, "Rolex Datejust 1601 Cal 1570 Silver Dial 1972"));
+  assert(!isPart({ brand: "Rolex", name: "Submariner", case_material: "steel", reference: "16610" }, "Rolex Submariner 16610 93250 Oyster Bracelet"));
+  assert(!isPart({ brand: "Rolex", name: "Submariner", case_material: "steel", reference: "16610" }, "Rolex Submariner 16610 Steel Watch #54321"));
 });
 
 Deno.test("a typical range reaches the cheap and the dear versions", () => {
@@ -98,6 +122,7 @@ Deno.test("a movement or module number is not a version", () => {
 Deno.test("guesses are tried likeliest first, then without a strap code", () => {
   const subject = { brand: "TAG Heuer", name: "Carrera", case_material: "steel" as const, isBroad: true };
   assertEquals(guessesFor({ ...subject, guesses: ["CV2010.BA0794", "CV2011"] }), ["CV2010.BA0794", "CV2010", "CV2011"]);
+  assertEquals(guessesFor({ ...subject, guesses: ["116610LN", "116610-LN"] }), ["116610LN"]);
   assertEquals(guessesFor({ ...subject, guesses: ["blue one"] }), []);
   assertEquals(guessesFor(subject), []);
 });
@@ -105,15 +130,15 @@ Deno.test("guesses are tried likeliest first, then without a strap code", () => 
 /** eBay with three listings for each search it is given. */
 function market(prices: Record<string, number>) {
   const asked: string[] = [];
-  const fetchFn = (async (input: string) => {
+  const fetchFn = ((input: string) => {
     const url = new URL(input);
-    if (url.pathname.endsWith("/token")) return Response.json({ access_token: "t", expires_in: 7200 });
+    if (url.pathname.endsWith("/token")) return Promise.resolve(Response.json({ access_token: "t", expires_in: 7200 }));
     const q = url.searchParams.get("q")! + (url.searchParams.has("aspect_filter") ? " +filter" : "");
     asked.push(q);
-    return Response.json({ itemSummaries: prices[q] ? [1, 2, 3].map((n) => ({
+    return Promise.resolve(Response.json({ itemSummaries: prices[q] ? [1, 2, 3].map((n) => ({
       title: q.replace(" +filter", ""), itemWebUrl: `https://www.ebay.com/itm/${n}`, conditionId: "3000", seller: { username: `s${n}` },
       price: { value: String(prices[q]! + n), currency: "USD" },
-    })) : [] });
+    })) : [] }));
   }) as unknown as typeof fetch;
   return { asked, config: { model: "m", openaiKey: "k", ebay: { clientId: crypto.randomUUID(), clientSecret: "s", fetchFn } } };
 }

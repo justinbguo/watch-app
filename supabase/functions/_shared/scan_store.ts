@@ -1,10 +1,11 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { logStructured } from "./http.ts";
-import { editionIn } from "./scan/looks.ts";
-import { PriceSubject, priceKey, VersionPrice, VersionPrices, words } from "./scan/price.ts";
+import { PriceSubject, priceKey, priceSubject, VersionPrice, VersionPrices, words } from "./scan/price.ts";
 import { refKey } from "./scan/references.ts";
 import { Artwork, CanonicalModel, Estimate, KnownReference, Match, PriceReport, Traits } from "./scan/types.ts";
 import { extensionForMime, AllowedImageMime } from "./validation.ts";
+
+export { priceSubject };
 
 const PHOTO_BUCKET = "watch-photos";
 const ARTWORK_BUCKET = "watch-artwork";
@@ -53,6 +54,11 @@ async function everyRow<T>(admin: SupabaseClient, table: string, columns: string
 }
 export const loadModels = (admin: SupabaseClient) => everyRow<CanonicalModel>(admin, "watch_models", MODEL_COLUMNS);
 
+/** Only the models for one canonical brand, hitting `watch_models_brand_idx`. */
+export async function loadBrandModels(admin: SupabaseClient, brand: string): Promise<CanonicalModel[]> {
+  return must(await admin.from("watch_models").select(MODEL_COLUMNS).eq("brand", brand).returns<CanonicalModel[]>());
+}
+
 /** Every model and version we know. Start it before the AI call, which takes far longer. */
 export async function loadCatalog(admin: SupabaseClient): Promise<{ models: CanonicalModel[]; references: KnownReference[] }> {
   const [models, references] = await Promise.all([
@@ -62,8 +68,9 @@ export async function loadCatalog(admin: SupabaseClient): Promise<{ models: Cano
 }
 
 export async function loadModel(admin: SupabaseClient, id: string): Promise<CanonicalModel | null> {
-  const { data } = await admin.from("watch_models").select(MODEL_COLUMNS).eq("id", id)
+  const { data, error } = await admin.from("watch_models").select(MODEL_COLUMNS).eq("id", id)
     .maybeSingle<CanonicalModel>();
+  if (error) throw new Error(error.message);
   return data;
 }
 
@@ -101,21 +108,58 @@ export async function loadFoundPrice(admin: SupabaseClient, subject: PriceSubjec
 
 /** eBay's answers for single versions, shared by everyone. */
 export function versionPrices(admin: SupabaseClient): VersionPrices {
+  type Row = { key?: string; name: string; estimate: Estimate | null; is_sold: boolean; dial_color: VersionPrice["dial_color"] };
   const failed = (step: string, error: { message: string } | null) => {
     if (error) logStructured("warn", "version_price_failed", { step, error: error.message });
   };
+  const cutoff = () => new Date(Date.now() - PRICE_MAX_AGE_DAYS * 86_400_000).toISOString();
+  const toPrice = (row: Row, subjectName: string): VersionPrice => ({
+    estimate: row.estimate,
+    is_sold: row.is_sold && row.name === subjectName,
+    dial_color: row.dial_color,
+    model_name: row.name,
+  });
   return {
     async load(subject) {
       const { data, error } = await admin.from("ebay_version_prices").select("name, estimate, is_sold, dial_color")
         .eq("key", priceKey(subject))
-        .gte("checked_at", new Date(Date.now() - PRICE_MAX_AGE_DAYS * 86_400_000).toISOString())
-        .maybeSingle<VersionPrice & { name: string }>();
+        .gte("checked_at", cutoff())
+        .maybeSingle<Row>();
       failed("load", error);
-      return data && { estimate: data.estimate, is_sold: data.is_sold && data.name === subject.name, dial_color: data.dial_color };
+      return data && toPrice(data, subject.name);
+    },
+    async loadMany(subjects) {
+      const keys = [...new Set(subjects.map(priceKey))];
+      const out = new Map<string, VersionPrice>();
+      if (!keys.length) return out;
+      const { data, error } = await admin.from("ebay_version_prices").select("key, name, estimate, is_sold, dial_color")
+        .in("key", keys)
+        .gte("checked_at", cutoff())
+        .returns<Row[]>();
+      failed("loadMany", error);
+      const nameByKey = new Map(subjects.map((s) => [priceKey(s), s.name]));
+      for (const row of data ?? []) {
+        if (row.key) out.set(row.key, toPrice(row, nameByKey.get(row.key) ?? ""));
+      }
+      return out;
     },
     async save(subject, price) {
-      const { error } = await admin.from("ebay_version_prices")
-        .upsert({ key: priceKey(subject), name: subject.name, ...price, checked_at: new Date().toISOString() });
+      const key = priceKey(subject), name = price.model_name ?? subject.name;
+      // Never overwrite a confirmed is_sold=true row for another model name with an unconfirmed is_sold=false row.
+      if (!price.is_sold) {
+        const { data: existing, error: readErr } = await admin.from("ebay_version_prices")
+          .select("name, is_sold").eq("key", key).maybeSingle<{ name: string; is_sold: boolean }>();
+        failed("save_check", readErr);
+        if (existing?.is_sold && existing.name !== name) return;
+      }
+      const { error } = await admin.from("ebay_version_prices").upsert({
+        key,
+        name,
+        estimate: price.estimate,
+        is_sold: price.is_sold,
+        dial_color: price.dial_color,
+        checked_at: new Date().toISOString(),
+      });
       failed("save", error);
     },
   };
@@ -128,22 +172,6 @@ export async function takeEbayCall(admin: SupabaseClient, isRefresh: boolean): P
   return data === true;
 }
 
-/** Null until the scan has one name to price. A name covers many versions until a reference is picked. */
-export function priceSubject(
-  match: Match, traits: Traits, model: CanonicalModel | null, reference: string | null,
-): PriceSubject | null {
-  const { case_material, dial_color } = traits;
-  const named = match.kind === "unlisted" ? match.name ? match : null : model;
-  if (!named) return null;
-  const { brand, name } = named;
-  if (reference && model) return { brand, name, case_material, reference };
-  const edition = editionIn([traits.variant, traits.model_family, ...traits.visible_dial_text]);
-  return {
-    brand, name, case_material, isBroad: true, dial_color, guesses: traits.optional_candidate_refs.slice(0, 3),
-    ...(edition && { edition }),
-  };
-}
-
 /** How the shared price was found. eBay's own listings were never kept. */
 export async function loadReport(admin: SupabaseClient, subject: PriceSubject): Promise<StoredReport | null> {
   const { data, error } = await admin.from("watch_online_prices").select("report").eq("key", priceKey(subject))
@@ -154,8 +182,8 @@ export async function loadReport(admin: SupabaseClient, subject: PriceSubject): 
 
 /** Our own price for one version, when it is on file for this model. */
 export async function estimateReference(admin: SupabaseClient, model: CanonicalModel, reference: string): Promise<Estimate | null> {
-  const { data, error } = await admin.from("watch_references").select(REFERENCE_COLUMNS)
-    .eq("model_id", model.id).returns<KnownReference[]>();
+  const { data, error } = await admin.from("watch_references").select("id, reference:reference_number")
+    .eq("model_id", model.id).returns<{ id: string; reference: string }[]>();
   if (error) throw new Error(error.message);
   const known = data.find((r) => refKey(r.reference) === refKey(reference));
   return known ? await estimateValue(admin, model.id, { referenceId: known.id }) : null;
@@ -208,9 +236,10 @@ export async function privateArtworkUrl(admin: SupabaseClient, path: string): Pr
 
 export const privateArtworkKey = (scanId: string) => `scan.${scanId}`;
 
-/** `brand.name` in lowercase words, e.g. `timex.t80`. Matches the check in the migration. */
-export function memoryKey(brand: string, name: string): string {
-  return `${words(brand).join("-")}.${words(name).join("-")}`;
+/** `brand.name` in lowercase words, e.g. `timex.t80`, or null when either side has no ASCII word chars. Matches the check in the migration. */
+export function memoryKey(brand: string, name: string): string | null {
+  const b = words(brand).join("-"), n = words(name).join("-");
+  return b && n ? `${b}.${n}` : null;
 }
 
 export interface WatchMemory {
@@ -221,9 +250,11 @@ export interface WatchMemory {
 
 /** What this collector's own scans have kept for one unlisted name. Null when they never scanned it. */
 export async function loadMemory(admin: SupabaseClient, userId: string, name: { brand: string; name: string }): Promise<WatchMemory | null> {
+  const key = memoryKey(name.brand, name.name);
+  if (!key) return null;
   const { data, error } = await admin.from("scan_watch_memory")
     .select("picture_path, dial_color, estimate")
-    .eq("user_id", userId).eq("name_key", memoryKey(name.brand, name.name))
+    .eq("user_id", userId).eq("name_key", key)
     .maybeSingle<WatchMemory>();
   if (error) throw new Error(error.message);
   return data;
@@ -236,9 +267,11 @@ export async function rememberWatch(
   name: { brand: string; name: string },
   fields: { picture_path?: string; dial_color?: string | null; estimate?: Estimate },
 ): Promise<void> {
+  const key = memoryKey(name.brand, name.name);
+  if (!key) return;
   const { error } = await admin.from("scan_watch_memory").upsert({
     user_id: userId,
-    name_key: memoryKey(name.brand, name.name),
+    name_key: key,
     brand: name.brand,
     name: name.name,
     ...fields,
@@ -267,9 +300,18 @@ export async function saveScanPhoto(
   if (error) throw new Error(error.message);
 }
 
+function isStorageNotFound(error: { message?: string; statusCode?: string | number; status?: number }): boolean {
+  const code = Number(error.statusCode ?? error.status);
+  return code === 404 || /not[_\s-]?found|no\s*such\s*key/i.test(error.message ?? "");
+}
+
 export async function loadScanPhoto(admin: SupabaseClient, scan: ScanRow): Promise<Uint8Array | null> {
   if (!scan.photo_path) return null;
-  const { data } = await admin.storage.from(PHOTO_BUCKET).download(scan.photo_path);
+  const { data, error } = await admin.storage.from(PHOTO_BUCKET).download(scan.photo_path);
+  if (error) {
+    if (isStorageNotFound(error as { message?: string; statusCode?: string | number; status?: number })) return null;
+    throw new Error(error.message);
+  }
   if (!data) return null;
   const bytes = new Uint8Array(await data.arrayBuffer());
   return await sha256Hex(bytes) === scan.photo_sha256 ? bytes : null;
