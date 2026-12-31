@@ -170,6 +170,8 @@ final class CloudSync {
         var rejected = 0
         var needsPull = false
         var pushed = 0
+        /// Wear-log ids the server refused with a unique conflict. A second refusal reassigns.
+        var wearConflicts: Set<UUID> = []
     }
 
     /// The store was reset, or the owner changed, while a request was in flight.
@@ -219,6 +221,7 @@ final class CloudSync {
         var snapshot = SyncRemoteSnapshot()
         snapshot.watches = try await remote.fetchAll("watches")
         snapshot.valuations = try await remote.fetchAll("watch_valuations")
+        snapshot.wearLogs = try await remote.fetchAll("wear_logs")
         snapshot.wishlist = try await remote.fetchAll("wishlist_items")
         snapshot.profile = try await remote.fetchOne("profiles", key: "id", id: session.owner)
         snapshot.settings = try await remote.fetchOne("user_settings", key: "user_id", id: session.owner)
@@ -238,6 +241,15 @@ final class CloudSync {
                 &session
             )
             try await pushValuations(&session)
+            try await pushRows(
+                SyncTables.wearLogs,
+                models: \.wearLogs,
+                shadows: \.sync.wearLogs,
+                createdAt: \.createdAt,
+                reassign: SyncMerge.reassignWearLog,
+                canPush: { wear, store in store.sync.watches[wear.watchID] != nil },
+                &session
+            )
         }
         try await pushRows(
             SyncTables.wishlist,
@@ -258,6 +270,7 @@ final class CloudSync {
         shadows: WritableKeyPath<LocalStore, [UUID: SyncShadow]>,
         createdAt: KeyPath<Model, Date>,
         reassign: (UUID, inout LocalStore) -> Void,
+        canPush: (Model, LocalStore) -> Bool = { _, _ in true },
         _ session: inout Session
     ) async throws where Model.ID == UUID {
         func model(_ id: UUID) -> Model? { cache.syncStore[keyPath: models].first { $0.id == id } }
@@ -278,6 +291,7 @@ final class CloudSync {
             .map(\.id)
         for id in queue {
             guard let current = model(id) else { continue }
+            guard canPush(current, cache.syncStore) else { continue }
             let base = cache.syncStore[keyPath: shadows][id]
             let local = table.encode(current)
             let changes = base.map { table.changes(from: $0.values, to: local) } ?? local
@@ -308,7 +322,15 @@ final class CloudSync {
                     await removePhotos(gone, of: table, session)
                 }
             } catch let error as SupabaseBackendError where error.isRowRejection {
-                if base == nil, error.code == "23505" {
+                if table.name == "wear_logs", error.code == "23505" {
+                    // Same watch and day already exists, or another account holds this id.
+                    if session.wearConflicts.contains(id) {
+                        try write(session) { reassign(id, &$0) }
+                    } else {
+                        session.wearConflicts.insert(id)
+                    }
+                    session.needsPull = true
+                } else if base == nil, error.code == "23505" {
                     // The pull showed no such row, so another account holds this id.
                     try write(session) { reassign(id, &$0) }
                     session.needsPull = true
@@ -449,6 +471,9 @@ final class CloudSync {
         var wanted: [(bucket: String, name: String)] = []
         for shadow in store.sync.watches.values {
             wanted += SyncTables.watches.photoNames(in: shadow.values).map { ("watch-photos", $0) }
+        }
+        for shadow in store.sync.wearLogs.values {
+            wanted += SyncTables.wearLogs.photoNames(in: shadow.values).map { ("watch-photos", $0) }
         }
         if let profile = store.sync.profile {
             wanted += SyncTables.profile.photoNames(in: profile.values).map { ("avatars", $0) }

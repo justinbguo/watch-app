@@ -66,14 +66,35 @@ struct SyncState: Codable, Hashable {
     var ownerIsAnonymous = true
     var watches: [UUID: SyncShadow] = [:]
     var valuations: Set<UUID> = []
+    var wearLogs: [UUID: SyncShadow] = [:]
     var wishlist: [UUID: SyncShadow] = [:]
     var profile: SyncShadow?
     var settings: SyncShadow?
+
+    enum CodingKeys: String, CodingKey {
+        case generation, ownerID, ownerIsAnonymous, watches, valuations, wearLogs, wishlist, profile, settings
+    }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        generation = try container.decodeIfPresent(UUID.self, forKey: .generation) ?? UUID()
+        ownerID = try container.decodeIfPresent(UUID.self, forKey: .ownerID)
+        ownerIsAnonymous = try container.decodeIfPresent(Bool.self, forKey: .ownerIsAnonymous) ?? true
+        watches = try container.decodeIfPresent([UUID: SyncShadow].self, forKey: .watches) ?? [:]
+        valuations = try container.decodeIfPresent(Set<UUID>.self, forKey: .valuations) ?? []
+        wearLogs = try container.decodeIfPresent([UUID: SyncShadow].self, forKey: .wearLogs) ?? [:]
+        wishlist = try container.decodeIfPresent([UUID: SyncShadow].self, forKey: .wishlist) ?? [:]
+        profile = try container.decodeIfPresent(SyncShadow.self, forKey: .profile)
+        settings = try container.decodeIfPresent(SyncShadow.self, forKey: .settings)
+    }
 
     /// The server keeps its watches, and the next pull brings them back.
     mutating func forgetCollection() {
         watches = [:]
         valuations = []
+        wearLogs = [:]
     }
 
     mutating func forgetAll() {
@@ -187,6 +208,17 @@ struct SyncColumn<Model> {
         Self(name: name, kind: .plain, get: { .string($0[keyPath: path]) }, set: { value, model in
             if let text = value.string { model[keyPath: path] = text }
         })
+    }
+
+    static func uuid(_ name: String, _ path: WritableKeyPath<Model, UUID>) -> Self {
+        Self(
+            name: name,
+            kind: .plain,
+            get: { .string($0[keyPath: path].uuidString.lowercased()) },
+            set: { value, model in
+                if let id = value.uuid { model[keyPath: path] = id }
+            }
+        )
     }
 
     static func flag(_ name: String, _ path: WritableKeyPath<Model, Bool?>) -> Self {
@@ -334,6 +366,21 @@ enum SyncTables {
         .choice("artwork_style", \.artworkStyle, fallback: .generic),
         .choice("identification_status", \.identificationStatus, fallback: .manual),
         .decimal("identification_confidence", \.identificationConfidence, digits: 3)
+    ])
+
+    /// `feed_post_id` stays off this list: FeedSync writes it after the post exists.
+    static let wearLogs = SyncTable<WearLogEntry>(name: "wear_logs", photoBucket: "watch-photos", columns: [
+        .uuid("watch_id", \.watchID),
+        SyncColumn(
+            name: "worn_on",
+            kind: .plain,
+            get: { JSONValue(SyncDate.day($0.wornOn)) },
+            set: { value, entry in
+                if let day = value.string, let date = SyncDate.noon(ofDay: day) { entry.wornOn = date }
+            }
+        ),
+        .text("note", \.note),
+        .text("photo_path", \.photoPath, kind: .photo)
     ])
 
     static let wishlist = SyncTable<WishlistItem>(name: "wishlist_items", orderColumn: "rank", columns: [

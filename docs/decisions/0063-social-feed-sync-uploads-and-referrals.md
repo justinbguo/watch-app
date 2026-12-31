@@ -14,7 +14,7 @@ PR #72 landed Feed tables, `get_feed`, `redeem_invite_code`, and `create-upload-
 4. **Wrist shots.** The client accepts JPEG, PNG, HEIC, and WebP, resizes the long edge to 1600 px, and re-encodes JPEG. Upload goes through `create-upload-url` into `feed-photos`. Remote objects download into the local photo cache so `WristShotArtworkView` keeps reading `photoData`.
 5. **Moderation.** Reports insert into `content_reports`. Blocks insert into `user_blocks` and hide immediately through the existing local filters.
 
-Wear-log history still lives on device. A locked wear post uploads through `log_wear` and `post_wear_to_feed` after the matching watch has synced.
+Wear-log history syncs through `CloudSync`; see `docs/decisions/0083-wear-log-cloud-sync.md`. A locked wear post still uploads through `log_wear` and `post_wear_to_feed` after the matching watch has synced.
 
 ## Consequences
 

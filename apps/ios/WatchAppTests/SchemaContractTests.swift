@@ -163,6 +163,7 @@ final class SchemaContractTests: XCTestCase {
         let schema = try PostgresSchema.parse(migrations: try loadMigrationSQLFiles().map(\.sql))
         let synced: [(table: String, columns: [String])] = [
             (SyncTables.watches.name, SyncTables.watches.columns.map(\.name)),
+            (SyncTables.wearLogs.name, SyncTables.wearLogs.columns.map(\.name)),
             (SyncTables.wishlist.name, SyncTables.wishlist.columns.map(\.name)),
             (SyncTables.profile.name, SyncTables.profile.columns.map(\.name)),
             (SyncTables.settings.name, SyncTables.settings.columns.map(\.name))

@@ -3,6 +3,7 @@ import Foundation
 struct SyncRemoteSnapshot {
     var watches: [SyncRow] = []
     var valuations: [SyncRow] = []
+    var wearLogs: [SyncRow] = []
     var wishlist: [SyncRow] = []
     var profile: SyncRow?
     var settings: SyncRow?
@@ -14,6 +15,9 @@ struct SyncPending: Equatable {
     var newWatches: Set<UUID> = []
     var editedWatches: [UUID: SyncRow] = [:]
     var valuations: Set<UUID> = []
+    var deletedWearLogs: Set<UUID> = []
+    var newWearLogs: Set<UUID> = []
+    var editedWearLogs: [UUID: SyncRow] = [:]
     var deletedWishlist: Set<UUID> = []
     var newWishlist: Set<UUID> = []
     var editedWishlist: [UUID: SyncRow] = [:]
@@ -46,6 +50,7 @@ enum SyncMerge {
             store.sync.forgetCollection()
         } else {
             applyWatches(remote, to: &store)
+            applyWearLogs(remote.wearLogs, to: &store)
         }
         applyWishlist(remote.wishlist, to: &store)
         applyProfile(remote.profile, to: &store)
@@ -87,6 +92,56 @@ enum SyncMerge {
             }
         }
         store.sync.valuations = confirmed
+    }
+
+    private static func applyWearLogs(_ rows: [SyncRow], to store: inout LocalStore) {
+        let result = applyRows(
+            rows,
+            table: SyncTables.wearLogs,
+            models: &store.wearLogs,
+            shadows: &store.sync.wearLogs
+        ) { id, created, _ in
+            WearLogEntry(
+                id: id,
+                watchID: UUID(),
+                wornOn: created,
+                createdAt: created
+            )
+        }
+        store.wearLogs.removeAll { result.removed.contains($0.id) }
+        let owned = Set(store.watches.map(\.id))
+        store.wearLogs.removeAll { !owned.contains($0.watchID) }
+        reconcileWearLogDays(rows, in: &store)
+    }
+
+    /// One wear per watch per day. A server row for that day wins the id, so a later
+    /// `log_wear` upsert and this device keep the same entry.
+    private static func reconcileWearLogDays(_ rows: [SyncRow], in store: inout LocalStore) {
+        var remoteByDay: [String: SyncRow] = [:]
+        for row in rows {
+            guard let watchID = row["watch_id"]?.uuid, let day = row["worn_on"]?.string else { continue }
+            remoteByDay["\(watchID.uuidString.lowercased())|\(day)"] = row
+        }
+        var kept: [WearLogEntry] = []
+        var seenDays: Set<String> = []
+        for entry in store.wearLogs {
+            let day = SyncDate.day(entry.wornOn)
+            let key = "\(entry.watchID.uuidString.lowercased())|\(day)"
+            if seenDays.contains(key) { continue }
+            seenDays.insert(key)
+            if let remote = remoteByDay[key], let remoteID = remote["id"]?.uuid, remoteID != entry.id {
+                var adopted = entry
+                adopted.id = remoteID
+                SyncTables.wearLogs.apply(SyncTables.wearLogs.shadow(fromWire: remote).values, to: &adopted)
+                adopted.feedPostID = entry.feedPostID
+                store.sync.wearLogs[entry.id] = nil
+                store.sync.wearLogs[remoteID] = SyncTables.wearLogs.shadow(fromWire: remote)
+                kept.append(adopted)
+            } else {
+                kept.append(entry)
+            }
+        }
+        store.wearLogs = kept
     }
 
     private static func applyWishlist(_ rows: [SyncRow], to store: inout LocalStore) {
@@ -233,6 +288,10 @@ enum SyncMerge {
             result.newWatches = watches.new
             result.editedWatches = watches.edited
             result.valuations = Set(store.valuations.map(\.id)).subtracting(store.sync.valuations)
+            let wears = difference(store.wearLogs, store.sync.wearLogs, SyncTables.wearLogs)
+            result.deletedWearLogs = wears.deleted
+            result.newWearLogs = wears.new
+            result.editedWearLogs = wears.edited
         }
         let wishlist = difference(store.wishlist, store.sync.wishlist, SyncTables.wishlist)
         result.deletedWishlist = wishlist.deleted
@@ -319,7 +378,13 @@ enum SyncMerge {
         }
         for index in store.wearLogs.indices where store.wearLogs[index].watchID == id {
             store.wearLogs[index].watchID = newID
+            store.wearLogs[index].id = UUID()
         }
+    }
+
+    static func reassignWearLog(_ id: UUID, in store: inout LocalStore) {
+        guard let index = store.wearLogs.firstIndex(where: { $0.id == id }) else { return }
+        store.wearLogs[index].id = UUID()
         for index in store.feedPosts.indices where store.feedPosts[index].watchID == id {
             store.feedPosts[index].watchID = newID
         }
