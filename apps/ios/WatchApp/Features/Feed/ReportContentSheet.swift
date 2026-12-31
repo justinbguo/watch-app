@@ -36,7 +36,7 @@ struct ReportContentSheet: View {
                     close()
                 }
             } else {
-                Text("Choose a reason. The report stays in your local store for review.")
+                Text("Choose a reason. Our team reviews every report.")
                     .font(AppTheme.Typography.callout)
                     .foregroundStyle(AppTheme.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -46,7 +46,12 @@ struct ReportContentSheet: View {
                         Haptics.selection()
                         reason = option
                     } label: {
-                        HStack {
+                        HStack(spacing: AppTheme.Space.sm) {
+                            Image(systemName: ContentReport.reasonSymbol(option))
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(AppTheme.Color.textPrimary)
+                                .frame(width: 28, height: 28)
+                                .accessibilityHidden(true)
                             Text(option)
                                 .font(AppTheme.Typography.body)
                                 .foregroundStyle(AppTheme.Color.textPrimary)

@@ -1137,6 +1137,54 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "message-thread-sent")
     }
 
+    func testMessagingReportFailureAndWatchContext() throws {
+        defer { XCUIDevice.shared.appearance = .light }
+        for (look, appearance) in [("light", XCUIDevice.Appearance.light), ("dark", .dark)] {
+            XCUIDevice.shared.appearance = appearance
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5))
+
+            app.terminate()
+            launchSkippingOnboarding()
+            XCTAssertEqual(
+                XCUIDevice.shared.appearance,
+                appearance,
+                "Simulator stayed in the wrong appearance for \(look)"
+            )
+            openInboxThread(handle: "@maya.wrist", name: "Maya Chen")
+            app.buttons["message-thread-menu"].tap()
+            XCTAssertTrue(app.buttons["message-report"].waitForExistence(timeout: 5))
+            app.buttons["message-report"].tap()
+            XCTAssertTrue(app.buttons["feed-report-submit"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts["Choose a reason. Our team reviews every report."].waitForExistence(timeout: 3))
+            attachScreenshot(named: "message-report-\(look)")
+            app.buttons["feed-report-close"].tap()
+
+            app.terminate()
+            app.launchArguments = ["-UITestMode", "-UITestSkipOnboarding", "-UITestMessagingSendFails"]
+            app.launch()
+            openInboxThread(handle: "@maya.wrist", name: "Maya Chen")
+            typeAndSend("This one should fail.")
+            XCTAssertTrue(app.buttons["message-retry"].waitForExistence(timeout: 5), "Failed send should offer retry")
+            attachScreenshot(named: "message-send-failed-\(look)")
+            app.buttons["message-retry"].tap()
+            XCTAssertTrue(app.buttons["message-retry"].waitForNonExistence(timeout: 5))
+
+            app.terminate()
+            launchSkippingOnboarding()
+            openInboxThread(handle: "@julian.collects", name: "Julian Park")
+            XCTAssertTrue(
+                app.descendants(matching: .any)["message-watch-context"].waitForExistence(timeout: 5),
+                "Julian's thread should show the seeded watch card"
+            )
+            let watchCard = app.descendants(matching: .any)["message-watch-context"]
+            XCTAssertTrue(
+                watchCard.label.contains("Omega Speedmaster Professional"),
+                "Watch card should keep the full model name for VoiceOver"
+            )
+            attachScreenshot(named: "message-watch-context-\(look)")
+        }
+    }
+
     func testFeedUnlockComposeReportAndBlock() throws {
         launchSkippingOnboarding()
         tapTab("Feed")
@@ -2033,6 +2081,34 @@ final class WatchAppUITests: XCTestCase {
     private func launchSkippingOnboarding() {
         app.launchArguments = ["-UITestMode", "-UITestSkipOnboarding"]
         app.launch()
+    }
+
+    private func openInboxThread(handle: String, name: String) {
+        tapTab("Feed")
+        XCTAssertTrue(app.buttons["feed-messages"].waitForExistence(timeout: 5))
+        app.buttons["feed-messages"].tap()
+        XCTAssertTrue(app.navigationBars["Messages"].waitForExistence(timeout: 5))
+        let row = app.descendants(matching: .any)["message-thread-\(handle)"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "Missing inbox row for \(name)")
+        row.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["message-thread-header"].waitForExistence(timeout: 5))
+    }
+
+    private func typeAndSend(_ text: String) {
+        let composerField = app.textFields["message-composer-input"]
+        let composerView = app.textViews["message-composer-input"]
+        let composer: XCUIElement
+        if composerField.waitForExistence(timeout: 3) {
+            composer = composerField
+        } else {
+            XCTAssertTrue(composerView.waitForExistence(timeout: 3), "Composer input missing")
+            composer = composerView
+        }
+        composer.tap()
+        composer.typeText(text)
+        let send = app.buttons["message-composer-send"]
+        XCTAssertTrue(send.waitForExistence(timeout: 3))
+        send.tap()
     }
 
     private func launchOnFreePlan(ownedWatches: Int) {

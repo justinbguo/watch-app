@@ -18,7 +18,7 @@ final class MessagingStoreTests: XCTestCase {
         XCTAssertEqual(store.thread(id: MessageSeed.julianThreadID)?.unreadCount, 0)
         XCTAssertEqual(store.thread(id: MessageSeed.noahThreadID)?.unreadCount, 0)
         XCTAssertNil(store.thread(id: MessageSeed.mayaThreadID)?.watchContext)
-        XCTAssertNil(store.thread(id: MessageSeed.julianThreadID)?.watchContext)
+        XCTAssertEqual(store.thread(id: MessageSeed.julianThreadID)?.watchContext?.reference, "310.30.42.50.01.001")
         XCTAssertEqual(store.thread(id: MessageSeed.mayaThreadID)?.collector.resolvedDisplayName, "Maya Chen")
     }
 
@@ -79,6 +79,25 @@ final class MessagingStoreTests: XCTestCase {
         XCTAssertEqual(store.thread(id: MessageSeed.elenaThreadID)?.unreadCount, 0)
         XCTAssertEqual(store.unreadCount(), 1)
         XCTAssertEqual(store.threads().first?.id, MessageSeed.elenaThreadID)
+    }
+
+    func testFailedMockSendStaysOnTheThreadUntilRetry() throws {
+        let failing = MockMessagingStore(
+            currentUserID: currentUserID,
+            now: Date(timeIntervalSince1970: 1_800_000_000),
+            failsSends: true
+        )
+        let sent = try failing.sendMessage(
+            threadID: MessageSeed.mayaThreadID,
+            body: "Still here",
+            now: Date(timeIntervalSince1970: 1_800_000_100)
+        )
+        XCTAssertEqual(sent.delivery, .failed)
+        XCTAssertEqual(failing.messages(in: MessageSeed.mayaThreadID).last?.delivery, .failed)
+
+        failing.retryFailedSends()
+        XCTAssertEqual(failing.messages(in: MessageSeed.mayaThreadID).last?.delivery, .sent)
+        XCTAssertEqual(failing.messages(in: MessageSeed.mayaThreadID).last?.body, "Still here")
     }
 
     func testSendingRejectsEmptyBodyAndUnknownThread() {

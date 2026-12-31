@@ -29,6 +29,7 @@ enum MessageSeed {
             collector: MessageCollector(id: FeedSeed.julianID, displayName: "Julian Park", handle: "@julian.collects"),
             unreadCount: 0,
             now: now,
+            watchContext: MessageWatchContext.from(sample: SampleWatchCatalog.omegaSpeedmaster),
             lines: [
                 line("00000000-0000-0000-0000-00000000e011", FeedSeed.julianID, "Hesalite or sapphire for a first Moonwatch?", 14),
                 line("00000000-0000-0000-0000-00000000e012", currentUserID, "Hesalite. The acrylic is the whole point.", 8)
@@ -86,6 +87,7 @@ enum MessageSeed {
         collector: MessageCollector,
         unreadCount: Int,
         now: Date,
+        watchContext: MessageWatchContext? = nil,
         lines: [SeedLine]
     ) -> (thread: MessageThread, messages: [DirectMessage]) {
         let messages = lines.map { line in
@@ -102,7 +104,7 @@ enum MessageSeed {
         let thread = MessageThread(
             id: id,
             collector: collector,
-            watchContext: nil,
+            watchContext: watchContext,
             unreadCount: unreadCount,
             lastMessagePreview: last?.body ?? "",
             lastMessageAt: lastAt,

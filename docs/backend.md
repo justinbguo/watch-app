@@ -111,6 +111,8 @@ After Sign in with Apple, `retire-guest-account` deletes the leftover anonymous 
 
 `FeedSync` pulls `get_invite_gate`, `get_feed`, and `get_feed_comments`, then pushes posts, likes, comments, follows, reports, and blocks. Wrist shots upload through `create-upload-url` into `feed-photos`. See `docs/decisions/0063-social-feed-sync-uploads-and-referrals.md`.
 
+`LiveMessagingStore` reads and writes collector threads through the messaging RPCs and refreshes from Realtime. See `docs/decisions/0093-live-ios-messaging.md`.
+
 The iOS client reads Pro status from `GET /functions/v1/me-entitlements` after launch, purchase, and restore. `entitlements` stays writable only by the verified Superwall webhook. See `docs/decisions/0062-storekit-entitlement-sync.md`.
 
 `MarketPricingClient` reads `watch_references` and `watch_price_daily`. Confirm Watch, Collection P&L, portfolio curves, and Wishlist targets use that cache when Supabase is configured, and fall back to local catalog estimates offline. See `docs/decisions/0064-market-pricing.md`.

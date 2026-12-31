@@ -139,6 +139,8 @@ struct DirectMessage: Identifiable, Codable, Hashable {
     var createdAt: Date
     /// Emoji reactions keyed by collector id. Missing on older payloads.
     var reactions: [String: String]
+    /// Local send state. Server rows decode as `.sent`.
+    var delivery: MessageDelivery
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -147,6 +149,7 @@ struct DirectMessage: Identifiable, Codable, Hashable {
         case body
         case createdAt = "created_at"
         case reactions
+        case delivery
     }
 
     init(
@@ -155,7 +158,8 @@ struct DirectMessage: Identifiable, Codable, Hashable {
         senderID: UUID,
         body: String,
         createdAt: Date,
-        reactions: [String: String] = [:]
+        reactions: [String: String] = [:],
+        delivery: MessageDelivery = .sent
     ) {
         self.id = id
         self.threadID = threadID
@@ -163,6 +167,7 @@ struct DirectMessage: Identifiable, Codable, Hashable {
         self.body = body
         self.createdAt = createdAt
         self.reactions = reactions
+        self.delivery = delivery
     }
 
     init(from decoder: Decoder) throws {
@@ -173,6 +178,7 @@ struct DirectMessage: Identifiable, Codable, Hashable {
         body = try container.decode(String.self, forKey: .body)
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         reactions = try container.decodeIfPresent([String: String].self, forKey: .reactions) ?? [:]
+        delivery = try container.decodeIfPresent(MessageDelivery.self, forKey: .delivery) ?? .sent
     }
 
     func encode(to encoder: Encoder) throws {
@@ -183,6 +189,7 @@ struct DirectMessage: Identifiable, Codable, Hashable {
         try container.encode(body, forKey: .body)
         try container.encode(createdAt, forKey: .createdAt)
         try container.encode(reactions, forKey: .reactions)
+        try container.encode(delivery, forKey: .delivery)
     }
 
     func isOutgoing(currentUserID: UUID) -> Bool {
@@ -194,6 +201,14 @@ enum MessagingError: Error, Equatable {
     case emptyMessage
     case threadNotFound
     case messageNotFound
+    case blocked
+    case sendFailed
+}
+
+enum MessageDelivery: String, Codable, Hashable {
+    case sent
+    case pending
+    case failed
 }
 
 enum MessageConversation {

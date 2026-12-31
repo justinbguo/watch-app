@@ -94,7 +94,10 @@ final class AppState: ObservableObject {
             authManager: authManager
         )
         let snapshot = service.loadSnapshot()
-        let store = messaging ?? MockMessagingStore(currentUserID: snapshot.profile.id)
+        let store = messaging ?? Self.makeMessagingStore(
+            currentUserID: snapshot.profile.id,
+            authManager: authManager
+        )
         self.messaging = store
         self.messageThreads = store.threads()
         self.messagesByThread = Dictionary(
@@ -122,11 +125,30 @@ final class AppState: ObservableObject {
         Haptics.userEnabled = snapshot.preferences.hapticsEnabled
         service.track(AnalyticsEvent(name: "app_opened"))
         refresh()
+        store.onChange = { [weak self] in self?.refreshMessaging() }
+        store.setBlockedIDs(Set(snapshot.blockedUsers.map(\.blockedID)))
+        store.start()
         startCloudSync()
         startPurchases()
         startMarketPricing()
         resumePendingPictures()
         resumeMissingPrices()
+    }
+
+    private static func makeMessagingStore(currentUserID: UUID, authManager: AuthManager) -> MessagingServing {
+        guard !LaunchConfiguration.isUITestMode,
+              let client = authManager.client,
+              let configuration = SupabaseConfiguration.current() else {
+            return MockMessagingStore(
+                currentUserID: currentUserID,
+                failsSends: LaunchConfiguration.messagingSendFails
+            )
+        }
+        return LiveMessagingStore(
+            currentUserID: currentUserID,
+            remote: client,
+            realtime: MessagingRealtimeClient(configuration: configuration)
+        )
     }
 
     private static func makeScanner(_ authManager: AuthManager) -> WatchScanning {
@@ -249,11 +271,17 @@ final class AppState: ObservableObject {
     }
 
     func messages(in threadID: UUID) -> [DirectMessage] {
-        messagesByThread[threadID] ?? messaging.messages(in: threadID)
+        let resolved = messaging.resolvedThreadID(threadID)
+        return messagesByThread[resolved] ?? messaging.messages(in: resolved)
     }
 
     func thread(id: UUID) -> MessageThread? {
-        messageThreads.first { $0.id == id } ?? messaging.thread(id: id)
+        let resolved = messaging.resolvedThreadID(id)
+        return messageThreads.first { $0.id == resolved } ?? messaging.thread(id: resolved)
+    }
+
+    func resolvedThreadID(_ id: UUID) -> UUID {
+        messaging.resolvedThreadID(id)
     }
 
     var userProfile: UserProfile {
@@ -391,6 +419,7 @@ final class AppState: ObservableObject {
         publish(\.referrals, snapshot.referrals)
         publish(\.reports, snapshot.reports)
         publish(\.blockedUsers, snapshot.blockedUsers)
+        messaging.setBlockedIDs(Set(snapshot.blockedUsers.map(\.blockedID)))
         publish(\.dailyWearReminderEnabled, snapshot.dailyWearReminderEnabled)
         publish(\.preferences, snapshot.preferences)
         publish(\.comments, snapshot.comments)
@@ -453,6 +482,11 @@ final class AppState: ObservableObject {
 
     func resetMessaging() {
         messaging.reset(currentUserID: profile.id, now: Date())
+        refreshMessaging()
+    }
+
+    func retryFailedMessages() {
+        messaging.retryFailedSends()
         refreshMessaging()
     }
 
@@ -1269,6 +1303,7 @@ final class AppState: ObservableObject {
         WatchPictureStore.shared.removeAll()
         paywallPlacement = nil
         showNotificationPrompt = false
+        messaging.stop()
         refresh()
         resetMessaging()
         Task { [authManager, cloudSync, feedSync] in

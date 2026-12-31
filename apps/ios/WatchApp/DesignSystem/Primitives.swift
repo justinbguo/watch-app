@@ -847,6 +847,7 @@ struct WatchContextCard: View {
                     .tracking(AppTheme.Tracking.headline)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .lineLimit(1)
+                    .truncationMode(.tail)
                 if !context.reference.isEmpty {
                     Text(context.reference)
                         .font(AppTheme.Typography.watchRowReference)
@@ -856,8 +857,8 @@ struct WatchContextCard: View {
                         .lineLimit(1)
                 }
             }
-
-            Spacer(minLength: AppTheme.Space.xs)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(1)
 
             if context.marketValueCents > 0 {
                 Text(CurrencyMath.formatUSD(cents: context.marketValueCents))
@@ -866,6 +867,7 @@ struct WatchContextCard: View {
                     .tracking(AppTheme.Tracking.numeric)
                     .foregroundStyle(AppTheme.Color.textPrimary)
                     .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
         }
         .padding(.horizontal, AppTheme.Space.md)
