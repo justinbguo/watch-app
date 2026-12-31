@@ -1,4 +1,4 @@
-# 0086: Free holds 10 watches
+# 0087: Free holds 10 watches
 
 Date: 2026-12-31
 Status: Accepted
