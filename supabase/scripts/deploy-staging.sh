@@ -56,6 +56,13 @@ else
   supabase db query "$REMOTE" --yes -f supabase/seed.sql
 fi
 
+echo "==> 3b. Raising test scan limits (staging only)"
+if [[ -n "${SUPABASE_DB_URL:-}" ]]; then
+  psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/scripts/staging-scan-limit.sql
+else
+  supabase db query "$REMOTE" --yes -f supabase/scripts/staging-scan-limit.sql
+fi
+
 echo "==> 4. Syncing Edge Function secrets"
 SECRET_ARGS=()
 for name in OPENAI_API_KEY OPENROUTER_API_KEY EBAY_CLIENT_ID EBAY_CLIENT_SECRET EBAY_VERIFICATION_TOKEN SUPERWALL_WEBHOOK_SECRET; do
