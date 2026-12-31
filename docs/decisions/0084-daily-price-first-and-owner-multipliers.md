@@ -17,4 +17,5 @@ Status: proposed December 31, 2026. Adds to 0064 and 0066. Not deployed.
 ## Consequences
 
 - A scan with a daily price no longer waits on eBay.
+- A sure `identify-watch` answer includes that daily estimate, with `sample_count` and `confidence`, when `watch_price_daily` has a row. A `choose` answer still leaves the price until the person picks.
 - Confirm Watch still does not repeat the estimate. The saved collection value can differ from the scan headline once condition is known.

@@ -188,7 +188,9 @@ curl -fsS -o /dev/null -X DELETE "$API_URL/rest/v1/scan_review_queue?brand_key=l
 expect 400 "$(post identify-watch "$ACCESS_TOKEN" '{}')" >/dev/null
 SURE="$(expect 200 "$(scan "$ACCESS_TOKEN" sure)")"
 assert_json "$SURE" 'd["match"]["kind"] == "sure" and d["match"]["model"]["id"] == "rolex-submariner"'
-assert_json "$SURE" 'd["estimate"] is None and "refine" not in d["match"] and d["model_used"] == "gpt-6.2-sol"'
+assert_json "$SURE" '"refine" not in d["match"] and d["model_used"] == "gpt-6.2-sol"'
+assert_json "$SURE" 'd["estimate"]["basis"] == "model" and 1000000 < d["estimate"]["low_cents"] <= d["estimate"]["high_cents"] < 1400000'
+assert_json "$SURE" 'd["estimate"]["sample_count"] >= 1 and d["estimate"]["confidence"] is not None'
 assert_json "$SURE" 'd["quota_remaining_24h"] == 4'
 
 CHOOSE="$(expect 200 "$(scan "$ACCESS_TOKEN" choose)")"
