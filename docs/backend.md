@@ -15,7 +15,7 @@
 - `supabase/migrations/0010_ebay_call_budget.sql`: `take_ebay_call`, `ebay_version_prices`, and old prices from `claim_watch_price`.
 - `supabase/migrations/0011_price_reports.sql`: `watch_online_prices.report` and `ebay_version_prices.dial_color`.
 - `supabase/migrations/0017_live_messaging.sql`: participant-only messaging RLS, blocked-thread hiding, report target checks, `get_thread_messages`, and Realtime on `message_threads`.
-- `supabase/migrations/0016_admin_dashboard.sql`: `admins`, `app_config`, `app_config_audit`, and admin RPCs for the internal dashboard.
+- `supabase/migrations/0017_admin_dashboard.sql`: `admins`, `app_config`, `app_config_audit`, and admin RPCs for the internal dashboard.
 - `supabase/seed.sql`: idempotent seed for `watch_catalog`, 13-month `catalog_price_history`, and bundled market prices.
 - `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `watch-artwork`, `superwall-webhook`, `delete-account`, `watch-price`, `ebay-account-deletion`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.

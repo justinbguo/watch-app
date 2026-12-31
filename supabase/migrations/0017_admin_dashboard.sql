@@ -137,6 +137,7 @@ as $$
       when 'artwork' then 0.02
       when 'price' then 0.06
       when 'lookup' then 0.0035
+      when 'look' then 0.005
       else 0
     end
   );
@@ -185,7 +186,7 @@ declare
   v_from date := (date_trunc('month', now() at time zone 'UTC'))::date;
   v_budget private.ai_budget;
   v_spent_today numeric;
-  v_usual jsonb := '{"scan": 0.005, "artwork": 0.02, "price": 0.06, "lookup": 0.0035}';
+  v_usual jsonb := '{"scan": 0.005, "artwork": 0.02, "price": 0.06, "lookup": 0.0035, "look": 0.005}';
 begin
   perform private.require_admin();
   select * into strict v_budget from private.ai_budget;
