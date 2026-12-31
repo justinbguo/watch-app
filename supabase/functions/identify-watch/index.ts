@@ -14,6 +14,7 @@ import {
   canSearch, confirmedOnPages, foundOnPages, LOOKUP_USD, lookupGate, searchByPhoto, showsWatch,
 } from "../_shared/scan/lookup.ts";
 import { matchModel } from "../_shared/scan/match.ts";
+import { runPipeline } from "../_shared/scan/pipeline.ts";
 import type { PhotoPages } from "../_shared/scan/read.ts";
 import { Artwork, CanonicalModel, Match, ScanResponse, Traits } from "../_shared/scan/types.ts";
 import {
@@ -323,10 +324,12 @@ async function scanPhoto(
   try {
     const { models, references } = await loadCandidates(admin, read.traits);
     const matchOf = (t: Traits) => matchModel(t, models, references);
-    const firstMatch = matchOf(read.traits);
+    const firstPipeline = runPipeline(read.traits, models, references, [], ocr);
+    const firstMatch = firstPipeline.match;
     const siblingValues = firstMatch.kind === "sure"
       ? await loadModelReferenceValues(admin, firstMatch.model.id)
       : [];
+    const valued = runPipeline(read.traits, models, references, siblingValues, ocr);
     const gate = lookupGate(photo, read.traits, firstMatch, siblingValues);
     const reserveLook = async (): Promise<SecondLookSlot> => {
       const { data: callId, error } = await admin.rpc("reserve_ai_second_look", { p_user_id: userId });
@@ -352,6 +355,7 @@ async function scanPhoto(
     }
     read = named.read;
     const { match } = named, { traits } = read;
+    const finished = runPipeline(traits, models, references, siblingValues, ocr);
     if (match.kind === "unlisted" && match.name) {
       runInBackground((async () => {
         const { error } = await admin.rpc("queue_unlisted_model", { p_brand: match.brand, p_name: match.name });
@@ -376,6 +380,10 @@ async function scanPhoto(
       scan_id: scanId, match, traits, estimate, artwork,
       model_used: read.model,
       quota_remaining_24h: Number(slot.remaining_24h ?? 0),
+      needs_caseback: finished.needsCaseback || valued.needsCaseback,
+      modified: finished.evidence.modified,
+      aftermarket: finished.evidence.aftermarket,
+      homage: finished.evidence.homage,
     };
 
     // The person does not wait for our own records.

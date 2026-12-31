@@ -131,6 +131,11 @@ export interface ScanResponse {
   artwork: Artwork;
   model_used: string;
   quota_remaining_24h: number;
+  /** True when sibling versions differ in value by more than 10%, so a caseback photo would help. */
+  needs_caseback?: boolean;
+  modified?: boolean;
+  aftermarket?: boolean;
+  homage?: boolean;
 }
 
 /** POST /functions/v1/watch-artwork. Starts or checks a picture. Repeat until it is not pending. */
