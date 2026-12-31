@@ -59,11 +59,13 @@ struct ScanFixture: WatchScanning {
         case .sure where ticket.reference == "126300":
             return .ready(ScanEstimate(
                 valueCents: 865_000, lowCents: 820_000, highCents: 910_000, currencyCode: "USD", basis: "listings",
-                sources: [PriceSource(site: "ebay.com", url: "https://www.ebay.com/sch/i.html?_nkw=Rolex+126300")]
+                sources: [PriceSource(site: "ebay.com", url: "https://www.ebay.com/sch/i.html?_nkw=Rolex+126300")],
+                sampleCount: 12
             ))
         case .sure:
             return .ready(ScanEstimate(
-                valueCents: 1_120_000, lowCents: 980_000, highCents: 1_340_000, currencyCode: "USD", basis: "model"
+                valueCents: 1_120_000, lowCents: 980_000, highCents: 1_340_000, currencyCode: "USD", basis: "model",
+                sampleCount: 18
             ))
         case .oldPrice:
             return .ready(ScanEstimate(
@@ -127,7 +129,8 @@ struct ScanFixture: WatchScanning {
     private var json: String {
         """
         {"scan_id":"fixture-\(name.rawValue)","match":\(match),"traits":\(traits),"estimate":\(estimate),
-        "artwork":{"status":"pending","key":"\(Self.key)"},"model_used":"fixture","quota_remaining_24h":9}
+        "artwork":{"status":"pending","key":"\(Self.key)"},"model_used":"fixture","quota_remaining_24h":9,
+        "rationale":\(rationale),"fun_fact":\(funFact)}
         """
     }
 
@@ -177,7 +180,20 @@ struct ScanFixture: WatchScanning {
 
     private var estimate: String {
         guard [.sure, .slow, .pending, .glare, .blur].contains(name) else { return "null" }
-        return #"{"value_cents":1120000,"low_cents":980000,"high_cents":1340000,"currency_code":"USD","basis":"model"}"#
+        return #"{"value_cents":1120000,"low_cents":980000,"high_cents":1340000,"currency_code":"USD","basis":"model","sample_count":18}"#
+    }
+
+    /// Offline captions for the scan result. Other fixtures leave these empty.
+    private var rationale: String {
+        [.sure, .slow, .glare, .blur].contains(name)
+            ? #""The green dial, fluted bezel, and steel bracelet match a Datejust 41.""#
+            : "null"
+    }
+
+    private var funFact: String {
+        [.sure, .slow, .glare, .blur].contains(name)
+            ? #""Rolex launched the Datejust in 1945 as the first self-winding watch with a date window.""#
+            : "null"
     }
 }
 #endif
