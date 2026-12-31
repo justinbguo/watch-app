@@ -1,4 +1,4 @@
-# 0080: Admin dashboard for spend, metrics, and settings
+# 0082: Admin dashboard for spend, metrics, and settings
 
 Status: accepted for v1, December 31, 2026. TB-73.
 

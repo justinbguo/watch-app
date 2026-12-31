@@ -205,7 +205,7 @@ Add (Playbook):
 - Collection, Wishlist, and Profile sync to Supabase in the background. Edits show at once and work offline; two devices that edit different fields of one watch both keep their edits. See `docs/decisions/0061-offline-first-cloud-sync.md`. An app nobody touches sends nothing, and opening the Feed asks for new posts. See `docs/decisions/0075-an-idle-app-does-nothing.md`.
 - The iOS Xcode project is generated from `apps/ios/project.yml` so parallel work does not collide on `project.pbxproj`. See `docs/decisions/0002-xcode-project-structure.md`.
 - `SchemaContractTests` keep Swift models aligned with all ordered `supabase/migrations/*.sql` files. GitHub Actions runs `WatchAppTests` and Supabase backend verification on pull requests, including recursive `_shared` scan unit tests and `tools/scan-lab` tests. See `docs/backend.md`, `docs/decisions/0059-supabase-backend-infrastructure.md`, and `docs/decisions/0079-scan-unit-tests-in-ci.md`.
-- An internal admin dashboard in `apps/admin` reads AI spend, scan metrics, and `app_config` through admin-only RPCs. Runtime scan and price functions still use the current hardcoded values. See `docs/decisions/0080-admin-dashboard.md`.
+- An internal admin dashboard in `apps/admin` reads AI spend, scan metrics, and `app_config` through admin-only RPCs. Runtime scan and price functions still use the current hardcoded values. See `docs/decisions/0082-admin-dashboard.md`.
 
 ## 10. Security, privacy and store review
 
