@@ -1750,7 +1750,7 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5), "The locked row keeps its watch-row identifier")
         let leakedPrice = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", #"\$[0-9,]+"#)).firstMatch
         XCTAssertFalse(leakedPrice.exists, "A locked Collection must not expose dollar amounts")
-        app.staticTexts["Rolex Submariner"].tap()
+        app.staticTexts["Rolex Submariner"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["watch-detail-name"].waitForExistence(timeout: 5), "A row tap opens the watch")
         app.buttons["watch-detail-back"].tap()
 

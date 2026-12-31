@@ -27,7 +27,7 @@ struct CollectionView: View {
                     if isEmpty {
                         EmptyPortfolioChart().padding(.top, AppTheme.Space.sm)
                     } else {
-                        LockedPrice(locked: appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }) {
+                        LockedPrice(locked: appState.locksMarketPrices, unlock: { appState.presentPaywall(.priceLock) }, hugsContent: false) {
                             PortfolioChartView(
                                 points: chartPoints,
                                 isNegative: PortfolioChartFormatting.isNegative(in: chartPoints, selected: scrubbedPoint),

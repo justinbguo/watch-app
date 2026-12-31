@@ -86,7 +86,7 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
             identity
                 .padding(.horizontal, AppTheme.Space.md)
             if let valueCents {
-                LockedPrice(locked: locksMarketPrices, unlock: { onUnlockPrices?() }) {
+                LockedPrice(locked: locksMarketPrices, unlock: { onUnlockPrices?() }, hugsContent: false) {
                     valuation(latestCents: valueCents, points: points(range))
                 }
             } else if let missingValueText {

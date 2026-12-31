@@ -933,6 +933,8 @@ struct LockedPrice<Content: View>: View {
     var locked: Bool
     var unlock: () -> Void
     var showsUnlock: Bool = true
+    /// Price labels hug their text. Charts and other flexible content must keep the proposed width.
+    var hugsContent: Bool = true
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -955,7 +957,8 @@ struct LockedPrice<Content: View>: View {
                 }
             }
             .padding(2)
-            .fixedSize(horizontal: true, vertical: false)
+            .fixedSize(horizontal: hugsContent, vertical: false)
+            .frame(maxWidth: hugsContent ? nil : .infinity)
             .accessibilityElement(children: .contain)
         } else {
             content
