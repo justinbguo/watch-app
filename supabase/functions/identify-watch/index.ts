@@ -16,6 +16,7 @@ import {
 import { matchModel } from "../_shared/scan/match.ts";
 import type { PhotoPages } from "../_shared/scan/read.ts";
 import { Artwork, CanonicalModel, Match, ScanResponse, Traits } from "../_shared/scan/types.ts";
+import { isRare } from "../_shared/scan/features.ts";
 import {
   artworkState,
   artworkUrl,
@@ -178,7 +179,7 @@ async function estimateFor(
     return memory?.estimate && memory.dial_color === (subject.dial_color ?? null) ? memory.estimate : null;
   }
   // Our list holds one or two versions of a model, so with eBay on the app asks watch-price for the wider range.
-  if (!model || priceAiConfig().ebay) return null;
+  if (!model || priceAiConfig().ebay || isRare(subject?.features)) return null;
   return await estimateValue(admin, model.id, { traits });
 }
 

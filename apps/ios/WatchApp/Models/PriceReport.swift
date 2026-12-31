@@ -101,6 +101,7 @@ enum PriceDropReason {
         case "special_edition": "Special edition"
         case "duplicate": "Listed twice"
         case "other_model": "Another model"
+        case "other_version": "Another version"
         case "other_metal": "Another metal"
         case "part", "not_a_watch": "Part or broken"
         case "far_price": "Price far from the rest"

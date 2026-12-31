@@ -146,7 +146,7 @@ export type Price =
 /** Why a listing did not count. */
 export type DropReason =
   | "not_opened" | "blocked_site" | "currency" | "not_a_watch" | "other_metal" | "part" | "other_model" | "other_color"
-  | "special_edition" | "duplicate" | "far_price" | "new_stock";
+  | "other_version" | "special_edition" | "duplicate" | "far_price" | "new_stock";
 export interface PriceSearch {
   site: "ebay" | "web";
   /** What was asked, in words a person can read. */
