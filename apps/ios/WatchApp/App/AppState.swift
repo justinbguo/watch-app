@@ -125,9 +125,9 @@ final class AppState: ObservableObject {
         Haptics.userEnabled = snapshot.preferences.hapticsEnabled
         service.track(AnalyticsEvent(name: "app_opened"))
         refresh()
-        messaging.onChange = { [weak self] in self?.refreshMessaging() }
-        messaging.setBlockedIDs(Set(snapshot.blockedUsers.map(\.blockedID)))
-        messaging.start()
+        store.onChange = { [weak self] in self?.refreshMessaging() }
+        store.setBlockedIDs(Set(snapshot.blockedUsers.map(\.blockedID)))
+        store.start()
         startCloudSync()
         startPurchases()
         startMarketPricing()
