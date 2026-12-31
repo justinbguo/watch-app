@@ -78,17 +78,6 @@ final class LocalWatchAppServiceTests: XCTestCase {
         XCTAssertEqual(identified.estimatedMarketValueCents, 640_000)
         XCTAssertGreaterThan(identified.confidence, 0.9)
         XCTAssertEqual(identified.historicalSeries.count, 13)
-
-        let overridden = identified.applyingManualOverride(
-            brand: "Omega",
-            model: "Speedmaster",
-            referenceNumber: "311.30.42.30.01.005",
-            estimatedMarketValueCents: 610_000
-        )
-        XCTAssertEqual(overridden.model, "Speedmaster")
-        XCTAssertEqual(overridden.referenceNumber, "311.30.42.30.01.005")
-        XCTAssertEqual(overridden.estimatedMarketValueCents, 610_000)
-        XCTAssertLessThan(overridden.confidence, identified.confidence)
     }
 
     func testAnUnknownSampleIDIsManualEntryRatherThanAGuess() {

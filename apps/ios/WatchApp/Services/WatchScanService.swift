@@ -20,11 +20,13 @@ struct RemoteWatchScanner: WatchScanning {
     }
 
     func artwork(scanID: String, modelID: String?) async throws -> ScanArtwork {
-        try await client.watchArtwork(scanID: scanID, modelID: modelID)
+        try await ensureSession()
+        return try await client.watchArtwork(scanID: scanID, modelID: modelID)
     }
 
     func price(_ ticket: PriceTicket) async throws -> PriceAnswer {
-        try await client.watchPrice(ticket)
+        try await ensureSession()
+        return try await client.watchPrice(ticket)
     }
 }
 

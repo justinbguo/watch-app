@@ -206,9 +206,6 @@ enum AppTheme {
                 ? UIColor(hex: 0xF2F7F4, alpha: 0.08)
                 : UIColor(hex: 0xFFFFFF, alpha: 0.62)
         })
-        /// Recessed watch-box slot on the Saved page.
-        static let slotTop = FlatButton.adaptive(light: 0xD1C6B4, dark: 0x041510)
-        static let slotBottom = FlatButton.adaptive(light: 0xE2D9CA, dark: 0x0C2F22)
         /// The page edge under the footer, matching the bottom of the background.
         static let ground = FlatButton.adaptive(light: 0xDDD4C5, dark: 0x061C14)
         static let stoneTop = SwiftUI.Color(uiColor: UIColor(hex: 0xF3EEE5))
@@ -490,7 +487,6 @@ enum AppTheme {
         static let tabSelectedHeight: CGFloat = 44
         static let watchRowArtwork: CGFloat = 84
         static let watchRowVerticalPadding: CGFloat = 10
-        static let confirmWatchArtwork: CGFloat = 72
         static let watchDetailHero: CGFloat = 280
         static let watchDetailChartHeight: CGFloat = 120
         static let watchDetailBrandLogo: CGFloat = 60
@@ -547,11 +543,7 @@ enum AppTheme {
         static let collectionSharePosterPadding: CGFloat = 22
         static let collectionShareCTARadius: CGFloat = 14
         static let customPopupMaxWidth: CGFloat = 360
-        /// Compact pop-up cards hug content and never stretch past this inset
-        /// from the overlay edges.
-        /// The collector's own watch beside the paywall headline.
         static let paywallFooterSize: CGFloat = 11
-        static let cameraViewfinder: CGFloat = 348
         static let cameraShutter: CGFloat = 72
         /// Inner white disc inside the Halide shutter ring.
         static let cameraShutterInner: CGFloat = 58
@@ -563,7 +555,6 @@ enum AppTheme {
         static let cameraSearchGlyph: CGFloat = 24
         static let cameraLibraryThumb: CGFloat = 36
         static let cameraHUDScrimHeight: CGFloat = 240
-        static let buildingWatchArtwork: CGFloat = 196
         /// Two-column Wishlist discovery cards with generously scaled watch PNGs.
         static let wishlistDiscoverArtwork: CGFloat = 168
         static let wishlistDiscoverTileHeight: CGFloat = 190

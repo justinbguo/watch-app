@@ -49,20 +49,33 @@ struct PreparedWatchPhoto: Equatable, Sendable {
 
 /// Crops, reads and checks a photo on the phone, before any network call.
 enum WatchPhotoPreparer {
-    /// `nil` when the data is not a photo.
+    /// `nil` when the data is not a photo or the task was cancelled.
     static func prepare(_ data: Data, reticle: ReticleFrame?) async -> PreparedWatchPhoto? {
-        await Task.detached(priority: .userInitiated) {
-            guard let image = uprightImage(data) else { return nil }
+        await runOffMain {
+            guard !Task.isCancelled, let image = uprightImage(data) else { return nil }
             let size = CGSize(width: image.width, height: image.height)
             let area = reticle.map { cropRect(image: size, frame: $0) } ?? subjectRect(in: image, size: size)
-            guard let cropped = image.cropping(to: area), let jpeg = jpegData(cropped) else { return nil }
+            guard !Task.isCancelled, let cropped = image.cropping(to: area), let jpeg = jpegData(cropped) else { return nil }
+            PhotoCache.prewarm(jpeg)
+            guard !Task.isCancelled else { return nil }
+            let text = dialText(in: cropped)
+            guard !Task.isCancelled else { return nil }
             return PreparedWatchPhoto(
                 jpeg: jpeg,
-                dialText: dialText(in: cropped),
+                dialText: text,
                 source: reticle == nil ? .library : .camera,
                 problem: grayPixels(cropped).flatMap { problem(in: $0) }
             )
-        }.value
+        }
+    }
+
+    private static func runOffMain<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+        let task = Task.detached(priority: .userInitiated, operation: work)
+        return await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
     }
 
     // MARK: Crop
@@ -126,17 +139,21 @@ enum WatchPhotoPreparer {
 
     // MARK: Read
 
-    /// Empty when Vision reads nothing. The scan works without it.
-    private static func dialText(in image: CGImage) -> [String] {
+    private static func recognizeText(in image: CGImage) -> [String] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         // Correction turns names such as Nomos into dictionary words.
         request.usesLanguageCorrection = false
         try? VNImageRequestHandler(cgImage: image).perform([request])
-        return keptLines((request.results ?? [])
+        return (request.results ?? [])
             .compactMap { $0.topCandidates(1).first }
             .filter { $0.confidence >= PhotoCheckLimits.minimumTextConfidence }
-            .map(\.string))
+            .map(\.string)
+    }
+
+    /// Empty when Vision reads nothing. The scan works without it.
+    private static func dialText(in image: CGImage) -> [String] {
+        keptLines(recognizeText(in: image))
     }
 
     /// Names first. A bezel's numbers can use up the whole limit before the model name is reached.
@@ -147,18 +164,11 @@ enum WatchPhotoPreparer {
 
     /// Reads reference-like codes from a caseback or lug photo, on device.
     static func readReferences(in data: Data) async -> [String] {
-        await Task.detached(priority: .userInitiated) {
-            guard let image = uprightImage(data) else { return [] }
-            let request = VNRecognizeTextRequest()
-            request.recognitionLevel = .accurate
-            request.usesLanguageCorrection = false
-            try? VNImageRequestHandler(cgImage: image).perform([request])
-            let lines = (request.results ?? [])
-                .compactMap { $0.topCandidates(1).first }
-                .filter { $0.confidence >= PhotoCheckLimits.minimumTextConfidence }
-                .map(\.string)
-            return extractReferences(from: lines)
-        }.value
+        await runOffMain {
+            guard !Task.isCancelled, let image = uprightImage(data) else { return [] }
+            guard !Task.isCancelled else { return [] }
+            return extractReferences(from: recognizeText(in: image))
+        }
     }
 
     /// Picks reference-like tokens from OCR lines: 4–24 chars, at least 3 digits, no plain years or water-resistance ratings.

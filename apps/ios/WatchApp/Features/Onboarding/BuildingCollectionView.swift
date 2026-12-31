@@ -63,7 +63,7 @@ struct BuildingCollectionView: View {
 
     private var frame: some View {
         let side = AppTheme.Layout.scanIdentifyFrame
-        return WatchScanHeroArtwork(sample: sample, photoData: photoData, size: side, fillsPhoto: true)
+        return WatchScanHeroArtwork(sample: sample, photoData: photoData, size: side)
             .frame(width: side, height: side)
             .overlay { if !isLanded { ScanDots(isStill: reduceMotion) } }
             .clipShape(RoundedRectangle(cornerRadius: AppTheme.Layout.cameraReticleRadius, style: .continuous))
@@ -206,7 +206,17 @@ private struct WatchReel: UIViewRepresentable {
 
 private final class ReelView: UIView {
     var onStop: () -> Void = {}
-    var isStill = false
+    var isStill = false {
+        didSet {
+            guard isStill != oldValue else { return }
+            if isStill {
+                stop()
+                draw()
+            } else if window != nil, link == nil {
+                startLink()
+            }
+        }
+    }
     var images: [UIImage] = [] { didSet { if images.count != oldValue.count { draw() } } }
     var isMatched = false { didSet { if isMatched != oldValue { fadeNeighbors() } } }
 
@@ -233,7 +243,15 @@ private final class ReelView: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        guard window != nil, link == nil else { return }
+        guard window != nil else { return }
+        if isStill {
+            draw()
+        } else if link == nil {
+            startLink()
+        }
+    }
+
+    private func startLink() {
         let link = CADisplayLink(target: self, selector: #selector(tick))
         link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
         link.add(to: .main, forMode: .common)
@@ -249,6 +267,14 @@ private final class ReelView: UIView {
         guard landing == nil else { return }
         landing = image
         motion.land(at: elapsed, isStill: isStill)
+        if isStill {
+            stop()
+            draw()
+            // `land` runs inside `updateUIView`; defer `onStop` so SwiftUI accepts the state update.
+            DispatchQueue.main.async { [weak self] in
+                self?.onStop()
+            }
+        }
     }
 
     func stop() {
@@ -288,7 +314,8 @@ private final class ReelView: UIView {
             slot.contents = picture(at: index)?.cgImage
             slot.position = CGPoint(x: bounds.midX + offset * AppTheme.Layout.scanReelPitch, y: bounds.midY)
             slot.transform = CATransform3DMakeScale(1 - 0.12 * distance, 1 - 0.12 * distance, 1)
-            slot.opacity = Float(max(0, 1 - 0.28 * distance))
+            let baseOpacity = Float(max(0, 1 - 0.28 * distance))
+            slot.opacity = isMatched && index != motion.landingSlot ? 0.15 : baseOpacity
         }
         CATransaction.commit()
     }

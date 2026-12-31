@@ -491,6 +491,13 @@ extension WatchIdentificationResult {
         }
         return copy
     }
+
+    /// Recomputes the displayed price for a chosen or cleared reference so an older reference's price never sticks.
+    func applyingReference(_ value: String, price lookup: (PriceTicket) -> ScanEstimate?) -> WatchIdentificationResult {
+        let chosen = choosing(reference: value)
+        guard let scan = chosen.scan else { return chosen }
+        return chosen.withoutPrice().priced(scan.price(lookup))
+    }
 }
 
 /// The bundled cutouts, described the way a scan describes a watch.

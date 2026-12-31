@@ -116,6 +116,116 @@ final class WatchScanDecodingTests: XCTestCase {
         XCTAssertEqual(result.withoutPrice().scan?.sources, [])
     }
 
+    func testApplyingReferenceClearsStalePriceWhenSwitchingToUnpricedOrClearing() throws {
+        let response = try ScanJSON.response(match: ScanJSON.sure, estimate: "null")
+        let base = try XCTUnwrap(ScanAnswer.identification(from: response))
+        let refAPrice = try ScanJSON.listingsEstimate()
+        let lookup: (PriceTicket) -> ScanEstimate? = { $0.reference == "126300" ? refAPrice : nil }
+
+        let priced = base.applyingReference("126300", price: lookup)
+        XCTAssertEqual(priced.estimatedMarketValueCents, refAPrice.valueCents)
+        XCTAssertEqual(priced.scan?.sources.count, 1)
+
+        let switched = priced.applyingReference("999999", price: lookup)
+        XCTAssertNil(switched.estimatedMarketValueCents)
+        XCTAssertEqual(switched.scan?.sources, [])
+
+        let cleared = priced.applyingReference("", price: lookup)
+        XCTAssertNil(cleared.estimatedMarketValueCents)
+        XCTAssertEqual(cleared.scan?.sources, [])
+    }
+
+    func testRenamedUnlistedScanDropsPendingGeneratedPicture() throws {
+        let result = try XCTUnwrap(ScanAnswer.identification(
+            from: ScanJSON.response(match: ScanJSON.unlisted, estimate: ScanJSON.listings)
+        ))
+        let unchanged = ConfirmWatchPresentation.resolvedPicture(
+            identification: result,
+            brand: "Baltic",
+            model: "Aquascaphe",
+            lookup: { $0.picture }
+        )
+        XCTAssertEqual(unchanged?.isPending, true)
+
+        let renamed = ConfirmWatchPresentation.resolvedPicture(
+            identification: result,
+            brand: "Seiko",
+            model: "Alpinist",
+            lookup: { $0.picture }
+        )
+        XCTAssertNil(renamed)
+    }
+
+    func testManualWatchWithoutPhotoSavesManualValuationInsteadOfSample() {
+        let draft = WatchDraft(
+            brand: "Seiko",
+            model: "Alpinist",
+            reference: "SPB121",
+            costCents: 60_000,
+            identificationStatus: .manual,
+            identificationConfidence: 0,
+            artworkStyle: .generic,
+            photoPath: nil,
+            estimatedMarketValueCents: 75_000,
+            historicalSeries: [],
+            picture: nil,
+            price: nil
+        )
+        let watch = makeWatch(from: draft, ownerID: UUID())
+        let entries = valuations(for: watch, draft: draft)
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries[0].source, "manual")
+        XCTAssertEqual(entries[0].isSample, false)
+    }
+
+    func testEditWatchReconcilingScanMetadataClearsStalePriceAndPicture() {
+        let source = PriceSource(site: "ebay.com", url: "https://ebay.com/itm/1")
+        let ticket = PriceTicket(scanID: "scan", modelID: "dj41", reference: "126300")
+        let original = Watch(
+            id: UUID(),
+            userID: UUID(),
+            brand: "Rolex",
+            model: "Datejust 41",
+            reference: "126300",
+            costCents: nil,
+            currencyCode: CurrencyMath.usd,
+            monthBought: nil,
+            hasBox: nil,
+            hasPapers: nil,
+            condition: nil,
+            personalNotes: nil,
+            photoPaths: [],
+            artworkStyle: .generic,
+            identificationStatus: .identified,
+            identificationConfidence: nil,
+            createdAt: Date(),
+            updatedAt: Date(),
+            picture: WatchPicture(scanID: "scan", modelID: "dj41"),
+            price: WatchPrice(ticket: ticket, sources: [source])
+        )
+
+        // Renaming brand/model clears price even with non-empty sources and clears picture.
+        var renamed = original
+        renamed.model = "Submariner"
+        let reconciledRename = EditWatchSheet.reconcilingScanMetadata(updated: renamed, original: original)
+        XCTAssertNil(reconciledRename.price)
+        XCTAssertEqual(reconciledRename.picture, WatchPicture.unavailable)
+
+        // Changing only reference clears stale ticket/price while keeping picture.
+        var reRef = original
+        reRef.reference = "126334"
+        let reconciledRef = EditWatchSheet.reconcilingScanMetadata(updated: reRef, original: original)
+        XCTAssertNil(reconciledRef.price)
+        XCTAssertEqual(reconciledRef.picture, original.picture)
+
+        // Editing notes/cost keeps price and picture intact.
+        var editedNotes = original
+        editedNotes.personalNotes = "Gift"
+        let reconciledNotes = EditWatchSheet.reconcilingScanMetadata(updated: editedNotes, original: original)
+        XCTAssertEqual(reconciledNotes.price, original.price)
+        XCTAssertEqual(reconciledNotes.picture, original.picture)
+    }
+
     func testABundledCutoutNeedsTheWholeLookToMatch() {
         var traits = ScanTraits()
         traits.dialColor = "blue"
@@ -276,7 +386,76 @@ final class WatchScanClientTests: XCTestCase {
         XCTAssertTrue(SupabaseSession(accessToken: "opaque", refreshToken: "r", userID: UUID(), expiresAt: nil).isIssued(by: staging))
     }
 
-    private func makeClient(_ handler: @escaping (URLRequest) throws -> (Int, Data)) throws -> SupabaseHTTPClient {
+    func testConcurrentRefreshesCoalesceIntoOneGoTrueCallAndNotifyObserver() async throws {
+        let lock = NSLock()
+        var refreshCount = 0
+        var refreshedTokens: [String] = []
+        let userID = UUID()
+        let expiring = SupabaseSession(
+            accessToken: "old-token",
+            refreshToken: "refresh-1",
+            userID: userID,
+            expiresAt: Date().addingTimeInterval(-10)
+        )
+        let client = try makeClient(initialSession: expiring, onRefresh: { session in
+            lock.lock()
+            refreshedTokens.append(session.refreshToken)
+            lock.unlock()
+        }) { request in
+            if request.url?.path == "/auth/v1/token" {
+                lock.lock()
+                refreshCount += 1
+                lock.unlock()
+                Thread.sleep(forTimeInterval: 0.05)
+                let body = Data("""
+                {"access_token":"new-token","refresh_token":"refresh-2","expires_at":\(Date().addingTimeInterval(3600).timeIntervalSince1970),
+                "user":{"id":"\(userID.uuidString.lowercased())","is_anonymous":true}}
+                """.utf8)
+                return (200, body)
+            }
+            if request.value(forHTTPHeaderField: "Authorization") == "Bearer new-token" {
+                return (200, Data(#"{"artwork":{"status":"none"}}"#.utf8))
+            }
+            return (401, Data(#"{"code":"unauthorized","message":"expired"}"#.utf8))
+        }
+
+        async let first = client.watchArtwork(scanID: "scan", modelID: "m1")
+        async let second = client.watchArtwork(scanID: "scan", modelID: "m2")
+        let (a, b) = try await (first, second)
+        XCTAssertEqual([a, b], [.none, .none])
+        XCTAssertEqual(refreshCount, 1)
+        XCTAssertEqual(refreshedTokens, ["refresh-2"])
+    }
+
+    func testRemoteWatchScannerEnsuresSessionForArtworkAndPrice() async throws {
+        let lock = NSLock()
+        var ensured = 0
+        let client = try makeClient(initialSession: SupabaseSession(
+            accessToken: "tok",
+            refreshToken: "ref",
+            userID: UUID(),
+            expiresAt: Date().addingTimeInterval(3600)
+        )) { request in
+            if request.url?.path.contains("watch-artwork") == true {
+                return (200, Data(#"{"artwork":{"status":"none"}}"#.utf8))
+            }
+            return (200, Data(#"{"price":{"status":"none"}}"#.utf8))
+        }
+        let scanner = RemoteWatchScanner(client: client) {
+            lock.lock()
+            ensured += 1
+            lock.unlock()
+        }
+        _ = try await scanner.artwork(scanID: "s", modelID: "m")
+        _ = try await scanner.price(PriceTicket(scanID: "s", modelID: "m"))
+        XCTAssertEqual(ensured, 2)
+    }
+
+    private func makeClient(
+        initialSession: SupabaseSession? = nil,
+        onRefresh: (@Sendable (SupabaseSession) -> Void)? = nil,
+        _ handler: @escaping (URLRequest) throws -> (Int, Data)
+    ) throws -> SupabaseHTTPClient {
         ScanURLProtocol.handler = handler
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [ScanURLProtocol.self]
@@ -284,7 +463,9 @@ final class WatchScanClientTests: XCTestCase {
             configuration: try XCTUnwrap(
                 SupabaseConfiguration(urlString: "http://127.0.0.1:54421", anonKey: "sb_publishable_test")
             ),
-            urlSession: URLSession(configuration: configuration)
+            urlSession: URLSession(configuration: configuration),
+            initialSession: initialSession,
+            onRefresh: onRefresh
         )
     }
 }
@@ -461,6 +642,63 @@ final class WatchScanAppTests: XCTestCase {
         let reopened = LocalWatchAppService(directory: directory).loadSnapshot()
         XCTAssertEqual(reopened.watches.map(\.reference), ["124060"])
         XCTAssertNil(reopened.watches.first?.picture)
+    }
+
+    func testChoosingReferenceOutsideBundledLookMakesPicturePendingAndFetchesArtwork() async throws {
+        let subText = """
+        {"scan_id":"sub","match":{"kind":"sure","model":{"id":"sub","brand":"Rolex","name":"Submariner","aliases":[],"rank":1}},
+        "traits":{"brand":"Rolex","model_family":"Submariner","variant":"","dial_color":"black",
+        "bezel_type":"dive","bezel_color":"black","complications":[],"case_shape":"round","case_material":"steel","strap_type":"metal_bracelet",
+        "visible_dial_text":[],"optional_candidate_refs":["124060","126610LV"]},"estimate":\(ScanJSON.estimate(value: 1_200_000)),
+        "artwork":{"status":"pending","key":"lv"},"model_used":"test","quota_remaining_24h":4}
+        """
+        let response = try JSONDecoder().decode(ScanResponse.self, from: Data(subText.utf8))
+        let initial = try XCTUnwrap(ScanAnswer.identification(from: response))
+        XCTAssertEqual(initial.scan?.picture.bundledID, "rolex-submariner-124060")
+        XCTAssertEqual(initial.scan?.picture.isPending, false)
+
+        let updated = initial.choosing(reference: "126610LV")
+        let scan = try XCTUnwrap(updated.scan)
+        XCTAssertNil(scan.picture.bundledID)
+        XCTAssertTrue(scan.picture.isPending)
+
+        let scanner = StubScanner(
+            response: response,
+            artwork: [.ready(key: "lv", url: "https://example.invalid/lv.png")]
+        )
+        let state = makeState(scanner)
+        state.requestPicture(scan.picture)
+        for _ in 0..<200 where state.picture(for: scan).url == nil { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(state.picture(for: scan).url, "https://example.invalid/lv.png")
+    }
+
+    func testDeleteAccountAndResetCancelInFlightScanRequestsAndClearProgress() async throws {
+        let response = try ScanJSON.response(match: ScanJSON.unlisted, estimate: "null")
+        let scanner = StubScanner(
+            response: response,
+            artwork: Array(repeating: .pending(key: "k"), count: 10),
+            prices: Array(repeating: .pending, count: 10)
+        )
+        let state = AppState(
+            service: LocalWatchAppService(directory: directory),
+            authManager: AuthManager(client: nil),
+            scanner: scanner,
+            polling: ScanPolling(waits: Array(repeating: .seconds(5), count: 5))
+        )
+        let ticket = PriceTicket(scanID: "scan", modelID: nil)
+        state.requestPrice(ticket)
+        state.requestPicture(WatchPicture(scanID: "scan", modelID: nil))
+        XCTAssertTrue(state.isPricing(ticket))
+
+        state.resetToOnboarding()
+        XCTAssertFalse(state.isPricing(ticket))
+        XCTAssertNil(state.price(for: ticket))
+
+        state.requestPrice(ticket)
+        XCTAssertTrue(state.isPricing(ticket))
+        state.deleteAccount()
+        XCTAssertFalse(state.isPricing(ticket))
+        XCTAssertNil(state.price(for: ticket))
     }
 
     private func makeState(_ scanner: WatchScanning) -> AppState {

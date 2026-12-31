@@ -31,6 +31,8 @@ struct WatchArtworkView: View {
     var ownPhoto: Data? = nil
     var ownPhotoPath: String? = nil
     var size: CGFloat = 88
+    /// Optional smaller square used when falling back to `ownPhoto`, keeping edges clear of chrome.
+    var ownPhotoSize: CGFloat? = nil
     var presentation: Presentation = .thumbnail
 
     @Environment(\.watchPhoto) private var watchPhoto
@@ -114,10 +116,14 @@ struct WatchArtworkView: View {
 
     /// The overlay keeps a wide photo from stretching the tile.
     private func own(_ image: UIImage) -> some View {
-        Color.clear
+        let side = ownPhotoSize ?? size
+        return Color.clear
             .overlay { Image(uiImage: image).resizable().scaledToFill() }
-            .frame(maxWidth: presentation == .hero ? size : .infinity, maxHeight: .infinity)
-            .clipShape(RoundedRectangle(cornerRadius: size < 100 ? AppTheme.Radius.sm : AppTheme.Radius.md, style: .continuous))
+            .frame(
+                maxWidth: ownPhotoSize ?? (presentation == .hero ? size : .infinity),
+                maxHeight: ownPhotoSize ?? .infinity
+            )
+            .clipShape(RoundedRectangle(cornerRadius: side < 100 ? AppTheme.Radius.sm : AppTheme.Radius.md, style: .continuous))
     }
 
     private var frameWidth: CGFloat? {

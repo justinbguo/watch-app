@@ -282,7 +282,6 @@ final class WatchScanFlowTests: XCTestCase {
         XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .identifyingWatch, completedCount: 1), .active)
         XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .estimatingValue, completedCount: 2), .active)
         XCTAssertEqual(WatchScanIdentifyProgress.advancing(completedCount: 2), 3)
-        XCTAssertTrue(WatchScanIdentifyProgress.isComplete(3))
         XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .estimatingValue, completedCount: 3), .done)
         XCTAssertEqual(WatchScanIdentifyProgress.advancing(completedCount: 9), 3)
     }

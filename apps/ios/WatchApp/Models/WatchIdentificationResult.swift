@@ -41,21 +41,4 @@ struct WatchIdentificationResult: Codable, Hashable {
     var displayName: String {
         "\(brand) \(model)"
     }
-
-    func applyingManualOverride(
-        brand: String,
-        model: String,
-        referenceNumber: String,
-        estimatedMarketValueCents: Int?
-    ) -> WatchIdentificationResult {
-        var copy = self
-        copy.brand = brand
-        copy.model = model
-        copy.referenceNumber = referenceNumber
-        copy.estimatedMarketValueCents = estimatedMarketValueCents
-        if brand != self.brand || model != self.model || referenceNumber != self.referenceNumber {
-            copy.confidence = min(copy.confidence, 0.55)
-        }
-        return copy
-    }
 }

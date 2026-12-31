@@ -68,7 +68,11 @@ final class AuthManager: ObservableObject {
         let own = store.load().map { $0.isIssued(by: config.url) } == false
             ? KeychainSessionStore(account: "supabase.session.\(config.url.host ?? "")")
             : store
-        let client = SupabaseHTTPClient(configuration: config, initialSession: own.load())
+        let client = SupabaseHTTPClient(
+            configuration: config,
+            initialSession: own.load(),
+            onRefresh: { [own] in own.save($0) }
+        )
         return AuthManager(client: client, sessionStore: own)
     }
 

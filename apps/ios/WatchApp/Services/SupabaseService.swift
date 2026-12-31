@@ -395,8 +395,8 @@ func valuations(for watch: Watch, draft: WatchDraft, now: Date = Date()) -> [Wat
                 estimatedValueCents: valueCents,
                 currency: CurrencyMath.usd,
                 // The insert policy accepts `sample`, `manual` and `catalog` only.
-                source: draft.picture == nil ? "sample" : draft.identificationStatus == .manual ? "manual" : "catalog",
-                isSample: draft.picture == nil,
+                source: draft.identificationStatus == .manual ? "manual" : draft.picture == nil ? "sample" : "catalog",
+                isSample: draft.identificationStatus != .manual && draft.picture == nil,
                 createdAt: now
             )
         ]

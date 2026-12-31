@@ -13,7 +13,7 @@ struct AddWatchSheet: View {
 
     @State private var stage: AddWatchStage = AddWatchFlow.initialStage
     @State private var identification: WatchIdentificationResult?
-    /// Cropped and upright. The raw shot shows only until this is ready.
+    /// Cropped and upright JPEG.
     @State private var photoData: Data?
     @State private var photo: PreparedWatchPhoto?
     @State private var response: ScanResponse?
@@ -43,6 +43,7 @@ struct AddWatchSheet: View {
                 AddWatchCaptureView(
                     onSample: selectSample,
                     onPhoto: prepare,
+                    onError: { show(.failure(.unreadablePhoto)) },
                     onSearch: { move(to: AddWatchFlow.stageAfterOpeningSearch()) },
                     onDismiss: close
                 )
@@ -50,7 +51,10 @@ struct AddWatchSheet: View {
                 AddWatchSearchView(
                     query: $query,
                     onSelectReference: selectSample,
-                    onBack: { move(to: .camera) },
+                    onBack: {
+                        clearScan()
+                        move(to: .camera)
+                    },
                     onManual: openManualConfirm
                 )
             case .building:
@@ -163,7 +167,7 @@ struct AddWatchSheet: View {
         .onAppear { onStageChange(stage) }
         .onDisappear { work?.cancel() }
         .onChange(of: foundPrice) { _, price in
-            guard let price else { return }
+            guard identification?.scan != nil else { return }
             identification = identification?.withoutPrice().priced(price)
         }
         .onChange(of: stage) { _, newStage in
@@ -191,6 +195,7 @@ struct AddWatchSheet: View {
 
     private func clearScan() {
         work?.cancel()
+        work = nil
         sampleID = nil
         photoData = nil
         photo = nil
@@ -239,7 +244,14 @@ struct AddWatchSheet: View {
         return WatchPrice(ticket: scan.ticket, sources: scan.sources, pricedOn: scan.pricedOn, hasOtherColors: scan.hasOtherColors)
     }
 
-    private var picture: WatchPicture? { identification?.scan.map { appState.picture(for: $0) } }
+    private var picture: WatchPicture? {
+        ConfirmWatchPresentation.resolvedPicture(
+            identification: identification,
+            brand: brand,
+            model: model,
+            lookup: appState.picture(for:)
+        )
+    }
 
     private var outcome: ReelOutcome? {
         if let sampleID, identification != nil {
@@ -250,14 +262,13 @@ struct AddWatchSheet: View {
     }
 
     private func prepare(_ data: Data, _ reticle: ReticleFrame?) {
+        guard stage == .camera else { return }
         clearScan()
-        photoData = data
         move(to: AddWatchFlow.stageAfterCapture())
         work = Task {
             let prepared = await WatchPhotoPreparer.prepare(data, reticle: reticle)
             guard !Task.isCancelled else { return }
             guard let prepared else {
-                photoData = nil
                 return show(.failure(.unreadablePhoto))
             }
             photo = prepared
@@ -349,11 +360,14 @@ struct AddWatchSheet: View {
 
     private func setReference(_ value: String) {
         appState.track("scan_reference_set", properties: ["is_empty": "\(value.isEmpty)"])
-        identification = identification?.choosing(reference: value)
+        identification = identification?.applyingReference(value, price: appState.price)
         reference = value
         showsReference = false
-        guard let scan = identification?.scan, scan.reference != nil || scan.scanEstimate == nil else { return }
-        appState.requestPrice(scan.ticket)
+        guard let scan = identification?.scan else { return }
+        appState.requestPicture(scan.picture)
+        if scan.reference != nil || scan.scanEstimate == nil {
+            appState.requestPrice(scan.ticket)
+        }
     }
 
     private func openManualConfirm() {
@@ -423,14 +437,9 @@ struct AddWatchSheet: View {
     }
 
     private func resetForAnotherScan() {
-        work?.cancel()
-        work = nil
-        identification = nil
-        photoData = nil
-        photo = nil
-        response = nil
-        prompt = nil
-        sampleID = nil
+        clearScan()
+        showsReference = false
+        showsReport = false
         query = ""
         brand = ""
         model = ""
@@ -441,7 +450,6 @@ struct AddWatchSheet: View {
         condition = nil
         hasBox = nil
         hasPapers = nil
-        identifyingFinished = false
         errorMessage = nil
         move(to: .camera)
     }
@@ -517,10 +525,7 @@ struct AddWatchSearchView: View {
             }
             .scrollIndicators(.hidden)
         }
-            Color.clear
-                .frame(width: 1, height: 1)
-                .accessibilityElement()
-                .accessibilityIdentifier("add-watch-search-stage")
+            AccessibilityStageMarker(identifier: "add-watch-search-stage")
         }
         .watchScreenBackground()
     }
@@ -550,7 +555,7 @@ struct AddWatchSearchView: View {
                     } label: {
                         catalogReferenceRow(sample, showsDivider: index < matches.count - 1)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(QuietButtonStyle())
                     .accessibilityIdentifier("add-watch-catalog-\(sample.id)")
                     .accessibilityLabel(sample.displayName)
                 }
@@ -596,14 +601,15 @@ struct AddWatchCaptureView: View {
     var onSample: (SampleWatchReference) -> Void
     /// The frame is `nil` for library photos, which have no reticle.
     var onPhoto: (Data, ReticleFrame?) -> Void
+    var onError: () -> Void = {}
     var onSearch: () -> Void
     var onDismiss: () -> Void
 
     @AppStorage("hasUsedCameraSearch") private var hasUsedSearch = false
     @State private var pickerItem: PhotosPickerItem?
+    @State private var pickerTask: Task<Void, Never>?
     @State private var showPhotoPicker = false
     @State private var cameraAuthorized = false
-    @State private var capturedPreview: UIImage?
     @State private var torchOn = false
     @State private var libraryThumbnail: UIImage?
     @State private var previewFrame: CGRect = .zero
@@ -649,15 +655,27 @@ struct AddWatchCaptureView: View {
         .onAppear(perform: prepareCamera)
         .onChange(of: pickerItem) { _, newItem in
             guard let newItem else { return }
-            Task {
-                if let data = try? await newItem.loadTransferable(type: Data.self) {
-                    await MainActor.run {
-                        libraryThumbnail = UIImage(data: data)
-                        onPhoto(data, nil)
-                    }
+            pickerTask?.cancel()
+            pickerTask = Task {
+                defer {
+                    pickerItem = nil
+                    pickerTask = nil
                 }
+                guard let data = try? await newItem.loadTransferable(type: Data.self) else {
+                    guard !Task.isCancelled else { return }
+                    onError()
+                    return
+                }
+                let maxPixels = Int(AppTheme.Layout.cameraLibraryThumb * 3)
+                let thumb = await Task.detached(priority: .userInitiated) {
+                    PhotoCache.thumbnail(from: data, maxPixels: maxPixels)
+                }.value
+                guard !Task.isCancelled else { return }
+                libraryThumbnail = thumb
+                onPhoto(data, nil)
             }
         }
+        .onDisappear { pickerTask?.cancel() }
         .background(alignment: .topLeading) {
             AccessibilityStageMarker(identifier: "add-watch-camera-stage")
         }
@@ -666,16 +684,14 @@ struct AddWatchCaptureView: View {
     private var livePreview: some View {
         ZStack {
             Color.black
-            if let capturedPreview {
-                Image(uiImage: capturedPreview)
-                    .resizable()
-                    .scaledToFill()
-            } else if usesSimulatorCapture {
+            if usesSimulatorCapture {
                 Color.black
             } else if cameraAuthorized {
                 CameraPreviewView(torchOn: torchOn) { data in
                     if let data {
                         onPhoto(data, reticleFrame)
+                    } else {
+                        onError()
                     }
                 }
             } else {
@@ -938,6 +954,9 @@ struct CameraPreviewView: UIViewRepresentable {
         private let sessionQueue = DispatchQueue(label: "timebox.camera.session")
         private var observer: NSObjectProtocol?
         private var device: AVCaptureDevice?
+        private var lastTorchOn: Bool?
+        private var isCapturing = false
+        private var isStopped = false
 
         func attach(to view: PreviewView) {
             view.previewLayer.session = session
@@ -950,13 +969,14 @@ struct CameraPreviewView: UIViewRepresentable {
                 self?.capture()
             }
             sessionQueue.async { [weak self, session, output] in
+                guard let self, !self.isStopped else { return }
                 session.beginConfiguration()
                 session.sessionPreset = .photo
                 if let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
                    let input = try? AVCaptureDeviceInput(device: device),
                    session.canAddInput(input) {
                     session.addInput(input)
-                    self?.device = device
+                    self.device = device
                 }
                 if session.canAddOutput(output) {
                     session.addOutput(output)
@@ -970,11 +990,12 @@ struct CameraPreviewView: UIViewRepresentable {
 
         func setTorch(_ on: Bool) {
             sessionQueue.async { [weak self] in
-                guard let device = self?.device, device.hasTorch else { return }
+                guard let self, self.lastTorchOn != on, let device = self.device, device.hasTorch else { return }
                 do {
                     try device.lockForConfiguration()
                     device.torchMode = on ? .on : .off
                     device.unlockForConfiguration()
+                    self.lastTorchOn = on
                 } catch {
                     return
                 }
@@ -982,18 +1003,29 @@ struct CameraPreviewView: UIViewRepresentable {
         }
 
         func capture() {
-            sessionQueue.async { [session, output] in
-                guard session.isRunning else { return }
+            sessionQueue.async { [weak self, session, output] in
+                guard let self, !self.isStopped, !self.isCapturing, session.isRunning else { return }
+                self.isCapturing = true
                 output.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
             }
         }
 
         func stop() {
+            onPhoto = nil
             if let observer {
                 NotificationCenter.default.removeObserver(observer)
+                self.observer = nil
             }
-            setTorch(false)
-            sessionQueue.async { [session] in
+            sessionQueue.async { [weak self, session] in
+                guard let self else { return }
+                self.isStopped = true
+                self.isCapturing = false
+                if let device = self.device, device.hasTorch, self.lastTorchOn == true {
+                    try? device.lockForConfiguration()
+                    device.torchMode = .off
+                    device.unlockForConfiguration()
+                    self.lastTorchOn = false
+                }
                 if session.isRunning {
                     session.stopRunning()
                 }
@@ -1005,9 +1037,13 @@ struct CameraPreviewView: UIViewRepresentable {
             didFinishProcessingPhoto photo: AVCapturePhoto,
             error: Error?
         ) {
-            let data = photo.fileDataRepresentation()
-            DispatchQueue.main.async {
-                self.onPhoto?(data)
+            let data = error == nil ? photo.fileDataRepresentation() : nil
+            sessionQueue.async { [weak self] in
+                guard let self, !self.isStopped else { return }
+                self.isCapturing = false
+                DispatchQueue.main.async {
+                    self.onPhoto?(data)
+                }
             }
         }
     }

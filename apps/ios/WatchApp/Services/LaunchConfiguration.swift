@@ -62,12 +62,12 @@ enum LaunchConfiguration {
         shortensScan ? 160_000_000 : 720_000_000
     }
 
-    /// How long the onboarding scan rests on its match.
+    /// How long the scan reel rests on its match before advancing.
     static var scanMatchHoldNanoseconds: UInt64 {
         shortensScan ? 120_000_000 : 800_000_000
     }
 
-    /// Gap between labels on the result reveal. The whole reveal takes 8 beats, near 3.6 s.
+    /// Gap between labels on the result reveal.
     static var scanRevealBeatNanoseconds: UInt64 {
         shortensScan ? 60_000_000 : 450_000_000
     }

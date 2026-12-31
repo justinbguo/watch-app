@@ -13,6 +13,13 @@ final class ScanProgressStore {
     /// Kept in memory only, because eBay's listings may not be saved.
     var reports: [PriceTicket: PriceReport] = [:]
     var pricing: Set<PriceTicket> = []
+
+    func clear() {
+        pictures.removeAll()
+        prices.removeAll()
+        reports.removeAll()
+        pricing.removeAll()
+    }
 }
 
 @MainActor
@@ -61,6 +68,7 @@ final class AppState: ObservableObject {
     private let polling: ScanPolling
     private let scanProgress = ScanProgressStore()
     private var pictureRequests: [String: Task<Void, Never>] = [:]
+    private var priceRequests: [PriceTicket: Task<Void, Never>] = [:]
     @Published var lastPurchaseError: String?
     private var cloudSync: CloudSync?
     private var feedSync: FeedSync?
@@ -521,7 +529,7 @@ final class AppState: ObservableObject {
         guard picture.isPending, let scanID = picture.scanID, pictureRequests[scanID] == nil else { return }
         pictureRequests[scanID] = Task { [weak self, scanner, polling] in
             let artwork = await polling.result(scanID: scanID, modelID: picture.modelID, scanner: scanner)
-            guard let self else { return }
+            guard let self, !Task.isCancelled else { return }
             pictureRequests[scanID] = nil
             // Still pending after the last check. The next launch asks again.
             guard let artwork else { return }
@@ -571,9 +579,10 @@ final class AppState: ObservableObject {
     private func startPriceRequest(_ ticket: PriceTicket) {
         guard scanProgress.pricing.insert(ticket).inserted else { return }
         let start = ContinuousClock.now
-        Task { [weak self, scanner, polling] in
+        priceRequests[ticket] = Task { [weak self, scanner, polling] in
             let answer = await polling.price(ticket, scanner: scanner)
-            guard let self else { return }
+            guard let self, !Task.isCancelled else { return }
+            priceRequests[ticket] = nil
             scanProgress.pricing.remove(ticket)
             if let report = answer?.report { scanProgress.reports[ticket] = report }
             guard case .ready(let estimate) = answer?.price, estimate.valueCents > 0 else {
@@ -589,6 +598,14 @@ final class AppState: ObservableObject {
             }
             if updatedWatch { refresh() }
         }
+    }
+
+    private func cancelScanRequests() {
+        pictureRequests.values.forEach { $0.cancel() }
+        pictureRequests.removeAll()
+        priceRequests.values.forEach { $0.cancel() }
+        priceRequests.removeAll()
+        scanProgress.clear()
     }
 
     /// Asks again for recent watches with no value. The server answers from its cache for 30 days, so this stays cheap.
@@ -1161,6 +1178,7 @@ final class AppState: ObservableObject {
 
     func resetToOnboarding() {
         TrialReminder.cancel()
+        cancelScanRequests()
         service.resetForTesting()
         paywallPlacement = nil
         showNotificationPrompt = false
@@ -1176,6 +1194,7 @@ final class AppState: ObservableObject {
 
     func deleteAccount() {
         TrialReminder.cancel()
+        cancelScanRequests()
         service.deleteAccount()
         WatchPictureStore.shared.removeAll()
         paywallPlacement = nil

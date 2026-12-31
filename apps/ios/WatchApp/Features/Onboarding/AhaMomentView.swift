@@ -18,6 +18,21 @@ enum ConfirmWatchPresentation {
     ) -> Int? {
         CurrencyMath.cents(fromDollarString: estimatedValue) ?? identification?.estimatedMarketValueCents
     }
+
+    /// Drops the scanned picture when the collector renamed the watch, so a late image never overwrites it.
+    static func resolvedPicture(
+        identification: WatchIdentificationResult?,
+        brand: String,
+        model: String,
+        lookup: (ScanDetails) -> WatchPicture
+    ) -> WatchPicture? {
+        guard let identification,
+              !identification.isRenamed(brand: brand, model: model),
+              let scan = identification.scan else {
+            return nil
+        }
+        return lookup(scan)
+    }
 }
 
 /// Confirm Watch. The page before it covered the watch and its price, so this one only asks what the owner knows.
@@ -111,8 +126,8 @@ struct AhaMomentView: View {
             OnboardingFooter(background: AppTheme.ScanPage.ground, bottomPadding: AppTheme.Space.lg) {
                 PrimaryButton(title: "Save to collection", accessibilityID: "aha-save", action: onConfirm)
             }
+            .environment(\.primaryButtonKind, colorScheme == .dark ? .white : .emerald)
         }
-        .environment(\.primaryButtonKind, colorScheme == .dark ? .white : .emerald)
         .background { ScanPageBackground().ignoresSafeArea() }
         .overlay(alignment: .topTrailing) {
             if let onClose {
@@ -122,6 +137,7 @@ struct AhaMomentView: View {
         }
         .customPopup(isPresented: $showsStory, style: .tray, accessibilityID: "watch-story-tray") {
             WatchStoryTray(notes: $notes, onClose: { showsStory = false })
+                .environment(\.primaryButtonKind, .emerald)
         }
         .scrollDismissesKeyboard(.immediately)
         // Scrolling alone misses swipes that start on a switch or the save button.
@@ -177,7 +193,7 @@ struct AhaMomentView: View {
                         .font(AppTheme.Typography.mono(size: 13, weight: .medium))
                         .tracking(AppTheme.Tracking.numeric)
                         .foregroundStyle(AppTheme.ScanPage.dim)
-                        .accessibilityIdentifier("field-reference")
+                        .accessibilityIdentifier(allowsIdentityEditing ? "aha-reference-preview" : "field-reference")
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -204,7 +220,7 @@ struct AhaMomentView: View {
                         .background(isSelected ? AppTheme.ScanPage.ink : .clear, in: Capsule())
                         .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(QuietButtonStyle())
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .accessibilityIdentifier("condition-\(option.lowercased())")
             }
@@ -278,7 +294,7 @@ struct AhaMomentView: View {
             .frame(minHeight: 50)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(QuietButtonStyle())
         .accessibilityIdentifier("aha-story")
     }
 
@@ -469,51 +485,59 @@ struct WatchSavedView: View {
     }
 
     var body: some View {
-        VStack(spacing: AppTheme.Space.lg) {
-            Spacer(minLength: AppTheme.Space.md)
-            VStack(spacing: AppTheme.Space.xxs) {
-                Text("Your collection is worth about")
-                    .font(AppTheme.Typography.callout)
-                    .foregroundStyle(AppTheme.ScanPage.dim)
-                Text(CurrencyMath.formatUSD(cents: collectionTotalCents))
-                    .font(AppTheme.Typography.mono(size: 50, weight: .bold))
-                    .tracking(AppTheme.Tracking.hero)
-                    .foregroundStyle(AppTheme.ScanPage.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .accessibilityIdentifier("saved-collection-total")
-                if let gainCents {
-                    (Text(CurrencyMath.formatUSD(cents: abs(gainCents)))
-                        .foregroundStyle(gainCents < 0 ? AppTheme.Color.negative : AppTheme.ScanPage.accent)
-                        .fontWeight(.semibold)
-                    + Text(gainCents < 0 ? " less than you paid" : " more than you paid"))
-                        .font(AppTheme.Typography.feedMeta)
-                        .foregroundStyle(AppTheme.ScanPage.dim)
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: AppTheme.Space.lg) {
+                    Spacer(minLength: AppTheme.Space.sm)
+                    VStack(spacing: AppTheme.Space.xxs) {
+                        Text("Your collection is worth about")
+                            .font(AppTheme.Typography.callout)
+                            .foregroundStyle(AppTheme.ScanPage.dim)
+                        Text(CurrencyMath.formatUSD(cents: collectionTotalCents))
+                            .font(AppTheme.Typography.mono(size: 50, weight: .bold))
+                            .tracking(AppTheme.Tracking.hero)
+                            .foregroundStyle(AppTheme.ScanPage.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .accessibilityIdentifier("saved-collection-total")
+                        if let gainCents {
+                            (Text(CurrencyMath.formatUSD(cents: abs(gainCents)))
+                                .font(AppTheme.Typography.mono(size: 13, weight: .semibold))
+                                .foregroundStyle(gainCents < 0 ? AppTheme.Color.negative : AppTheme.ScanPage.accent)
+                            + Text(gainCents < 0 ? " less than you paid" : " more than you paid")
+                                .font(AppTheme.Typography.feedMeta))
+                                .foregroundStyle(AppTheme.ScanPage.dim)
+                        }
+                    }
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, AppTheme.Space.lg)
+
+                    watchBox(maxHeight: min(316, max(180, proxy.size.height * 0.44)))
+
+                    VStack(spacing: AppTheme.Space.xxs) {
+                        Text("\(shortName) is in the box")
+                            .font(AppTheme.Typography.title3)
+                            .tracking(AppTheme.Tracking.title)
+                            .foregroundStyle(AppTheme.ScanPage.ink)
+                            .accessibilityIdentifier("saved-watch-title")
+                        if let rangeText {
+                            Text(rangeText)
+                                .font(AppTheme.Typography.mono(size: 13, weight: .medium))
+                                .tracking(AppTheme.Tracking.numeric)
+                                .foregroundStyle(AppTheme.ScanPage.dim)
+                        }
+                    }
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, AppTheme.Space.lg)
+
+                    Spacer(minLength: AppTheme.Space.sm)
                 }
+                .padding(.vertical, AppTheme.Space.sm)
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
             }
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, AppTheme.Space.lg)
-
-            watchBox
-
-            VStack(spacing: AppTheme.Space.xxs) {
-                Text("\(shortName) is in the box")
-                    .font(AppTheme.Typography.title3)
-                    .tracking(AppTheme.Tracking.title)
-                    .foregroundStyle(AppTheme.ScanPage.ink)
-                    .accessibilityIdentifier("saved-watch-title")
-                if let rangeText {
-                    Text(rangeText)
-                        .font(AppTheme.Typography.feedMeta)
-                        .foregroundStyle(AppTheme.ScanPage.dim)
-                }
-            }
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, AppTheme.Space.lg)
-
-            Spacer(minLength: AppTheme.Space.sm)
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             OnboardingFooter(background: AppTheme.ScanPage.ground, bottomPadding: AppTheme.Space.md) {
                 PrimaryButton(title: "See my collection", accessibilityID: "saved-done", action: onDone)
@@ -524,15 +548,15 @@ struct WatchSavedView: View {
                     action: onScanAnother
                 )
             }
+            .environment(\.primaryButtonKind, colorScheme == .dark ? .white : .emerald)
         }
-        .environment(\.primaryButtonKind, colorScheme == .dark ? .white : .emerald)
         .background { ScanPageBackground().ignoresSafeArea() }
         .background(alignment: .topLeading) {
             AccessibilityStageMarker(identifier: "watch-saved")
         }
     }
 
-    private var watchBox: some View {
+    private func watchBox(maxHeight: CGFloat) -> some View {
         WatchArtworkView(
             brand: brand,
             reference: reference,
@@ -540,11 +564,11 @@ struct WatchSavedView: View {
             isOwned: slug == nil,
             picture: picture,
             ownPhoto: photoData,
-            size: 316,
+            size: maxHeight,
             presentation: .plain
         )
         .shadow(color: .black.opacity(0.32), radius: 14, y: 10)
-        .frame(height: 340)
+        .frame(height: maxHeight + AppTheme.Space.lg)
     }
 }
 

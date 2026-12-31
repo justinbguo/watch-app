@@ -250,10 +250,6 @@ enum WatchScanIdentifyProgress {
     static func advancing(completedCount: Int) -> Int {
         min(max(completedCount, 0) + 1, steps.count)
     }
-
-    static func isComplete(_ completedCount: Int) -> Bool {
-        completedCount >= steps.count
-    }
 }
 
 enum WatchScanAttributeKind: String, Equatable {
@@ -286,8 +282,6 @@ struct WatchScanResultModel: Equatable {
     /// `nil` when no price is known.
     var estimatedMarketValueCents: Int?
     var attributes: [WatchScanAttribute]
-    var artworkStyle: WatchArtworkStyle
-    var catalogID: String?
     var sample: SampleWatchReference?
     /// Set when the answer came from a photo.
     var scan: ScanDetails? = nil
@@ -323,7 +317,7 @@ enum WatchScanCatalog {
                     && $0.model == identification.model
                     && $0.referenceNumber == identification.referenceNumber
             }
-        let facts = facts(for: resolvedSample, identification: identification)
+        let facts = facts(for: resolvedSample)
         return WatchScanResultModel(
             brand: identification.brand,
             model: identification.model,
@@ -335,8 +329,6 @@ enum WatchScanCatalog {
                 caseSize: resolvedSample?.caseSize ?? "—",
                 facts: facts
             ),
-            artworkStyle: identification.artworkStyle,
-            catalogID: identification.catalogID ?? resolvedSample?.id,
             sample: resolvedSample
         )
     }
@@ -357,8 +349,6 @@ enum WatchScanCatalog {
             attributes: traits.compactMap { kind, label, raw in
                 ScanTraits.label(raw).map { WatchScanAttribute(kind: kind, label: label, value: $0) }
             },
-            artworkStyle: identification.artworkStyle,
-            catalogID: nil,
             sample: nil,
             scan: scan
         )
@@ -379,10 +369,7 @@ enum WatchScanCatalog {
         ]
     }
 
-    static func facts(
-        for sample: SampleWatchReference?,
-        identification: WatchIdentificationResult
-    ) -> WatchScanFacts {
+    static func facts(for sample: SampleWatchReference?) -> WatchScanFacts {
         if let sample, let known = knownFacts[sample.id] {
             return known
         }

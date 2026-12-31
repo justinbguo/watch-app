@@ -79,20 +79,26 @@ struct EditWatchSheet: View {
         updated.hasBox = hasBox
         updated.hasPapers = hasPapers
         updated.monthBought = monthBought
-        // The picture was made for the old name.
-        // A price still to come was asked for under the old name.
-        if updated.brand != watch.brand || updated.model != watch.model, updated.price?.sources.isEmpty == true {
-            updated.price = nil
-        }
-        if watch.picture != nil, updated.brand != watch.brand || updated.model != watch.model {
-            updated.picture = .unavailable
-        }
+        updated = Self.reconcilingScanMetadata(updated: updated, original: watch)
         do {
             try appState.updateWatch(updated)
             close()
         } catch {
             errorMessage = "Could not save those changes."
         }
+    }
+
+    static func reconcilingScanMetadata(updated: Watch, original: Watch) -> Watch {
+        var result = updated
+        let nameChanged = result.brand != original.brand || result.model != original.model
+        let referenceChanged = result.reference != original.reference
+        if nameChanged || (referenceChanged && result.price?.ticket.reference != result.reference) {
+            result.price = nil
+        }
+        if original.picture != nil, nameChanged {
+            result.picture = .unavailable
+        }
+        return result
     }
 
     private func close() {

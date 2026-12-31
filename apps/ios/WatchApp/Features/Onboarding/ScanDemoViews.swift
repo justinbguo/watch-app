@@ -73,9 +73,9 @@ struct WatchScanResultView: View {
             OnboardingFooter(background: AppTheme.ScanPage.ground, bottomPadding: AppTheme.Space.lg) {
                 PrimaryButton(title: "Continue", accessibilityID: "scan-result-continue", action: onContinue)
             }
+            // Daylight uses an emerald button; Evening, on the green stage, uses a white one.
+            .environment(\.primaryButtonKind, colorScheme == .dark ? .white : .emerald)
         }
-        // Daylight uses an emerald button; Evening, on the green stage, uses a white one.
-        .environment(\.primaryButtonKind, colorScheme == .dark ? .white : .emerald)
         .background { ScanPageBackground().ignoresSafeArea() }
         .overlay(alignment: .topTrailing) {
             if let onClose {
@@ -92,6 +92,7 @@ struct WatchScanResultView: View {
                 onFix: onFix.map { action in { showsDetails = false; action() } },
                 onClose: { showsDetails = false }
             )
+            .environment(\.primaryButtonKind, .emerald)
         }
         .task { await reveal() }
     }
@@ -121,16 +122,19 @@ struct WatchScanResultView: View {
         if let artworkSample {
             CatalogWatchArtwork(sample: artworkSample, size: height)
                 .shadow(color: .black.opacity(0.45), radius: 20, y: 14)
-                .environment(\.colorScheme, .dark)
         } else {
-            let artwork = WatchArtworkView(
-                brand: result.brand, reference: result.referenceNumber, picture: picture, ownPhoto: photoData, presentation: .plain
-            )
             // A photo is a full square, so it keeps clear of the screen edges and the close button.
-            let photoSide = min(height - AppTheme.TapTarget.minimum * 2.5, width - AppTheme.Space.xl * 2)
-            artwork.sized(artwork.showsOwnPhoto ? max(0, photoSide) : height)
-                .shadow(color: .black.opacity(0.45), radius: 20, y: 14)
-            .environment(\.colorScheme, .dark)
+            let photoSide = max(0, min(height - AppTheme.TapTarget.minimum * 2.5, width - AppTheme.Space.xl * 2))
+            WatchArtworkView(
+                brand: result.brand,
+                reference: result.referenceNumber,
+                picture: picture,
+                ownPhoto: photoData,
+                size: height,
+                ownPhotoSize: photoSide,
+                presentation: .plain
+            )
+            .shadow(color: .black.opacity(0.45), radius: 20, y: 14)
         }
     }
 
@@ -188,7 +192,8 @@ struct WatchScanResultView: View {
                     .fill(AppTheme.StageTag.fill)
                     .frame(width: 9, height: 9)
                     .shadow(color: .black.opacity(0.5), radius: 3)
-                    .scaleEffect(isShown ? 1 : 0)
+                    .scaleEffect(isShown || reduceMotion ? 1 : 0.95)
+                    .opacity(isShown ? 1 : 0)
                     .position(start)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(label.value).font(AppTheme.Typography.watchRowTitle)
@@ -259,7 +264,7 @@ struct WatchScanResultView: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(QuietButtonStyle())
         .padding(.top, AppTheme.Space.xs)
         .accessibilityIdentifier("scan-result-details")
     }
@@ -493,28 +498,24 @@ private struct RollingPriceText: View, Animatable {
     private static func dollars(_ cents: Double) -> String { CurrencyMath.formatUSD(cents: Int(cents / 100) * 100) }
 }
 
-/// Full-watch hero that always scales to fit. Catalog PNGs and photos keep
-/// the dial, case, and strap visible instead of filling a short crop.
+/// Square scan preview for `BuildingCollectionView`: cropped photo when present, otherwise a catalog cutout.
 struct WatchScanHeroArtwork: View {
     var sample: SampleWatchReference? = nil
     var photoData: Data? = nil
     var size: CGFloat
-    var fillsWidth: Bool = true
-    /// Crops a photo to fill the frame instead of showing all of it.
-    var fillsPhoto = false
 
     var body: some View {
         Group {
             if let photoData, let image = PhotoCache.image(from: photoData) {
                 Image(uiImage: image)
                     .resizable()
-                    .aspectRatio(contentMode: fillsPhoto ? .fill : .fit)
+                    .scaledToFill()
             } else if let sample {
                 WatchArtworkView(sample: sample, size: size, presentation: .plain)
             }
         }
-        .frame(maxWidth: fillsWidth ? .infinity : size)
-        .frame(width: fillsWidth ? nil : size, height: size)
+        .frame(maxWidth: .infinity)
+        .frame(height: size)
         .accessibilityHidden(true)
     }
 }
@@ -589,7 +590,7 @@ private struct ScanDetailsTray: View {
             .padding(.vertical, AppTheme.Space.md)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(QuietButtonStyle())
         .accessibilityIdentifier(id)
     }
 }

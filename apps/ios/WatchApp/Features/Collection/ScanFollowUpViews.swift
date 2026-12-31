@@ -212,6 +212,7 @@ struct ReferenceTray: View {
     @State private var scannedRefs: [String] = []
     @State private var isReadingPhoto = false
     @State private var scanNote: String?
+    @State private var ocrTask: Task<Void, Never>?
 
     init(
         current: String,
@@ -255,10 +256,11 @@ struct ReferenceTray: View {
                                 } label: {
                                     Text(ref)
                                         .font(AppTheme.Typography.mono(size: 13, weight: .medium))
+                                        .foregroundStyle(AppTheme.Color.hairlineGhostLabel)
                                         .padding(.horizontal, AppTheme.Space.sm)
                                         .padding(.vertical, AppTheme.Space.xs)
                                 }
-                                .buttonStyle(HairlineGhostButtonStyle())
+                                .buttonStyle(HairlineGhostButtonStyle(shape: .capsule, expandsHitTarget: true))
                                 .accessibilityIdentifier("reference-chip-\(ref)")
                             }
                         }
@@ -267,28 +269,38 @@ struct ReferenceTray: View {
                 }
             }
             PhotosPicker(selection: $pickedPhoto, matching: .images) {
-                HStack(spacing: AppTheme.Space.xs) {
-                    Image(systemName: "text.viewfinder")
-                    Text(isReadingPhoto ? "Reading photo..." : "Read from caseback photo")
-                }
-                .font(AppTheme.Typography.inter(size: 14, weight: .medium, relativeTo: .callout))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, AppTheme.Space.sm)
+                HairlineGhostLabel(
+                    content: .iconAndText(
+                        icon: "text.viewfinder",
+                        title: isReadingPhoto ? "Reading photo..." : "Read from caseback photo"
+                    ),
+                    size: .standard,
+                    isLoading: isReadingPhoto
+                )
+                .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button)
             }
-            .buttonStyle(HairlineGhostButtonStyle())
+            .buttonStyle(HairlineGhostButtonStyle(shape: .capsule))
             .disabled(isReadingPhoto)
+            .opacity(isReadingPhoto ? AppTheme.FlatButton.disabledOpacity : 1)
             .accessibilityIdentifier("reference-scan-caseback")
             .onChange(of: pickedPhoto) { _, item in
                 guard let item else { return }
+                ocrTask?.cancel()
                 isReadingPhoto = true
                 scanNote = nil
-                Task {
-                    defer { isReadingPhoto = false; pickedPhoto = nil }
+                ocrTask = Task {
+                    defer {
+                        isReadingPhoto = false
+                        pickedPhoto = nil
+                        ocrTask = nil
+                    }
                     guard let data = try? await item.loadTransferable(type: Data.self) else {
+                        guard !Task.isCancelled else { return }
                         scanNote = "Could not open that photo."
                         return
                     }
                     let refs = await WatchPhotoPreparer.readReferences(in: data)
+                    guard !Task.isCancelled else { return }
                     scannedRefs = refs
                     if let first = refs.first {
                         typed = first
@@ -297,6 +309,7 @@ struct ReferenceTray: View {
                     }
                 }
             }
+            .onDisappear { ocrTask?.cancel() }
             if let scanNote {
                 Text(scanNote)
                     .font(AppTheme.Typography.caption)
