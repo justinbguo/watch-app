@@ -7,6 +7,7 @@ import {
   drawableModelIds,
   loadMemory,
   loadModel,
+  loadModelReferenceValues,
   loadScanPhoto,
   memoryKey,
   rememberWatch,
@@ -66,6 +67,16 @@ Deno.test("a scan may only draw a model it matched", () => {
   assertEquals(drawableModelIds({ kind: "choose", options: [option("a"), option("b"), option("a")] }), ["a", "b"]);
   assertEquals(drawableModelIds({ kind: "unlisted", brand: "A", name: "B" }), []);
   assertEquals(drawableModelIds({ kind: "unknown" }), []);
+});
+
+Deno.test("loadModelReferenceValues keeps only positive latest prices", async () => {
+  const admin = {
+    rpc: () => Promise.resolve({
+      data: [{ value_usd: "1000" }, { value_usd: 1200 }, { value_usd: 0 }, { value_usd: "nope" }],
+      error: null,
+    }),
+  } as unknown as SupabaseClient;
+  assertEquals(await loadModelReferenceValues(admin, "rolex-submariner"), [1000, 1200]);
 });
 
 Deno.test("loadModel throws on database error and returns null when missing", async () => {

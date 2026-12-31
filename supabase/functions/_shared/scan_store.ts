@@ -74,6 +74,15 @@ export async function loadModel(admin: SupabaseClient, id: string): Promise<Cano
   return data;
 }
 
+/** Latest smoothed dollar value of each priced version of one model. */
+export async function loadModelReferenceValues(admin: SupabaseClient, modelId: string): Promise<number[]> {
+  const { data, error } = await admin.rpc("latest_model_reference_values", { p_model_id: modelId });
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as { value_usd: number | string }[])
+    .map((row) => Number(row.value_usd))
+    .filter((n) => Number.isFinite(n) && n > 0);
+}
+
 export async function estimateValue(
   admin: SupabaseClient,
   modelId: string,

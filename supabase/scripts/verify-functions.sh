@@ -40,6 +40,7 @@ cat >"$ENV_FILE" <<EOF
 SUPERWALL_WEBHOOK_SECRET=$TEST_WEBHOOK_SECRET
 LOCAL_AI_STANDIN_URL=http://host.docker.internal:$STANDIN_PORT
 OPENAI_API_KEY=local-standin
+OPENROUTER_API_KEY=local-standin
 GOOGLE_VISION_API_KEY=local-standin
 EBAY_CLIENT_ID=local-standin
 EBAY_CLIENT_SECRET=local-standin
@@ -212,15 +213,17 @@ expect 400 "$(post identify-watch "$ACCESS_TOKEN" "{\"image_base64\":\"$HEIC_B64
 UNKNOWN="$(expect 200 "$(scan "$ACCESS_TOKEN" unknown)")"
 assert_json "$UNKNOWN" 'd["match"]["kind"] == "unknown" and d["quota_remaining_24h"] == 1'
 FALLBACK="$(expect 200 "$(scan "$ACCESS_TOKEN" fallback)")"
-assert_json "$FALLBACK" 'd["match"]["kind"] == "sure" and d["model_used"] == "gpt-6.1-terra"'
+assert_json "$FALLBACK" 'd["match"]["kind"] == "sure" and d["model_used"] == "google/gemini-4-hydrogen"'
 OVER="$(expect 429 "$(scan "$ACCESS_TOKEN" sure)")"
 assert_json "$OVER" 'd["error"]["code"] == "rate_limited" and d["error"]["details"]["remaining_24h"] == 0'
 
 sleep 3 # Costs are written after the answer is sent.
-COSTS="$(curl -fsS "$API_URL/rest/v1/ai_calls?user_id=eq.$USER_ID&kind=eq.scan&status=eq.ok&select=cost_usd" \
+COSTS="$(curl -fsS "$API_URL/rest/v1/ai_calls?user_id=eq.$USER_ID&kind=in.(scan,look)&status=eq.ok&select=kind,cost_usd" \
   -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY")"
-# Watch scans read twice when unconfirmed (fallback includes primary's billed bad reply); no watch reads once.
-assert_json "$COSTS" 'sorted(c["cost_usd"] for c in d) == [0.0041, 0.0082, 0.0082, 0.0082, 0.0082]'
+# First reads sit on scan rows. A second look has its own look row. No watch reads once and skips search.
+# Fallback: gpt-6.2-sol bad reply $0.0041 plus Gemini $0.003075.
+assert_json "$COSTS" 'sorted(c["cost_usd"] for c in d if c["kind"]=="scan") == [0.0041, 0.0041, 0.0041, 0.0041, 0.007175]'
+assert_json "$COSTS" 'sorted(c["cost_usd"] for c in d if c["kind"]=="look") == [0.003075, 0.0041, 0.0041, 0.0041]'
 
 LOOKUP_USER="$(new_user)"
 OBSCURE="$(expect 200 "$(scan "$(field "$LOOKUP_USER" '["access_token"]')" obscure)")"
@@ -228,7 +231,7 @@ assert_json "$OBSCURE" 'd["match"]["kind"] == "unlisted" and d["match"]["name"] 
 sleep 1
 LOOKUP_COSTS="$(curl -fsS "$API_URL/rest/v1/ai_calls?user_id=eq.$(field "$LOOKUP_USER" '["user"]["id"]')&select=kind,status,cost_usd" \
   -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY")"
-assert_json "$LOOKUP_COSTS" 'sorted((c["kind"], c["status"], c["cost_usd"]) for c in d) == [("lookup", "ok", 0.0035), ("scan", "ok", 0.0082)]'
+assert_json "$LOOKUP_COSTS" 'sorted((c["kind"], c["status"], c["cost_usd"]) for c in d) == [("look", "ok", 0.0041), ("lookup", "ok", 0.0035), ("scan", "ok", 0.0041)]'
 
 echo "==> 5b. POST /functions/v1/watch-artwork (shared, drawn once, photo deleted)"
 OTHER_JSON="$(new_user)"

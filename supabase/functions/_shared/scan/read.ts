@@ -50,6 +50,8 @@ const USD_PER_M: Record<string, readonly [number, number]> = {
   "gpt-6-luna": [0.10, 0.50],
   "gpt-6.1-terra": [1, 5],
   "gpt-6.2-sol": [2, 10],
+  "google/gemini-4-hydrogen": [1.50, 7.50],
+  "google/gemini-3.8-flash": [0.75, 3.75],
 };
 
 /** Throws for a model with no known price, so a cost is never reported as $0 by mistake. */
@@ -58,6 +60,9 @@ export function textCost(model: string, input: number, output: number): number {
   if (!price) throw new AiError("no_price", `No price is set for ${model}, so its cost can't be counted.`);
   return (input * price[0] + output * price[1]) / 1e6;
 }
+
+export const scanVendor = (model: string): "openai" | "openrouter" =>
+  model.includes("/") ? "openrouter" : "openai";
 
 const STRINGS = ["brand", "model_family", "variant"] as const;
 const LISTS = ["complications", "visible_dial_text", "optional_candidate_refs"] as const;

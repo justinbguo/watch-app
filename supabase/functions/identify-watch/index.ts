@@ -11,7 +11,7 @@ import {
 } from "../_shared/http.ts";
 import { lookKey, lookOf } from "../_shared/scan/artwork.ts";
 import {
-  canSearch, confirmedOnPages, foundOnPages, LOOKUP_USD, searchByPhoto, showsWatch,
+  canSearch, confirmedOnPages, foundOnPages, LOOKUP_USD, lookupGate, searchByPhoto, showsWatch,
 } from "../_shared/scan/lookup.ts";
 import { matchModel } from "../_shared/scan/match.ts";
 import type { PhotoPages } from "../_shared/scan/read.ts";
@@ -24,6 +24,7 @@ import {
   loadCatalog,
   loadFoundPrice,
   loadMemory,
+  loadModelReferenceValues,
   priceSubject,
   privateArtworkKey,
   privateArtworkUrl,
@@ -125,13 +126,20 @@ async function startWebLookup(
   }
 }
 
+type SecondLookSlot =
+  | { readonly status: "ok"; readonly callId: string }
+  | { readonly status: "capped" | "failed" };
+
 /**
- * Uses the parallel web lookup to confirm the first read or run a second read with the page titles.
- * Never throws: without a better name on the pages, the first reading stands.
+ * Uses the web lookup to confirm the first read or run a second read with the page titles.
+ * The second read reserves its own spend-cap row. Never throws: without a better name on the
+ * pages, the first reading stands.
  */
 async function nameFromWeb(
   lookupLoad: Promise<WebLookup>, photo: Photo, ocr: readonly string[], ai: ScanAiConfig, first: ScanReading,
   match: Match, models: readonly CanonicalModel[], matchOf: (traits: Traits) => Match, requestId: string,
+  reserveLook: () => Promise<SecondLookSlot>,
+  closeLook: (callId: string, fields: Record<string, unknown>) => Promise<void>,
 ): Promise<Named> {
   if (!showsWatch(first.traits)) return { read: first, match, lookup: "skipped" };
   const found = await lookupLoad;
@@ -142,9 +150,23 @@ async function nameFromWeb(
     return { read: first, match, lookup: "confirmed" };
   }
 
+  const slot = await reserveLook();
+  if (slot.status !== "ok") return { read: first, match, lookup: slot.status };
+
+  const started = performance.now();
   try {
     const second = await readPhoto(photo, ocr, { ...ai, model: first.model }, pages);
-    // Both looks belong to one scan, so its row holds the cost of both.
+    await closeLook(slot.callId, {
+      status: "ok",
+      provider: second.provider,
+      model: second.model,
+      fallback_used: second.fallbackUsed,
+      input_tokens: second.input_tokens,
+      output_tokens: second.output_tokens,
+      cost_usd: second.usd,
+      latency_ms: Math.round(performance.now() - started),
+    });
+    // Both looks belong to one scan, so the answer holds the cost of both.
     const spent = {
       usd: first.usd + second.usd,
       input_tokens: first.input_tokens + second.input_tokens,
@@ -157,6 +179,12 @@ async function nameFromWeb(
       : { read: { ...first, ...spent }, match, lookup: "kept" };
   } catch (e) {
     const failure = aiFailure(e);
+    await closeLook(slot.callId, {
+      status: failure.timedOut ? "timeout" : "error",
+      error_code: failure.reason,
+      cost_usd: failure.costUsd,
+      latency_ms: Math.round(performance.now() - started),
+    });
     logStructured("error", "second_look_failed", { request_id: requestId, reason: failure.reason, detail: failure.detail });
     // A call that may have been billed counts as much as the first one did.
     return { read: { ...first, usd: first.usd + (failure.costUsd ?? first.usd) }, match, lookup: "failed" };
@@ -264,9 +292,6 @@ async function scanPhoto(
   const catalogLoad = loadCatalog(admin);
   // A failed load is reported where it is awaited. Until then it must not stop the worker.
   catalogLoad.catch(() => {});
-  const lookupLoad = startWebLookup(admin, userId, photo, requestId);
-  // Keep the worker alive to close the lookup row even if the first AI read fails.
-  runInBackground(lookupLoad);
   let read: ScanReading;
   try {
     read = await readPhoto(photo, ocr, config);
@@ -297,12 +322,37 @@ async function scanPhoto(
     cost_usd: r.usd,
   });
   const firstConfidence = read.name_confidence;
+  const firstRead = read;
   try {
     const { models, references } = await catalogLoad;
     const matchOf = (t: Traits) => matchModel(t, models, references);
-    const named = await nameFromWeb(
-      lookupLoad, photo, ocr, config, read, matchOf(read.traits), models, matchOf, requestId,
-    );
+    const firstMatch = matchOf(read.traits);
+    const siblingValues = firstMatch.kind === "sure"
+      ? await loadModelReferenceValues(admin, firstMatch.model.id)
+      : [];
+    const gate = lookupGate(photo, read.traits, firstMatch, siblingValues);
+    const reserveLook = async (): Promise<SecondLookSlot> => {
+      const { data: callId, error } = await admin.rpc("reserve_ai_second_look", { p_user_id: userId });
+      if (error) {
+        logStructured("error", "second_look_reserve_failed", { request_id: requestId, error: error.message });
+        return { status: "failed" };
+      }
+      return callId ? { status: "ok", callId } : { status: "capped" };
+    };
+    const closeLook = async (callId: string, fields: Record<string, unknown>) => {
+      const { error } = await admin.from("ai_calls").update(fields).eq("id", callId);
+      if (error) logStructured("error", "ai_call_update_failed", { request_id: requestId, error: error.message });
+    };
+    let named: Named;
+    if (!gate.run) {
+      named = { read, match: firstMatch, lookup: "skipped" };
+    } else {
+      const lookupLoad = startWebLookup(admin, userId, photo, requestId);
+      runInBackground(lookupLoad);
+      named = await nameFromWeb(
+        lookupLoad, photo, ocr, config, read, firstMatch, models, matchOf, requestId, reserveLook, closeLook,
+      );
+    }
     read = named.read;
     const { match } = named, { traits } = read;
     if (match.kind === "unlisted" && match.name) {
@@ -333,7 +383,8 @@ async function scanPhoto(
 
     // The person does not wait for our own records.
     runInBackground(Promise.all([
-      closeCall({ ...costOf(read), status: "ok" }),
+      // The first row holds the first read. A second look has its own `look` row.
+      closeCall({ ...costOf(firstRead), status: "ok" }),
       admin.from("events").insert([
         {
           user_id: userId,
@@ -354,7 +405,7 @@ async function scanPhoto(
     ]));
     return ok(response);
   } catch (e) {
-    await closeCall({ ...costOf(read), status: "error", error_code: "save_failed" });
+    await closeCall({ ...costOf(firstRead), status: "error", error_code: "save_failed" });
     throw e;
   }
 }

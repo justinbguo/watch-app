@@ -92,6 +92,8 @@ Deno.test("a model with no known price is refused before it is called", async ()
   await fails("no_price", (() => { called = true; return Promise.reject(new Error()); }) as typeof fetch, "gpt-99");
   assertEquals(called, false);
   assertEquals(textCost("gpt-6.2-sol", 1e6, 1e6), 12);
+  assertEquals(textCost("google/gemini-4-hydrogen", 1e6, 1e6), 9);
+  assertEquals(textCost("google/gemini-3.8-flash", 1e6, 1e6), 4.5);
 });
 
 Deno.test("a missing key is its own error", async () => {
