@@ -1,4 +1,4 @@
-# 0083: Monthly, Annual, and Lifetime pricing
+# 0084: Monthly, Annual, and Lifetime pricing
 
 Date: 2026-12-31
 Status: Accepted
