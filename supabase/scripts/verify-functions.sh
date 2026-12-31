@@ -205,8 +205,10 @@ DOWN="$(expect 503 "$(scan "$ACCESS_TOKEN" down)")"
 assert_json "$DOWN" 'd["error"]["code"] == "upstream_error"'
 BAD_IMG_B64="$(printf '<html>bad</html>' | base64 | tr -d '\n')"
 expect 400 "$(post identify-watch "$ACCESS_TOKEN" "{\"image_base64\":\"$BAD_IMG_B64\"}")" >/dev/null
+HEIC_B64="$(python3 -c 'import base64; print(base64.b64encode(b"\x00\x00\x00\x18ftypheic\x00\x00\x00\x00heic").decode())')"
+expect 400 "$(post identify-watch "$ACCESS_TOKEN" "{\"image_base64\":\"$HEIC_B64\"}")" >/dev/null
 
-# The outage and the bad file above cost nothing: this is the fourth counted scan.
+# The outage and the bad files above cost nothing: this is the fourth counted scan.
 UNKNOWN="$(expect 200 "$(scan "$ACCESS_TOKEN" unknown)")"
 assert_json "$UNKNOWN" 'd["match"]["kind"] == "unknown" and d["quota_remaining_24h"] == 1'
 FALLBACK="$(expect 200 "$(scan "$ACCESS_TOKEN" fallback)")"
@@ -217,8 +219,8 @@ assert_json "$OVER" 'd["error"]["code"] == "rate_limited" and d["error"]["detail
 sleep 3 # Costs are written after the answer is sent.
 COSTS="$(curl -fsS "$API_URL/rest/v1/ai_calls?user_id=eq.$USER_ID&kind=eq.scan&status=eq.ok&select=cost_usd" \
   -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY")"
-# Each scan with a watch in it reads the photo twice, once more after the image search. No watch, one read.
-assert_json "$COSTS" 'sorted(c["cost_usd"] for c in d) == [0.0041, 0.0041, 0.0082, 0.0082, 0.0082]'
+# Watch scans read twice when unconfirmed (fallback includes primary's billed bad reply); no watch reads once.
+assert_json "$COSTS" 'sorted(c["cost_usd"] for c in d) == [0.0041, 0.0082, 0.0082, 0.0082, 0.0082]'
 
 LOOKUP_USER="$(new_user)"
 OBSCURE="$(expect 200 "$(scan "$(field "$LOOKUP_USER" '["access_token"]')" obscure)")"
