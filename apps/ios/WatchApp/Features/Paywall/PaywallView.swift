@@ -63,7 +63,9 @@ struct PaywallView: View {
                 OnboardingStageHeader(
                     title: title,
                     subtitle: placement == .featureGate ? featureGateCopy : PaywallCopy.valueLine,
-                    titleID: "paywall-title"
+                    titleID: "paywall-title",
+                    titleFont: AppTheme.Typography.paywallHeadline,
+                    titleTracking: AppTheme.Tracking.paywallHeadline
                 )
                 .padding(.leading, AppTheme.Space.lg)
                 // Clears the close button.

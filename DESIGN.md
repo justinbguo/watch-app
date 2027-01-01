@@ -32,15 +32,25 @@ colors:
     negative: "#E08A82"
 typography:
   display:
-    fontFamily: Inter-Bold
+    fontFamily: Inter-SemiBold
     fontSize: 34px
-    fontWeight: 700
+    fontWeight: 600
     letterSpacing: -0.018em
   title:
-    fontFamily: Inter-Bold
+    fontFamily: Inter-SemiBold
     fontSize: 22px
-    fontWeight: 700
+    fontWeight: 600
     letterSpacing: -0.027em
+  paywall-headline:
+    fontFamily: InstrumentSerif-Regular
+    fontSize: 32px
+    fontWeight: 400
+    letterSpacing: -0.012em
+  collection-total:
+    fontFamily: InstrumentSerif-Regular
+    fontSize: 48px
+    fontWeight: 400
+    letterSpacing: -0.017em
   title3:
     fontFamily: Inter-SemiBold
     fontSize: 20px
@@ -254,7 +264,7 @@ Key characteristics:
 - Hairline Ghost secondary buttons: near-transparent fill, a crisp 1 pt ink stroke, 12 pt rounded rectangles or compact capsules, and a quiet opacity press. Compact labels own their horizontal and vertical padding so the capsule outline stays unclipped.
 - Borderless tactile cards: contrast plus a soft bottom lip, never a resting stroke.
 - Transparent collectible watch PNGs and Style A enamel / brushed-metal icons.
-- Inter for language, JetBrains Mono for money and references.
+- Inter for language, JetBrains Mono for money and references. Instrument Serif Regular is reserved for the paywall headline and the Collection total.
 - Press, spring, and haptic feedback that confirm touch without decorating the session.
 - Home-screen icon: white isometric `TB` cube on `#006039`, Soft Tuck top and `B` faces, three straight-line cuts on the `B` right edge.
 - Cold start: full-bleed `#006039` launch screen, then the Soft Tuck cube spins, bursts open into 14 watches, pulls them back in, and rests as the plain logo before the app fades in. No white flash. Launch and overlay share one 168 pt `LaunchLogo`, both centered on the full screen.
@@ -278,17 +288,19 @@ Secondary surfaces (`surface-secondary`) hold close chips, fields, and quiet fil
 
 ## Typography
 
-Headlines and body copy use bundled Inter through `AppTheme.Typography.inter(size:weight:relativeTo:)`. Regular tokens use `Inter-Regular`, medium tokens use `Inter-Medium`, semibold tokens use `Inter-SemiBold`, and bold tokens use `Inter-Bold`. Prices, deltas, references, and hero balances use bundled JetBrains Mono through `AppTheme.Typography.mono(size:weight:)`. Inter tokens use `relativeTo:` so they follow Dynamic Type; keep that mapping when adding sizes. Watch listing card titles stay unbolded `Inter-Regular` at 13–14 pt, single-line with tail truncation. Social Feed captions stay regular Inter with generous line spacing and softened secondary weights.
+Headlines and body copy use bundled Inter through `AppTheme.Typography.inter(size:weight:relativeTo:)`. Regular tokens use `Inter-Regular`, medium tokens use `Inter-Medium`, and header tokens use `Inter-SemiBold`. `Inter-Bold` stays bundled for the Google mark. Prices, deltas, references, Watch Detail balances, and other numeric metrics use bundled JetBrains Mono through `AppTheme.Typography.mono(size:weight:)`. Instrument Serif Regular, through `AppTheme.Typography.instrumentSerif(size:relativeTo:)`, is used only for the paywall headline (`paywallHeadline`, 32 pt), the rescue `50% off` display (`paywallDisplay`, 80 pt), and the Collection portfolio total (`collectionTotal`, 48 pt). The locked Collection total keeps the blur and the small lock glyph. Inter and Instrument Serif tokens use `relativeTo:` so they follow Dynamic Type; keep that mapping when adding sizes. Watch listing card titles stay unbolded `Inter-Regular` at 13–14 pt, single-line with tail truncation. Social Feed captions stay regular Inter with generous line spacing and softened secondary weights. Settings lists the SIL Open Font License notices for Inter, JetBrains Mono, and Instrument Serif.
 
 Tracking is size-specific and lives on `AppTheme.Tracking`:
 
-- Hero balances: `-1.1` pt (`hero`).
+- Mono hero balances: `-1.1` pt (`hero`).
+- Collection total in Instrument Serif: `-0.8` pt (`collectionTotal`).
 - Screen titles and section headers: `-0.6` pt (`title`). Keep header tracking in the `-0.5` to `-0.8` pt range.
+- Paywall headlines in Instrument Serif: `-0.4` pt (`paywallHeadline`).
 - Prices, deltas, and references: `-0.4` pt (`numeric`).
 - Inter headlines: `-0.3` pt (`headline`).
 - Compact labels: `-0.2` pt (`tight`).
 
-Do not apply display tracking to body copy. Changing numbers use the mono face so digits do not jitter. Watch Detail and Wishlist Detail titles stay one line with `lineLimit(1)` and `minimumScaleFactor(0.8)`.
+Do not apply display tracking to body copy. Changing mono numbers use tabular digits so they do not jitter. The Collection total uses Instrument Serif proportional figures. Watch Detail and Wishlist Detail titles stay one line with `lineLimit(1)` and `minimumScaleFactor(0.8)`.
 
 ## Layout
 
@@ -397,7 +409,7 @@ Implement from `apps/ios/WatchApp/DesignSystem/` and `@apps/ios/WatchApp/DesignS
 - **Reference tray:** an `EditTray` titled `Know the reference?` with one mono field, `Save`, and one caption that says where the number is and that the movement's number is a different one. Above the caption, likely references are mono Hairline Ghost chips; one tap fills the field. A Hairline Ghost `Read from caseback photo` button reads reference-like codes on the phone and adds them first, under `Found on photo & likely matches`.
 - **Pass 4B / 5C messaging:** `UnreadBadgeDot`, `CollectorAvatar`, and `MessageComposerBar` live in `Primitives.swift`. Feed keeps a messages icon with a compact `accent` unread dot (`#006039` in Light, bright emerald in Dark). Message buttons stay a compact Hairline Ghost capsule (~32 pt) with a bare `bubble.left` icon and a `Message` label, never a green tint. Inbox rows use collector avatars, a single-line preview, and hairline separators. Threads are collector-to-collector: avatar, name, handle, rounded bubbles, conversation starters, tap-to-react emoji, and a white-with-shadow composer. Incoming bubbles stay left-aligned beside the avatar; outgoing bubbles stay right-aligned on the trailing edge. Turns sit 8 pt apart, and each timestamp tucks 4 pt under its bubble. Message lists hide the scroll indicator. The composer sits on the keyboard with no extra gap. Do not pin a watch context card on a new thread. If a thread already carries `watch_context`, `WatchContextCard` stays at the top of that conversation. The watch name uses the width left before the price and truncates only when that space runs out. Report reason rows show a bare SF Symbol beside each reason. A failed send keeps the bubble and offers `Couldn't send. Tap to retry.`
 - **Selection:** onboarding choices take one tap. The selected state holds for 140 ms, then the step advances.
-- **Paywall:** a goal-based title and one benefit line at the top of the green stage, five fanned watches (`WatchFan`), then a rounded sheet. Annual, Monthly, and Lifetime sit first so all three cards stay fully visible above the sticky trial CTA on iPhone 17 Pro and smaller phones. The connected, dated trial timeline sits under the cards on Annual. Each caption stays on one line, and the timeline keeps a clear gap above the sticky trial CTA on iPhone 16e and smaller phones. Nothing moves when the plan switches: `SteadyText` holds the height of the longest plan's text. Annual is the visual focus, pre-selected with a `Save 58%` pill on its top edge and `Billed $49.99/year` on one line. Monthly is a quiet `$9.99/mo` anchor beside Lifetime `$149.99`. A bare top-right `xmark` leads into the once-per-session rescue offer. `Start 7-day free trial` is the bottom CTA. The CTA shows a loading spinner while StoreKit is working, and a purchase error replaces the renewal line in that same footer slot. Renewal copy and `Restore Purchases · Terms · Privacy` sit under that CTA as compact 11 pt footer text. Copy talks about value, cost, and market tracking. Rescue starts wrapped: `Before you go`, a gift, and `Open it`. The opened offer sets `50% off` at 76 pt in `AppTheme.Gift.gold`, the one gold in the app. The whole offer stays on the dark stage with a cream ticket for the price. Its claim button is the one gold CTA, with dark ink. Onboarding steps and the paywall title use `stepTitle` (28 pt bold, left-aligned) with `Tracking.stepTitle` (-1.1). Large text stacks the plans and the timeline so nothing leaves the screen.
+- **Paywall:** a goal-based title and one benefit line at the top of the green stage, five fanned watches (`WatchFan`), then a rounded sheet. Annual, Monthly, and Lifetime sit first so all three cards stay fully visible above the sticky trial CTA on iPhone 17 Pro and smaller phones. The connected, dated trial timeline sits under the cards on Annual. Each caption stays on one line, and the timeline keeps a clear gap above the sticky trial CTA on iPhone 16e and smaller phones. Nothing moves when the plan switches: `SteadyText` holds the height of the longest plan's text. Annual is the visual focus, pre-selected with a `Save 58%` pill on its top edge and `Billed $49.99/year` on one line. Monthly is a quiet `$9.99/mo` anchor beside Lifetime `$149.99`. A bare top-right `xmark` leads into the once-per-session rescue offer. `Start 7-day free trial` is the bottom CTA. The CTA shows a loading spinner while StoreKit is working, and a purchase error replaces the renewal line in that same footer slot. Renewal copy and `Restore Purchases · Terms · Privacy` sit under that CTA as compact 11 pt footer text. Copy talks about value, cost, and market tracking. Rescue starts wrapped: `Before you go`, a gift, and `Open it`. The opened offer sets `50% off` at 80 pt Instrument Serif Regular in `AppTheme.Gift.gold`, the one gold in the app. The whole offer stays on the dark stage with a cream ticket for the price. Its claim button is the one gold CTA, with dark ink. Onboarding steps use `stepTitle` (28 pt Inter SemiBold, left-aligned) with `Tracking.stepTitle` (-1.1). The paywall title and the rescue `Before you go` headline use `paywallHeadline` (32 pt Instrument Serif Regular) with `Tracking.paywallHeadline` (-0.4). Large text stacks the plans and the timeline so nothing leaves the screen.
 - **Stage tags:** tags over the green stage use `AppTheme.StageTag`, solid white or mint with dark ink. Never set one in translucent green.
 - **Onboarding pages:** `OnboardingShowcasePage` puts the headline and subtitle at the top left of the stage (`OnboardingStageHeader`), the visual in the middle, and the button at the bottom. Welcome is the one page with its headline in the bottom sheet, together with the Apple button. Confirm Watch and the paywall keep a sheet for details. Every onboarding page sits on the green stage, including questions, and is always dark. `primaryButtonKind` makes its main buttons white with black text; the same pages outside onboarding stay emerald.
 - **Watch box:** the collection size question fills a walnut box (`AppTheme.WatchBox`) with dark slots, on the green stage.
@@ -463,7 +475,7 @@ Style A icons are tactile 3D enamel and brushed metal. Keep their natural colors
 - Don't tint input fields with the green secondary surface.
 - Don't bring back the daily wear reminder, Profile `Total wears`, or a wear-history list. Wears are logged from Collection and counted on Watch Detail.
 - Don't add a `plus` or a saved count to the Wishlist header. The heart saves, and the `Saved (N)` tab counts.
-- Don't replace Inter with SF Pro or Helvetica, or JetBrains Mono with a proportional face, for money.
+- Don't replace Inter with SF Pro or Helvetica, or JetBrains Mono with a proportional face, for money, except the Collection portfolio total, which uses Instrument Serif Regular.
 - Don't animate tab switches, keyboard appearance, or other high-frequency actions.
 - Don't use haptics on every frame or as a substitute for visible state.
 - Don't import web, CSS, Tailwind, or hover patterns into this client.
@@ -477,7 +489,7 @@ Run this pass on every UI PR before merge. It is a native design review: inspect
 2. **Hierarchy.** Squint at the screenshot. The primary action, the hero value or watch, and the supporting group should still read in that order. One primary action per screen.
 3. **Spacing rhythm.** Tight groups, generous separation. Same-role gaps use the spacing scale. Equal-height cells in a grid. No nested containers compensating for weak proximity.
 4. **Contrast and appearance.** Check Light and Dark. Body text stays readable on canvas and surface. Accent green and emerald keep their roles. Selected borders remain the only card strokes. Hairline Ghost strokes stay 1 pt ink on secondary buttons.
-5. **Type and copy.** Inter for language, mono for numbers. Sentence case. Questions end with `?`. No eyebrows, no all-caps headers, no placeholder disclaimers. Long names truncate or scale instead of colliding with actions.
+5. **Type and copy.** Inter SemiBold for headers, Inter for the rest of the language, mono for numbers. Instrument Serif Regular only on the paywall headline and the Collection total. Sentence case. Questions end with `?`. No eyebrows, no all-caps headers, no placeholder disclaimers. Long names truncate or scale instead of colliding with actions.
 6. **Artwork and icons.** Transparent watches, Style A original rendering, square brand marks, SF Symbols aligned to their labels. No generic placeholder marks on marketplace or maker rows.
 7. **States.** Empty, loading, error, disabled, selected, and capped-paywall states exist and keep the layout still. Loading labels must not shove neighboring controls.
 8. **Touch feel.** Press feedback on pressables, 44 pt targets, interruptible transitions, Reduce Motion considered, haptics paired and restrained.
