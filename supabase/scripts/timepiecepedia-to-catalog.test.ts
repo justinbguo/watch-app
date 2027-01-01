@@ -65,20 +65,32 @@ Deno.test("sizeFrom rejects values outside numeric(4,1)", () => {
   eq(sizeFrom("1500"), null);
 });
 
-Deno.test("convertRows links a listed family to its model and drops unlisted brands and families", () => {
-  const { rows, report } = convertRows([
+Deno.test("convertRows links curated models and generates models for unlisted brands and families", () => {
+  const { models, rows, report } = convertRows([
     row({}),
-    row({ brand: "Nobody Watches", family: "Nothing" }),
-    row({ family: "Zzz Unlisted Family", name: "Zzz Unlisted Family 9" }),
+    row({ brand: "Nobody Watches", family: "Nothing", reference: "NW-1" }),
+    row({
+      family: "Zzz Unlisted Family",
+      name: "Zzz Unlisted Family 9",
+      reference: "Z-9",
+    }),
   ]);
-  eq(rows.length, 1);
-  eq(rows[0].model_id, "rolex-submariner");
-  eq(rows[0].reference, "124060-0001");
-  eq(rows[0].dial_color, "black");
-  eq(rows[0].case_material, "steel");
-  eq(rows[0].size_mm, 41);
-  eq(report.skipped.brand_not_listed, 1);
-  eq(report.skipped.family_not_listed, 1);
+  eq(rows.length, 3);
+  eq(models.length, 2);
+  eq(report.models_curated, 1);
+  eq(report.models_generated, 2);
+  eq(
+    rows.find((r) => r.reference === "124060-0001")?.model_id,
+    "rolex-submariner",
+  );
+  eq(
+    rows.find((r) => r.reference === "NW-1")?.model_id,
+    "nobody-watches-nothing",
+  );
+  eq(
+    rows.find((r) => r.reference === "Z-9")?.model_id,
+    "rolex-zzz-unlisted-family",
+  );
 });
 
 Deno.test("convertRows keeps the richer duplicate", () => {
@@ -96,13 +108,15 @@ Deno.test("convertRows keeps the richer duplicate", () => {
   eq(report.skipped.duplicate, 1);
 });
 
-Deno.test("convertRows never maps a generic rank-0 name to a model through the row name", () => {
-  const { rows } = convertRows([
+Deno.test("convertRows never maps an unlisted family to a generic rank-0 model through the row name", () => {
+  const { models, rows } = convertRows([
     row({
       family: "Zzz Unlisted Family",
       name: "Oyster Perpetual 36 Steel",
       reference: "Z-1",
     }),
   ]);
-  eq(rows.length, 0);
+  eq(rows.length, 1);
+  eq(rows[0].model_id, "rolex-zzz-unlisted-family");
+  eq(models.length, 1);
 });

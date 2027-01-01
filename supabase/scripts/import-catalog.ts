@@ -19,10 +19,25 @@ interface Row {
   model_id?: string;
 }
 
+interface ModelRow {
+  id: string;
+  brand: string;
+  name: string;
+  aliases?: string[];
+  rank?: number;
+}
+
 const args = Deno.args;
-const file = args[args.indexOf("--file") + 1];
+const flag = (name: string) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const file = flag("--file");
+const modelsFile = flag("--models");
 const dry = args.includes("--dry-run") || !args.includes("--write");
-if (!file || file.startsWith("--")) throw new Error("Pass --file <local json>. Default is --dry-run. Pass --write to apply on local Supabase.");
+if (!file || file.startsWith("--")) {
+  throw new Error("Pass --file <local json>. Default is --dry-run. Pass --write to apply on local Supabase.");
+}
 
 const url = dry ? "" : (Deno.env.get("SUPABASE_URL") ?? "");
 if (!dry && !url.startsWith("http://")) {
@@ -54,6 +69,32 @@ if (dry) {
 
 const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 if (!service) throw new Error("SUPABASE_SERVICE_ROLE_KEY is required for --write");
+
+if (modelsFile) {
+  const models = JSON.parse(await Deno.readTextFile(modelsFile)) as ModelRow[];
+  let modelsWritten = 0;
+  for (const m of models) {
+    const res = await fetch(`${url}/rest/v1/watch_models?on_conflict=id`, {
+      method: "POST",
+      headers: {
+        apikey: service,
+        authorization: `Bearer ${service}`,
+        "content-type": "application/json",
+        prefer: "resolution=merge-duplicates,return=minimal",
+      },
+      body: JSON.stringify({
+        id: m.id,
+        brand: m.brand.trim(),
+        name: m.name.trim(),
+        aliases: m.aliases ?? [],
+        rank: m.rank ?? 1,
+      }),
+    });
+    if (!res.ok) throw new Error(`model upsert failed for ${m.id}: ${res.status} ${await res.text()}`);
+    modelsWritten++;
+  }
+  console.log(`wrote ${modelsWritten} models`);
+}
 
 let written = 0;
 for (const row of clean) {
