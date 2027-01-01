@@ -1,5 +1,6 @@
 import {
   aiFailure, keepFailedScanPhotos, lookupConfig, readPhoto, type ScanAiConfig, scanAiConfig, type ScanReading,
+  textSearchConfig,
 } from "../_shared/ai.ts";
 import {
   createRequestId,
@@ -10,15 +11,19 @@ import {
   parseJsonBody,
 } from "../_shared/http.ts";
 import { lookKey, lookOf } from "../_shared/scan/artwork.ts";
-import { answersFit, type FollowUpAnswer, parseAnswers, shouldAsk, strongerMatch } from "../_shared/scan/follow_up.ts";
 import {
-  brandFromPages, canSearch, confirmedOnPages, foundOnPages, LOOKUP_USD, lookupGate, searchByPhoto, showsWatch,
+  answersFit, BACK_QUESTION, type FollowUpAnswer, type FollowUpTalk, isTyped, needsClues, nextQuestion, parseAnswers,
+  shouldAsk, strongerMatch,
+} from "../_shared/scan/follow_up.ts";
+import {
+  brandFromPages, canSearch, confirmedOnPages, foundOnPages, hasLeads, LOOKUP_USD, lookupGate, searchByPhoto, showsWatch,
 } from "../_shared/scan/lookup.ts";
 import { matchModel } from "../_shared/scan/match.ts";
 import { keepsFailedPhoto, nameFailure } from "../_shared/scan/outcome.ts";
 import { runPipeline } from "../_shared/scan/pipeline.ts";
 import { matchRationale } from "../_shared/scan/rationale.ts";
 import type { PhotoPages } from "../_shared/scan/read.ts";
+import { cluesFrom, searchByText } from "../_shared/scan/text_search.ts";
 import { Artwork, CanonicalModel, Match, ScanResponse, Traits } from "../_shared/scan/types.ts";
 import {
   addEvidence,
@@ -60,6 +65,8 @@ import {
 
 const MAX_REQUEST_BODY_BYTES = 14 * 1024 * 1024; // 10 MiB image in base64 (~13.3 MiB)
 const SWEEP_SAMPLE_RATE = 0.05;
+/** Below this, a name that came with text search results is treated as a guess. */
+const MIN_SEARCHED_NAME = 0.5;
 
 type Admin = ReturnType<typeof createAdminClient>;
 interface Photo {
@@ -108,7 +115,7 @@ interface Named {
 }
 
 const readDetail = (r: ScanReading) => ({
-  traits: r.traits, name_confidence: r.name_confidence, score_missing: r.is_score_missing,
+  traits: r.traits, evidence: r.evidence, missing: r.missing, name_confidence: r.name_confidence, score_missing: r.is_score_missing,
   model: r.model, fallback_used: r.fallbackUsed, cost_usd: r.usd,
 });
 
@@ -177,7 +184,10 @@ async function nameFromWeb(
   const found = await lookupLoad;
   if (found.status !== "ok") return { read: first, match, lookup: found.status };
   const { pages } = found;
-  if (!pages.same.length && !pages.similar.length) return { read: first, match, lookup: "no_pages", pages };
+  if (!hasLeads(first.traits.brand, pages)) {
+    log.add("second_read", "skipped", { reason: "no_leads" });
+    return { read: first, match, lookup: "no_pages", pages };
+  }
   if (confirmedOnPages(first.traits, match, pages, models)) {
     return { read: first, match, lookup: "confirmed", pages };
   }
@@ -232,6 +242,46 @@ async function nameFromWeb(
   }
 }
 
+/** Closes one `look` row of ai_calls. */
+const closeLookRow = async (admin: Admin, callId: string, fields: Record<string, unknown>, requestId: string) => {
+  const { error } = await admin.from("ai_calls").update(fields).eq("id", callId);
+  if (error) logStructured("error", "ai_call_update_failed", { request_id: requestId, error: error.message });
+};
+
+/** Titles of pages that hold the words on the watch. Undefined when none could help. Never throws. */
+async function searchWords(
+  admin: Admin, userId: string, traits: Traits, typed: readonly FollowUpAnswer[], requestId: string, log: ScanLog,
+): Promise<PhotoPages | undefined> {
+  const config = textSearchConfig(), clues = cluesFrom(traits, typed);
+  if (!config || !clues) {
+    log.add("text_search", "skipped", { reason: config ? "no_words" : "no_openai_key" });
+    return undefined;
+  }
+  const { data: callId, error } = await admin.rpc("reserve_ai_second_look", { p_user_id: userId });
+  if (error || !callId) {
+    log.add("text_search", error ? "failed" : "skipped", { reason: error ? "reserve_failed" : "capped" });
+    return undefined;
+  }
+  const started = performance.now();
+  const close = (fields: Record<string, unknown>) =>
+    closeLookRow(admin, callId, { provider: "openai", model: config.model, latency_ms: Math.round(performance.now() - started), ...fields }, requestId);
+  try {
+    const { titles, usd } = await searchByText(clues, config);
+    runInBackground(close({ status: "ok", cost_usd: usd }));
+    const pages: PhotoPages = { same: [], similar: [], text: titles };
+    const isUseful = hasLeads(traits.brand, pages);
+    log.add("text_search", "ok", { clues, titles, is_useful: isUseful, cost_usd: usd }, started);
+    return isUseful ? pages : undefined;
+  } catch (e) {
+    const failure = aiFailure(e);
+    runInBackground(close({
+      status: failure.timedOut ? "timeout" : "error", error_code: failure.reason, cost_usd: failure.costUsd,
+    }));
+    log.add("text_search", "failed", { clues, reason: failure.reason, error: failure.detail }, started);
+    return undefined;
+  }
+}
+
 /** Null when the options are different models: the price waits for the person's pick. */
 async function estimateFor(
   admin: Admin, match: Match, traits: Traits, memoryLoad: Promise<WatchMemory | null>,
@@ -272,6 +322,7 @@ async function saveScan(
     model_used: scan.modelUsed,
     photo_path: photo ? scanPhotoPath(userId, id, photo.mime) : null,
     photo_sha256: photo ? scan.sourceHash : null,
+    keeps_failed_photo: keepFailedScanPhotos(),
     source_sha256: scan.sourceHash,
   });
   if (error) throw new Error(error.message);
@@ -446,7 +497,7 @@ async function scanPhoto(
       model_used: read.model,
       quota_remaining_24h: Number(slot.remaining_24h ?? 0),
       needs_caseback: finished.needsCaseback || valued.needsCaseback,
-      can_follow_up: shouldAsk(match, read.name_confidence, 0),
+      can_follow_up: shouldAsk(match, read.name_confidence, 0, showsWatch(read.traits)),
       modified: finished.evidence.modified,
       aftermarket: finished.evidence.aftermarket,
       homage: finished.evidence.homage,
@@ -457,7 +508,8 @@ async function scanPhoto(
     const failure = nameFailure(traits, match);
     const { pages, lookup, secondMatch } = named;
     log.add("result", failure ? "failed" : "ok", {
-      ...(failure && { reason: failure }), match, lookup, picture: artwork.status, photo_kept: isPhotoKept,
+      ...(failure && { reason: failure }), match, lookup, picture: artwork.status, photo_saved: isPhotoKept,
+      keep_failed_photos: keepFailedScanPhotos(),
       value_cents: estimate?.value_cents ?? null, can_follow_up: response.can_follow_up,
     });
     if (pages) {
@@ -497,19 +549,50 @@ async function scanPhoto(
   }
 }
 
+/** One more read once the back has given something to search for. Undefined when it could not run. Never throws. */
+async function readAgain(
+  admin: Admin, userId: string, photo: Photo, ocr: readonly string[], config: ScanAiConfig, pages: PhotoPages,
+  talk: FollowUpTalk, requestId: string, log: ScanLog,
+): Promise<ScanReading | undefined> {
+  const { data: callId, error } = await admin.rpc("reserve_ai_second_look", { p_user_id: userId });
+  if (error || !callId) {
+    log.add("second_read", error ? "failed" : "skipped", { reason: error ? "reserve_failed" : "capped" });
+    return undefined;
+  }
+  const started = performance.now();
+  const close = (fields: Record<string, unknown>) =>
+    closeLookRow(admin, callId, { latency_ms: Math.round(performance.now() - started), ...fields }, requestId);
+  try {
+    const read = await readPhoto(photo, ocr, config, pages, talk);
+    runInBackground(close({
+      status: "ok", provider: read.provider, model: read.model, fallback_used: read.fallbackUsed,
+      input_tokens: read.input_tokens, output_tokens: read.output_tokens, cost_usd: read.usd,
+    }));
+    log.add("second_read", "ok", readDetail(read), started);
+    return read;
+  } catch (e) {
+    const failure = aiFailure(e);
+    runInBackground(close({
+      status: failure.timedOut ? "timeout" : "error", error_code: failure.reason, cost_usd: failure.costUsd,
+    }));
+    log.add("second_read", "failed", { reason: failure.reason, error: failure.detail }, started);
+    return undefined;
+  }
+}
+
 /**
  * Reads the same photo again with the person's answers, then asks the next question or none.
  * The app keeps the answer it has when this fails, so a failure never costs the scan.
  */
 async function followUp(
   admin: Admin, userId: string, scanId: string, answers: readonly FollowUpAnswer[], photo: Photo,
-  ocr: readonly string[], requestId: string, log: ScanLog,
+  ocr: readonly string[], requestId: string, log: ScanLog, canType: boolean, back: Photo | undefined,
 ): Promise<Result<ScanResponse>> {
   log.scanId = scanId;
   const scan = await loadFollowUpScan(admin, userId, scanId);
   if (!scan) return fail("not_found", "Scan not found.", 404);
   if (await sha256Hex(photo.bytes) !== scan.source_sha256) return fail("bad_request", "Send the scanned photo.", 400);
-  if (!answersFit(answers, scan.questions)) return fail("bad_request", "Answer the questions this scan asked.", 400);
+  if (!answersFit(answers, scan.questions, canType)) return fail("bad_request", "Answer the questions this scan asked.", 400);
 
   const { data: slot, error: slotError } = await admin.rpc("reserve_scan_follow_up", {
     p_user_id: userId, p_scan_id: scanId,
@@ -527,11 +610,20 @@ async function followUp(
       .update({ latency_ms: Math.round(performance.now() - started), ...fields }).eq("id", slot.call_id);
     if (error) logStructured("error", "ai_call_update_failed", { request_id: requestId, error: error.message });
   };
+  const last = answers.at(-1);
+  const isNewBack = back !== undefined && last?.question === BACK_QUESTION.text && last.answer !== "";
+  const typed = answers.filter((a) => isTyped(a, scan.questions) && !(back && a.question === BACK_QUESTION.text));
+  const candidates = scan.match.kind === "choose" ? scan.match.options.map((o) => o.model) : [];
+  const talk = { answers, candidates, back };
+  // Searches once at the start and again for each new word the owner gives. A new photo of the back is read first.
+  const hasNewWords = !answers.length || (last !== undefined && typed.includes(last));
+  let pages = needsClues(scan.match, 0) && hasNewWords
+    ? await searchWords(admin, userId, scan.traits, typed, requestId, log) : undefined;
+  const readAt = performance.now();
   let read: ScanReading;
   try {
-    const candidates = scan.match.kind === "choose" ? scan.match.options.map((o) => o.model) : [];
-    read = await readPhoto(photo, ocr, config, undefined, { answers, candidates });
-    log.add("follow_up_read", "ok", readDetail(read), started);
+    read = await readPhoto(photo, ocr, config, pages, talk);
+    log.add("follow_up_read", "ok", readDetail(read), readAt);
   } catch (e) {
     const failure = aiFailure(e);
     log.add("follow_up_read", "failed", { reason: failure.reason, error: failure.detail }, started);
@@ -546,17 +638,32 @@ async function followUp(
     input_tokens: read.input_tokens, output_tokens: read.output_tokens, cost_usd: read.usd,
   });
 
-  const { models, references } = await loadCandidates(admin, read.traits);
-  const found = matchModel(read.traits, models, references);
+  let { models, references } = await loadCandidates(admin, read.traits);
+  let found = matchModel(read.traits, models, references);
+  if (isNewBack && needsClues(found, read.name_confidence)) {
+    pages = await searchWords(admin, userId, read.traits, typed, requestId, log);
+    const second = pages && await readAgain(admin, userId, photo, ocr, { ...config, model: read.model }, pages, talk, requestId, log);
+    if (second) {
+      read = second;
+      ({ models, references } = await loadCandidates(admin, read.traits));
+      found = matchModel(read.traits, models, references);
+    }
+  }
+  // Search results list models that exist. A name taken from them needs the photo behind it too.
+  if (pages && found.kind === "unlisted" && found.name && read.name_confidence < MIN_SEARCHED_NAME) {
+    log.add("name_dropped", "ok", { name: found.name, name_confidence: read.name_confidence });
+    read = { ...read, traits: { ...read.traits, model_family: "", variant: "" } };
+    found = { ...found, name: "" };
+  }
   const match = strongerMatch(scan.match, found);
   const traits = match === found ? read.traits : scan.traits;
-  const question = shouldAsk(match, read.name_confidence, answers.length) ? read.question : undefined;
+  const question = shouldAsk(match, read.name_confidence, answers.length, showsWatch(traits))
+    ? nextQuestion(match, read.name_confidence, answers, read.question, canType) : undefined;
 
   const failure = nameFailure(traits, match);
   log.add("result", failure ? "failed" : "ok", {
     ...(failure && { reason: failure }), before: scan.match, read: found, match, answers, question: question ?? null,
   });
-  const last = answers.at(-1);
   const evidence: ScanEvidence[] = [
     ...(last ? [{ kind: "answer", detail: last } as const] : []),
     { kind: "match", detail: { before: scan.match, read: found, kept: match, model_used: read.model } },
@@ -644,12 +751,22 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (body.follow_up === undefined) {
         result = await scanPhoto(admin, userId, photo.value, ocr, requestId, log);
       } else {
-        const { scan_id, answers: raw } = (body.follow_up ?? {}) as Record<string, unknown>;
+        const { scan_id, answers: raw, can_type, back_image_base64: rawBack } = (body.follow_up ?? {}) as Record<string, unknown>;
         const answers = parseAnswers(raw);
         if (typeof scan_id !== "string" || !isUuid(scan_id) || !answers) {
           return errorResponse({ code: "bad_request", message: "Provide scan_id and answers.", status: 400 }, requestId);
         }
-        result = await followUp(admin, userId, scan_id, answers, photo.value, ocr, requestId, log);
+        // Read and never stored. It is sent again with each later answer.
+        const back = typeof rawBack === "string" && rawBack
+          ? decodeValidatedBase64Image(rawBack, BUCKET_LIMITS["watch-photos"]) : undefined;
+        if (back && !back.ok) return errorResponse(back.error, requestId);
+        if (back?.value.mime === "image/heic") {
+          return errorResponse({ code: "bad_request", message: "Send the back as JPEG, PNG, or WebP.", status: 400 }, requestId);
+        }
+        if (back) log.add("back_photo", "ok", { mime: back.value.mime, bytes: back.value.bytes.length });
+        result = await followUp(
+          admin, userId, scan_id, answers, photo.value, ocr, requestId, log, can_type === true, back?.value,
+        );
       }
       return result.ok ? jsonResponse(result.value, 200, requestId) : errorResponse(result.error, requestId);
     } catch (e) {

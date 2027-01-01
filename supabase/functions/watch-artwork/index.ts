@@ -1,4 +1,4 @@
-import { aiFailure, artworkConfig, ArtworkConfig, isAccountFailure, keepFailedScanPhotos } from "../_shared/ai.ts";
+import { aiFailure, artworkConfig, ArtworkConfig, isAccountFailure } from "../_shared/ai.ts";
 import {
   createRequestId,
   errorResponse,
@@ -64,7 +64,7 @@ const urlFor = async (admin: Admin, scan: ScanRow, path: string) =>
 
 /** The picture no longer needs the photo. A failed scan's photo may wait for the sweep instead. */
 async function dropPhoto(admin: Admin, scan: ScanRow): Promise<void> {
-  if (!keepsFailedPhoto(scan.traits, scan.match, keepFailedScanPhotos())) await deleteScanPhotos(admin, [scan]);
+  if (!keepsFailedPhoto(scan.traits, scan.match, scan.keeps_failed_photo)) await deleteScanPhotos(admin, [scan]);
 }
 
 /** Draws, stores and records one claimed picture. Never throws. */
@@ -258,7 +258,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     log = new ScanLog(admin, { functionName: "watch-artwork", requestId, userId });
     log.scanId = body.scan_id;
     const { data: scan, error: scanError } = await admin.from("watch_scans")
-      .select("id, traits, match, chosen_model_id, photo_path, photo_sha256")
+      .select("id, traits, match, chosen_model_id, photo_path, photo_sha256, keeps_failed_photo")
       .eq("id", body.scan_id).eq("user_id", userId).maybeSingle<ScanRow>();
     if (scanError) throw new Error(scanError.message);
     if (!scan) {

@@ -95,11 +95,11 @@ const MAX_SEARCHES = 3;
 // With this many listings, a few odd ones should not hide what the rest agree on.
 const CROWD = 8;
 // Sites the web search may not use. Subdomains count too. eBay listings come only from its API.
-const BLOCKED_SITES = [
+export const BLOCKED_SITES = [
   "chrono24.com", "watchcharts.com", "watchbase.com", "ebay.com", "reddit.com",
 ] as const;
 const BLOCKED_NAMES = new Set(BLOCKED_SITES.map((site) => site.split(".")[0]!));
-const SEARCH_USD = 0.01;
+export const SEARCH_USD = 0.01;
 
 const NOT_A_WATCH =
   /\b(for parts|parts only|not working|for repair|empty box|bezel insert|super\s*clone|no watch|(box|dial|case|strap|band|bracelet|movement|manual) only|homage|replica)\b/i;

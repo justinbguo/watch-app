@@ -48,6 +48,8 @@ export interface Traits {
   case_material: CaseMaterial;
   strap_type: StrapType;
   visible_dial_text: string[];
+  /** Words elsewhere on the watch: strap, clasp, case or back. Absent on scans from before it was read. */
+  other_visible_text?: string[];
   /** Evidence for the model, and a hint for which listings to price from. Never shown as the answer. */
   optional_candidate_refs: string[];
 }
@@ -128,10 +130,12 @@ export type Artwork =
   | { status: "pending"; key: string }
   | { status: "none" };
 
-/** One question the AI wrote for this watch. The app adds its own "Not sure". */
+/** One question about this watch. The app adds its own "Not sure" and a way to type an answer. */
 export interface FollowUpQuestion {
   text: string;
   options: string[];
+  /** back: ours, not the AI's. It has no options, and a photo of the back answers it too. */
+  kind?: "back";
 }
 
 export interface ScanResponse {

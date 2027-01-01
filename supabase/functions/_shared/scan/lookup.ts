@@ -98,6 +98,10 @@ export async function searchByPhoto(photo: { bytes: Uint8Array }, config: Lookup
   };
 }
 
+/** True when a page says more than "analog watch" or the brand we already have. Anything less is not worth a second read. */
+export const hasLeads = (brand: string, pages: PhotoPages): boolean =>
+  pages.same.length > 0 || [...pages.similar, ...pages.text ?? []].some((title) => namingWords(brand, title).length > 0);
+
 /** Matches a compact name only on whole-token boundaries, so "Star" never hits "Starting". */
 function hasTokenRun(tokens: readonly string[], compact: string): boolean {
   for (let i = 0; i < tokens.length; i++) {
@@ -177,7 +181,7 @@ export function foundOnPages(
   if (!brand) return false;
   const candidates = candidateNames(brand, t, match);
   if (!candidates.length) return false;
-  return [...pages.same, ...pages.similar].some((page) => {
+  return [...pages.same, ...pages.similar, ...pages.text ?? []].some((page) => {
     const tokens = wordsOf(page);
     if (!tokens.length || hasBrandConflict(brand, tokens, models)) return false;
     return candidates.some((ws) => {

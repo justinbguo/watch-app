@@ -292,6 +292,18 @@ assert_json "$(scan_log "user_id=eq.$FAILER_ID&status=eq.failed&step=eq.first_re
 if curl -fsS -o /dev/null "$API_URL/rest/v1/scan_log?select=id" -H "apikey: $ANON_KEY" -H "Authorization: Bearer $FAILER_TOKEN" 2>/dev/null; then
   echo "a signed-in person could read the log" >&2; exit 1
 fi
+# back_up <answers json> [extra follow_up fields]
+back_up() {
+  post identify-watch "$FAILER_TOKEN" "{\"image_base64\":\"$TINY_JPEG_B64\",\"ocr_text\":[\"standin:brand-later\"],\"follow_up\":{\"scan_id\":\"$BRANDED_ID\",\"answers\":$1${2:-}}}"
+}
+assert_json "$(expect 200 "$(back_up '[]')")" 'd["question"]["options"] == ["Yes", "No"]'
+assert_json "$(expect 200 "$(back_up '[]' ',"can_type":true')")" 'd["question"]["kind"] == "back" and d["question"]["options"] == []'
+BACK_ANSWER='[{"question":"What’s on the back of the watch?","answer":"Photo of the back"}]'
+expect 400 "$(back_up "$BACK_ANSWER")" >/dev/null
+NAMED="$(expect 200 "$(back_up "$BACK_ANSWER" ",\"can_type\":true,\"back_image_base64\":\"$OTHER_PHOTO\"")")"
+assert_json "$NAMED" 'd["match"] == {"kind": "unlisted", "brand": "Armitron", "name": "Griffon"} and "question" not in d'
+sleep 1
+assert_json "$(scan_log "scan_id=eq.$BRANDED_ID&step=in.(back_photo,text_search,second_read)")" '[r["step"] for r in d][-3:] == ["back_photo", "text_search", "second_read"]'
 SCAN_LOG_OUTPUT="$(./supabase/scripts/scan-log.sh 2)"
 grep -q "reason: model_unknown" <<<"$SCAN_LOG_OUTPUT" || { echo "scan-log.sh did not print the failure: $SCAN_LOG_OUTPUT" >&2; exit 1; }
 curl -fsS -o /dev/null -X PATCH "$API_URL/rest/v1/watch_scans?id=eq.$BRANDED_ID" \

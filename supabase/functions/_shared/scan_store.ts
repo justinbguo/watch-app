@@ -33,6 +33,7 @@ export interface ScanRow {
   readonly chosen_model_id: string | null;
   readonly photo_path: string | null;
   readonly photo_sha256: string | null;
+  readonly keeps_failed_photo: boolean;
 }
 
 /** One scan as a follow-up needs it. `questions` holds everything it was asked so far. */

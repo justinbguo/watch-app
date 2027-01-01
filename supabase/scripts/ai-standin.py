@@ -9,7 +9,7 @@ import base64, http.server, json, re, struct, sys, threading, time
 TRAITS = {
     "brand": "", "model_family": "", "variant": "", "dial_color": "unknown", "bezel_type": "unknown",
     "complications": [], "case_shape": "unknown", "case_material": "unknown", "strap_type": "unknown",
-    "visible_dial_text": [], "optional_candidate_refs": [], "name_confidence": 0.95,
+    "visible_dial_text": [], "other_visible_text": [], "evidence": "stand-in", "missing": "", "optional_candidate_refs": [], "name_confidence": 0.95,
 }
 STEEL_DIVER = {
     "dial_color": "black", "bezel_type": "dive", "case_shape": "round", "case_material": "steel",
@@ -48,10 +48,17 @@ def scan_reply(body):
     if name == "down":
         return 503, {"error": {"message": "stand-in is down"}}
     traits = {**TRAITS, **REPLIES[name]}
-    if name == "obscure" and b"An image search found" in body:
+    if name == "obscure" and b"Searches found" in body:
         traits.update(model_family="Zaratsu Moonrise", name_confidence=0.9)
-    if name == "brand-later" and b"An image search found" in body:
+    if name == "brand-later" and b"Searches found" in body:
         traits.update(brand="Armitron", model_family="Madeup", visible_dial_text=["ARMITRON"], name_confidence=0.2)
+    if name == "brand-later" and b"question_options" in body:
+        # The words on the back find the model, but only once they have been searched.
+        traits.update(brand="Armitron", model_family="", visible_dial_text=["ARMITRON"], name_confidence=0.2)
+        if b"back of the same watch" in body:
+            traits.update(other_visible_text=["40/8123"])
+            if b"Armitron Griffon 40/8123" in body:
+                traits.update(model_family="Griffon", name_confidence=0.9)
     if b"question_options" in body:
         # A follow-up. The first read asks, and an answer settles it.
         if b"The owner answered" in body:
@@ -84,7 +91,21 @@ def image_reply(body):
     }
 
 
+def text_search_reply(body):
+    url = "https://watches.example/griffon"
+    pages = [{"url": url, "title": "Armitron Griffon 40/8123"}] if b"40/8123" in body else []
+    return 200, {
+        "output": [
+            {"type": "web_search_call", "action": {"type": "search", "sources": [{"url": url}]}},
+            {"type": "message", "content": [{"text": json.dumps({"pages": pages})}]},
+        ],
+        "usage": {"input_tokens": 1000, "output_tokens": 100},
+    }
+
+
 def search_reply(body):
+    if b"so its model can be named" in body:
+        return text_search_reply(body)
     time.sleep(1)  # Long enough for a second person to ask for the same price.
     shops = [(1, 900), (2, 1000), (3, 1200)] if b"Kurono Toki" in body else [(1, 900)]
     listings = [{"url": f"https://shop{n}.example/w", "title": "Kurono Toki", "price": price,
