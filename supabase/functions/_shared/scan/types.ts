@@ -128,6 +128,12 @@ export type Artwork =
   | { status: "pending"; key: string }
   | { status: "none" };
 
+/** One question the AI wrote for this watch. The app adds its own "Not sure". */
+export interface FollowUpQuestion {
+  text: string;
+  options: string[];
+}
+
 export interface ScanResponse {
   scan_id: string;
   match: Match;
@@ -137,8 +143,12 @@ export interface ScanResponse {
   artwork: Artwork;
   model_used: string;
   quota_remaining_24h: number;
-  /** True when sibling versions differ in value by more than 10%, so a caseback photo would help. */
+  /** True when likely versions differ in value, or the guesses disagree, so a caseback photo would help. */
   needs_caseback?: boolean;
+  /** True when a question could narrow the model. Send the photo again with `follow_up` to get one. */
+  can_follow_up?: boolean;
+  /** Only in the answer to a follow-up. Absent when nothing useful is left to ask. */
+  question?: FollowUpQuestion;
   modified?: boolean;
   aftermarket?: boolean;
   homage?: boolean;

@@ -65,15 +65,28 @@ export function scoreCandidates(
   return { match, candidates: [] };
 }
 
+/** The number without its color letters or strap code, so 126610LN and 126610LV agree. */
+const versionOf = (reference: string) =>
+  reference.toLowerCase().replace(/[^a-z0-9]/g, "").replace(/(?<=\d)[a-z]+$/, "").slice(0, 6);
+
+/** True when the AI's hidden guesses name different versions, not just different colors. */
+export function guessesDisagree(guesses: readonly string[]): boolean {
+  return new Set(guesses.map(versionOf).filter(Boolean)).size > 1;
+}
+
 /**
  * If the top candidates' values sit within 10%, keep sure.
  * If they differ, keep the existing choose/sure API and ask for a caseback photo
  * when a sure model's sibling versions are value-ambiguous.
  */
-export function valueGate(match: Match, siblingValues: readonly number[]): { match: Match; needsCaseback: boolean } {
+export function valueGate(
+  match: Match, siblingValues: readonly number[], guesses: readonly string[] = [],
+): { match: Match; needsCaseback: boolean } {
   if (match.kind !== "sure") return { match, needsCaseback: false };
   if (valuesDifferByMoreThan(siblingValues)) return { match, needsCaseback: true };
-  return { match, needsCaseback: false };
+  // Known prices that agree settle it. Without them, guesses that disagree are the only sign.
+  const isPriced = siblingValues.filter((v) => v > 0).length > 1;
+  return { match, needsCaseback: !isPriced && guessesDisagree(guesses) };
 }
 
 export type PipelineResult = Extract<PipelineState, { step: "value" }>;
@@ -87,6 +100,6 @@ export function runPipeline(
 ): PipelineResult {
   const evidence = extractEvidence(traits, ocr);
   const scored = scoreCandidates(evidence, models, refs);
-  const gated = valueGate(scored.match, siblingValues);
+  const gated = valueGate(scored.match, siblingValues, traits.optional_candidate_refs);
   return { step: "value", evidence, match: gated.match, needsCaseback: gated.needsCaseback };
 }

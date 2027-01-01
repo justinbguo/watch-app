@@ -725,6 +725,37 @@ final class WatchScanAppTests: XCTestCase {
         XCTAssertNil(state.price(for: ticket))
     }
 
+    func testAFollowUpDecodesItsQuestionAndOlderAnswersStillDecode() throws {
+        let old = try ScanJSON.response(match: ScanJSON.choose)
+        XCTAssertNil(old.question)
+        XCTAssertNil(old.canFollowUp)
+        XCTAssertNil(old.needsCaseback)
+        let text = ScanJSON.text(match: ScanJSON.choose).replacingOccurrences(
+            of: #""model_used""#,
+            with: #""can_follow_up":true,"question":{"text":"Date window?","options":["Yes","No"]},"model_used""#
+        )
+        let asked = try JSONDecoder().decode(ScanResponse.self, from: Data(text.utf8))
+        XCTAssertEqual(asked.question, ScanQuestion(text: "Date window?", options: ["Yes", "No"]))
+        XCTAssertEqual(asked.canFollowUp, true)
+    }
+
+    func testAFollowUpSendsTheScanAndEveryAnswer() throws {
+        let body = try JSONEncoder().encode(ScanFollowUp(
+            scanID: "scan", answers: [ScanQuestionAnswer(question: "Date window?", answer: "")]
+        ))
+        let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual(sent["scan_id"] as? String, "scan")
+        XCTAssertEqual(sent["answers"] as? [[String: String]], [["question": "Date window?", "answer": ""]])
+    }
+
+    @MainActor
+    func testAFailedFollowUpGivesNothingSoTheScanKeepsItsAnswer() async throws {
+        let state = makeState(StubScanner(response: try ScanJSON.response(match: ScanJSON.choose), failure: .server))
+        let photo = PreparedWatchPhoto(jpeg: Data(), dialText: [], source: .camera, problem: nil)
+        let answer = await state.followUp(photo, scanID: "scan", answers: [])
+        XCTAssertNil(answer)
+    }
+
     private func makeState(_ scanner: WatchScanning) -> AppState {
         AppState(
             service: LocalWatchAppService(directory: directory),
@@ -761,6 +792,11 @@ private actor StubScanner: WatchScanning {
     }
 
     func scan(jpeg: Data, dialText: [String]) async throws -> ScanResponse { response }
+
+    func followUp(scanID: String, jpeg: Data, dialText: [String], answers: [ScanQuestionAnswer]) async throws -> ScanResponse {
+        if let failure { throw failure }
+        return response
+    }
 
     func artwork(scanID: String, modelID: String?) async throws -> ScanArtwork {
         artworkCalls += 1

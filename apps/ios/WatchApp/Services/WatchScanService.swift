@@ -3,10 +3,22 @@ import Foundation
 /// The only way a photo becomes a watch. There is no offline answer.
 protocol WatchScanning: Sendable {
     func scan(jpeg: Data, dialText: [String]) async throws -> ScanResponse
+    /// Reads the same photo again with every answer so far. The first call has none.
+    func followUp(scanID: String, jpeg: Data, dialText: [String], answers: [ScanQuestionAnswer]) async throws -> ScanResponse
     /// Starts a picture, or checks on one.
     func artwork(scanID: String, modelID: String?) async throws -> ScanArtwork
     /// Starts a price search, or checks on one. A search can take over a minute.
     func price(_ ticket: PriceTicket) async throws -> PriceAnswer
+}
+
+struct ScanFollowUp: Encodable, Sendable {
+    var scanID: String
+    var answers: [ScanQuestionAnswer]
+
+    enum CodingKeys: String, CodingKey {
+        case scanID = "scan_id"
+        case answers
+    }
 }
 
 struct RemoteWatchScanner: WatchScanning {
@@ -17,6 +29,13 @@ struct RemoteWatchScanner: WatchScanning {
     func scan(jpeg: Data, dialText: [String]) async throws -> ScanResponse {
         try await ensureSession()
         return try await client.identifyWatch(imageData: jpeg, dialText: dialText)
+    }
+
+    func followUp(scanID: String, jpeg: Data, dialText: [String], answers: [ScanQuestionAnswer]) async throws -> ScanResponse {
+        try await ensureSession()
+        return try await client.identifyWatch(
+            imageData: jpeg, dialText: dialText, followUp: ScanFollowUp(scanID: scanID, answers: answers)
+        )
     }
 
     func artwork(scanID: String, modelID: String?) async throws -> ScanArtwork {
@@ -32,6 +51,10 @@ struct RemoteWatchScanner: WatchScanning {
 
 /// Used when the build has no server address. It fails, so nobody sees a made-up watch.
 struct DisconnectedWatchScanner: WatchScanning {
+    func followUp(scanID: String, jpeg: Data, dialText: [String], answers: [ScanQuestionAnswer]) async throws -> ScanResponse {
+        throw ScanFailure.notConnected
+    }
+
     func scan(jpeg: Data, dialText: [String]) async throws -> ScanResponse {
         throw ScanFailure.notConnected
     }

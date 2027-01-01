@@ -12,6 +12,10 @@ struct ScanFixture: WatchScanning {
         case noEstimate = "no-estimate"
         case pricing
         case choose
+        /// An unlisted name the reader doubts, so a question comes before any answer.
+        case doubt
+        /// `sure`, with versions that differ in price.
+        case caseback
         case unlisted
         case oldPrice = "old-price"
         case unknown
@@ -39,6 +43,19 @@ struct ScanFixture: WatchScanning {
             if name == .slow { try await Task.sleep(for: .seconds(9)) }
             return try JSONDecoder().decode(ScanResponse.self, from: Data(json.utf8))
         }
+    }
+
+    /// Two questions, then the model. `Not sure` twice leaves the first answer.
+    func followUp(scanID: String, jpeg: Data, dialText: [String], answers: [ScanQuestionAnswer]) async throws -> ScanResponse {
+        var response = try JSONDecoder().decode(ScanResponse.self, from: Data(json.utf8))
+        switch answers.count {
+        case 0: response.question = ScanQuestion(text: "How wide is the case, without the crown?", options: ["About 36 mm", "About 41 mm"])
+        case 1: response.question = ScanQuestion(text: "Is there a second time zone on the dial?", options: ["Yes", "No"])
+        default:
+            guard answers.contains(where: { !$0.answer.isEmpty }) else { break }
+            response = try JSONDecoder().decode(ScanResponse.self, from: Data(ScanFixture(name: .sure).json.utf8))
+        }
+        return response
     }
 
     func artwork(scanID: String, modelID: String?) async throws -> ScanArtwork {
@@ -130,7 +147,8 @@ struct ScanFixture: WatchScanning {
         """
         {"scan_id":"fixture-\(name.rawValue)","match":\(match),"traits":\(traits),"estimate":\(estimate),
         "artwork":{"status":"pending","key":"\(Self.key)"},"model_used":"fixture","quota_remaining_24h":9,
-        "rationale":\(rationale),"fun_fact":\(funFact)}
+        "rationale":\(rationale),"fun_fact":\(funFact),
+        "can_follow_up":\(name == .choose || name == .doubt),"needs_caseback":\(name == .caseback)}
         """
     }
 
@@ -143,7 +161,7 @@ struct ScanFixture: WatchScanning {
             {"model_id":"rolex-datejust-41","model":"Datejust 41","difference":"41 mm case, wider bracelet"},
             {"model_id":"rolex-sky-dweller","model":"Sky-Dweller","difference":"42 mm case, second time zone on the dial"}]}
             """
-        case .unlisted:
+        case .unlisted, .doubt:
             return #"{"kind":"unlisted","brand":"Baltic","name":"Aquascaphe"}"#
         case .unknown:
             return #"{"kind":"unknown"}"#
@@ -179,7 +197,7 @@ struct ScanFixture: WatchScanning {
     }
 
     private var estimate: String {
-        guard [.sure, .slow, .pending, .glare, .blur].contains(name) else { return "null" }
+        guard [.sure, .slow, .pending, .glare, .blur, .caseback].contains(name) else { return "null" }
         return #"{"value_cents":1120000,"low_cents":980000,"high_cents":1340000,"currency_code":"USD","basis":"model","sample_count":18}"#
     }
 

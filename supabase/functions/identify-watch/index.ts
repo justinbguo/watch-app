@@ -10,6 +10,7 @@ import {
   parseJsonBody,
 } from "../_shared/http.ts";
 import { lookKey, lookOf } from "../_shared/scan/artwork.ts";
+import { answersFit, type FollowUpAnswer, parseAnswers, shouldAsk, strongerMatch } from "../_shared/scan/follow_up.ts";
 import {
   canSearch, confirmedOnPages, foundOnPages, LOOKUP_USD, lookupGate, searchByPhoto, showsWatch,
 } from "../_shared/scan/lookup.ts";
@@ -24,6 +25,7 @@ import {
   estimateValue,
   loadArtwork,
   loadCandidates,
+  loadFollowUpScan,
   loadFoundPrice,
   loadFunFact,
   loadLiquidityTier,
@@ -34,7 +36,9 @@ import {
   privateArtworkKey,
   privateArtworkUrl,
   runInBackground,
+  saveFollowUp,
   saveScanPhoto,
+  type ScanEvidence,
   scanPhotoPath,
   sha256Hex,
   sweepOldScanPhotos,
@@ -47,6 +51,7 @@ import {
   BUCKET_LIMITS,
   decodeValidatedBase64Image,
   isDrawableMime,
+  isUuid,
   parseOcrText,
 } from "../_shared/validation.ts";
 
@@ -223,7 +228,7 @@ async function estimateFor(
 async function saveScan(
   admin: Admin,
   userId: string,
-  scan: { id: string; traits: Traits; match: Match; modelUsed: string; photo: Photo | null },
+  scan: { id: string; traits: Traits; match: Match; modelUsed: string; photo: Photo | null; sourceHash: string },
 ): Promise<void> {
   const { id } = scan;
   const photo = scan.photo;
@@ -235,7 +240,8 @@ async function saveScan(
     match: scan.match,
     model_used: scan.modelUsed,
     photo_path: photo ? scanPhotoPath(userId, id, photo.mime) : null,
-    photo_sha256: photo ? await sha256Hex(photo.bytes) : null,
+    photo_sha256: photo ? scan.sourceHash : null,
+    source_sha256: scan.sourceHash,
   });
   if (error) throw new Error(error.message);
   if (photo) {
@@ -380,7 +386,10 @@ async function scanPhoto(
     const save = async () => {
       const artwork = await artworkFor(admin, scanId, match, traits, canDraw, memoryLoad);
       const keepPhoto = canDraw && (match.kind === "choose" || artwork.status === "pending");
-      await saveScan(admin, userId, { id: scanId, traits, match, modelUsed: read.model, photo: keepPhoto ? photo : null });
+      await saveScan(admin, userId, {
+        id: scanId, traits, match, modelUsed: read.model, photo: keepPhoto ? photo : null,
+        sourceHash: await sha256Hex(photo.bytes),
+      });
       return artwork;
     };
     const [artwork, estimate, funFact] = await Promise.all([
@@ -393,6 +402,7 @@ async function scanPhoto(
       model_used: read.model,
       quota_remaining_24h: Number(slot.remaining_24h ?? 0),
       needs_caseback: finished.needsCaseback || valued.needsCaseback,
+      can_follow_up: shouldAsk(match, read.name_confidence, 0),
       modified: finished.evidence.modified,
       aftermarket: finished.evidence.aftermarket,
       homage: finished.evidence.homage,
@@ -429,6 +439,102 @@ async function scanPhoto(
   }
 }
 
+/**
+ * Reads the same photo again with the person's answers, then asks the next question or none.
+ * The app keeps the answer it has when this fails, so a failure never costs the scan.
+ */
+async function followUp(
+  admin: Admin, userId: string, scanId: string, answers: readonly FollowUpAnswer[], photo: Photo,
+  ocr: readonly string[], requestId: string,
+): Promise<Result<ScanResponse>> {
+  const scan = await loadFollowUpScan(admin, userId, scanId);
+  if (!scan) return fail("not_found", "Scan not found.", 404);
+  if (await sha256Hex(photo.bytes) !== scan.source_sha256) return fail("bad_request", "Send the scanned photo.", 400);
+  if (!answersFit(answers, scan.questions)) return fail("bad_request", "Answer the questions this scan asked.", 400);
+
+  const { data: slot, error: slotError } = await admin.rpc("reserve_scan_follow_up", {
+    p_user_id: userId, p_scan_id: scanId,
+  });
+  if (slotError || !slot) return fail("internal_error", "Could not reserve a follow-up.", 500);
+  if (slot.status === "not_found") return fail("not_found", "Scan not found.", 404);
+  if (slot.status === "used_up") return fail("rate_limited", "This scan has no questions left.", 429);
+  if (slot.status !== "ok") return fail("scans_paused", "Watch scanning is paused for today.", 503);
+
+  const config = scanAiConfig();
+  const started = performance.now();
+  const closeCall = async (fields: Record<string, unknown>) => {
+    const { error } = await admin.from("ai_calls")
+      .update({ latency_ms: Math.round(performance.now() - started), ...fields }).eq("id", slot.call_id);
+    if (error) logStructured("error", "ai_call_update_failed", { request_id: requestId, error: error.message });
+  };
+  let read: ScanReading;
+  try {
+    const candidates = scan.match.kind === "choose" ? scan.match.options.map((o) => o.model) : [];
+    read = await readPhoto(photo, ocr, config, undefined, { answers, candidates });
+  } catch (e) {
+    const failure = aiFailure(e);
+    await closeCall({
+      status: failure.timedOut ? "timeout" : "error", error_code: failure.reason, cost_usd: failure.costUsd,
+    });
+    logStructured("error", "follow_up_failed", { request_id: requestId, reason: failure.reason, detail: failure.detail });
+    return fail("upstream_error", "Reading the watch failed. Try again.", failure.timedOut ? 504 : 503);
+  }
+  await closeCall({
+    status: "ok", provider: read.provider, model: read.model, fallback_used: read.fallbackUsed,
+    input_tokens: read.input_tokens, output_tokens: read.output_tokens, cost_usd: read.usd,
+  });
+
+  const { models, references } = await loadCandidates(admin, read.traits);
+  const found = matchModel(read.traits, models, references);
+  const match = strongerMatch(scan.match, found);
+  const traits = match === found ? read.traits : scan.traits;
+  const question = shouldAsk(match, read.name_confidence, answers.length) ? read.question : undefined;
+
+  const last = answers.at(-1);
+  const evidence: ScanEvidence[] = [
+    ...(last ? [{ kind: "answer", detail: last } as const] : []),
+    { kind: "match", detail: { before: scan.match, read: found, kept: match, model_used: read.model } },
+    ...(question ? [{ kind: "question", detail: question } as const] : []),
+  ];
+  await saveFollowUp(admin, userId, scanId, { traits, match, model_used: read.model }, evidence);
+
+  // Only the copy saved with the scan can be drawn from.
+  const canDraw = Boolean(config.openaiKey) && scan.photo_path !== null;
+  const memoryLoad = match.kind === "unlisted" && match.name ? loadMemory(admin, userId, match) : Promise.resolve(null);
+  memoryLoad.catch(() => {});
+  const siblingValues = match.kind === "sure" ? await loadModelReferenceValues(admin, match.model.id) : [];
+  const finished = runPipeline(traits, models, references, siblingValues, ocr);
+  const [artwork, estimate, funFact] = await Promise.all([
+    artworkFor(admin, scanId, match, traits, canDraw, memoryLoad),
+    estimateFor(admin, match, traits, memoryLoad),
+    match.kind === "sure" ? loadFunFact(admin, match.model.id) : Promise.resolve(null),
+  ]);
+  runInBackground((async () => {
+    await admin.from("events").insert({
+      user_id: userId,
+      name: "scan_follow_up_read",
+      properties: {
+        before: scan.match.kind, after: match.kind, answers: String(answers.length),
+        asked: String(question !== undefined), cost_usd: read.usd.toFixed(6),
+      },
+    });
+  })());
+  return ok({
+    scan_id: scanId, match, traits, estimate, artwork,
+    model_used: read.model,
+    // A follow-up uses no scans, and the app already knows how many are left.
+    quota_remaining_24h: 0,
+    needs_caseback: finished.needsCaseback,
+    can_follow_up: question !== undefined,
+    question,
+    modified: finished.evidence.modified,
+    aftermarket: finished.evidence.aftermarket,
+    homage: finished.evidence.homage,
+    rationale: match.kind === "sure" ? matchRationale(traits) : undefined,
+    fun_fact: funFact ?? undefined,
+  });
+}
+
 Deno.serve(async (req: Request): Promise<Response> => {
   const preflight = handlePreflight(req);
   if (preflight) return preflight;
@@ -461,7 +567,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
         requestId,
       );
     }
-    const result = await scanPhoto(admin, userId, photo.value, parseOcrText(body.ocr_text), requestId);
+    const ocr = parseOcrText(body.ocr_text);
+    let result: Result<ScanResponse>;
+    if (body.follow_up === undefined) {
+      result = await scanPhoto(admin, userId, photo.value, ocr, requestId);
+    } else {
+      const { scan_id, answers: raw } = (body.follow_up ?? {}) as Record<string, unknown>;
+      const answers = parseAnswers(raw);
+      if (typeof scan_id !== "string" || !isUuid(scan_id) || !answers) {
+        return errorResponse({ code: "bad_request", message: "Provide scan_id and answers.", status: 400 }, requestId);
+      }
+      result = await followUp(admin, userId, scan_id, answers, photo.value, ocr, requestId);
+    }
     return result.ok ? jsonResponse(result.value, 200, requestId) : errorResponse(result.error, requestId);
   } catch (e) {
     logStructured("error", "identify_watch_crashed", {

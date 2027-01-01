@@ -1,8 +1,9 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { logStructured } from "./http.ts";
 import { PriceSubject, priceKey, priceSubject, VersionPrice, VersionPrices, words } from "./scan/price.ts";
+import type { FollowUpAnswer } from "./scan/follow_up.ts";
 import { refKey } from "./scan/references.ts";
-import { Artwork, CanonicalModel, Estimate, KnownReference, Match, PriceReport, Traits } from "./scan/types.ts";
+import { Artwork, CanonicalModel, Estimate, FollowUpQuestion, KnownReference, Match, PriceReport, Traits } from "./scan/types.ts";
 import { extensionForMime, AllowedImageMime } from "./validation.ts";
 
 export { priceSubject };
@@ -30,6 +31,42 @@ export interface ScanRow {
   readonly chosen_model_id: string | null;
   readonly photo_path: string | null;
   readonly photo_sha256: string | null;
+}
+
+/** One scan as a follow-up needs it. `questions` holds everything it was asked so far. */
+export interface FollowUpScan {
+  readonly traits: Traits;
+  readonly match: Match;
+  readonly photo_path: string | null;
+  readonly source_sha256: string | null;
+  readonly questions: readonly FollowUpQuestion[];
+}
+export type ScanEvidence =
+  | { readonly kind: "question"; readonly detail: FollowUpQuestion }
+  | { readonly kind: "answer"; readonly detail: FollowUpAnswer }
+  | { readonly kind: "match"; readonly detail: { before: Match; read: Match; kept: Match; model_used: string } };
+
+export async function loadFollowUpScan(admin: SupabaseClient, userId: string, scanId: string): Promise<FollowUpScan | null> {
+  const [scan, asked] = await Promise.all([
+    admin.from("watch_scans").select("traits, match, photo_path, source_sha256")
+      .eq("id", scanId).eq("user_id", userId).maybeSingle<Omit<FollowUpScan, "questions">>(),
+    admin.from("watch_scan_evidence").select("detail").eq("scan_id", scanId).eq("user_id", userId)
+      .eq("kind", "question").order("id").returns<{ detail: FollowUpQuestion }[]>(),
+  ]);
+  if (scan.error || asked.error) throw new Error((scan.error ?? asked.error)?.message);
+  return scan.data && { ...scan.data, questions: asked.data.map((row) => row.detail) };
+}
+
+/** Throws when it fails: a question that was not saved could not be answered. */
+export async function saveFollowUp(
+  admin: SupabaseClient, userId: string, scanId: string,
+  now: { traits: Traits; match: Match; model_used: string }, evidence: readonly ScanEvidence[],
+): Promise<void> {
+  const added = await admin.from("watch_scan_evidence")
+    .insert(evidence.map((e) => ({ scan_id: scanId, user_id: userId, kind: e.kind, detail: e.detail })));
+  if (added.error) throw new Error(added.error.message);
+  const { error } = await admin.from("watch_scans").update(now).eq("id", scanId).eq("user_id", userId);
+  if (error) throw new Error(error.message);
 }
 
 export type StoredReport = Pick<PriceReport, "searches" | "listings">;

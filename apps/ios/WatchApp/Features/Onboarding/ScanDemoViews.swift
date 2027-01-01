@@ -231,6 +231,9 @@ struct WatchScanResultView: View {
                     .foregroundStyle(AppTheme.ScanPage.ink)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("scan-result-name")
+                if let reference = result.scan?.reference, let source = result.scan?.referenceSource {
+                    caption(source.caption(for: reference)).accessibilityIdentifier("scan-result-reference-status")
+                }
                 // The labels already say this on a watch with a cutout.
                 if !showsLabels, !facts.isEmpty { caption(facts) }
                 if let rationale = result.scan?.rationale, !rationale.isEmpty {
@@ -241,11 +244,25 @@ struct WatchScanResultView: View {
                 }
             }
             if let cents = result.estimatedMarketValueCents { worth(cents) } else { noEstimate }
+            if let onReference, asksForCaseback { casebackRequest(onReference) }
             if hasDetails { detailsRow }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, AppTheme.Space.lg)
+    }
+
+    /// Skippable: Continue stays where it is, and any reference settles it.
+    private var asksForCaseback: Bool { result.scan?.needsCaseback == true && result.scan?.reference == nil }
+
+    private func casebackRequest(_ action: @escaping () -> Void) -> some View {
+        VStack(spacing: AppTheme.Space.xs) {
+            caption("Versions of this watch can differ in price. The number on the caseback tells them apart.")
+            SecondaryButton(
+                title: "Add the caseback number", systemImage: "text.viewfinder", accessibilityID: "scan-result-caseback", action: action
+            )
+        }
+        .padding(.top, AppTheme.Space.xs)
     }
 
     private var detailsRow: some View {

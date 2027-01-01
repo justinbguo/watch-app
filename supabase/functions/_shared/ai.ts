@@ -1,6 +1,7 @@
 import { logStructured } from "./http.ts";
 import type { EbayConfig } from "./scan/ebay.ts";
 import type { LookupConfig } from "./scan/lookup.ts";
+import type { FollowUpTalk } from "./scan/follow_up.ts";
 import { AiError, type PhotoPages, type Reading, readTraits, scanVendor } from "./scan/read.ts";
 
 type Env = (name: string) => string | undefined;
@@ -68,9 +69,10 @@ export async function readPhoto(
   ocr: readonly string[],
   config: ScanAiConfig,
   pages?: PhotoPages,
+  talk?: FollowUpTalk,
 ): Promise<ScanReading> {
   const read = async (model: string, fallbackUsed: boolean): Promise<ScanReading> => ({
-    ...await readTraits(photo, ocr, { ...config, model }, pages),
+    ...await readTraits(photo, ocr, { ...config, model }, pages, talk),
     provider: model.includes("/") ? "openrouter" : "openai",
     fallbackUsed,
   });
