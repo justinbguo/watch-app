@@ -209,6 +209,9 @@ enum AppTheme {
     /// The round lens a scan looks through. Shares of the page height, so the watch never moves between steps.
     enum ScanLens {
         static let heroShare: CGFloat = 0.43
+        static let driftScale: CGFloat = 1.08
+        static let floatTilt = 7.0
+        static let floatRise: CGFloat = 5
         static let compactShare: CGFloat = 0.27
         static let priceShare: CGFloat = 0.36
         static let ringShare: CGFloat = 0.94
@@ -491,6 +494,10 @@ enum AppTheme {
 
         /// The scan lens opens into the whole watch. Slower than `reveal`, with no bounce.
         static let lensOpen = Animation.spring(response: 0.7, dampingFraction: 0.95)
+
+        static let scanDrift = Animation.easeInOut(duration: 3.5)
+        static let scanFloatSeconds = 2.8
+        static let scanFloat = Animation.easeInOut(duration: scanFloatSeconds)
 
         /// Fast at first, so the last digits settle.
         static let priceRoll = Animation.easeOut(duration: 0.9)

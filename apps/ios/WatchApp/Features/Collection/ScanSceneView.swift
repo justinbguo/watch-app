@@ -175,12 +175,17 @@ private struct ScanHero: View {
                     .scaledToFit()
                     .frame(height: height * AppTheme.ScanLens.watchShare)
                     .shadow(color: .black.opacity(0.45), radius: 20, y: 14)
+                    .modifier(ScanFloat(isActive: isOpen && !reduceMotion))
                     .scaleEffect(isOpen || reduceMotion ? 1 : 0.8)
                     .opacity(isOpen ? 1 : 0)
             }
         }
         .frame(maxHeight: .infinity)
         .animation(AppTheme.Motion.resolved(AppTheme.Motion.lensOpen, reduceMotion: reduceMotion), value: isOpen)
+        .onChange(of: cutout != nil) { _, hasCutout in
+            // A picture that was ready before the landing already has the landing's thud.
+            if hasCutout && canOpen { Haptics.mediumImpact() }
+        }
         .task(id: picture) {
             guard let key = picture?.key, let url = picture?.url, loaded?.key != key,
                   let image = await WatchPictureStore.shared.load(key: key, url: url) else { return }
@@ -192,6 +197,7 @@ private struct ScanHero: View {
     private func lensContent(_ cutout: UIImage?) -> some View {
         if let image = photoData.flatMap({ PhotoCache.image(from: $0) }) {
             Image(uiImage: image).resizable().scaledToFill()
+                .modifier(ScanDrift(isActive: !reduceMotion))
                 .transition(.opacity)
         } else if let cutout {
             // Close enough that the dial fills the lens.
@@ -201,6 +207,41 @@ private struct ScanHero: View {
         } else if let sample {
             CatalogWatchArtwork(sample: sample, size: lens * 0.5)
         }
+    }
+}
+
+/// A slow push in and out on the photo, like a loupe finding its focus.
+private struct ScanDrift: ViewModifier {
+    let isActive: Bool
+    @State private var isClose = false
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(isClose ? AppTheme.ScanLens.driftScale : 1)
+            .onAppear {
+                guard isActive else { return }
+                withAnimation(AppTheme.Motion.scanDrift.repeatForever(autoreverses: true)) { isClose = true }
+            }
+    }
+}
+
+/// The open watch hovers and turns a few degrees each way.
+private struct ScanFloat: ViewModifier {
+    let isActive: Bool
+    /// -1 to 1. Starts at rest, so the watch never jumps when it opens.
+    @State private var pose = 0.0
+
+    func body(content: Content) -> some View {
+        content
+            .rotation3DEffect(.degrees(pose * AppTheme.ScanLens.floatTilt), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+            .offset(y: pose * AppTheme.ScanLens.floatRise)
+            .task(id: isActive) {
+                guard isActive else { return pose = 0 }
+                withAnimation(AppTheme.Motion.scanFloat) { pose = -1 }
+                try? await Task.sleep(for: .seconds(AppTheme.Motion.scanFloatSeconds))
+                if Task.isCancelled { return }
+                withAnimation(AppTheme.Motion.scanFloat.repeatForever(autoreverses: true)) { pose = 1 }
+            }
     }
 }
 
@@ -239,12 +280,27 @@ private struct ScanMarks: View {
             Canvas { canvas, size in draw(lit, in: canvas, size: size) }
         }
         .onChange(of: mode, initial: true) { _, mode in change(to: mode) }
+        .task(id: mode) { await tick() }
         .task(id: closingSince) {
             guard closingSince != nil else { return }
             try? await Task.sleep(for: .seconds(ScanSweep.closingSeconds + 0.1))
             if !Task.isCancelled { isSettled = true }
         }
         .accessibilityHidden(true)
+    }
+
+    /// One soft click per mark and a firmer one on each fifth, so the hand feels the scan slow down and then close.
+    private func tick() async {
+        guard mode != .held, Haptics.isEnabled else { return }
+        var passed = Int(lit(at: Date()))
+        while !Task.isCancelled, !isSettled, passed < ScanSweep.count {
+            try? await Task.sleep(for: .milliseconds(30))
+            let now = Int(lit(at: Date()))
+            guard now > passed else { continue }
+            let isFifth = now / 5 > passed / 5
+            passed = now
+            Haptics.tick(mode == .complete ? 0.7 : isFifth ? 0.6 : 0.3)
+        }
     }
 
     private func change(to mode: Mode) {
