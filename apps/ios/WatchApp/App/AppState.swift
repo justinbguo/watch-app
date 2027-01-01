@@ -593,14 +593,19 @@ final class AppState: ObservableObject {
     }
 
     /// A better answer, the next question, or both. `nil` when it fails or takes too long, so the caller keeps what it has.
-    func followUp(_ photo: PreparedWatchPhoto, scanID: String, answers: [ScanQuestionAnswer]) async -> ScanResponse? {
+    func followUp(
+        _ photo: PreparedWatchPhoto, scanID: String, answers: [ScanQuestionAnswer], back: Data? = nil
+    ) async -> ScanResponse? {
         let start = ContinuousClock.now
         let response = await withTaskGroup(of: ScanResponse?.self) { [scanner] group in
             group.addTask {
-                try? await scanner.followUp(scanID: scanID, jpeg: photo.jpeg, dialText: photo.dialText, answers: answers)
+                try? await scanner.followUp(
+                    scanID: scanID, jpeg: photo.jpeg, dialText: photo.dialText, answers: answers, back: back
+                )
             }
             group.addTask {
-                try? await Task.sleep(for: .seconds(15))
+                // A web search and two reads can run in one follow-up.
+                try? await Task.sleep(for: .seconds(30))
                 return nil
             }
             let first = await group.next() ?? nil
@@ -610,6 +615,7 @@ final class AppState: ObservableObject {
         track("scan_follow_up", properties: [
             "answers": "\(answers.count)",
             "not_sure": "\(answers.last?.answer.isEmpty == true)",
+            "has_back_photo": "\(back != nil)",
             "match": response?.match.kindName ?? "failed",
             "has_question": "\(response?.question != nil)",
             "duration_ms": Self.milliseconds(since: start)

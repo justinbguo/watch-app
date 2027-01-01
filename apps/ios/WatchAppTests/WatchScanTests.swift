@@ -746,6 +746,15 @@ final class WatchScanAppTests: XCTestCase {
         let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
         XCTAssertEqual(sent["scan_id"] as? String, "scan")
         XCTAssertEqual(sent["answers"] as? [[String: String]], [["question": "Date window?", "answer": ""]])
+        XCTAssertEqual(sent["can_type"] as? Bool, true)
+        XCTAssertNil(sent["back_image_base64"])
+    }
+
+    func testAQuestionAboutTheBackHasNoOptions() throws {
+        let json = #"{"text":"What’s on the back of the watch?","options":[],"kind":"back"}"#
+        let question = try JSONDecoder().decode(ScanQuestion.self, from: Data(json.utf8))
+        XCTAssertTrue(question.asksForBack)
+        XCTAssertFalse(ScanQuestion(text: "Date window?", options: ["Yes", "No"]).asksForBack)
     }
 
     @MainActor
@@ -793,7 +802,7 @@ private actor StubScanner: WatchScanning {
 
     func scan(jpeg: Data, dialText: [String]) async throws -> ScanResponse { response }
 
-    func followUp(scanID: String, jpeg: Data, dialText: [String], answers: [ScanQuestionAnswer]) async throws -> ScanResponse {
+    func followUp(scanID: String, jpeg: Data, dialText: [String], answers: [ScanQuestionAnswer], back: Data?) async throws -> ScanResponse {
         if let failure { throw failure }
         return response
     }

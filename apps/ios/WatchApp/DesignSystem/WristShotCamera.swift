@@ -106,6 +106,8 @@ struct WristShotCameraHUD: View {
     @Binding var torchOn: Bool
     var simulatorImageName: String?
     var trailingTitle: String?
+    var caption = AddWatchFlow.cameraAlignCaption
+    var shutterLabel = "Take wrist shot"
     var onTrailing: () -> Void = {}
     var onLibrary: () -> Void
     /// Simulator only. A device delivers its photo through `WristShotCameraPreview`.
@@ -147,7 +149,7 @@ struct WristShotCameraHUD: View {
                     .frame(width: AppTheme.Layout.cameraReticle, height: AppTheme.Layout.cameraReticle)
                     .accessibilityHidden(true)
 
-                Text(AddWatchFlow.cameraAlignCaption)
+                Text(caption)
                     .font(AppTheme.Typography.inter(size: 13, weight: .regular, relativeTo: .caption))
                     .foregroundStyle(Color.white.opacity(0.72))
             }
@@ -211,7 +213,7 @@ struct WristShotCameraHUD: View {
             .frame(width: AppTheme.TapTarget.button, height: AppTheme.TapTarget.button)
         }
         .buttonStyle(TactileButtonStyle())
-        .accessibilityLabel("Take wrist shot")
+        .accessibilityLabel(shutterLabel)
         .accessibilityIdentifier("\(idPrefix)-shutter")
     }
 

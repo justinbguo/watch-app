@@ -1635,6 +1635,30 @@ final class WatchAppUITests: XCTestCase {
         }
     }
 
+    func testScanAsksForTheBackWhenThereIsNoModel() throws {
+        try eachAppearance("back") { look in
+            let type = app.buttons["scan-answer-type"]
+            XCTAssertTrue(type.waitForExistence(timeout: 15))
+            attachScreenshot(named: "scan-back-question-\(look)")
+            if look == "dark" {
+                app.buttons["scan-answer-back-photo"].tap()
+                let shutter = app.buttons["scan-back-shutter"]
+                XCTAssertTrue(shutter.waitForExistence(timeout: 5))
+                attachScreenshot(named: "scan-back-camera")
+                shutter.tap()
+            } else {
+                type.tap()
+                let field = app.descendants(matching: .any)["scan-typed-field"]
+                XCTAssertTrue(field.waitForExistence(timeout: 5))
+                field.typeText("BQ2312 251105")
+                attachScreenshot(named: "scan-typed-answer")
+                app.buttons["scan-typed-send"].tap()
+            }
+            XCTAssertTrue(app.staticTexts["scan-result-name"].waitForExistence(timeout: 8))
+            XCTAssertEqual(app.staticTexts["scan-result-name"].label, "Rolex Datejust 41")
+        }
+    }
+
     func testScanAsksBeforeItNamesADoubtfulWatch() throws {
         try eachAppearance("doubt") { _ in
             XCTAssertTrue(app.buttons["scan-answer-unsure"].waitForExistence(timeout: 15))

@@ -29,6 +29,7 @@ SCAN = [
     "testScanWithoutAnEstimateNeverShowsZero",
     "testScanOffersAChoiceBetweenModels",
     "testScanQuestionsNarrowAChoice",
+    "testScanAsksForTheBackWhenThereIsNoModel",
     "testScanAsksBeforeItNamesADoubtfulWatch",
     "testScanAsksForTheCasebackWhenVersionsDiffer",
     "testScanOfAnUnlistedWatchSavesItsNameAndPrice",
