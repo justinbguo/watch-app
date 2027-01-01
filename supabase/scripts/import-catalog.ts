@@ -15,12 +15,29 @@ interface Row {
   case_material?: string;
   size_mm?: number | null;
   years?: string;
+  /** Set by timepiecepedia-to-catalog.ts. Only sent when present, so a plain import never clears a link. */
+  model_id?: string;
+}
+
+interface ModelRow {
+  id: string;
+  brand: string;
+  name: string;
+  aliases?: string[];
+  rank?: number;
 }
 
 const args = Deno.args;
-const file = args[args.indexOf("--file") + 1];
+const flag = (name: string) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const file = flag("--file");
+const modelsFile = flag("--models");
 const dry = args.includes("--dry-run") || !args.includes("--write");
-if (!file || file.startsWith("--")) throw new Error("Pass --file <local json>. Default is --dry-run. Pass --write to apply on local Supabase.");
+if (!file || file.startsWith("--")) {
+  throw new Error("Pass --file <local json>. Default is --dry-run. Pass --write to apply on local Supabase.");
+}
 
 const url = dry ? "" : (Deno.env.get("SUPABASE_URL") ?? "");
 if (!dry && !url.startsWith("http://")) {
@@ -53,11 +70,43 @@ if (dry) {
 const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 if (!service) throw new Error("SUPABASE_SERVICE_ROLE_KEY is required for --write");
 
-let written = 0;
-for (const row of clean) {
-  const id = `${row.brand}-${row.reference}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const body = {
-    id,
+const BATCH_SIZE = 500;
+async function upsertBatch(table: string, items: Record<string, unknown>[]) {
+  for (let i = 0; i < items.length; i += BATCH_SIZE) {
+    const chunk = items.slice(i, i + BATCH_SIZE);
+    const res = await fetch(`${url}/rest/v1/${table}?on_conflict=id`, {
+      method: "POST",
+      headers: {
+        apikey: service!,
+        authorization: `Bearer ${service!}`,
+        "content-type": "application/json",
+        prefer: "resolution=merge-duplicates,return=minimal",
+      },
+      body: JSON.stringify(chunk),
+    });
+    if (!res.ok) throw new Error(`${table} upsert failed at ${i}: ${res.status} ${await res.text()}`);
+  }
+}
+
+if (modelsFile) {
+  const models = JSON.parse(await Deno.readTextFile(modelsFile)) as ModelRow[];
+  await upsertBatch(
+    "watch_models",
+    models.map((m) => ({
+      id: m.id,
+      brand: m.brand.trim(),
+      name: m.name.trim(),
+      aliases: m.aliases ?? [],
+      rank: m.rank ?? 1,
+    })),
+  );
+  console.log(`wrote ${models.length} models`);
+}
+
+await upsertBatch(
+  "watch_references",
+  clean.map((row) => ({
+    id: `${row.brand}-${row.reference}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
     brand: row.brand.trim(),
     model: row.model.trim(),
     reference_number: row.reference.trim(),
@@ -65,18 +114,7 @@ for (const row of clean) {
     case_material: row.case_material ?? "unknown",
     size_mm: row.size_mm ?? null,
     years: row.years ?? "",
-  };
-  const res = await fetch(`${url}/rest/v1/watch_references?on_conflict=id`, {
-    method: "POST",
-    headers: {
-      apikey: service,
-      authorization: `Bearer ${service}`,
-      "content-type": "application/json",
-      prefer: "resolution=merge-duplicates,return=minimal",
-    },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(`upsert failed for ${id}: ${res.status} ${await res.text()}`);
-  written++;
-}
-console.log(`wrote ${written} rows`);
+    ...(row.model_id ? { model_id: row.model_id } : {}),
+  })),
+);
+console.log(`wrote ${clean.length} rows`);

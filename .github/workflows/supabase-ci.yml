@@ -35,7 +35,7 @@ jobs:
         working-directory: tools/scan-lab
         run: deno test
       - name: Catalog importer unit tests
-        run: deno test --allow-read --allow-run=deno --allow-env supabase/scripts/import-catalog.test.ts
+        run: deno test --allow-read --allow-run=deno --allow-env supabase/scripts/import-catalog.test.ts supabase/scripts/timepiecepedia-to-catalog.test.ts
 
   postgres-and-functions-integration:
     name: Postgres RLS, domain RPCs, and live Edge Functions
