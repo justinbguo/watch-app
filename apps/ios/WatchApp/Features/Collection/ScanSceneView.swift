@@ -27,6 +27,7 @@ struct ScanSceneView<Content: View, Footer: View>: View {
     @ViewBuilder var content: Content
     @ViewBuilder var footer: Footer
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var startedAt = Date()
     @State private var isComplete = false
 
@@ -34,31 +35,37 @@ struct ScanSceneView<Content: View, Footer: View>: View {
         GeometryReader { proxy in
             let heroHeight = proxy.size.height * heroShare
             VStack(spacing: 0) {
-                ScrollView {
-                    VStack(spacing: AppTheme.Space.md) {
-                        ScanHero(
-                            height: heroHeight,
-                            photoData: photoData,
-                            sample: sample,
-                            picture: picture,
-                            marks: marks,
-                            canOpen: stage == .found || stage == .price
-                        )
-                        .frame(maxWidth: .infinity)
-                        .frame(height: heroHeight)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(watchName.isEmpty ? "Your watch" : watchName)
-                        .accessibilityIdentifier("scan-result-watch")
-                        words
-                            .padding(.horizontal, AppTheme.Space.lg)
-                            .padding(.bottom, AppTheme.Space.md)
+                GeometryReader { page in
+                    ScrollView {
+                        VStack(spacing: AppTheme.Space.lg) {
+                            ScanHero(
+                                height: heroHeight,
+                                photoData: photoData,
+                                sample: sample,
+                                picture: picture,
+                                marks: marks,
+                                canOpen: stage == .found || stage == .price
+                            )
+                            .frame(maxWidth: .infinity)
+                            .frame(height: heroHeight)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(watchName.isEmpty ? "Your watch" : watchName)
+                            .accessibilityIdentifier("scan-result-watch")
+                            words
+                                .padding(.horizontal, AppTheme.Space.lg)
+                                .id(stage)
+                                .transition(wordsTransition)
+                        }
+                        .padding(.vertical, AppTheme.Space.sm)
+                        // The watch and its words sit as one group in the middle of the room they have.
+                        .frame(maxWidth: .infinity, minHeight: page.size.height)
                     }
-                    .frame(maxWidth: .infinity)
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
                 }
-                .scrollIndicators(.hidden)
-                .scrollBounceBehavior(.basedOnSize)
                 VStack(spacing: AppTheme.Space.xs) { footer }
                     .padding(.horizontal, AppTheme.Space.lg)
+                    .padding(.top, AppTheme.Space.md)
                     .padding(.bottom, AppTheme.Space.sm)
             }
         }
@@ -72,6 +79,14 @@ struct ScanSceneView<Content: View, Footer: View>: View {
             AccessibilityStageMarker(identifier: "scan-scene-\(stage.rawValue)")
         }
         .task(id: landing) { await land() }
+    }
+
+    private var wordsTransition: AnyTransition {
+        reduceMotion ? .opacity : .asymmetric(
+            insertion: .opacity.combined(with: .offset(y: 20)).animation(AppTheme.Motion.scanWords.delay(0.15)),
+            // Gone before the next words rise, so two lines never overlap.
+            removal: .opacity.animation(.easeOut(duration: 0.15))
+        )
     }
 
     @ViewBuilder
@@ -153,13 +168,15 @@ private struct ScanHero: View {
                 .clipShape(Circle())
                 .scaleEffect(isOpen && !reduceMotion ? 0.9 : 1)
                 .opacity(isOpen ? 0 : 1)
-            if let cutout, canOpen {
+            // Mounted before it shows, so it travels with the lens instead of appearing where the lens will end up.
+            if let cutout {
                 Image(uiImage: cutout)
                     .resizable()
                     .scaledToFit()
                     .frame(height: height * AppTheme.ScanLens.watchShare)
                     .shadow(color: .black.opacity(0.45), radius: 20, y: 14)
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 1.18)))
+                    .scaleEffect(isOpen || reduceMotion ? 1 : 0.8)
+                    .opacity(isOpen ? 1 : 0)
             }
         }
         .frame(maxHeight: .infinity)
@@ -260,48 +277,104 @@ private struct ScanMarks: View {
     }
 }
 
-/// The only words while a scan runs.
+/// The only words while a scan runs. Each line lifts away as the next one rises into its place.
 private struct ScanStatusLine: View {
     let startedAt: Date
 
-    var body: some View {
-        TimelineView(.periodic(from: startedAt, by: 1)) { context in
-            Text(Self.words(after: context.date.timeIntervalSince(startedAt)))
-                .font(AppTheme.Typography.body)
-                .foregroundStyle(AppTheme.ScanPage.dim)
-                .contentTransition(.opacity)
-                .accessibilityAddTraits([.isHeader, .updatesFrequently])
-                .accessibilityIdentifier("building-title")
-        }
-    }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var step = 0
 
-    static func words(after seconds: Double) -> String {
-        switch seconds {
-        case ..<4: "Reading the dial"
-        case ..<9: "Finding the model"
-        default: "Taking a closer look"
+    private static let steps: [(after: Double, words: String)] = [
+        (0, "Reading the dial"), (4, "Finding the model"), (9, "Taking a closer look")
+    ]
+
+    var body: some View {
+        ZStack {
+            ScanWorkingText(Self.steps[step].words)
+                .id(step)
+                .transition(reduceMotion ? .opacity : .asymmetric(
+                    insertion: .modifier(active: SoftShift(y: 18, blur: 6, opacity: 0), identity: SoftShift())
+                        .animation(AppTheme.Motion.scanWords.delay(0.22)),
+                    removal: .modifier(active: SoftShift(y: -18, blur: 6, opacity: 0), identity: SoftShift())
+                        .animation(.easeIn(duration: 0.25))
+                ))
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Self.steps[step].words)
+        .accessibilityAddTraits([.isStaticText, .isHeader, .updatesFrequently])
+        .accessibilityIdentifier("building-title")
+        .task {
+            for next in Self.steps.indices.dropFirst() {
+                let wait = Self.steps[next].after - Date().timeIntervalSince(startedAt)
+                if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+                if Task.isCancelled { return }
+                withAnimation(AppTheme.Motion.scanWords) { step = next }
+            }
         }
     }
 }
 
-/// The maker and the model as one pair: same serif, same size, the maker quieter.
+private struct SoftShift: ViewModifier {
+    var y: CGFloat = 0
+    var blur: CGFloat = 0
+    var opacity: Double = 1
+
+    func body(content: Content) -> some View {
+        content.offset(y: y).blur(radius: blur).opacity(opacity)
+    }
+}
+
+/// Words with three dots that breathe in turn. The dots always keep their room, so the words never shift.
+struct ScanWorkingText: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { context in
+            let time = context.date.timeIntervalSinceReferenceDate
+            HStack(spacing: 0) {
+                Text(text)
+                ForEach(0..<3, id: \.self) { dot in
+                    Text(".").opacity(reduceMotion ? 1 : Self.opacity(of: dot, at: time))
+                }
+            }
+        }
+        .font(AppTheme.Typography.scanStatus)
+        .tracking(AppTheme.Tracking.headline)
+        .foregroundStyle(AppTheme.ScanPage.ink)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+        .accessibilityAddTraits(.isStaticText)
+    }
+
+    static func opacity(of dot: Int, at time: Double) -> Double {
+        0.6 + 0.4 * sin((time / 1.4 - Double(dot) * 0.18) * 2 * .pi)
+    }
+}
+
+/// The maker and the model as one pair: same serif, size, and color.
 struct ScanWatchName: View {
     let brand: String
     let model: String
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: -AppTheme.Space.xs) {
             if !brand.isEmpty {
                 Text(brand)
-                    .foregroundStyle(AppTheme.ScanPage.dim)
                     .lineLimit(1)
             }
             Text(model)
-                .foregroundStyle(AppTheme.ScanPage.ink)
                 .lineLimit(2)
         }
         .font(AppTheme.Typography.scanName)
         .tracking(AppTheme.Tracking.scanName)
+        .foregroundStyle(AppTheme.ScanPage.ink)
         .minimumScaleFactor(0.6)
         .multilineTextAlignment(.center)
     }

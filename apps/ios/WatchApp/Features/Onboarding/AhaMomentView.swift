@@ -174,17 +174,17 @@ struct AhaMomentView: View {
             VStack(alignment: .leading, spacing: 2) {
                 if allowsIdentityEditing {
                     Text(displayName)
-                        .font(AppTheme.Typography.title)
-                        .tracking(AppTheme.Tracking.title)
+                        .font(AppTheme.Typography.scanNameSmall)
+                        .tracking(AppTheme.Tracking.scanName)
                         .accessibilityIdentifier("aha-title")
                 } else {
                     Text(brand)
-                        .font(AppTheme.Typography.feedMeta)
-                        .foregroundStyle(AppTheme.ScanPage.dim)
+                        .font(AppTheme.Typography.scanNameSmall)
+                        .tracking(AppTheme.Tracking.scanName)
                         .accessibilityIdentifier("field-brand")
                     Text(WatchNameFormatting.displayModel(brand: brand, model: model))
-                        .font(AppTheme.Typography.title)
-                        .tracking(AppTheme.Tracking.title)
+                        .font(AppTheme.Typography.scanNameSmall)
+                        .tracking(AppTheme.Tracking.scanName)
                         .accessibilityIdentifier("field-model")
                 }
                 if !reference.isEmpty {

@@ -192,8 +192,10 @@ struct ScanQuestionCard: View {
 
     var body: some View {
         VStack(spacing: AppTheme.Space.md) {
-            ScanStepTitle(question?.text ?? "Taking another look")
-                .accessibilityIdentifier("scan-question-title")
+            Group {
+                if let question { ScanStepTitle(question.text) } else { ScanWorkingText("Taking another look") }
+            }
+            .accessibilityIdentifier("scan-question-title")
             if let question {
                 VStack(spacing: AppTheme.Space.xs) {
                     ForEach(Array(question.options.enumerated()), id: \.element) { index, option in

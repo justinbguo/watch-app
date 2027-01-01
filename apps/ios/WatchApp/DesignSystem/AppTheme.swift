@@ -208,13 +208,13 @@ enum AppTheme {
 
     /// The round lens a scan looks through. Shares of the page height, so the watch never moves between steps.
     enum ScanLens {
-        static let heroShare: CGFloat = 0.5
+        static let heroShare: CGFloat = 0.43
         static let compactShare: CGFloat = 0.27
         static let priceShare: CGFloat = 0.36
-        static let ringShare: CGFloat = 0.72
-        static let largestRing: CGFloat = 300
+        static let ringShare: CGFloat = 0.94
+        static let largestRing: CGFloat = 320
         static let lensShare: CGFloat = 0.8
-        static let watchShare: CGFloat = 0.92
+        static let watchShare: CGFloat = 0.98
     }
 
     /// Tags that float over the green stage. Fixed colors, so they stand out in Light and Dark.
@@ -289,8 +289,12 @@ enum AppTheme {
         static let paywallDisplay = instrumentSerif(size: 80, relativeTo: .largeTitle)
         /// Collection portfolio total only. Other prices stay on JetBrains Mono.
         static let collectionTotal = instrumentSerif(size: 48, relativeTo: .largeTitle)
+        /// The line under the lens while a scan runs.
+        static let scanStatus = inter(size: 26, weight: .medium, relativeTo: .title2)
         /// The maker and model when a scan finds the watch.
         static let scanName = instrumentSerif(size: 44, relativeTo: .largeTitle)
+        /// The same name where it is no longer the headline: the price and Confirm pages.
+        static let scanNameSmall = instrumentSerif(size: 30, relativeTo: .title)
         static let title3 = inter(size: 20, weight: .semibold, relativeTo: .title3)
         static let headline = inter(size: 17, weight: .semibold, relativeTo: .headline)
         static let body = inter(size: 17, weight: .regular, relativeTo: .body)
@@ -481,6 +485,9 @@ enum AppTheme {
         static let morph = Animation.spring(response: 0.38, dampingFraction: 0.90)
         /// Gentle sheet and card reveal.
         static let reveal = Animation.spring(response: 0.46, dampingFraction: 0.92)
+
+        /// One scan status line gives way to the next.
+        static let scanWords = Animation.smooth(duration: 0.6)
 
         /// The scan lens opens into the whole watch. Slower than `reveal`, with no bounce.
         static let lensOpen = Animation.spring(response: 0.7, dampingFraction: 0.95)

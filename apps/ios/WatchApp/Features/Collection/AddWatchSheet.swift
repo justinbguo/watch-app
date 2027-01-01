@@ -192,7 +192,7 @@ struct AddWatchSheet: View {
             case .price:
                 VStack(spacing: AppTheme.Space.md) {
                     Text(result.displayName)
-                        .font(AppTheme.Typography.instrumentSerif(size: 30, relativeTo: .title))
+                        .font(AppTheme.Typography.scanNameSmall)
                         .foregroundStyle(AppTheme.ScanPage.ink)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
