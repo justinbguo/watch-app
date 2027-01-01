@@ -191,27 +191,30 @@ enum AppTheme {
         static let sheetOverrun: CGFloat = 600
     }
 
-    /// The scan flow's page. Daylight in Light mode (warm stone, the watch on it), Evening in Dark mode (the green stage).
-    /// Colors resolve from the environment's color scheme, so one view serves both.
+    /// The scan flow, always on the green stage. Fixed colors, so Light mode looks the same.
     enum ScanPage {
-        static let ink = FlatButton.adaptive(light: 0x1B2620, dark: 0xF2F7F4)
-        static let dim = FlatButton.adaptive(light: 0x5D625A, dark: 0xB3C2BA)
-        static let accent = FlatButton.adaptive(light: 0x006039, dark: 0x9FF0C6)
-        /// Inverted ink for text sitting on an `ink`-filled pill (like the selected Condition segment).
-        static let invertedInk = FlatButton.adaptive(light: 0xFFFFFF, dark: 0x0B1F17)
-        /// Checkmark ink on an `accent`-filled circle.
-        static let accentInk = FlatButton.adaptive(light: 0xFFFFFF, dark: 0x0B1F17)
-        /// Soft panel fill for tiles and the condition bar.
-        static let panel = SwiftUI.Color(uiColor: UIColor { traits in
-            traits.userInterfaceStyle == .dark
-                ? UIColor(hex: 0xF2F7F4, alpha: 0.08)
-                : UIColor(hex: 0xFFFFFF, alpha: 0.62)
-        })
-        /// The page edge under the footer, matching the bottom of the background.
-        static let ground = FlatButton.adaptive(light: 0xDDD4C5, dark: 0x061C14)
-        static let stoneTop = SwiftUI.Color(uiColor: UIColor(hex: 0xF3EEE5))
-        static let stoneMiddle = SwiftUI.Color(uiColor: UIColor(hex: 0xE9E2D6))
-        static let stoneBottom = SwiftUI.Color(uiColor: UIColor(hex: 0xDDD4C5))
+        static let ink = SwiftUI.Color(uiColor: UIColor(hex: 0xF2F7F4))
+        static let dim = SwiftUI.Color(uiColor: UIColor(hex: 0xB3C2BA))
+        static let accent = SwiftUI.Color(uiColor: UIColor(hex: 0x9FF0C6))
+        /// Text on an `ink`-filled pill, like the selected Condition segment.
+        static let invertedInk = SwiftUI.Color(uiColor: UIColor(hex: 0x0B1F17))
+        /// Checkmark on an `accent`-filled circle.
+        static let accentInk = SwiftUI.Color(uiColor: UIColor(hex: 0x0B1F17))
+        /// Soft fill for tiles, answer rows, and the condition bar.
+        static let panel = SwiftUI.Color(uiColor: UIColor(hex: 0xF2F7F4, alpha: 0.08))
+        /// The page edge under the footer, matching the bottom of the stage.
+        static let ground = SwiftUI.Color(uiColor: UIColor(hex: 0x061C14))
+    }
+
+    /// The round lens a scan looks through. Shares of the page height, so the watch never moves between steps.
+    enum ScanLens {
+        static let heroShare: CGFloat = 0.5
+        static let compactShare: CGFloat = 0.27
+        static let priceShare: CGFloat = 0.36
+        static let ringShare: CGFloat = 0.72
+        static let largestRing: CGFloat = 300
+        static let lensShare: CGFloat = 0.8
+        static let watchShare: CGFloat = 0.92
     }
 
     /// Tags that float over the green stage. Fixed colors, so they stand out in Light and Dark.
@@ -286,6 +289,8 @@ enum AppTheme {
         static let paywallDisplay = instrumentSerif(size: 80, relativeTo: .largeTitle)
         /// Collection portfolio total only. Other prices stay on JetBrains Mono.
         static let collectionTotal = instrumentSerif(size: 48, relativeTo: .largeTitle)
+        /// The maker and model when a scan finds the watch.
+        static let scanName = instrumentSerif(size: 44, relativeTo: .largeTitle)
         static let title3 = inter(size: 20, weight: .semibold, relativeTo: .title3)
         static let headline = inter(size: 17, weight: .semibold, relativeTo: .headline)
         static let body = inter(size: 17, weight: .regular, relativeTo: .body)
@@ -425,6 +430,8 @@ enum AppTheme {
         static let stepTitle: CGFloat = -1.1
         /// Paywall headlines in Instrument Serif. Serifs collide under Inter's tight tracking.
         static let paywallHeadline: CGFloat = -0.4
+        /// Model name on the found page, in Instrument Serif.
+        static let scanName: CGFloat = -0.3
         /// Rescue `50% off` display.
         static let paywallDisplay: CGFloat = -1.6
         /// Screen titles and section headers. Tighter than body headlines.
@@ -474,6 +481,9 @@ enum AppTheme {
         static let morph = Animation.spring(response: 0.38, dampingFraction: 0.90)
         /// Gentle sheet and card reveal.
         static let reveal = Animation.spring(response: 0.46, dampingFraction: 0.92)
+
+        /// The scan lens opens into the whole watch. Slower than `reveal`, with no bounce.
+        static let lensOpen = Animation.spring(response: 0.7, dampingFraction: 0.95)
 
         /// Fast at first, so the last digits settle.
         static let priceRoll = Animation.easeOut(duration: 0.9)
@@ -621,12 +631,6 @@ enum AppTheme {
         static let brandPickerCardHeight: CGFloat = 104
         /// Room the watch keeps on the scan result when the text needs the rest.
         static let scanResultStageMinimum: CGFloat = 260
-        /// The spin is the main event: big watches pass a center slot, with neighbors fading at the edges.
-        static let scanReelSlot: CGFloat = 230
-        static let scanReelWatch: CGFloat = 210
-        static let scanReelPitch: CGFloat = 150
-        /// The collector's photo sits small above the spin, as in the Daylight mockup.
-        static let scanIdentifyFrame: CGFloat = 112
         static let inviteTrayApexLift: CGFloat = InviteTray.apexLift
         static let inviteTrayShareHeight: CGFloat = InviteTray.shareHeight
     }

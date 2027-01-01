@@ -33,9 +33,9 @@ final class WatchAppUITests: XCTestCase {
         }
     }
 
-    /// A scan at real speed that waits 9 s for its answer, so the reel can be sampled.
-    func testReelDrive() throws {
-        guard ProcessInfo.processInfo.environment["PERF_REEL"] != nil else { throw XCTSkip("Only perf-reel.sh runs this") }
+    /// A scan at real speed that waits 9 s for its answer, so the marks can be sampled.
+    func testScanMarksDrive() throws {
+        guard ProcessInfo.processInfo.environment["PERF_SCAN"] != nil else { throw XCTSkip("Only perf-scan.sh runs this") }
         app.launchArguments = ["-UITestMode", "-UITestSkipOnboarding", "-UITestRealTime", "-UITestScan", "slow"]
         app.launch()
         XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 8))
@@ -43,7 +43,7 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["add-watch-shutter"].waitForExistence(timeout: 5))
         app.buttons["add-watch-shutter"].tap()
         sleep(18)
-        XCTAssertTrue(app.staticTexts["scan-result-value"].exists)
+        XCTAssertTrue(app.buttons["scan-found-continue"].exists)
     }
 
     func testOnboardingHookQuestionsAhaPaywallAndCollection() throws {
@@ -1360,7 +1360,9 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["collection-empty-add"].waitForExistence(timeout: 5))
         app.buttons["collection-empty-add"].tap()
         selectWatchFromCameraFirstSearch(referenceID: "rolex-submariner-124060", query: "124060")
-        XCTAssertTrue(app.buttons["scan-result-continue"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.buttons["scan-found-continue"].waitForExistence(timeout: 12))
+        attachScreenshot(named: "add-watch-found")
+        openScanPrice()
         attachScreenshot(named: "add-watch-scan-result")
         continuePastScanResultIfNeeded()
         XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 8))
@@ -1438,20 +1440,19 @@ final class WatchAppUITests: XCTestCase {
 
     func testScanAnswersWithModelPictureAndSaves() throws {
         try eachAppearance("sure") { look in
-            XCTAssertTrue(app.staticTexts["scan-result-value"].waitForExistence(timeout: 15))
+            XCTAssertTrue(app.buttons["scan-found-continue"].waitForExistence(timeout: 15))
             XCTAssertEqual(app.staticTexts["scan-result-name"].label, "Rolex Datejust 41")
-            let value = app.staticTexts["scan-result-value"], basis = app.staticTexts["scan-result-basis"]
-            XCTAssertEqual(value.label, "$9,800 to $13,400")
-            XCTAssertEqual(basis.label, "Estimated from similar watches")
-            XCTAssertEqual(app.staticTexts["scan-result-sample"].label, "based on 18 listings")
-            XCTAssertEqual(
-                app.staticTexts["scan-result-rationale"].label,
-                "The green dial, fluted bezel, and steel bracelet match a Datejust 41."
-            )
+            XCTAssertFalse(app.staticTexts["scan-result-value"].exists, "The price waits for a tap")
             XCTAssertEqual(
                 app.staticTexts["scan-result-fun-fact"].label,
                 "Rolex launched the Datejust in 1945 as the first self-winding watch with a date window."
             )
+            attachScreenshot(named: "scan-found-\(look)")
+            openScanPrice()
+            let value = app.staticTexts["scan-result-value"], basis = app.staticTexts["scan-result-basis"]
+            XCTAssertEqual(value.label, "$9,800 to $13,400")
+            XCTAssertEqual(basis.label, "Estimated from similar watches")
+            XCTAssertEqual(app.staticTexts["scan-result-sample"].label, "based on 18 listings")
             attachScreenshot(named: "scan-sure-\(look)")
             openPriceReport(screenshot: "price-report-sure-\(look)")
             enterReference("126334")
@@ -1479,13 +1480,32 @@ final class WatchAppUITests: XCTestCase {
     }
 
     func testScanWrongAnswerIsOneTapFromSearch() throws {
-        try eachAppearance("sure") { _ in
-            XCTAssertTrue(app.buttons["scan-result-details"].waitForExistence(timeout: 15))
-            app.buttons["scan-result-details"].tap()
-            XCTAssertTrue(app.buttons["scan-result-fix"].waitForExistence(timeout: 5))
-            app.buttons["scan-result-fix"].tap()
+        try eachAppearance("sure") { look in
+            let fix = app.buttons["scan-found-fix"]
+            XCTAssertTrue(fix.waitForExistence(timeout: 15))
+            if look == "dark" {
+                openScanPrice()
+                XCTAssertTrue(app.buttons["scan-result-details"].waitForExistence(timeout: 5))
+                app.buttons["scan-result-details"].tap()
+                XCTAssertTrue(app.buttons["scan-result-fix"].waitForExistence(timeout: 5))
+                XCTAssertEqual(
+                    app.staticTexts["scan-result-rationale"].label,
+                    "The green dial, fluted bezel, and steel bracelet match a Datejust 41."
+                )
+                app.buttons["scan-result-fix"].tap()
+            } else {
+                fix.tap()
+            }
             XCTAssertTrue(app.textFields["add-watch-search"].waitForExistence(timeout: 5))
         }
+    }
+
+    /// The found page waits for a tap before it talks about money.
+    private func openScanPrice() {
+        let button = app.buttons["scan-found-continue"]
+        XCTAssertTrue(button.waitForExistence(timeout: 15))
+        button.tap()
+        XCTAssertTrue(app.staticTexts["scan-result-value"].waitForExistence(timeout: 5))
     }
 
     private func enterReference(_ text: String) {
@@ -1508,7 +1528,9 @@ final class WatchAppUITests: XCTestCase {
 
     func testScanShowsOwnPhotoWhilePictureIsPending() throws {
         try eachAppearance("pending") { look in
-            XCTAssertTrue(app.staticTexts["scan-result-value"].waitForExistence(timeout: 15))
+            XCTAssertTrue(app.buttons["scan-found-continue"].waitForExistence(timeout: 15))
+            attachScreenshot(named: "scan-pending-found-\(look)")
+            openScanPrice()
             attachScreenshot(named: "scan-pending-\(look)")
             app.buttons["scan-result-continue"].tap()
             XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 8))
@@ -1518,7 +1540,7 @@ final class WatchAppUITests: XCTestCase {
 
     func testScanWithoutAnEstimateNeverShowsZero() throws {
         try eachAppearance("no-estimate") { look in
-            XCTAssertTrue(app.staticTexts["scan-result-value"].waitForExistence(timeout: 15))
+            openScanPrice()
             XCTAssertEqual(app.staticTexts["scan-result-value"].label, "No estimate yet")
             attachScreenshot(named: "scan-no-estimate-\(look)")
             app.buttons["scan-result-continue"].tap()
@@ -1568,6 +1590,7 @@ final class WatchAppUITests: XCTestCase {
 
     func testScanAsksForTheCasebackWhenVersionsDiffer() throws {
         try eachAppearance("caseback") { look in
+            openScanPrice()
             let request = app.buttons["scan-result-caseback"]
             XCTAssertTrue(request.waitForExistence(timeout: 15))
             attachScreenshot(named: "scan-caseback-\(look)")
@@ -1616,6 +1639,7 @@ final class WatchAppUITests: XCTestCase {
 
     func testScanDatesAnOldPrice() throws {
         try eachAppearance("old-price") { look in
+            openScanPrice()
             let sources = app.descendants(matching: .any)["price-sources"]
             XCTAssertTrue(sources.waitForExistence(timeout: 15))
             XCTAssertEqual(sources.label, "Based on asking prices at ebay.com on Mar 5, 2026.")
@@ -1632,7 +1656,7 @@ final class WatchAppUITests: XCTestCase {
 
     func testScanSaysWhenItIsStillLookingForAPrice() throws {
         try eachAppearance("pricing") { look in
-            XCTAssertTrue(app.staticTexts["scan-result-value"].waitForExistence(timeout: 15))
+            openScanPrice()
             XCTAssertEqual(app.staticTexts["scan-result-value"].label, "Looking for a price")
             attachScreenshot(named: "scan-pricing-\(look)")
             app.buttons["scan-result-continue"].tap()
@@ -2294,6 +2318,8 @@ final class WatchAppUITests: XCTestCase {
     }
 
     private func continuePastScanResultIfNeeded() {
+        let found = app.buttons["scan-found-continue"]
+        if !app.buttons["scan-result-continue"].exists, found.waitForExistence(timeout: 8) { found.tap() }
         let continueButton = app.buttons["scan-result-continue"]
         if continueButton.waitForExistence(timeout: 8) {
             if !continueButton.isHittable {

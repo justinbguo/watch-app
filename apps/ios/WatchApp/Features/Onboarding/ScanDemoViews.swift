@@ -1,59 +1,23 @@
 import SwiftUI
 import UIKit
 
-/// The ground behind the scan flow: Daylight stone in Light mode, the Evening green stage in Dark mode.
-struct ScanPageBackground: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        if colorScheme == .dark {
-            WatchDetailStage()
-        } else {
-            LinearGradient(
-                colors: [AppTheme.ScanPage.stoneTop, AppTheme.ScanPage.stoneMiddle, AppTheme.ScanPage.stoneBottom],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
-    }
-}
-
-/// The payoff after a scan: the watch as large as the screen allows, and what it is worth under it.
+/// The onboarding sample: the watch as large as the screen allows, and what it is worth under it.
 struct WatchScanResultView: View {
     let result: WatchScanResultModel
-    var photoData: Data?
     /// Onboarding labels the value as a sample.
     var isSample = false
-    /// The newest picture for a scan. It can arrive while this screen is open.
-    var picture: WatchPicture? = nil
-    /// True while a price is being looked up. It can arrive while this screen is open.
-    var isPricing = false
-    /// Asks for the reference. `nil` when no model was named.
-    var onReference: (() -> Void)? = nil
-    /// Shows the steps behind the price. `nil` for a sample.
-    var onReport: (() -> Void)? = nil
-    /// Opens Search. `nil` for a watch the person picked by name.
-    var onFix: (() -> Void)? = nil
-    var onClose: (() -> Void)? = nil
     var onContinue: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.colorScheme) private var colorScheme
     @State private var labelCount = 0
     @State private var isShown = false
-    @State private var showsDetails = false
-
-    private var hasDetails: Bool {
-        onReference != nil || (onReport != nil && !isPricing) || onFix != nil
-    }
 
     /// Labels need a cutout to point at and room to sit.
     private var showsLabels: Bool { artworkSample != nil && !typeSize.isAccessibilitySize }
 
     private var artworkSample: SampleWatchReference? {
-        if result.scan != nil { return picture?.bundledID.flatMap { WatchCatalog.reference(id: $0) } }
-        return result.sample.flatMap { WatchCatalog.bundledArtworkID(for: $0) == nil ? nil : $0 }
+        result.sample.flatMap { WatchCatalog.bundledArtworkID(for: $0) == nil ? nil : $0 }
     }
 
     var body: some View {
@@ -73,27 +37,9 @@ struct WatchScanResultView: View {
             OnboardingFooter(background: AppTheme.ScanPage.ground, bottomPadding: AppTheme.Space.lg) {
                 PrimaryButton(title: "Continue", accessibilityID: "scan-result-continue", action: onContinue)
             }
-            // Daylight uses an emerald button; Evening, on the green stage, uses a white one.
-            .environment(\.primaryButtonKind, colorScheme == .dark ? .white : .emerald)
+            .environment(\.primaryButtonKind, .white)
         }
-        .background { ScanPageBackground().ignoresSafeArea() }
-        .overlay(alignment: .topTrailing) {
-            if let onClose {
-                CloseIconButton(accessibilityID: "add-watch-close", action: onClose)
-                    .padding(AppTheme.Space.md)
-            }
-        }
-        .customPopup(isPresented: $showsDetails, style: .tray, accessibilityID: "scan-details-tray") {
-            ScanDetailsTray(
-                hasReference: result.scan?.reference != nil,
-                hasPrice: result.estimatedMarketValueCents != nil,
-                onReference: onReference.map { action in { showsDetails = false; action() } },
-                onReport: (onReport != nil && !isPricing) ? { showsDetails = false; onReport?() } : nil,
-                onFix: onFix.map { action in { showsDetails = false; action() } },
-                onClose: { showsDetails = false }
-            )
-            .environment(\.primaryButtonKind, .emerald)
-        }
+        .background { WatchDetailStage().ignoresSafeArea() }
         .task { await reveal() }
     }
 
@@ -104,7 +50,7 @@ struct WatchScanResultView: View {
             ZStack {
                 // The cutout sits in a square that can be wider than the screen.
                 Color.clear
-                    .overlay { watch(height: proxy.size.height, width: proxy.size.width) }
+                    .overlay { watch(height: proxy.size.height) }
                     .scaleEffect(isShown || reduceMotion ? 1 : 0.9)
                     .opacity(isShown ? 1 : 0)
                 if showsLabels { labels(in: proxy.size, watchHeight: proxy.size.height) }
@@ -113,28 +59,17 @@ struct WatchScanResultView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(result.displayName)
-        .accessibilityValue(facts)
+        .accessibilityValue(result.facts)
         .accessibilityIdentifier("scan-result-watch")
     }
 
     @ViewBuilder
-    private func watch(height: CGFloat, width: CGFloat) -> some View {
+    private func watch(height: CGFloat) -> some View {
         if let artworkSample {
             CatalogWatchArtwork(sample: artworkSample, size: height)
                 .shadow(color: .black.opacity(0.45), radius: 20, y: 14)
         } else {
-            // A photo is a full square, so it keeps clear of the screen edges and the close button.
-            let photoSide = max(0, min(height - AppTheme.TapTarget.minimum * 2.5, width - AppTheme.Space.xl * 2))
-            WatchArtworkView(
-                brand: result.brand,
-                reference: result.referenceNumber,
-                picture: picture,
-                ownPhoto: photoData,
-                size: height,
-                ownPhotoSize: photoSide,
-                presentation: .plain
-            )
-            .shadow(color: .black.opacity(0.45), radius: 20, y: 14)
+            WatchArtworkView(brand: result.brand, reference: result.referenceNumber, size: height, presentation: .plain)
         }
     }
 
@@ -231,29 +166,54 @@ struct WatchScanResultView: View {
                     .foregroundStyle(AppTheme.ScanPage.ink)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("scan-result-name")
-                if let reference = result.scan?.reference, let source = result.scan?.referenceSource {
-                    caption(source.caption(for: reference)).accessibilityIdentifier("scan-result-reference-status")
-                }
                 // The labels already say this on a watch with a cutout.
-                if !showsLabels, !facts.isEmpty { caption(facts) }
-                if let rationale = result.scan?.rationale, !rationale.isEmpty {
-                    caption(rationale).accessibilityIdentifier("scan-result-rationale")
-                }
-                if let fact = result.scan?.funFact, !fact.isEmpty {
-                    caption(fact).accessibilityIdentifier("scan-result-fun-fact")
-                }
+                if !showsLabels, !result.facts.isEmpty { ScanCaption(result.facts) }
             }
-            if let cents = result.estimatedMarketValueCents { worth(cents) } else { noEstimate }
-            if let onReference, asksForCaseback { casebackRequest(onReference) }
-            if hasDetails { detailsRow }
+            ScanPriceDetails(result: result, isSample: isSample)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, AppTheme.Space.lg)
     }
 
-    /// Skippable: Continue stays where it is, and any reference settles it.
-    private var asksForCaseback: Bool { result.scan?.needsCaseback == true && result.scan?.reference == nil }
+    // MARK: Motion
+
+    private func reveal() async {
+        withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion)) { isShown = true }
+        guard showsLabels else { return }
+        let beat = LaunchConfiguration.scanRevealBeatNanoseconds
+        for index in watchLabels.indices {
+            try? await Task.sleep(nanoseconds: beat)
+            if Task.isCancelled { return }
+            Haptics.lightImpact()
+            withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.press, reduceMotion: reduceMotion)) { labelCount = index + 1 }
+        }
+    }
+}
+
+/// What a watch is worth and where that comes from, with every way to correct it.
+struct ScanPriceDetails: View {
+    let result: WatchScanResultModel
+    /// Onboarding labels the value as a sample.
+    var isSample = false
+    /// True while a price is being looked up. It can arrive while this is on screen.
+    var isPricing = false
+    /// Asks for the reference. `nil` when no model was named.
+    var onReference: (() -> Void)?
+
+    var body: some View {
+        VStack(spacing: AppTheme.Space.md) {
+            if let reference = result.scan?.reference, let source = result.scan?.referenceSource {
+                caption(source.caption(for: reference)).accessibilityIdentifier("scan-result-reference-status")
+            }
+            if let cents = result.estimatedMarketValueCents { worth(cents) } else { noEstimate }
+            if let onReference, result.asksForCaseback { casebackRequest(onReference) }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func caption(_ text: String) -> ScanCaption { ScanCaption(text) }
 
     private func casebackRequest(_ action: @escaping () -> Void) -> some View {
         VStack(spacing: AppTheme.Space.xs) {
@@ -263,50 +223,6 @@ struct WatchScanResultView: View {
             )
         }
         .padding(.top, AppTheme.Space.xs)
-    }
-
-    private var detailsRow: some View {
-        Button {
-            Haptics.lightImpact()
-            showsDetails = true
-        } label: {
-            VStack(spacing: 0) {
-                Rectangle()
-                    .fill(AppTheme.ScanPage.ink.opacity(0.16))
-                    .frame(height: 1)
-                HStack {
-                    Text("Details and corrections")
-                        .font(AppTheme.Typography.inter(size: 15, weight: .medium, relativeTo: .subheadline))
-                        .foregroundStyle(AppTheme.ScanPage.ink)
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(AppTheme.ScanPage.dim)
-                }
-                .frame(minHeight: AppTheme.TapTarget.minimum)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(QuietButtonStyle())
-        .padding(.top, AppTheme.Space.xs)
-        .accessibilityIdentifier("scan-result-details")
-    }
-
-    /// "Green dial, steel case, fluted bezel".
-    private var facts: String {
-        let kinds: [WatchScanAttributeKind] = result.scan == nil ? [.caseSize, .movement] : [.dialMaterial, .caseSize, .bezel]
-        let words = result.attributes
-            .filter { kinds.contains($0.kind) && $0.value != "—" }
-            .map { "\($0.value.lowercased()) \($0.label.lowercased())" }
-            .joined(separator: ", ")
-        return words.prefix(1).uppercased() + words.dropFirst()
-    }
-
-    private func caption(_ text: String) -> some View {
-        Text(text)
-            .font(AppTheme.Typography.feedMeta)
-            .foregroundStyle(AppTheme.ScanPage.ink.opacity(0.75))
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var noEstimate: some View {
@@ -388,17 +304,17 @@ struct WatchScanResultView: View {
                 .padding(.vertical, 5)
             HStack(spacing: AppTheme.Space.xs) {
                 if isTypical {
-                    Text("Typical asking price").font(AppTheme.Typography.feedMeta)
+                    Text("Typical asking price").font(AppTheme.Typography.callout)
                     Text(CurrencyMath.formatUSD(cents: middle))
                 } else {
                     Text(CurrencyMath.formatUSD(cents: low))
                     Spacer()
-                    Text(sources.isEmpty ? "Usual range" : "Asking prices").font(AppTheme.Typography.feedMeta)
+                    Text(sources.isEmpty ? "Usual range" : "Asking prices").font(AppTheme.Typography.callout)
                     Spacer()
                     Text(CurrencyMath.formatUSD(cents: high))
                 }
             }
-            .font(AppTheme.Typography.mono(size: 13, weight: .medium))
+            .font(AppTheme.Typography.mono(size: 16, weight: .medium))
             .tracking(AppTheme.Tracking.numeric)
             .foregroundStyle(AppTheme.ScanPage.ink.opacity(0.75))
         }
@@ -406,19 +322,33 @@ struct WatchScanResultView: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("scan-result-range")
     }
+}
 
-    // MARK: Motion
+struct ScanCaption: View {
+    let text: String
 
-    private func reveal() async {
-        withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion)) { isShown = true }
-        guard showsLabels else { return }
-        let beat = LaunchConfiguration.scanRevealBeatNanoseconds
-        for index in watchLabels.indices {
-            try? await Task.sleep(nanoseconds: beat)
-            if Task.isCancelled { return }
-            Haptics.lightImpact()
-            withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.press, reduceMotion: reduceMotion)) { labelCount = index + 1 }
-        }
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(AppTheme.Typography.callout)
+            .foregroundStyle(AppTheme.ScanPage.ink.opacity(0.75))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+extension WatchScanResultModel {
+    /// Skippable: Continue stays where it is, and any reference settles it.
+    var asksForCaseback: Bool { scan?.needsCaseback == true && scan?.reference == nil }
+
+    /// "Green dial, steel case, fluted bezel".
+    var facts: String {
+        let kinds: [WatchScanAttributeKind] = scan == nil ? [.caseSize, .movement] : [.dialMaterial, .caseSize, .bezel]
+        let words = attributes
+            .filter { kinds.contains($0.kind) && $0.value != "—" }
+            .map { "\($0.value.lowercased()) \($0.label.lowercased())" }
+            .joined(separator: ", ")
+        return words.prefix(1).uppercased() + words.dropFirst()
     }
 }
 
@@ -526,30 +456,10 @@ private struct RollingPriceText: View, Animatable {
     private static func dollars(_ cents: Double) -> String { CurrencyMath.formatUSD(cents: Int(cents / 100) * 100) }
 }
 
-/// Square scan preview for `BuildingCollectionView`: cropped photo when present, otherwise a catalog cutout.
-struct WatchScanHeroArtwork: View {
-    var sample: SampleWatchReference? = nil
-    var photoData: Data? = nil
-    var size: CGFloat
-
-    var body: some View {
-        Group {
-            if let photoData, let image = PhotoCache.image(from: photoData) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-            } else if let sample {
-                WatchArtworkView(sample: sample, size: size, presentation: .plain)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: size)
-        .accessibilityHidden(true)
-    }
-}
-
 /// Secondary actions for the scan result, tucked under one row so the price page stays calm.
-private struct ScanDetailsTray: View {
+struct ScanDetailsTray: View {
+    /// Why the scan named this watch.
+    var rationale: String?
     let hasReference: Bool
     let hasPrice: Bool
     var onReference: (() -> Void)?
@@ -567,7 +477,15 @@ private struct ScanDetailsTray: View {
             onClose: onClose,
             onSave: onClose
         ) {
-            VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                if let rationale, !rationale.isEmpty {
+                    Text(rationale)
+                        .font(AppTheme.Typography.callout)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, AppTheme.Space.xs)
+                        .accessibilityIdentifier("scan-result-rationale")
+                }
                 if let onReference {
                     row(
                         title: hasReference ? "Change the reference" : "Know the reference?",

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Main-thread load while the scan reel waits for its answer, on a scripted 9 s scan. No server and no network.
-#   perf-reel.sh <derived data dir> [runs] [out dir]
+# Main-thread load while the scan page waits for its answer, on a scripted 9 s scan. No server and no network.
+#   perf-scan.sh <derived data dir> [runs] [out dir]
 # Build first: xcodebuild build-for-testing -derivedDataPath <dir>. The scripted scan needs a Debug build.
 # Prints per run: main-thread busy ms, total ms, busy percent.
 set -euo pipefail
 
 DD="${1:?derived data dir}"
 RUNS="${2:-3}"
-OUT="${3:-/tmp/perf-reel}"
+OUT="${3:-/tmp/perf-scan}"
 UDID="${WATCH_SIM_UDID:-$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')}"
 XCTESTRUN="$(ls "$DD"/Build/Products/*.xctestrun | head -1)"
 
@@ -16,9 +16,9 @@ printf 'run busy_ms total_ms busy_pct\n'
 for run in $(seq 1 "$RUNS"); do
   LOG="$OUT/test-$run.log"
   : > "$LOG"
-  TEST_RUNNER_PERF_REEL=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" \
+  TEST_RUNNER_PERF_SCAN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" \
     -destination "platform=iOS Simulator,id=$UDID" \
-    -only-testing:WatchAppUITests/WatchAppUITests/testReelDrive > "$LOG" 2>&1 &
+    -only-testing:WatchAppUITests/WatchAppUITests/testScanMarksDrive > "$LOG" 2>&1 &
   TEST=$!
   until grep -q 'Tap "add-watch-shutter"' "$LOG" || ! kill -0 "$TEST" 2>/dev/null; do sleep 0.2; done
   # Skips the camera leaving, then covers only the wait.

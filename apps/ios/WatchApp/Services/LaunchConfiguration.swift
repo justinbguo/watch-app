@@ -68,10 +68,13 @@ enum LaunchConfiguration {
         shortensScan ? 160_000_000 : 720_000_000
     }
 
-    /// How long the scan reel rests on its match before advancing.
+    /// How long the onboarding scan rests on its match before advancing.
     static var scanMatchHoldNanoseconds: UInt64 {
         shortensScan ? 120_000_000 : 800_000_000
     }
+
+    /// The shortest a scan page shows before it can land.
+    static var scanMinimumSeconds: Double { shortensScan ? 0.3 : 1.6 }
 
     /// Gap between labels on the result reveal.
     static var scanRevealBeatNanoseconds: UInt64 {

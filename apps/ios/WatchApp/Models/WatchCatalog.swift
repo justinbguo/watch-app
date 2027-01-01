@@ -190,7 +190,9 @@ enum AddWatchStage: String, Equatable, CaseIterable {
     /// The model is in doubt, and one answer could settle it.
     case question
     case choose
-    case result
+    /// The name. It waits for a tap, so a wrong one is caught before its price.
+    case found
+    case price
     case confirm
     case saved
 }
@@ -204,53 +206,17 @@ enum AddWatchFlow {
 
     static func stageAfterCapture() -> AddWatchStage { .building }
 
-    static func stageAfterIdentification() -> AddWatchStage { .result }
+    static func stageAfterIdentification() -> AddWatchStage { .found }
 
-    static func stageAfterResult() -> AddWatchStage { .confirm }
+    static func stageAfterFound() -> AddWatchStage { .price }
+
+    static func stageAfterPrice() -> AddWatchStage { .confirm }
 
     static func stageAfterSave() -> AddWatchStage { .saved }
 
     /// Search is a list, so it keeps the card. Every other stage fills the screen.
     static func usesFullScreenChrome(for stage: AddWatchStage) -> Bool {
         stage != .search
-    }
-}
-
-/// Identify progression used by Add Watch.
-enum WatchScanIdentifyStep: Int, CaseIterable, Equatable {
-    case analyzingImage = 0
-    case identifyingWatch = 1
-    case estimatingValue = 2
-
-    var title: String {
-        switch self {
-        case .analyzingImage: return "Analyzing image"
-        case .identifyingWatch: return "Identifying the watch"
-        case .estimatingValue: return "Estimating its value"
-        }
-    }
-}
-
-enum WatchScanIdentifyPhase: Equatable {
-    case pending
-    case active
-    case done
-}
-
-enum WatchScanIdentifyProgress {
-    static let steps = WatchScanIdentifyStep.allCases
-
-    /// `completedCount` is the number of finished rows. The next unfinished
-    /// row is active until every step is done.
-    static func phase(for step: WatchScanIdentifyStep, completedCount: Int) -> WatchScanIdentifyPhase {
-        let finished = max(0, min(completedCount, steps.count))
-        if step.rawValue < finished { return .done }
-        if step.rawValue == finished, finished < steps.count { return .active }
-        return .pending
-    }
-
-    static func advancing(completedCount: Int) -> Int {
-        min(max(completedCount, 0) + 1, steps.count)
     }
 }
 

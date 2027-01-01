@@ -58,7 +58,6 @@ struct AhaMomentView: View {
     var onClose: (() -> Void)? = nil
     var onConfirm: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
     @State private var isKeyboardUp = false
     @State private var showsStory = false
 
@@ -126,9 +125,9 @@ struct AhaMomentView: View {
             OnboardingFooter(background: AppTheme.ScanPage.ground, bottomPadding: AppTheme.Space.lg) {
                 PrimaryButton(title: "Save to collection", accessibilityID: "aha-save", action: onConfirm)
             }
-            .environment(\.primaryButtonKind, colorScheme == .dark ? .white : .emerald)
+            .environment(\.primaryButtonKind, .white)
         }
-        .background { ScanPageBackground().ignoresSafeArea() }
+        .background { WatchDetailStage().ignoresSafeArea() }
         .overlay(alignment: .topTrailing) {
             if let onClose {
                 CloseIconButton(accessibilityID: "add-watch-close", action: onClose)
@@ -465,7 +464,6 @@ struct WatchSavedView: View {
     var onDone: () -> Void
     var onScanAnother: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
 
     private var gainCents: Int? {
         guard let worth = watchValueCents, let cost = purchasePriceCents, worth > 0, cost > 0 else { return nil }
@@ -548,9 +546,9 @@ struct WatchSavedView: View {
                     action: onScanAnother
                 )
             }
-            .environment(\.primaryButtonKind, colorScheme == .dark ? .white : .emerald)
+            .environment(\.primaryButtonKind, .white)
         }
-        .background { ScanPageBackground().ignoresSafeArea() }
+        .background { WatchDetailStage().ignoresSafeArea() }
         .background(alignment: .topLeading) {
             AccessibilityStageMarker(identifier: "watch-saved")
         }
