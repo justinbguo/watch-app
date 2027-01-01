@@ -46,6 +46,7 @@ import {
   sweepOldScanPhotos,
   type WatchMemory,
 } from "../_shared/scan_store.ts";
+import { ScanLog, sweepScanLog } from "../_shared/scan_log.ts";
 import { createAdminClient, requireUser } from "../_shared/supabase.ts";
 import { ApiError, err, ok, Result } from "../_shared/types.ts";
 import {
@@ -106,18 +107,30 @@ interface Named {
   readonly secondMatch?: Match;
 }
 
+const readDetail = (r: ScanReading) => ({
+  traits: r.traits, name_confidence: r.name_confidence, score_missing: r.is_score_missing,
+  model: r.model, fallback_used: r.fallbackUsed, cost_usd: r.usd,
+});
+
 /** Starts reverse image search in parallel with the first read. Never throws. */
 async function startWebLookup(
-  admin: Admin, userId: string, photo: Photo, requestId: string,
+  admin: Admin, userId: string, photo: Photo, requestId: string, log: ScanLog,
 ): Promise<WebLookup> {
   const config = lookupConfig();
-  if (!config || !canSearch(photo)) return { status: "skipped" };
+  if (!config || !canSearch(photo)) {
+    log.add("image_search", "skipped", { reason: config ? "cannot_search" : "no_google_key" });
+    return { status: "skipped" };
+  }
   const { data: callId, error } = await admin.rpc("reserve_web_lookup", { p_user_id: userId });
   if (error) {
     logStructured("error", "web_lookup_reserve_failed", { request_id: requestId, error: error.message });
+    log.add("image_search", "failed", { reason: "reserve_failed", error: error.message });
     return { status: "failed" };
   }
-  if (!callId) return { status: "capped" };
+  if (!callId) {
+    log.add("image_search", "skipped", { reason: "capped" });
+    return { status: "capped" };
+  }
 
   const started = performance.now();
   const closeLookup = async (fields: Record<string, unknown>) => {
@@ -128,6 +141,7 @@ async function startWebLookup(
   try {
     const pages = await searchByPhoto(photo, config);
     runInBackground(closeLookup({ status: "ok", cost_usd: LOOKUP_USD }));
+    log.add("image_search", "ok", { same: pages.same, similar: pages.similar }, started);
     return { status: "ok", pages };
   } catch (e) {
     const failure = aiFailure(e);
@@ -136,6 +150,7 @@ async function startWebLookup(
       error_code: failure.reason,
       cost_usd: failure.costUsd,
     }));
+    log.add("image_search", "failed", { reason: failure.reason, error: failure.detail }, started);
     logStructured("error", "web_lookup_failed", {
       request_id: requestId, reason: failure.reason, detail: failure.detail,
     });
@@ -156,7 +171,7 @@ async function nameFromWeb(
   lookupLoad: Promise<WebLookup>, photo: Photo, ocr: readonly string[], ai: ScanAiConfig, first: ScanReading,
   match: Match, models: readonly CanonicalModel[], matchOf: (traits: Traits) => Match, requestId: string,
   reserveLook: () => Promise<SecondLookSlot>,
-  closeLook: (callId: string, fields: Record<string, unknown>) => Promise<void>,
+  closeLook: (callId: string, fields: Record<string, unknown>) => Promise<void>, log: ScanLog,
 ): Promise<Named> {
   if (!showsWatch(first.traits)) return { read: first, match, lookup: "skipped" };
   const found = await lookupLoad;
@@ -168,7 +183,10 @@ async function nameFromWeb(
   }
 
   const slot = await reserveLook();
-  if (slot.status !== "ok") return { read: first, match, lookup: slot.status, pages };
+  if (slot.status !== "ok") {
+    log.add("second_read", slot.status === "capped" ? "skipped" : "failed", { reason: slot.status });
+    return { read: first, match, lookup: slot.status, pages };
+  }
 
   const started = performance.now();
   try {
@@ -191,6 +209,7 @@ async function nameFromWeb(
       fallbackUsed: first.fallbackUsed || second.fallbackUsed,
     };
     const secondMatch = matchOf(second.traits);
+    log.add("second_read", "ok", { ...readDetail(second), match: secondMatch }, started);
     if (foundOnPages(second.traits, pages, secondMatch, models)) {
       return { read: { ...first, ...second, ...spent }, match: secondMatch, lookup: "replaced", pages, secondMatch };
     }
@@ -206,6 +225,7 @@ async function nameFromWeb(
       cost_usd: failure.costUsd,
       latency_ms: Math.round(performance.now() - started),
     });
+    log.add("second_read", "failed", { reason: failure.reason, error: failure.detail }, started);
     logStructured("error", "second_look_failed", { request_id: requestId, reason: failure.reason, detail: failure.detail });
     // A call that may have been billed counts as much as the first one did.
     return { read: { ...first, usd: first.usd + (failure.costUsd ?? first.usd) }, match, lookup: "failed", pages };
@@ -235,12 +255,12 @@ async function estimateFor(
   return null;
 }
 
-/** Saves the scan, and a copy of the photo when a picture may be drawn from it or a failure is worth a look. */
+/** Saves the scan, and a copy of the photo when a picture may be drawn from it or a failure is worth a look. True when the photo was stored. */
 async function saveScan(
   admin: Admin,
   userId: string,
   scan: { id: string; traits: Traits; match: Match; modelUsed: string; photo: Photo | null; sourceHash: string },
-): Promise<void> {
+): Promise<boolean> {
   const { id } = scan;
   const photo = scan.photo;
   // The row names the file before the file exists, so a crash never leaves an untracked photo.
@@ -258,11 +278,13 @@ async function saveScan(
   if (photo) {
     try {
       await saveScanPhoto(admin, scanPhotoPath(userId, id, photo.mime), photo.bytes, photo.mime);
+      return true;
     } catch (e) {
       // The answer matters more than the picture, which then never starts.
       logStructured("error", "scan_photo_save_failed", { scan_id: id, error: String(e) });
     }
   }
+  return false;
 }
 
 function identifiedEvent(userId: string, match: Match) {
@@ -284,13 +306,19 @@ async function scanPhoto(
   photo: Photo,
   ocr: readonly string[],
   requestId: string,
+  log: ScanLog,
 ): Promise<Result<ScanResponse>> {
+  const scanId = crypto.randomUUID();
+  log.scanId = scanId;
   const config = scanAiConfig();
   // Atomically reserve a 24h AI scan slot under a per-user advisory lock.
   const { data: slot, error: slotError } = await admin.rpc("reserve_ai_scan_slot", {
     p_user_id: userId,
     p_provider: "pending",
     p_model: config.model,
+  });
+  log.add("quota", slotError || !slot?.allowed ? "failed" : "ok", slotError ? { error: slotError.message } : {
+    reason: slot?.reason, remaining_24h: slot?.remaining_24h, limit_24h: slot?.limit_24h,
   });
   if (slotError || !slot) return fail("internal_error", "Could not reserve AI scan quota.", 500);
   if (slot.reason === "budget") {
@@ -318,8 +346,10 @@ async function scanPhoto(
   let read: ScanReading;
   try {
     read = await readPhoto(photo, ocr, config);
+    log.add("first_read", "ok", readDetail(read), started);
   } catch (e) {
     const failure = aiFailure(e);
+    log.add("first_read", "failed", { reason: failure.reason, error: failure.detail }, started);
     await closeCall({
       status: failure.timedOut ? "timeout" : "error",
       error_code: failure.reason,
@@ -356,6 +386,8 @@ async function scanPhoto(
       : [];
     const valued = runPipeline(read.traits, models, references, siblingValues, ocr);
     const gate = lookupGate(photo, read.traits, firstMatch, siblingValues);
+    log.add("first_match", "ok", { match: firstMatch, models_checked: models.length, references_checked: references.length });
+    log.add("search_gate", gate.run ? "ok" : "skipped", { reason: gate.reason });
     const reserveLook = async (): Promise<SecondLookSlot> => {
       const { data: callId, error } = await admin.rpc("reserve_ai_second_look", { p_user_id: userId });
       if (error) {
@@ -372,10 +404,10 @@ async function scanPhoto(
     if (!gate.run) {
       named = { read, match: firstMatch, lookup: "skipped" };
     } else {
-      const lookupLoad = startWebLookup(admin, userId, photo, requestId);
+      const lookupLoad = startWebLookup(admin, userId, photo, requestId, log);
       runInBackground(lookupLoad);
       named = await nameFromWeb(
-        lookupLoad, photo, ocr, config, read, firstMatch, models, matchOf, requestId, reserveLook, closeLook,
+        lookupLoad, photo, ocr, config, read, firstMatch, models, matchOf, requestId, reserveLook, closeLook, log,
       );
     }
     read = named.read;
@@ -389,16 +421,16 @@ async function scanPhoto(
     }
 
     const canDraw = Boolean(config.openaiKey) && isDrawableMime(photo.mime);
-    const scanId = crypto.randomUUID();
     const memoryLoad = match.kind === "unlisted" && match.name
       ? loadMemory(admin, userId, match)
       : Promise.resolve(null);
     memoryLoad.catch(() => {});
+    let isPhotoKept = false;
     const save = async () => {
       const artwork = await artworkFor(admin, scanId, match, traits, canDraw, memoryLoad);
       const keepPhoto = (canDraw && (match.kind === "choose" || artwork.status === "pending")) ||
         keepsFailedPhoto(traits, match, keepFailedScanPhotos());
-      await saveScan(admin, userId, {
+      isPhotoKept = await saveScan(admin, userId, {
         id: scanId, traits, match, modelUsed: read.model, photo: keepPhoto ? photo : null,
         sourceHash: await sha256Hex(photo.bytes),
       });
@@ -424,6 +456,10 @@ async function scanPhoto(
 
     const failure = nameFailure(traits, match);
     const { pages, lookup, secondMatch } = named;
+    log.add("result", failure ? "failed" : "ok", {
+      ...(failure && { reason: failure }), match, lookup, picture: artwork.status, photo_kept: isPhotoKept,
+      value_cents: estimate?.value_cents ?? null, can_follow_up: response.can_follow_up,
+    });
     if (pages) {
       const detail = { before: firstMatch, read: secondMatch ?? firstMatch, kept: match, model_used: read.model, lookup, pages };
       runInBackground(addEvidence(admin, userId, scanId, [{ kind: "match", detail }]).catch((e) =>
@@ -467,8 +503,9 @@ async function scanPhoto(
  */
 async function followUp(
   admin: Admin, userId: string, scanId: string, answers: readonly FollowUpAnswer[], photo: Photo,
-  ocr: readonly string[], requestId: string,
+  ocr: readonly string[], requestId: string, log: ScanLog,
 ): Promise<Result<ScanResponse>> {
+  log.scanId = scanId;
   const scan = await loadFollowUpScan(admin, userId, scanId);
   if (!scan) return fail("not_found", "Scan not found.", 404);
   if (await sha256Hex(photo.bytes) !== scan.source_sha256) return fail("bad_request", "Send the scanned photo.", 400);
@@ -477,6 +514,7 @@ async function followUp(
   const { data: slot, error: slotError } = await admin.rpc("reserve_scan_follow_up", {
     p_user_id: userId, p_scan_id: scanId,
   });
+  log.add("quota", slotError || slot?.status !== "ok" ? "failed" : "ok", { reason: slot?.status, ...(slotError && { error: slotError.message }) });
   if (slotError || !slot) return fail("internal_error", "Could not reserve a follow-up.", 500);
   if (slot.status === "not_found") return fail("not_found", "Scan not found.", 404);
   if (slot.status === "used_up") return fail("rate_limited", "This scan has no questions left.", 429);
@@ -493,8 +531,10 @@ async function followUp(
   try {
     const candidates = scan.match.kind === "choose" ? scan.match.options.map((o) => o.model) : [];
     read = await readPhoto(photo, ocr, config, undefined, { answers, candidates });
+    log.add("follow_up_read", "ok", readDetail(read), started);
   } catch (e) {
     const failure = aiFailure(e);
+    log.add("follow_up_read", "failed", { reason: failure.reason, error: failure.detail }, started);
     await closeCall({
       status: failure.timedOut ? "timeout" : "error", error_code: failure.reason, cost_usd: failure.costUsd,
     });
@@ -512,6 +552,10 @@ async function followUp(
   const traits = match === found ? read.traits : scan.traits;
   const question = shouldAsk(match, read.name_confidence, answers.length) ? read.question : undefined;
 
+  const failure = nameFailure(traits, match);
+  log.add("result", failure ? "failed" : "ok", {
+    ...(failure && { reason: failure }), before: scan.match, read: found, match, answers, question: question ?? null,
+  });
   const last = answers.at(-1);
   const evidence: ScanEvidence[] = [
     ...(last ? [{ kind: "answer", detail: last } as const] : []),
@@ -574,40 +618,53 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const body = parsed.value;
   const { userId } = auth.value;
   const admin = createAdminClient();
-  if (Math.random() < SWEEP_SAMPLE_RATE) runInBackground(sweepOldScanPhotos(admin, 20));
+  if (Math.random() < SWEEP_SAMPLE_RATE) runInBackground(Promise.all([sweepOldScanPhotos(admin, 20), sweepScanLog(admin)]));
 
-  try {
-    if (typeof body.image_base64 !== "string" || !body.image_base64) {
-      return errorResponse({ code: "bad_request", message: "Provide image_base64.", status: 400 }, requestId);
-    }
-    // Image checks come before the quota, so a bad file never costs a scan.
-    const photo = decodeValidatedBase64Image(body.image_base64, BUCKET_LIMITS["watch-photos"]);
-    if (!photo.ok) return errorResponse(photo.error, requestId);
-    if (photo.value.mime === "image/heic") {
-      return errorResponse(
-        { code: "bad_request", message: "HEIC photos are not supported. Send JPEG, PNG, or WebP.", status: 400 },
-        requestId,
-      );
-    }
-    const ocr = parseOcrText(body.ocr_text);
-    let result: Result<ScanResponse>;
-    if (body.follow_up === undefined) {
-      result = await scanPhoto(admin, userId, photo.value, ocr, requestId);
-    } else {
-      const { scan_id, answers: raw } = (body.follow_up ?? {}) as Record<string, unknown>;
-      const answers = parseAnswers(raw);
-      if (typeof scan_id !== "string" || !isUuid(scan_id) || !answers) {
-        return errorResponse({ code: "bad_request", message: "Provide scan_id and answers.", status: 400 }, requestId);
+  const log = new ScanLog(admin, { functionName: "identify-watch", requestId, userId });
+  const answer = async (): Promise<Response> => {
+    try {
+      if (typeof body.image_base64 !== "string" || !body.image_base64) {
+        return errorResponse({ code: "bad_request", message: "Provide image_base64.", status: 400 }, requestId);
       }
-      result = await followUp(admin, userId, scan_id, answers, photo.value, ocr, requestId);
+      // Image checks come before the quota, so a bad file never costs a scan.
+      const photo = decodeValidatedBase64Image(body.image_base64, BUCKET_LIMITS["watch-photos"]);
+      if (!photo.ok) return errorResponse(photo.error, requestId);
+      if (photo.value.mime === "image/heic") {
+        return errorResponse(
+          { code: "bad_request", message: "HEIC photos are not supported. Send JPEG, PNG, or WebP.", status: 400 },
+          requestId,
+        );
+      }
+      const ocr = parseOcrText(body.ocr_text);
+      log.add("request", "ok", {
+        kind: body.follow_up === undefined ? "scan" : "follow_up",
+        mime: photo.value.mime, bytes: photo.value.bytes.length, phone_text: ocr,
+      });
+      let result: Result<ScanResponse>;
+      if (body.follow_up === undefined) {
+        result = await scanPhoto(admin, userId, photo.value, ocr, requestId, log);
+      } else {
+        const { scan_id, answers: raw } = (body.follow_up ?? {}) as Record<string, unknown>;
+        const answers = parseAnswers(raw);
+        if (typeof scan_id !== "string" || !isUuid(scan_id) || !answers) {
+          return errorResponse({ code: "bad_request", message: "Provide scan_id and answers.", status: 400 }, requestId);
+        }
+        result = await followUp(admin, userId, scan_id, answers, photo.value, ocr, requestId, log);
+      }
+      return result.ok ? jsonResponse(result.value, 200, requestId) : errorResponse(result.error, requestId);
+    } catch (e) {
+      log.add("crash", "failed", { error: e instanceof Error ? e.message : String(e) });
+      logStructured("error", "identify_watch_crashed", {
+        request_id: requestId,
+        user_id: userId,
+        error: e instanceof Error ? e.message : String(e),
+      });
+      return errorResponse({ code: "internal_error", message: "Could not save the scan.", status: 500 }, requestId);
     }
-    return result.ok ? jsonResponse(result.value, 200, requestId) : errorResponse(result.error, requestId);
-  } catch (e) {
-    logStructured("error", "identify_watch_crashed", {
-      request_id: requestId,
-      user_id: userId,
-      error: e instanceof Error ? e.message : String(e),
-    });
-    return errorResponse({ code: "internal_error", message: "Could not save the scan.", status: 500 }, requestId);
-  }
+  };
+  const started = performance.now();
+  const response = await answer();
+  log.add("response", response.ok ? "ok" : "failed", { http_status: response.status }, started);
+  runInBackground(log.flush());
+  return response;
 });

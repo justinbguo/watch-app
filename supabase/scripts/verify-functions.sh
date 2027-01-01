@@ -277,6 +277,23 @@ assert_json "$BRANDED_EVIDENCE" '[(r["kind"], r["detail"]["lookup"], r["detail"]
 FAILURES="$(curl -fsS "$API_URL/rest/v1/events?user_id=eq.$FAILER_ID&name=eq.ai_call&select=properties" \
   -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY")"
 assert_json "$FAILURES" 'sorted((r["properties"]["failure"], r["properties"]["score_missing"]) for r in d) == [("model_unknown", "false"), ("no_watch", "false")]'
+assert_json "$(expect 200 "$(price "$FAILER_TOKEN" "$BRANDED_ID")")" 'd["price"]["status"] == "none"'
+expect 503 "$(scan "$FAILER_TOKEN" down)" >/dev/null
+sleep 1
+scan_log() { # scan_log <filter>
+  curl -fsS "$API_URL/rest/v1/scan_log?$1&select=scan_id,function_name,step,status,latency_ms,detail&order=id" \
+    -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY"
+}
+STEPS="$(scan_log "scan_id=eq.$BRANDED_ID")"
+assert_json "$STEPS" '[r["step"] for r in d] == ["request", "quota", "first_read", "first_match", "search_gate", "image_search", "second_read", "result", "response", "picture", "price"]'
+assert_json "$STEPS" '{r["step"]: r["detail"].get("reason") for r in d if r["step"] in ("search_gate", "result", "price")} == {"search_gate": "unsure", "result": "model_unknown", "price": "no_model_name"}'
+assert_json "$STEPS" '[r["detail"]["traits"]["brand"] for r in d if r["step"].endswith("_read")] == ["", "Armitron"]'
+assert_json "$(scan_log "user_id=eq.$FAILER_ID&status=eq.failed&step=eq.first_read")" 'len(d) == 1 and d[0]["scan_id"] and d[0]["detail"]["reason"]'
+if curl -fsS -o /dev/null "$API_URL/rest/v1/scan_log?select=id" -H "apikey: $ANON_KEY" -H "Authorization: Bearer $FAILER_TOKEN" 2>/dev/null; then
+  echo "a signed-in person could read the log" >&2; exit 1
+fi
+SCAN_LOG_OUTPUT="$(./supabase/scripts/scan-log.sh 2)"
+grep -q "reason: model_unknown" <<<"$SCAN_LOG_OUTPUT" || { echo "scan-log.sh did not print the failure: $SCAN_LOG_OUTPUT" >&2; exit 1; }
 curl -fsS -o /dev/null -X PATCH "$API_URL/rest/v1/watch_scans?id=eq.$BRANDED_ID" \
   -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
   -H "Content-Type: application/json" -d '{"created_at":"2020-01-01T00:00:00Z"}'

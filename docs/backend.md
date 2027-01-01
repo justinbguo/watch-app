@@ -29,6 +29,7 @@
 - `supabase/migrations/0024_lifetime_plan.sql`: `entitlements.plan` accepts `lifetime`.
 - `supabase/migrations/0025_collection_value_reveal.sql`: one-time `collection_value_revealed_at` and `reveal_collection_value()`.
 - `supabase/migrations/0026_paid_feed_unlock.sql`: paid Monthly, Annual, and Lifetime collectors pass `feed_is_unlocked`, and `get_collector_profile` returns `is_paid`.
+- `supabase/migrations/0029_scan_log.sql`: server-only `scan_log`, one row per step of a scan.
 - `supabase/migrations/0027_scan_evidence.sql`: append-only `watch_scan_evidence`, `watch_scans.source_sha256`, `reserve_scan_follow_up`, and `record_scan_reference`.
 - `supabase/migrations/0028_browse_models.sql`: `browse_watch_models()`, every model with its oldest picture and one price, for browse and search.
 - `supabase/seed.sql`: idempotent seed for `watch_catalog`, 13-month `catalog_price_history`, and bundled market prices.
@@ -138,6 +139,7 @@ xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp \
 - `entitlements`, `ai_calls`, `webhook_events`, and `private.collection_summaries` cannot be written by `anon` or `authenticated`.
 - `watch_references` and `watch_price_daily` are read-only for `anon` and `authenticated`. `watch_price_comps` stays `service_role` only.
 - `watch_scans` is owner-only. The owner can change `chosen_model_id` and `chosen_reference_id` and nothing else. Account deletion removes the rows and the photos.
+- `scan_log` is for the server only. `supabase/scripts/scan-log.sh 5 <project ref>` prints the latest scans step by step. Rows are swept after 30 days. See `docs/decisions/0099-scan-log.md`.
 - `watch_scan_evidence` is private. `service_role` can only read and add rows. A signed-in owner adds a reference through `record_scan_reference`.
 - `watch_artworks`, `watch_online_prices`, `ebay_version_prices`, `scan_review_queue` and `scan_review_open` are `service_role` only. The `watch-artwork` bucket is public to read, and only `service_role` can write it. Shared pictures have no owner and survive account deletion. Private ones are in `watch-photos` under their owner and do not.
 - A price search takes its name from a stored scan, never from the request, and quotes it as data.
