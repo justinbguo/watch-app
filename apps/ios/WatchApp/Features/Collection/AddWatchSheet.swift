@@ -11,6 +11,7 @@ struct AddWatchSheet: View {
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.watchPresentedDismiss) private var presentedDismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     @State private var stage: AddWatchStage = AddWatchFlow.initialStage
     @State private var identification: WatchIdentificationResult?
@@ -23,6 +24,7 @@ struct AddWatchSheet: View {
     @State private var answers: [ScanQuestionAnswer] = []
     @State private var showsReference = false
     @State private var showsReport = false
+    @State private var showsDetails = false
     /// Leaving a scan must also drop its answer.
     @State private var work: Task<Void, Never>?
     @State private var sampleID: String?
@@ -60,20 +62,8 @@ struct AddWatchSheet: View {
                     },
                     onManual: openManualConfirm
                 )
-            case .building:
-                BuildingCollectionView(
-                    sample: sampleID.flatMap { WatchCatalog.reference(id: $0) },
-                    photoData: photoData,
-                    outcome: outcome,
-                    onFinished: {
-                        identifyingFinished = true
-                        finishIdentifyingIfReady()
-                    }
-                )
-                .overlay(alignment: .topTrailing) {
-                    CloseIconButton(accessibilityID: "add-watch-close", action: close)
-                        .padding(AppTheme.Space.md)
-                }
+            case .building, .question, .choose, .found, .price:
+                scanScene
             case .prompt:
                 ScanPromptView(
                     prompt: prompt ?? .unknown,
@@ -83,42 +73,6 @@ struct AddWatchSheet: View {
                     onManual: openManualConfirm
                 )
                 .modifier(StageChrome(onClose: close))
-            case .question:
-                ScanQuestionView(
-                    question: question,
-                    photoData: photoData,
-                    onAnswer: answer,
-                    onSkip: skipQuestions
-                )
-                .modifier(StageChrome(onClose: close))
-            case .choose:
-                ScanChooseView(
-                    options: options,
-                    brand: response?.traits.brand ?? "",
-                    traits: response?.traits ?? ScanTraits(),
-                    photoData: photoData,
-                    onHelp: response?.canFollowUp == true ? askForHelp : nil,
-                    onPick: pick
-                ) {
-                    appState.track("scan_options_rejected")
-                    move(to: .search)
-                }
-                .modifier(StageChrome(onClose: close))
-            case .result:
-                WatchScanResultView(
-                    result: WatchScanCatalog.result(
-                        from: identification ?? .manual,
-                        sample: sampleID.flatMap { WatchCatalog.reference(id: $0) }
-                    ),
-                    photoData: photoData,
-                    picture: picture,
-                    isPricing: isPricing,
-                    onReference: identification?.scan?.modelID == nil ? nil : openReference,
-                    onReport: identification?.scan == nil ? nil : { showsReport = true },
-                    onFix: identification?.scan?.modelID == nil ? nil : rejectAnswer,
-                    onClose: close,
-                    onContinue: { move(to: AddWatchFlow.stageAfterResult()) }
-                )
             case .confirm:
                 AhaMomentView(
                     identification: confirmed,
@@ -161,6 +115,26 @@ struct AddWatchSheet: View {
             }
         }
         .animation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion), value: stage)
+        // Every page but Search sits on the green stage or the camera, in Light mode too.
+        .environment(\.colorScheme, stage == .search ? colorScheme : .dark)
+        .preferredColorScheme(stage == .search ? nil : .dark)
+        .customPopup(
+            isPresented: $showsDetails,
+            style: .tray,
+            accessibilityID: "scan-details-popup",
+            closeAccessibilityID: "scan-details-popup-close",
+            showsCloseButton: false
+        ) {
+            ScanDetailsTray(
+                rationale: identification?.scan?.rationale,
+                hasReference: identification?.scan?.reference != nil,
+                hasPrice: identification?.estimatedMarketValueCents != nil,
+                onReference: canCorrect ? { afterDetails(openReference) } : nil,
+                onReport: isPricing ? nil : { afterDetails { showsReport = true } },
+                onFix: canCorrect ? { afterDetails(rejectAnswer) } : nil,
+                onClose: { showsDetails = false }
+            )
+        }
         .customPopup(
             isPresented: $showsReference,
             style: .tray,
@@ -184,6 +158,116 @@ struct AddWatchSheet: View {
         }
         .onChange(of: stage) { _, newStage in
             onStageChange(newStage)
+        }
+    }
+
+    // MARK: Scan page
+
+    private var scanScene: some View {
+        ScanSceneView(
+            stage: stage,
+            photoData: photoData,
+            sample: sampleID.flatMap { WatchCatalog.reference(id: $0) },
+            picture: picture,
+            watchName: stage == .building ? "" : result.displayName,
+            landing: landing,
+            isWaitingForPerson: question != nil,
+            asksForCaseback: canCorrect && result.asksForCaseback,
+            onLanded: {
+                identifyingFinished = true
+                finishIdentifyingIfReady()
+            },
+            onClose: close
+        ) {
+            switch stage {
+            case .question:
+                ScanQuestionCard(question: question, onAnswer: answer)
+            case .choose:
+                ScanChooseCard(
+                    options: options,
+                    brand: response?.traits.brand ?? "",
+                    traits: response?.traits ?? ScanTraits(),
+                    onPick: pick
+                )
+            case .price:
+                VStack(spacing: AppTheme.Space.md) {
+                    Text(result.displayName)
+                        .font(AppTheme.Typography.scanNameSmall)
+                        .foregroundStyle(AppTheme.ScanPage.ink)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("scan-price-name")
+                    ScanPriceDetails(
+                        result: result,
+                        isPricing: isPricing,
+                        onReference: canCorrect ? openReference : nil
+                    )
+                }
+            default:
+                ScanFoundDetails(result: result)
+            }
+        } footer: {
+            scanFooter
+        }
+    }
+
+    @ViewBuilder
+    private var scanFooter: some View {
+        switch stage {
+        case .question:
+            SecondaryButton(title: "Skip questions", accessibilityID: "scan-question-skip", action: skipQuestions)
+        case .choose:
+            if response?.canFollowUp == true {
+                PrimaryButton(title: "Help me decide", accessibilityID: "scan-choose-help", action: askForHelp)
+            }
+            SecondaryButton(
+                title: options.count == 1 ? "It’s a different watch" : "None of these",
+                accessibilityID: "scan-choose-none"
+            ) {
+                appState.track("scan_options_rejected")
+                move(to: .search)
+            }
+        case .found:
+            PrimaryButton(title: "See what it’s worth", accessibilityID: "scan-found-continue") {
+                appState.track("scan_price_opened")
+                move(to: AddWatchFlow.stageAfterFound())
+            }
+            footerLink("Not the right watch?", id: "scan-found-fix", action: canCorrect ? rejectAnswer : nil)
+        case .price:
+            PrimaryButton(title: "Continue", accessibilityID: "scan-result-continue") { move(to: AddWatchFlow.stageAfterPrice()) }
+            footerLink(
+                "Details and corrections", id: "scan-result-details",
+                action: identification?.scan == nil ? nil : { showsDetails = true }
+            )
+        default:
+            EmptyView()
+        }
+    }
+
+    /// Keeps its room when there is no link, so the main button never moves between pages.
+    @ViewBuilder
+    private func footerLink(_ title: String, id: String, action: (() -> Void)?) -> some View {
+        if let action {
+            TextLinkButton(title: title, tint: AppTheme.ScanPage.dim, accessibilityID: id, action: action)
+        } else {
+            Color.clear.frame(height: AppTheme.TapTarget.minimum)
+        }
+    }
+
+    private var result: WatchScanResultModel {
+        WatchScanCatalog.result(from: identification ?? .manual, sample: sampleID.flatMap { WatchCatalog.reference(id: $0) })
+    }
+
+    /// Only a photo can name the wrong watch.
+    private var canCorrect: Bool { identification?.scan?.modelID != nil }
+
+    /// One tray leaves before the next one rises.
+    private func afterDetails(_ action: @escaping () -> Void) {
+        showsDetails = false
+        Task {
+            try? await Task.sleep(for: .milliseconds(LaunchConfiguration.isUITestMode ? 50 : 250))
+            action()
         }
     }
 
@@ -267,12 +351,9 @@ struct AddWatchSheet: View {
         )
     }
 
-    private var outcome: ReelOutcome? {
-        if let sampleID, identification != nil {
-            return WatchCatalog.reference(id: sampleID).map { .catalog($0) } ?? .noMatch
-        }
-        if let picture, identification?.scan != nil { return .scanned(picture, photo: photoData) }
-        return prompt == nil && response == nil ? nil : .noMatch
+    private var landing: ScanLanding? {
+        if prompt != nil || question != nil || !options.isEmpty { return .undecided }
+        return identification == nil ? nil : .found
     }
 
     private func prepare(_ data: Data, _ reticle: ReticleFrame?) {
@@ -386,7 +467,7 @@ struct AddWatchSheet: View {
         work = Task { await scan(photo) }
     }
 
-    /// Leaves the reel at once, because these are known before any scan starts.
+    /// Leaves the scan page at once, because these are known before any scan starts.
     private func show(_ next: ScanPrompt) {
         prompt = next
         move(to: .prompt)
@@ -415,7 +496,7 @@ struct AddWatchSheet: View {
         appState.track("scan_option_picked", properties: ["model_id": option.modelID])
         accept(ScanAnswer.identification(picking: option, from: response))
         requestExtras()
-        move(to: .result)
+        move(to: AddWatchFlow.stageAfterIdentification())
     }
 
     private func openReference() {
@@ -530,6 +611,7 @@ struct AddWatchSheet: View {
         clearScan()
         showsReference = false
         showsReport = false
+        showsDetails = false
         query = ""
         brand = ""
         model = ""

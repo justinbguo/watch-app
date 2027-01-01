@@ -119,7 +119,7 @@ SCREENS = {
     "Features/Profile/": PROFILE + PUBLIC_PROFILE,
     "Features/Paywall/": PAYWALL + ONBOARDING,
     "Features/Onboarding/AhaMomentView.swift": CONFIRM,
-    "Features/Onboarding/BuildingCollectionView.swift": CONFIRM,
+    "Features/Collection/ScanSceneView.swift": SCAN + CONFIRM,
     "Features/Onboarding/WatchNoteTagPicker.swift": CONFIRM,
     "Features/Onboarding/ScanDemoViews.swift": CONFIRM,
     "Features/Onboarding/OnboardingComponents.swift": ONBOARDING + CONFIRM,

@@ -114,53 +114,27 @@ struct ScanPromptView: View {
 }
 
 /// One to three likely watches. One tap answers.
-struct ScanChooseView: View {
+struct ScanChooseCard: View {
     let options: [CloseMatch]
     let brand: String
     let traits: ScanTraits
-    var photoData: Data?
-    /// Asks a question that could settle it. `nil` when none is left.
-    var onHelp: (() -> Void)?
     var onPick: (CloseMatch) -> Void
-    var onNone: () -> Void
 
     var body: some View {
-        OnboardingStagePage(stageMinimum: AppTheme.Layout.onboardingStageWatchMinimum, footerPadding: AppTheme.Space.md) {
-            ScanStagePhoto(photoData: photoData)
-        } sheet: {
-            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-                Text(options.count == 1 ? "Is this your watch?" : "Which one is it?")
-                    .font(AppTheme.Typography.stepTitle)
-                    .tracking(AppTheme.Tracking.stepTitle)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                VStack(spacing: AppTheme.Space.xs) {
-                    ForEach(options) { option in
-                        Button {
-                            Haptics.selection()
-                            onPick(option)
-                        } label: {
-                            row(option)
-                        }
-                        .buttonStyle(QuietButtonStyle())
-                        .accessibilityIdentifier("scan-option-\(WatchArtworkAsset.normalizedSlug(option.id))")
+        VStack(spacing: AppTheme.Space.md) {
+            ScanStepTitle(options.count == 1 ? "Is this your watch?" : "Which one is it?")
+            VStack(spacing: AppTheme.Space.xs) {
+                ForEach(options) { option in
+                    Button {
+                        Haptics.selection()
+                        onPick(option)
+                    } label: {
+                        row(option)
                     }
+                    .buttonStyle(QuietButtonStyle())
+                    .accessibilityIdentifier("scan-option-\(WatchArtworkAsset.normalizedSlug(option.id))")
                 }
             }
-        } footer: {
-            VStack(spacing: AppTheme.Space.sm) {
-                if let onHelp {
-                    PrimaryButton(title: "Help me decide", accessibilityID: "scan-choose-help", action: onHelp)
-                }
-                SecondaryButton(
-                    title: options.count == 1 ? "It’s a different watch" : "None of these",
-                    accessibilityID: "scan-choose-none",
-                    action: onNone
-                )
-            }
-        }
-        .background(alignment: .topLeading) {
-            AccessibilityStageMarker(identifier: "scan-choose")
         }
     }
 
@@ -174,23 +148,23 @@ struct ScanChooseView: View {
                 if !option.difference.isEmpty {
                     Text(option.difference)
                         .font(AppTheme.Typography.feedMeta)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
+                        .foregroundStyle(AppTheme.ScanPage.dim)
                 }
             }
-            .foregroundStyle(AppTheme.Color.textPrimary)
+            .foregroundStyle(AppTheme.ScanPage.ink)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(AppTheme.Color.textTertiary)
+                .foregroundStyle(AppTheme.ScanPage.dim)
                 .accessibilityHidden(true)
         }
         .padding(.horizontal, AppTheme.Space.md)
         .padding(.vertical, AppTheme.Space.sm)
         .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
         .background(
-            AppTheme.Color.canvas,
+            AppTheme.ScanPage.panel,
             in: RoundedRectangle(cornerRadius: AppTheme.Layout.trayFieldRadius, style: .continuous)
         )
         .contentShape(Rectangle())
@@ -209,47 +183,30 @@ struct ScanChooseView: View {
 }
 
 /// One question about the watch in hand. One tap answers, and nobody has to know.
-struct ScanQuestionView: View {
-    /// `nil` while the photo is being read again.
+struct ScanQuestionCard: View {
+    /// `nil` while the photo is being read again. The marks around the lens show that it is working.
     let question: ScanQuestion?
-    var photoData: Data?
     var onAnswer: (String) -> Void
-    var onSkip: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        OnboardingStagePage(stageMinimum: AppTheme.Layout.onboardingStageWatchMinimum, footerPadding: AppTheme.Space.md) {
-            ScanStagePhoto(photoData: photoData)
-        } sheet: {
-            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-                Text(question?.text ?? "Taking another look")
-                    .font(AppTheme.Typography.stepTitle)
-                    .tracking(AppTheme.Tracking.stepTitle)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("scan-question-title")
-                if let question {
-                    VStack(spacing: AppTheme.Space.xs) {
-                        ForEach(Array(question.options.enumerated()), id: \.element) { index, option in
-                            row(option, id: "scan-answer-\(index)") { onAnswer(option) }
-                        }
-                        row("Not sure", id: "scan-answer-unsure", isQuiet: true) { onAnswer("") }
-                    }
-                } else {
-                    ProgressView()
-                        .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button)
-                        .accessibilityLabel("Reading your photo again")
-                }
+        VStack(spacing: AppTheme.Space.md) {
+            Group {
+                if let question { ScanStepTitle(question.text) } else { ScanWorkingText("Taking another look") }
             }
-            .animation(AppTheme.Motion.resolved(AppTheme.Motion.snappy, reduceMotion: reduceMotion), value: question)
-        } footer: {
-            SecondaryButton(title: "Skip questions", accessibilityID: "scan-question-skip", action: onSkip)
+            .accessibilityIdentifier("scan-question-title")
+            if let question {
+                VStack(spacing: AppTheme.Space.xs) {
+                    ForEach(Array(question.options.enumerated()), id: \.element) { index, option in
+                        row(option, id: "scan-answer-\(index)") { onAnswer(option) }
+                    }
+                    row("Not sure", id: "scan-answer-unsure", isQuiet: true) { onAnswer("") }
+                }
+                .transition(.opacity)
+            }
         }
-        .background(alignment: .topLeading) {
-            AccessibilityStageMarker(identifier: "scan-question")
-        }
+        .animation(AppTheme.Motion.resolved(AppTheme.Motion.snappy, reduceMotion: reduceMotion), value: question)
     }
 
     private func row(_ title: String, id: String, isQuiet: Bool = false, action: @escaping () -> Void) -> some View {
@@ -259,20 +216,36 @@ struct ScanQuestionView: View {
         } label: {
             Text(title)
                 .font(AppTheme.Typography.headline)
-                .foregroundStyle(isQuiet ? AppTheme.Color.textSecondary : AppTheme.Color.textPrimary)
+                .foregroundStyle(isQuiet ? AppTheme.ScanPage.dim : AppTheme.ScanPage.ink)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, AppTheme.Space.md)
                 .padding(.vertical, AppTheme.Space.sm)
                 .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button, alignment: .leading)
                 .background(
-                    AppTheme.Color.canvas,
+                    AppTheme.ScanPage.panel,
                     in: RoundedRectangle(cornerRadius: AppTheme.Layout.trayFieldRadius, style: .continuous)
                 )
                 .contentShape(Rectangle())
         }
         .buttonStyle(QuietButtonStyle())
         .accessibilityIdentifier(id)
+    }
+}
+
+private struct ScanStepTitle: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(AppTheme.Typography.stepTitle)
+            .tracking(AppTheme.Tracking.stepTitle)
+            .foregroundStyle(AppTheme.ScanPage.ink)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -413,7 +386,7 @@ private struct ScanStagePhoto: View {
                 .resizable()
                 .scaledToFill()
                 .frame(width: AppTheme.Layout.cameraReticle, height: AppTheme.Layout.cameraReticle)
-                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Layout.cameraReticleRadius, style: .continuous))
+                .clipShape(Circle())
                 .shadow(color: .black.opacity(0.35), radius: 18, y: 12)
                 .accessibilityLabel("Your photo")
         }
