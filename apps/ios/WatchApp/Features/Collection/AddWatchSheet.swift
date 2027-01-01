@@ -22,6 +22,10 @@ struct AddWatchSheet: View {
     @State private var prompt: ScanPrompt?
     @State private var question: ScanQuestion?
     @State private var answers: [ScanQuestionAnswer] = []
+    /// Cropped and upright JPEG of the back.
+    @State private var backPhoto: Data?
+    @State private var showsTypedAnswer = false
+    @State private var showsBackCamera = false
     @State private var showsReference = false
     @State private var showsReport = false
     @State private var showsDetails = false
@@ -150,6 +154,34 @@ struct AddWatchSheet: View {
                 onClose: { showsReference = false }
             )
         }
+        .customPopup(
+            isPresented: $showsTypedAnswer,
+            style: .tray,
+            accessibilityID: "scan-typed-popup",
+            closeAccessibilityID: "scan-typed-popup-close",
+            showsCloseButton: false
+        ) {
+            if let question {
+                ScanTypedAnswerTray(
+                    question: question,
+                    onSend: {
+                        showsTypedAnswer = false
+                        appState.track("scan_answer_typed", properties: ["is_back": "\(question.asksForBack)"])
+                        answer($0)
+                    },
+                    onClose: { showsTypedAnswer = false }
+                )
+            }
+        }
+        .customPopup(
+            isPresented: $showsBackCamera,
+            style: .fullScreen,
+            accessibilityID: "scan-back-popup",
+            showsCloseButton: false,
+            allowsDragDismiss: false
+        ) {
+            ScanBackCamera(onPhoto: answerWithBack, onClose: { showsBackCamera = false })
+        }
         .priceReport(identification?.scan?.ticket, isPresented: $showsReport)
         .onAppear { onStageChange(stage) }
         .onDisappear { work?.cancel() }
@@ -183,7 +215,12 @@ struct AddWatchSheet: View {
         ) {
             switch stage {
             case .question:
-                ScanQuestionCard(question: question, onAnswer: answer)
+                ScanQuestionCard(
+                    question: question,
+                    onAnswer: answer,
+                    onType: { showsTypedAnswer = true },
+                    onPhotoOfBack: { showsBackCamera = true }
+                )
             case .choose:
                 ScanChooseCard(
                     options: options,
@@ -305,6 +342,7 @@ struct AddWatchSheet: View {
         prompt = nil
         question = nil
         answers = []
+        backPhoto = nil
         identification = nil
         identifyingFinished = false
     }
@@ -390,7 +428,7 @@ struct AddWatchSheet: View {
             var answer = try await appState.scan(photo)
             guard !Task.isCancelled else { return }
             // A choice has names to pick from, so there a question waits until the person wants one.
-            if answer.canFollowUp == true, ScanAnswer.identification(from: answer) != nil,
+            if answer.canFollowUp == true, !answer.match.isChoice,
                let better = await appState.followUp(photo, scanID: answer.scanID, answers: []) {
                 answer = better
             }
@@ -406,6 +444,7 @@ struct AddWatchSheet: View {
     private func take(_ answer: ScanResponse) {
         response = answer
         question = answer.question
+        prompt = nil
         if let result = ScanAnswer.identification(from: answer) {
             accept(result)
             // The name may still change, so its picture and price wait for the last answer.
@@ -429,12 +468,29 @@ struct AddWatchSheet: View {
         ask()
     }
 
+    private func answerWithBack(_ data: Data) {
+        guard showsBackCamera, let asked = question else { return }
+        showsBackCamera = false
+        appState.track("scan_back_photo_taken")
+        question = nil
+        work?.cancel()
+        work = Task {
+            let prepared = await WatchPhotoPreparer.prepare(data, reticle: nil)
+            guard !Task.isCancelled else { return }
+            // An unreadable photo brings the question back.
+            question = asked
+            guard let prepared else { return }
+            backPhoto = prepared.jpeg
+            answer(ScanQuestionAnswer.photoOfBack)
+        }
+    }
+
     private func ask() {
         guard let photo, let scanID = response?.scanID else { return leaveQuestions() }
         question = nil
         work?.cancel()
         work = Task {
-            let next = await appState.followUp(photo, scanID: scanID, answers: answers)
+            let next = await appState.followUp(photo, scanID: scanID, answers: answers, back: backPhoto)
             guard !Task.isCancelled else { return }
             if let next { take(next) }
             if question == nil { leaveQuestions() }
@@ -469,6 +525,7 @@ struct AddWatchSheet: View {
         response = nil
         question = nil
         answers = []
+        backPhoto = nil
         identifyingFinished = false
         move(to: AddWatchFlow.stageAfterCapture())
         work = Task { await scan(photo) }

@@ -3,6 +3,7 @@ import { logStructured } from "./http.ts";
 import { PriceSubject, priceKey, priceSubject, VersionPrice, VersionPrices, words } from "./scan/price.ts";
 import { canShow, lookKey } from "./scan/artwork.ts";
 import type { FollowUpAnswer } from "./scan/follow_up.ts";
+import type { PhotoPages } from "./scan/read.ts";
 import { refKey } from "./scan/references.ts";
 import { Artwork, CanonicalModel, Estimate, FollowUpQuestion, KnownReference, Look, Match, PriceReport, Traits } from "./scan/types.ts";
 import { extensionForMime, AllowedImageMime } from "./validation.ts";
@@ -32,12 +33,14 @@ export interface ScanRow {
   readonly chosen_model_id: string | null;
   readonly photo_path: string | null;
   readonly photo_sha256: string | null;
+  readonly keeps_failed_photo: boolean;
 }
 
 /** One scan as a follow-up needs it. `questions` holds everything it was asked so far. */
 export interface FollowUpScan {
   readonly traits: Traits;
   readonly match: Match;
+  readonly model_used: string;
   readonly photo_path: string | null;
   readonly source_sha256: string | null;
   readonly questions: readonly FollowUpQuestion[];
@@ -45,11 +48,26 @@ export interface FollowUpScan {
 export type ScanEvidence =
   | { readonly kind: "question"; readonly detail: FollowUpQuestion }
   | { readonly kind: "answer"; readonly detail: FollowUpAnswer }
-  | { readonly kind: "match"; readonly detail: { before: Match; read: Match; kept: Match; model_used: string } };
+  | {
+    readonly kind: "match";
+    readonly detail: {
+      before: Match; read: Match; kept: Match; model_used: string;
+      /** Set when an image search ran. */
+      lookup?: string; pages?: PhotoPages;
+    };
+  };
+
+export async function addEvidence(
+  admin: SupabaseClient, userId: string, scanId: string, evidence: readonly ScanEvidence[],
+): Promise<void> {
+  const { error } = await admin.from("watch_scan_evidence")
+    .insert(evidence.map((e) => ({ scan_id: scanId, user_id: userId, kind: e.kind, detail: e.detail })));
+  if (error) throw new Error(error.message);
+}
 
 export async function loadFollowUpScan(admin: SupabaseClient, userId: string, scanId: string): Promise<FollowUpScan | null> {
   const [scan, asked] = await Promise.all([
-    admin.from("watch_scans").select("traits, match, photo_path, source_sha256")
+    admin.from("watch_scans").select("traits, match, model_used, photo_path, source_sha256")
       .eq("id", scanId).eq("user_id", userId).maybeSingle<Omit<FollowUpScan, "questions">>(),
     admin.from("watch_scan_evidence").select("detail").eq("scan_id", scanId).eq("user_id", userId)
       .eq("kind", "question").order("id").returns<{ detail: FollowUpQuestion }[]>(),
@@ -63,9 +81,7 @@ export async function saveFollowUp(
   admin: SupabaseClient, userId: string, scanId: string,
   now: { traits: Traits; match: Match; model_used: string }, evidence: readonly ScanEvidence[],
 ): Promise<void> {
-  const added = await admin.from("watch_scan_evidence")
-    .insert(evidence.map((e) => ({ scan_id: scanId, user_id: userId, kind: e.kind, detail: e.detail })));
-  if (added.error) throw new Error(added.error.message);
+  await addEvidence(admin, userId, scanId, evidence);
   const { error } = await admin.from("watch_scans").update(now).eq("id", scanId).eq("user_id", userId);
   if (error) throw new Error(error.message);
 }

@@ -1,6 +1,6 @@
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import { lookupConfig } from "../ai.ts";
-import { confirmedOnPages, foundOnPages, lookupGate, needsLookup, searchByPhoto, valuesDifferByMoreThan } from "./lookup.ts";
+import { brandFromPages, confirmedOnPages, foundOnPages, lookupGate, needsLookup, searchByPhoto, valuesDifferByMoreThan } from "./lookup.ts";
 import { matchModel, namingWords } from "./match.ts";
 import { MODELS } from "./models.ts";
 import { AiError } from "./read.ts";
@@ -123,6 +123,20 @@ Deno.test("confirmedOnPages skips the second read only when a specific listed mo
   assertEquals(confirmedOnPages(op, matchModel(op, MODELS, []), { same: ["Rolex Oyster Perpetual"], similar: [] }, MODELS), false);
   const unlisted = traits({ brand: "Kurono", model_family: "Toki" });
   assertEquals(confirmedOnPages(unlisted, matchModel(unlisted, MODELS, []), { same: ["Kurono Toki"], similar: [] }, MODELS), false);
+});
+
+Deno.test("a brand alone counts when the dial or a page with this photo shows it", () => {
+  const first = traits({ brand: "" });
+  const second = traits({ brand: "Armitron", model_family: "Day Date 20", variant: "Two-tone", optional_candidate_refs: ["20/1925"] });
+  const same = { same: ["Armitron two-tone watch"], similar: [] };
+  const bare = { ...second, model_family: "", variant: "", optional_candidate_refs: [] };
+  assertEquals(brandFromPages(first, second, same), bare);
+  const onDial = { ...second, visible_dial_text: ["ARMITRON", "QUARTZ"] };
+  assertEquals(brandFromPages(first, onDial, { same: [], similar: ["Watch"] }), { ...bare, visible_dial_text: onDial.visible_dial_text });
+  // A look-alike page, a missing brand and a brand the first read already had change nothing.
+  assertEquals(brandFromPages(first, second, { same: [], similar: ["Armitron watch"] }), undefined);
+  assertEquals(brandFromPages(first, traits({ brand: "" }), same), undefined);
+  assertEquals(brandFromPages(traits({ brand: "Seiko" }), second, same), undefined);
 });
 
 Deno.test("titles come back clean, once each, and the key stays out of the address", async () => {

@@ -31,6 +31,7 @@ import {
   takeEbayCall,
   versionPrices,
 } from "../_shared/scan_store.ts";
+import { ScanLog } from "../_shared/scan_log.ts";
 import { createAdminClient, requireUser } from "../_shared/supabase.ts";
 import { isUuid } from "../_shared/validation.ts";
 
@@ -83,6 +84,7 @@ async function search(
   config: PriceAiConfig,
   model: CanonicalModel | null,
   maxSearches: number,
+  log: ScanLog,
 ): Promise<{ price: Price; report: StoredReport | null; isIncomplete: boolean }> {
   const started = performance.now();
   // Matching the start time keeps a slow worker from overwriting the one that replaced it.
@@ -106,6 +108,10 @@ async function search(
     const found = await findPrice(subject, {
       ...config, ebay: config.ebay && { ...config.ebay, takeCall }, versions: versionPrices(admin), models,
     }, maxSearches);
+    log.add("price_search", "ok", {
+      found: Boolean(found.estimate), incomplete: found.isIncomplete, searches: found.searches,
+      ebay_calls: ebayCalls, cost_usd: found.usd,
+    }, started);
     // "none" is kept for 30 days and "failed" for an hour. A price eBay could not answer for must not wait a month,
     // and must not erase the one we have.
     const { searches } = found, listings = reportListings(found.checked);
@@ -150,6 +156,7 @@ async function search(
     };
   } catch (e) {
     const failure = aiFailure(e);
+    log.add("price_search", "failed", { reason: failure.reason, error: failure.detail }, started);
     await Promise.all([
       finish({ status: "failed" }),
       closeCall({
@@ -166,6 +173,7 @@ async function search(
 /** The shared price for one subject, looked up now when nobody has. `loadSpare` gives our own estimate when there is no better one. */
 async function sharedPrice(
   admin: Admin, userId: string, subject: PriceSubject, model: CanonicalModel | null, loadSpare: () => Promise<Estimate | null>,
+  log: ScanLog,
 ): Promise<Answer> {
   const config = priceAiConfig();
   let spareLoaded = false, cachedSpare: Estimate | null = null;
@@ -201,13 +209,16 @@ async function sharedPrice(
     p_max_age: `${ttl} days`,
   });
   if (error) throw new Error(error.message);
+  if (claim.status !== "pending") {
+    log.add("price_claim", claim.status === "capped" ? "skipped" : "ok", { reason: claim.status, key: priceKey(subject) });
+  }
   const old: Price | null = claim.old_estimate && { status: "ready", estimate: claim.old_estimate };
   switch (claim.status) {
     case "claimed": {
       const spare = await getSpare();
       // A web search costs money, so it only runs when we have no estimate of our own.
       const maxSearches = spare || !config.openaiKey ? 0 : 2;
-      const searching = search(admin, userId, subject, claim, config, model, maxSearches);
+      const searching = search(admin, userId, subject, claim, config, model, maxSearches, log);
       // The app may close before the search is done. It is already paid for, so finish it.
       runInBackground(searching);
       const { price, report, isIncomplete } = await searching;
@@ -230,7 +241,7 @@ async function sharedPrice(
 
 /** The price of the picked version. Without one, or when it has no price, the typical range for the model. */
 async function priceForScan(
-  admin: Admin, userId: string, scan: PriceScanRow, modelId: string | null, reference: string | null,
+  admin: Admin, userId: string, scan: PriceScanRow, modelId: string | null, reference: string | null, log: ScanLog,
 ): Promise<PriceResponse> {
   const model = scan.match.kind === "sure" ? scan.match.model : modelId ? await loadModel(admin, modelId) : null;
   const withGroup = async (subject: PriceSubject | null): Promise<PriceSubject | null> => {
@@ -239,8 +250,19 @@ async function priceForScan(
     return group ? { ...subject, price_group_id: group } : subject;
   };
   const subject = await withGroup(priceSubject(scan.match, scan.traits, model, null));
-  if (!subject) return { price: NONE, report: null };
+  if (!subject) {
+    log.add("price", "skipped", { reason: scan.match.kind === "choose" ? "no_model_picked" : "no_model_name" });
+    return { price: NONE, report: null };
+  }
   const answer = (a: Answer, asked: PriceSubject, before: Answer | null = null): PriceResponse => {
+    // The app asks again while a price is pending, and those polls say nothing new.
+    if (a.price.status !== "pending") {
+      const estimate = a.price.status === "ready" ? a.price.estimate : null;
+      log.add("price", estimate ? "ok" : "failed", {
+        ...(!estimate && { reason: "no_price_found" }), brand: asked.brand, name: asked.name, reference: asked.reference ?? null,
+        value_cents: estimate?.value_cents ?? null, basis: estimate?.basis ?? null, is_saved: a.isSaved, is_own_price: a.isOwn,
+      });
+    }
     const report: PriceReport = {
       read: {
         brand: asked.brand, name: asked.name, reference: asked.reference ?? null,
@@ -261,7 +283,7 @@ async function priceForScan(
     ]);
     if (error) throw new Error(error.message);
     if (known) return answer({ price: { status: "ready", estimate: known }, report: null, isSaved: true, isOwn: true }, picked);
-    exact = await sharedPrice(admin, userId, picked, model, () => Promise.resolve(null));
+    exact = await sharedPrice(admin, userId, picked, model, () => Promise.resolve(null), log);
     if (exact.price.status !== "none") return answer(exact, picked);
   }
   const loadSpare = () => model ? estimateValue(admin, model.id, { traits: scan.traits }) : Promise.resolve(null);
@@ -270,7 +292,7 @@ async function priceForScan(
     const daily = await loadSpare();
     if (daily) return answer({ price: { status: "ready", estimate: daily }, report: null, isSaved: true, isOwn: true }, subject!);
   }
-  const response = answer(await sharedPrice(admin, userId, subject!, model, loadSpare), subject!, exact);
+  const response = answer(await sharedPrice(admin, userId, subject!, model, loadSpare, log), subject!, exact);
   const price = response.price;
   if (!model && scan.match.kind === "unlisted" && scan.match.name && price.status === "ready") {
     // Kept for this collector's next scan of the name, so it skips the search when the dial still matches.
@@ -299,32 +321,41 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return errorResponse({ code: "bad_request", message: "scan_id must be a UUID.", status: 400 }, requestId);
   }
 
-  try {
-    const admin = createAdminClient();
-    const { data: scan, error: scanError } = await admin.from("watch_scans")
-      .select("id, traits, match, chosen_model_id")
-      .eq("id", body.scan_id).eq("user_id", userId).maybeSingle<PriceScanRow>();
-    if (scanError) throw new Error(scanError.message);
-    if (!scan) return errorResponse({ code: "not_found", message: "Scan not found.", status: 404 }, requestId);
+  const admin = createAdminClient();
+  const log = new ScanLog(admin, { functionName: "watch-price", requestId, userId });
+  log.scanId = body.scan_id;
+  const answer = async (): Promise<Response> => {
+    try {
+      const { data: scan, error: scanError } = await admin.from("watch_scans")
+        .select("id, traits, match, chosen_model_id")
+        .eq("id", body.scan_id).eq("user_id", userId).maybeSingle<PriceScanRow>();
+      if (scanError) throw new Error(scanError.message);
+      if (!scan) return errorResponse({ code: "not_found", message: "Scan not found.", status: 404 }, requestId);
 
-    const allowed = drawableModelIds(scan.match);
-    const picked = typeof body.model_id === "string" ? body.model_id : scan.chosen_model_id;
-    if (typeof body.model_id === "string" && !allowed.includes(body.model_id)) {
-      return errorResponse(
-        { code: "bad_request", message: "model_id is not one of this scan's options.", status: 400 },
-        requestId,
-      );
+      const allowed = drawableModelIds(scan.match);
+      const picked = typeof body.model_id === "string" ? body.model_id : scan.chosen_model_id;
+      if (typeof body.model_id === "string" && !allowed.includes(body.model_id)) {
+        return errorResponse(
+          { code: "bad_request", message: "model_id is not one of this scan's options.", status: 400 },
+          requestId,
+        );
+      }
+      const modelId = picked && allowed.includes(picked) ? picked : allowed.length === 1 ? allowed[0]! : null;
+      // Text the person picked or typed. When it cannot be a reference, the answer is the typical range.
+      const reference = cleanReference(body.reference);
+      const response = await priceForScan(admin, userId, scan, modelId, reference, log);
+      return jsonResponse(response, 200, requestId);
+    } catch (e) {
+      log.add("crash", "failed", { error: e instanceof Error ? e.message : String(e) });
+      logStructured("error", "watch_price_crashed", {
+        request_id: requestId,
+        error: e instanceof Error ? e.message : String(e),
+      });
+      return errorResponse({ code: "internal_error", message: "Could not find a price.", status: 500 }, requestId);
     }
-    const modelId = picked && allowed.includes(picked) ? picked : allowed.length === 1 ? allowed[0]! : null;
-    // Text the person picked or typed. When it cannot be a reference, the answer is the typical range.
-    const reference = cleanReference(body.reference);
-    const response = await priceForScan(admin, userId, scan, modelId, reference);
-    return jsonResponse(response, 200, requestId);
-  } catch (e) {
-    logStructured("error", "watch_price_crashed", {
-      request_id: requestId,
-      error: e instanceof Error ? e.message : String(e),
-    });
-    return errorResponse({ code: "internal_error", message: "Could not find a price.", status: 500 }, requestId);
-  }
+  };
+  const response = await answer();
+  if (!response.ok) log.add("response", "failed", { http_status: response.status });
+  runInBackground(log.flush());
+  return response;
 });

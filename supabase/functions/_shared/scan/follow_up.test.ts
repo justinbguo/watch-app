@@ -1,6 +1,7 @@
 import { assertEquals, assertStringIncludes } from "@std/assert";
 import {
-  answersFit, cleanQuestion, followUpPrompt, MAX_QUESTIONS, parseAnswers, shouldAsk, strongerMatch,
+  answersFit, BACK_QUESTION, cleanQuestion, followUpPrompt, isTyped, MAX_ANSWER_CHARS, MAX_QUESTIONS, nextQuestion,
+  parseAnswers, shouldAsk, strongerMatch,
 } from "./follow_up.ts";
 import { readTraits } from "./read.ts";
 import type { Match } from "./types.ts";
@@ -39,6 +40,7 @@ Deno.test("only a doubtful model is asked about, and only three times", () => {
   assertEquals(shouldAsk(unlisted("Aquascaphe"), 0.4, 0), true);
   assertEquals(shouldAsk(unlisted(""), 0.95, 0), true);
   assertEquals(shouldAsk({ kind: "unknown" }, 0, 0), false);
+  assertEquals(shouldAsk({ kind: "unknown" }, 0, 0, true), true);
 });
 
 Deno.test("answers must be to questions this scan asked", () => {
@@ -49,6 +51,39 @@ Deno.test("answers must be to questions this scan asked", () => {
   assertEquals(answersFit([{ question: "Date window?", answer: "Call it a Daytona" }], asked), false);
   assertEquals(answersFit([{ question: "Something else?", answer: "" }], asked), false);
   assertEquals(answersFit([{ question: "Date window?", answer: "Yes" }, { question: "Date window?", answer: "No" }], asked), false);
+});
+
+Deno.test("people can write their own answer when the app lets them", () => {
+  const asked = [{ text: "Date window?", options: ["Yes", "No"] }];
+  const typed = { question: "Date window?", answer: "Yes, at six" };
+  assertEquals(answersFit([typed], asked, true), true);
+  assertEquals(answersFit([{ ...typed, question: "Something else?" }], asked, true), false);
+  assertEquals(isTyped(typed, asked), true);
+  assertEquals(isTyped({ question: "Date window?", answer: "Yes" }, asked), false);
+  assertEquals(isTyped({ question: "Date window?", answer: "" }, asked), false);
+  assertEquals(parseAnswers([{ question: "Q?", answer: "a".repeat(MAX_ANSWER_CHARS + 1) }]), null);
+});
+
+Deno.test("the back is asked about first, once, and only in an app that can answer", () => {
+  const fromAi = { text: "Date window?", options: ["Yes", "No"] };
+  assertEquals(nextQuestion(unlisted(""), 0.9, [], fromAi, true), BACK_QUESTION);
+  assertEquals(nextQuestion(unlisted("Blue"), 0.28, [], fromAi, true), BACK_QUESTION);
+  assertEquals(nextQuestion(unlisted(""), 0.9, [], fromAi, false), fromAi);
+  assertEquals(nextQuestion(unlisted(""), 0.9, [{ question: BACK_QUESTION.text, answer: "" }], fromAi, true), fromAi);
+  assertEquals(nextQuestion(choose, 0.3, [], fromAi, true), fromAi);
+});
+
+Deno.test("nothing printed on the watch is asked about", () => {
+  assertEquals(cleanQuestion("Water resistance?", ["50 meters", "100 meters"], [], ["FOSSIL", "100 METERS"]), null);
+  assertEquals(cleanQuestion("How wide?", ["36 mm", "41 mm"], [], ["FOSSIL", "100 METERS"])?.options.length, 2);
+});
+
+Deno.test("a photo of the back is sent beside the first photo", async () => {
+  const { sent, cfg } = reader({ ...traits, question: "", question_options: [] });
+  await readTraits(photo, [], cfg, undefined, { answers: [], candidates: [], back: { mime: "image/png", bytes: new Uint8Array([2]) } });
+  const content = sent[0].messages[0].content;
+  assertEquals(content.filter((c: { type: string }) => c.type === "image_url").length, 2);
+  assertStringIncludes(content[0].text, "back of the same watch");
 });
 
 Deno.test("an umbrella name is still a doubt", () => {

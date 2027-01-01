@@ -70,13 +70,22 @@ struct ScanResponse: Decodable, Equatable, Sendable {
     }
 }
 
-/// One question the AI wrote for this watch. The screen adds `Not sure`.
+/// One question about this watch. The screen adds `Type it` and `Not sure`.
 struct ScanQuestion: Decodable, Equatable, Sendable {
     var text: String
     var options: [String]
+    /// `back` has no options. A photo of the back answers it.
+    var kind: String? = nil
+
+    var asksForBack: Bool { kind == "back" }
 }
 
 struct ScanQuestionAnswer: Encodable, Equatable, Sendable {
+    /// The server refuses a longer answer.
+    static let maxLength = 120
+    /// What the server hears when a photo is the answer.
+    static let photoOfBack = "Photo of the back"
+
     var question: String
     /// Empty when the person was not sure.
     var answer: String
@@ -125,6 +134,10 @@ enum ScanMatch: Decodable, Equatable, Sendable {
             // A newer server can add kinds. The unknown screen still offers every way forward.
             self = .unknown
         }
+    }
+
+    var isChoice: Bool {
+        if case .choose = self { true } else { false }
     }
 
     var kindName: String {

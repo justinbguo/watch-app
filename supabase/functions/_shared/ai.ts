@@ -1,3 +1,4 @@
+import type { TextSearchConfig } from "./scan/text_search.ts";
 import { logStructured } from "./http.ts";
 import type { EbayConfig } from "./scan/ebay.ts";
 import type { LookupConfig } from "./scan/lookup.ts";
@@ -63,6 +64,14 @@ export function lookupConfig(env: Env = fromDeno): LookupConfig | undefined {
   const key = env("GOOGLE_VISION_API_KEY");
   return key ? { key, timeoutMs: 8_000, fetchFn: aiFetch(env) } : undefined;
 }
+
+export function textSearchConfig(env: Env = fromDeno): TextSearchConfig | undefined {
+  const openaiKey = env("OPENAI_API_KEY");
+  return openaiKey ? { openaiKey, model: priceAiConfig(env).model, timeoutMs: 15_000, fetchFn: aiFetch(env) } : undefined;
+}
+
+/** Off unless a project asks for it. A kept photo still goes with the daily sweep. */
+export const keepFailedScanPhotos = (env: Env = fromDeno): boolean => env("SCAN_KEEP_FAILED_PHOTOS") === "true";
 
 export async function readPhoto(
   photo: { readonly mime: string; readonly bytes: Uint8Array },

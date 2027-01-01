@@ -17,6 +17,8 @@ struct ScanFixture: WatchScanning {
         /// `sure`, with versions that differ in price.
         case caseback
         case unlisted
+        /// Only a brand, so the back is asked about first.
+        case back
         case oldPrice = "old-price"
         case unknown
         case glare
@@ -46,8 +48,16 @@ struct ScanFixture: WatchScanning {
     }
 
     /// Two questions, then the model. `Not sure` twice leaves the first answer.
-    func followUp(scanID: String, jpeg: Data, dialText: [String], answers: [ScanQuestionAnswer]) async throws -> ScanResponse {
+    func followUp(scanID: String, jpeg: Data, dialText: [String], answers: [ScanQuestionAnswer], back: Data?) async throws -> ScanResponse {
         var response = try JSONDecoder().decode(ScanResponse.self, from: Data(json.utf8))
+        if name == .back {
+            if answers.isEmpty {
+                response.question = ScanQuestion(text: "What’s on the back of the watch?", options: [], kind: "back")
+            } else if answers.last?.answer.isEmpty == false {
+                response = try JSONDecoder().decode(ScanResponse.self, from: Data(ScanFixture(name: .sure).json.utf8))
+            }
+            return response
+        }
         switch answers.count {
         case 0: response.question = ScanQuestion(text: "How wide is the case, without the crown?", options: ["About 36 mm", "About 41 mm"])
         case 1: response.question = ScanQuestion(text: "Is there a second time zone on the dial?", options: ["Yes", "No"])
@@ -158,7 +168,7 @@ struct ScanFixture: WatchScanning {
         {"scan_id":"fixture-\(name.rawValue)","match":\(match),"traits":\(traits),"estimate":\(estimate),
         "artwork":{"status":"pending","key":"\(Self.key)"},"model_used":"fixture","quota_remaining_24h":9,
         "rationale":\(rationale),"fun_fact":\(funFact),
-        "can_follow_up":\(name == .choose || name == .doubt),"needs_caseback":\(name == .caseback)}
+        "can_follow_up":\([.choose, .doubt, .back].contains(name)),"needs_caseback":\(name == .caseback)}
         """
     }
 
@@ -173,6 +183,8 @@ struct ScanFixture: WatchScanning {
             """
         case .unlisted, .doubt:
             return #"{"kind":"unlisted","brand":"Baltic","name":"Aquascaphe"}"#
+        case .back:
+            return #"{"kind":"unlisted","brand":"Fossil","name":""}"#
         case .unknown:
             return #"{"kind":"unknown"}"#
         default:

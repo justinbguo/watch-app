@@ -187,6 +187,8 @@ struct ScanQuestionCard: View {
     /// `nil` while the photo is being read again. The marks around the lens show that it is working.
     let question: ScanQuestion?
     var onAnswer: (String) -> Void
+    var onType: () -> Void
+    var onPhotoOfBack: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -201,7 +203,14 @@ struct ScanQuestionCard: View {
                     ForEach(Array(question.options.enumerated()), id: \.element) { index, option in
                         row(option, id: "scan-answer-\(index)") { onAnswer(option) }
                     }
-                    row("Not sure", id: "scan-answer-unsure", isQuiet: true) { onAnswer("") }
+                    if question.asksForBack {
+                        row("Take a photo of it", systemImage: "camera", id: "scan-answer-back-photo", action: onPhotoOfBack)
+                    }
+                    HStack(spacing: AppTheme.Space.xs) {
+                        row("Type it", systemImage: "keyboard", id: "scan-answer-type", isPaired: true, action: onType)
+                        row("Not sure", id: "scan-answer-unsure", isQuiet: true, isPaired: true) { onAnswer("") }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 .transition(.opacity)
             }
@@ -209,19 +218,25 @@ struct ScanQuestionCard: View {
         .animation(AppTheme.Motion.resolved(AppTheme.Motion.snappy, reduceMotion: reduceMotion), value: question)
     }
 
-    private func row(_ title: String, id: String, isQuiet: Bool = false, action: @escaping () -> Void) -> some View {
+    private func row(
+        _ title: String, systemImage: String? = nil, id: String, isQuiet: Bool = false, isPaired: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
         Button {
             Haptics.selection()
             action()
         } label: {
-            Text(title)
+            HStack(spacing: AppTheme.Space.xs) {
+                if let systemImage { Image(systemName: systemImage).accessibilityHidden(true) }
+                Text(title)
+            }
                 .font(AppTheme.Typography.headline)
                 .foregroundStyle(isQuiet ? AppTheme.ScanPage.dim : AppTheme.ScanPage.ink)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, AppTheme.Space.md)
                 .padding(.vertical, AppTheme.Space.sm)
-                .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button, maxHeight: isPaired ? .infinity : nil, alignment: .leading)
                 .background(
                     AppTheme.ScanPage.panel,
                     in: RoundedRectangle(cornerRadius: AppTheme.Layout.trayFieldRadius, style: .continuous)
@@ -230,6 +245,92 @@ struct ScanQuestionCard: View {
         }
         .buttonStyle(QuietButtonStyle())
         .accessibilityIdentifier(id)
+    }
+}
+
+/// The owner's own words, for when no option fits.
+struct ScanTypedAnswerTray: View {
+    let question: ScanQuestion
+    var onSend: (String) -> Void
+    var onClose: () -> Void
+
+    @State private var typed = ""
+
+    var body: some View {
+        EditTray(
+            title: question.asksForBack ? "Copy what it says" : "Your own answer",
+            saveTitle: "Send",
+            titleID: "scan-typed-title",
+            closeID: "scan-typed-close",
+            saveID: "scan-typed-send",
+            onClose: onClose,
+            onSave: send
+        ) {
+            TrayField(
+                title: question.text, text: $typed, lines: 1...4,
+                characterLimit: ScanQuestionAnswer.maxLength, startsFocused: true, accessibilityID: "scan-typed-field"
+            )
+            if question.asksForBack {
+                Text("Names, codes, and numbers all help. A model number helps most.")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func send() {
+        let answer = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Nothing typed is not an answer, so the question stays.
+        if answer.isEmpty { onClose() } else { onSend(String(answer.prefix(ScanQuestionAnswer.maxLength))) }
+    }
+}
+
+/// Camera for the back of the watch. The photo library is one tap away.
+struct ScanBackCamera: View {
+    var onPhoto: (Data) -> Void
+    var onClose: () -> Void
+
+    @State private var isTorchOn = false
+    @State private var isWatchInFrame = false
+    @State private var showsLibrary = false
+    @State private var picked: PhotosPickerItem?
+
+    var body: some View {
+        ZStack {
+            WristShotCameraPreview(
+                torchOn: isTorchOn,
+                deniedMessage: "Choose a photo from your library, or go back and type what it says.",
+                watchInFrame: $isWatchInFrame,
+                onPhoto: onPhoto
+            )
+            .ignoresSafeArea()
+            VStack(spacing: 0) {
+                HStack {
+                    Spacer()
+                    CloseIconButton(accessibilityID: "scan-back-close", action: onClose)
+                }
+                .padding(.horizontal, AppTheme.Space.md)
+                WristShotCameraHUD(
+                    title: "Back of the watch",
+                    titleAccessibilityID: "scan-back-title",
+                    idPrefix: "scan-back",
+                    torchOn: $isTorchOn,
+                    simulatorImageName: "watch-rolex-datejust-126334",
+                    caption: "Get close enough to read it",
+                    shutterLabel: "Take photo of the back",
+                    onLibrary: { showsLibrary = true },
+                    watchInFrame: isWatchInFrame,
+                    onSimulatorPhoto: { if let data = $0 { onPhoto(data) } }
+                )
+            }
+        }
+        .environment(\.colorScheme, .dark)
+        .photosPicker(isPresented: $showsLibrary, selection: $picked, matching: .images)
+        .task(id: picked) {
+            guard let picked, let data = try? await picked.loadTransferable(type: Data.self), !Task.isCancelled else { return }
+            onPhoto(data)
+        }
     }
 }
 
