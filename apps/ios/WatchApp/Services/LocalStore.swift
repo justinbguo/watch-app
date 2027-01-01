@@ -348,8 +348,9 @@ enum LocalStoreMutations {
             reference.referenceNumber == item.reference
                 || (reference.brand == item.brand && reference.model == item.model)
         }
+        let listed = catalog ?? WishlistDiscovery.catalogSample(for: item)
         // The wishlist price is what the collector wants to pay, so market value wins.
-        let estimated = catalog?.estimatedMarketValueCents
+        let estimated = listed?.estimatedMarketValueCents
             ?? item.estimatedPriceCents
             ?? confirmation.costCents
         let series: [PricePoint]
@@ -364,8 +365,8 @@ enum LocalStoreMutations {
             model: item.model ?? "Watch",
             reference: item.reference ?? "",
             costCents: confirmation.costCents ?? item.estimatedPriceCents,
-            identificationStatus: catalog == nil ? .manual : .identified,
-            identificationConfidence: catalog?.sampleConfidence,
+            identificationStatus: listed == nil ? .manual : .identified,
+            identificationConfidence: listed?.sampleConfidence,
             artworkStyle: item.artworkStyle == .generic ? (catalog?.artworkStyle ?? .generic) : item.artworkStyle,
             photoPath: nil,
             estimatedMarketValueCents: estimated,
@@ -374,7 +375,8 @@ enum LocalStoreMutations {
             hasPapers: confirmation.hasPapers,
             condition: nil,
             personalNotes: confirmation.personalNotes ?? item.notes,
-            monthBought: confirmation.monthBought
+            monthBought: confirmation.monthBought,
+            picture: listed?.picture
         )
         let watch = try insertWatch(from: draft, into: &store, now: now)
         store.wishlist.removeAll { $0.id == id }

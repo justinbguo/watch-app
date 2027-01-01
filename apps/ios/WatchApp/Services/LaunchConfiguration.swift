@@ -38,6 +38,11 @@ enum LaunchConfiguration {
         isUITestMode && arguments.contains("-UITestDemoCollection")
     }
 
+    /// `-UITestServerWatches` lists sample server models. Honored only with `-UITestMode`.
+    static var listsServerWatches: Bool {
+        isUITestMode && arguments.contains("-UITestServerWatches")
+    }
+
     /// UI tests skip the first-run tour unless they pass `-UITestTour`.
     static var showsTour: Bool {
         !isUITestMode || arguments.contains("-UITestTour")

@@ -15,6 +15,7 @@ import {
   deleteScanPhotos,
   drawableModelIds,
   loadArtwork,
+  loadLookArtwork,
   loadModel,
   loadScanPhoto,
   MAX_ARTWORK_ATTEMPTS,
@@ -159,10 +160,10 @@ async function artworkForScan(
   if (!subject) return ok(NONE);
 
   const { model, look, key } = subject;
-  const row = await loadArtwork(admin, key);
+  const row = scan.match.kind === "unlisted" ? await loadArtwork(admin, key) : await loadLookArtwork(admin, look);
   if (row?.status === "ready" && row.storage_path) {
     await deleteScanPhotos(admin, [scan]);
-    return ok({ status: "ready", key, url: await urlFor(admin, scan, row.storage_path) });
+    return ok({ status: "ready", key: row.key, url: await urlFor(admin, scan, row.storage_path) });
   }
   if (row?.status === "pending" && Date.now() - Date.parse(row.started_at) < CLAIM_STALE_MINUTES * 60_000) {
     return ok({ status: "pending", key });

@@ -23,7 +23,7 @@ struct CollectionWorthView: View {
     }
 
     private var totalCents: Int {
-        watches.filter { selected.contains($0.id) }.reduce(0) { $0 + $1.estimatedMarketValueCents }
+        watches.filter { selected.contains($0.id) }.reduce(0) { $0 + $1.builtInValueCents }
     }
 
     var body: some View {
@@ -90,7 +90,7 @@ struct CollectionWorthView: View {
                 CatalogWatchArtwork(sample: watch, size: 84)
                     .environment(\.colorScheme, .dark)
                     .scaleEffect(isSelected || reduceMotion ? 1 : 0.9)
-                Text(CurrencyMath.formatUSD(cents: watch.estimatedMarketValueCents))
+                Text(CurrencyMath.formatUSD(cents: watch.builtInValueCents))
                     .font(AppTheme.Typography.mono(size: 13, weight: .medium))
                     .tracking(AppTheme.Tracking.numeric)
                     .foregroundStyle(AppTheme.WatchStage.ink)
@@ -113,7 +113,7 @@ struct CollectionWorthView: View {
             }
         }
         .buttonStyle(TactileButtonStyle())
-        .accessibilityLabel("\(watch.displayName), \(CurrencyMath.formatUSD(cents: watch.estimatedMarketValueCents))")
+        .accessibilityLabel("\(watch.displayName), \(CurrencyMath.formatUSD(cents: watch.builtInValueCents))")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("worth-\(watch.id)")
     }
@@ -168,7 +168,7 @@ struct PriceAlertsView: View {
         }
 
         var detail: String {
-            let price = CurrencyMath.formatUSD(cents: watch.estimatedMarketValueCents)
+            let price = CurrencyMath.formatUSD(cents: watch.builtInValueCents)
             switch self {
             case .buy: return "\(watch.model) fell to your \(price) target."
             case .sell: return "\(watch.model) reached your \(price) target."
@@ -179,7 +179,7 @@ struct PriceAlertsView: View {
         /// What the dashed line stands for.
         var lineLabel: String {
             switch self {
-            case .buy, .sell: return "Your target \(CurrencyMath.formatUSD(cents: watch.estimatedMarketValueCents))"
+            case .buy, .sell: return "Your target \(CurrencyMath.formatUSD(cents: watch.builtInValueCents))"
             case .deal: return "New listing"
             }
         }

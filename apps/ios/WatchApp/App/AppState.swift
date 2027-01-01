@@ -47,6 +47,9 @@ final class AppState: ObservableObject {
     @Published var showNotificationPrompt = false
     @Published var messageThreads: [MessageThread]
     @Published var messagesByThread: [UUID: [DirectMessage]]
+    /// Changes when the server's watch list does, so browse and search redraw.
+    @Published private(set) var serverWatchCount = 0
+    private var serverWatches: ServerWatchStore?
     private var cachedAvatar: (path: String, image: UIImage)?
     private var portfolioCache = PortfolioCache()
 
@@ -131,6 +134,7 @@ final class AppState: ObservableObject {
         startCloudSync()
         startPurchases()
         startMarketPricing()
+        startServerWatches()
         resumePendingPictures()
         resumeMissingPrices()
     }
@@ -209,6 +213,38 @@ final class AppState: ObservableObject {
             refresh()
         }
         track("market_pricing_refreshed", properties: ["watch_count": "\(watches.count)"])
+    }
+
+    private func startServerWatches() {
+        #if DEBUG
+        if LaunchConfiguration.listsServerWatches {
+            WatchCatalog.setServerWatches(ScanFixture.serverWatches())
+            serverWatchCount = WatchCatalog.listed.count - WatchCatalog.references.count
+        }
+        #endif
+        guard !LaunchConfiguration.isUITestMode, let client = authManager.client,
+              let configuration = SupabaseConfiguration.current() else { return }
+        let list = ServerWatchStore(baseURL: configuration.url) { [authManager] offset, limit in
+            if await client.currentSession() == nil { _ = await authManager.restoreOrStartAnonymousSession() }
+            return try await client.browseModels(offset: offset, limit: limit)
+        }
+        serverWatches = list
+        Task { [weak self] in
+            if let saved = await list.saved() { self?.show(saved) }
+            await self?.refreshServerWatches()
+        }
+    }
+
+    /// Runs at launch and when browse or search opens, at most every 10 minutes. Nothing polls.
+    func refreshServerWatches() async {
+        guard let watches = await serverWatches?.refreshIfOld() else { return }
+        show(watches)
+        track("server_watches_refreshed", properties: ["count": "\(watches.count)"])
+    }
+
+    private func show(_ watches: [SampleWatchReference]) {
+        WatchCatalog.setServerWatches(watches)
+        serverWatchCount = watches.count
     }
 
     private func startPurchases() {

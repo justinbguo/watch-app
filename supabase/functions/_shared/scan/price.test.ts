@@ -72,6 +72,7 @@ Deno.test("a name joins the list only when separate sellers use it for a watch w
   assertEquals(named("Casio", "SSQ", ssq), false);
   assertEquals(named("Timex", "80", Array(3).fill("Timex 80 watch")), false);
   assertEquals(named("Timex", "Steel", Array(3).fill("Timex steel watch")), false);
+  assertEquals(named("Seiko", "Seiko Automatic Power Reserve", Array(3).fill("Seiko Automatic Power Reserve watch")), false);
   // A word from the dial of a watch we have is not a new model.
   assertEquals(named("Omega", "Professional", Array(3).fill("Omega Speedmaster Professional 42mm")), false);
 });

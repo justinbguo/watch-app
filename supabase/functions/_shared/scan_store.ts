@@ -1,9 +1,10 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { logStructured } from "./http.ts";
 import { PriceSubject, priceKey, priceSubject, VersionPrice, VersionPrices, words } from "./scan/price.ts";
+import { canShow, lookKey } from "./scan/artwork.ts";
 import type { FollowUpAnswer } from "./scan/follow_up.ts";
 import { refKey } from "./scan/references.ts";
-import { Artwork, CanonicalModel, Estimate, FollowUpQuestion, KnownReference, Match, PriceReport, Traits } from "./scan/types.ts";
+import { Artwork, CanonicalModel, Estimate, FollowUpQuestion, KnownReference, Look, Match, PriceReport, Traits } from "./scan/types.ts";
 import { extensionForMime, AllowedImageMime } from "./validation.ts";
 
 export { priceSubject };
@@ -302,6 +303,19 @@ export async function loadArtwork(admin: SupabaseClient, key: string): Promise<A
     .select("key, status, storage_path, attempts, started_at").eq("key", key).maybeSingle<ArtworkRow>();
   if (error) throw new Error(error.message);
   return data;
+}
+
+/**
+ * The picture row for a listed model's look. The oldest finished picture that fits wins over a newer exact one,
+ * so every scan of one watch shows the same picture and none is drawn twice.
+ */
+export async function loadLookArtwork(admin: SupabaseClient, look: Look): Promise<ArtworkRow | null> {
+  const { data, error } = await admin.from("watch_artworks")
+    .select("key, status, storage_path, attempts, started_at")
+    .eq("model_id", look.model_id).eq("dial_color", look.dial_color).eq("status", "ready")
+    .order("created_at").order("key").returns<ArtworkRow[]>();
+  if (error) throw new Error(error.message);
+  return data.find((row) => canShow(row.key, look)) ?? await loadArtwork(admin, lookKey(look));
 }
 
 export function artworkUrl(admin: SupabaseClient, path: string): string {

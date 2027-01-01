@@ -181,13 +181,14 @@ extension WatchArtworkView {
             brand: item.brand,
             reference: item.reference,
             isOwned: false,
+            picture: WishlistDiscovery.catalogSample(for: item)?.picture,
             size: size,
             presentation: presentation
         )
     }
 
     init(sample: SampleWatchReference, size: CGFloat = 72, presentation: Presentation = .thumbnail) {
-        self.init(slug: sample.id, isOwned: false, size: size, presentation: presentation)
+        self.init(slug: sample.id, isOwned: false, picture: sample.picture, size: size, presentation: presentation)
     }
 
     init(collectorWatch watch: CollectorWatch, size: CGFloat = 88, presentation: Presentation = .thumbnail) {

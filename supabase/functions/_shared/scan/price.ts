@@ -296,8 +296,13 @@ const MATERIAL = new Set(
   "band black blue bracelet case ceramic dial gold leather mm resin rubber silver solar stainless steel strap titanium white"
     .split(" "),
 );
+// Features many watches print on the dial, so "Automatic Power Reserve" names none of them.
+const FEATURE = new Set(
+  "antimagnetic calendar chronograph date day display hours jewels kinetic minutes moon moonphase perpetual power reserve seconds small"
+    .split(" "),
+);
 /** A bare number is often a misread, such as "550" for SSQ, so a person decides on those. */
-const isTelling = (word: string) => /^(?!\d+(mm|m)?$)/.test(word) && !GENERIC.has(word) && !MATERIAL.has(word);
+const isTelling = (word: string) => /^(?!\d+(mm|m)?$)/.test(word) && !GENERIC.has(word) && !MATERIAL.has(word) && !FEATURE.has(word);
 
 /**
  * True when several sellers use this name for a watch we do not list, so it is not a misread.

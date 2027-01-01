@@ -42,6 +42,7 @@ ADD_WATCH = SCAN + [
     "testConfirmWatchKeepsMatchedIdentityReadOnly",
     "testManualConfirmWatchKeepsIdentityEditable",
     "testFreeCapOpensPaywallOnAddWatch",
+    "testServerModelIsBrowsedSavedAndAddedWithoutAScan",
 ]
 CONFIRM = SCAN + ["testConfirmWatchKeepsMatchedIdentityReadOnly"]
 GRID = ["testCollectionSwitchesToThreeColumnGrid", "testFirstWatchRevealShowsTotalThenPaywallOnce"]
@@ -53,6 +54,7 @@ WISHLIST = [
     "testEmptyCollectionAndWishlistShowPrompts",
     "testWishlistHeartSavesAndDetailEditsTarget",
     "testWishlistDetailSavesAnUnsavedWatch",
+    "testServerModelIsBrowsedSavedAndAddedWithoutAScan",
 ]
 FEED = ["testFeedUnlockComposeReportAndBlock", "testFeedEmptyWhenAllAuthorsBlockedOffersBlockedUsers"]
 GATE = ["testLockedFeedStopsAtTheWallAndUnlocksFromTheTray"]

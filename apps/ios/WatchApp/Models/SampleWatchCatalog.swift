@@ -5,20 +5,25 @@ struct SampleWatchReference: Identifiable, Hashable {
     var brand: String
     var model: String
     var referenceNumber: String
-    var estimatedMarketValueCents: Int
+    /// `nil` when no price is known. Every built-in watch has one.
+    var estimatedMarketValueCents: Int?
     var artworkStyle: WatchArtworkStyle
     var sampleConfidence: Double
     var photoConfidence: Double
     var movement: String
     var caseSize: String
+    /// False for a model that came from the server. Its id is not a catalog id, so it must never be saved as one.
+    var isBuiltIn = true
+    /// The server's picture. Built-in watches use bundled cutouts.
+    var picture: WatchPicture? = nil
 
     var displayName: String { "\(brand) \(model)" }
 
+    /// For screens that only show built-in watches, which all have a price.
+    var builtInValueCents: Int { estimatedMarketValueCents ?? 0 }
+
     var change30dCents: Int {
-        let series = SampleWatchCatalog.twelveMonthSeries(
-            endingAt: estimatedMarketValueCents,
-            seed: id
-        )
+        let series = sampleSeries()
         guard series.count >= 2 else { return 0 }
         return series[series.count - 1].valueCents - series[series.count - 2].valueCents
     }
@@ -31,14 +36,19 @@ struct SampleWatchReference: Identifiable, Hashable {
             estimatedMarketValueCents: estimatedMarketValueCents,
             currencyCode: CurrencyMath.usd,
             confidence: confidence,
-            historicalSeries: SampleWatchCatalog.twelveMonthSeries(
-                endingAt: estimatedMarketValueCents,
-                seed: id,
-                now: now
-            ),
+            historicalSeries: sampleSeries(now: now),
             artworkStyle: artworkStyle,
-            catalogID: id
+            catalogID: catalogID
         )
+    }
+
+    /// The id to save with a watch.
+    var catalogID: String? { isBuiltIn ? id : nil }
+
+    /// Made-up history for the built-in watches only. A server model never shows a history it does not have.
+    func sampleSeries(endingAt cents: Int? = nil, now: Date = Date()) -> [PricePoint] {
+        guard isBuiltIn, let cents = cents ?? estimatedMarketValueCents else { return [] }
+        return SampleWatchCatalog.twelveMonthSeries(endingAt: cents, seed: id, now: now)
     }
 }
 

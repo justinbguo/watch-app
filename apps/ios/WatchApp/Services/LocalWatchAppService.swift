@@ -740,7 +740,7 @@ final class LocalWatchAppService: SupabaseService {
             brand: result.brand,
             model: result.model,
             reference: result.referenceNumber,
-            costCents: max(0, reference.estimatedMarketValueCents - 35_000),
+            costCents: reference.estimatedMarketValueCents.map { max(0, $0 - 35_000) },
             identificationStatus: .identified,
             identificationConfidence: result.confidence,
             artworkStyle: result.artworkStyle,
