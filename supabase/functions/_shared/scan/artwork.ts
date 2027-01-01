@@ -28,6 +28,21 @@ export function lookKey(l: Look): string {
     .map((s) => s.toLowerCase().replace(/[^a-z0-9_]+/g, "-")).join(".");
 }
 
+const SILVER_METALS = new Set(["steel", "titanium", "white_gold", "platinum"]);
+/**
+ * True when a picture with this key can stand in for the look. One watch is often read as steel once and as
+ * "unknown" the next time, so only the metal may differ. The bezel color must be read and equal, because it
+ * tells gold from steel.
+ */
+export function canShow(key: string, look: Look): boolean {
+  const mine = lookKey(look).split("."), theirs = key.split(".");
+  if (theirs.length !== mine.length || look.bezel_color === "unknown" || look.bezel_color === "other") return false;
+  const METAL = 2;
+  if (mine.some((part, i) => i !== METAL && part !== theirs[i])) return false;
+  const [a, b] = [mine[METAL]!, theirs[METAL]!];
+  return a === b || a === "unknown" || b === "unknown" || (SILVER_METALS.has(a) && SILVER_METALS.has(b));
+}
+
 /** Dollars per million tokens for gpt-image-2.5-sunburst, from OpenAI's price page, December 28, 2026. */
 const USD_PER_M: Record<string, { text: number; image: number; out: number }> = {
   "gpt-image-2.5-sunburst": { text: 5, image: 8, out: 30 },

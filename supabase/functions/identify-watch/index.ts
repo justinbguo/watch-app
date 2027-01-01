@@ -23,7 +23,7 @@ import {
   artworkState,
   artworkUrl,
   estimateValue,
-  loadArtwork,
+  loadLookArtwork,
   loadCandidates,
   loadFollowUpScan,
   loadFoundPrice,
@@ -80,8 +80,9 @@ async function artworkFor(
     return canDraw ? { status: "pending", key: privateArtworkKey(scanId) } : { status: "none" };
   }
   if (match.kind !== "sure") return { status: "none" };
-  const key = lookKey(lookOf(match.model.id, traits));
-  return artworkState(await loadArtwork(admin, key), key, canDraw, (path) => artworkUrl(admin, path));
+  const look = lookOf(match.model.id, traits);
+  const row = await loadLookArtwork(admin, look);
+  return artworkState(row, row?.key ?? lookKey(look), canDraw, (path) => artworkUrl(admin, path));
 }
 
 /**
