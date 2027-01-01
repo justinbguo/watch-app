@@ -295,7 +295,7 @@ final class PurchaseCoordinatorTests: XCTestCase {
 
     func testRemoteSummaryDecodesServerPlanNames() throws {
         let json = """
-        {"user_id":"11111111-1111-1111-1111-111111111111","tier":"standard","plan":"standard_monthly","offer":"list_price","status":"active","product_id":"watchapp.standard.monthly","expires_at":"2027-01-01T00:00:00Z","trial_ends_at":null,"source":"superwall","watch_limit":null,"owned_watch_count":4,"can_add_watch":true,"accepted_invite_count":0,"feed_unlocked":false,"ai_scans_used_24h":0,"ai_scans_limit_24h":50,"ai_scans_remaining_24h":50}
+        {"user_id":"11111111-1111-1111-1111-111111111111","tier":"standard","plan":"standard_monthly","offer":"list_price","status":"active","product_id":"watchapp.standard.monthly","expires_at":"2099-01-01T00:00:00Z","trial_ends_at":null,"source":"superwall","watch_limit":null,"owned_watch_count":4,"can_add_watch":true,"accepted_invite_count":0,"feed_unlocked":false,"ai_scans_used_24h":0,"ai_scans_limit_24h":50,"ai_scans_remaining_24h":50}
         """
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .custom { decoder in
