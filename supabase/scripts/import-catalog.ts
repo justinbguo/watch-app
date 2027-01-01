@@ -15,6 +15,8 @@ interface Row {
   case_material?: string;
   size_mm?: number | null;
   years?: string;
+  /** Set by timepiecepedia-to-catalog.ts. Only sent when present, so a plain import never clears a link. */
+  model_id?: string;
 }
 
 const args = Deno.args;
@@ -65,6 +67,7 @@ for (const row of clean) {
     case_material: row.case_material ?? "unknown",
     size_mm: row.size_mm ?? null,
     years: row.years ?? "",
+    ...(row.model_id ? { model_id: row.model_id } : {}),
   };
   const res = await fetch(`${url}/rest/v1/watch_references?on_conflict=id`, {
     method: "POST",

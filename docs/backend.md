@@ -32,7 +32,7 @@
 - `supabase/seed.sql`: idempotent seed for `watch_catalog`, 13-month `catalog_price_history`, and bundled market prices.
 - `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `watch-artwork`, `superwall-webhook`, `delete-account`, `retire-guest-account`, `watch-price`, `ebay-account-deletion`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.
-- `supabase/scripts/`: `verify-db.sh`, `verify-functions.sh`, `deploy-staging.sh`, `model-seed.ts`, and `ai-standin.py`.
+- `supabase/scripts/`: `verify-db.sh`, `verify-functions.sh`, `deploy-staging.sh`, `model-seed.ts`, `import-catalog.ts`, `timepiecepedia-to-catalog.ts` (turns the CC0 Timepiecepedia CSV into importer rows, linked to `_shared/scan/models.ts` models; output stays out of the repo and is for local Supabase only), and `ai-standin.py`.
 - `.github/workflows/supabase-ci.yml` pins Supabase CLI `3.8.0` and retries `supabase start` once if the local stack fails to bind its ports.
 
 ## Local verification
