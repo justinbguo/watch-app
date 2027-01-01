@@ -64,6 +64,9 @@ export function lookupConfig(env: Env = fromDeno): LookupConfig | undefined {
   return key ? { key, timeoutMs: 8_000, fetchFn: aiFetch(env) } : undefined;
 }
 
+/** Off unless a project asks for it. A kept photo still goes with the daily sweep. */
+export const keepFailedScanPhotos = (env: Env = fromDeno): boolean => env("SCAN_KEEP_FAILED_PHOTOS") === "true";
+
 export async function readPhoto(
   photo: { readonly mime: string; readonly bytes: Uint8Array },
   ocr: readonly string[],

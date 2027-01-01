@@ -1,4 +1,4 @@
-import { aiFailure, artworkConfig, ArtworkConfig, isAccountFailure } from "../_shared/ai.ts";
+import { aiFailure, artworkConfig, ArtworkConfig, isAccountFailure, keepFailedScanPhotos } from "../_shared/ai.ts";
 import {
   createRequestId,
   errorResponse,
@@ -8,6 +8,7 @@ import {
   parseJsonBody,
 } from "../_shared/http.ts";
 import { drawWatch, lookKey, lookOf, WatchName } from "../_shared/scan/artwork.ts";
+import { keepsFailedPhoto } from "../_shared/scan/outcome.ts";
 import { Artwork, ArtworkResponse, Look } from "../_shared/scan/types.ts";
 import {
   artworkUrl,
@@ -60,6 +61,11 @@ async function subjectOf(admin: Admin, scan: ScanRow, modelId: string | null) {
 const urlFor = async (admin: Admin, scan: ScanRow, path: string) =>
   scan.match.kind === "unlisted" ? await privateArtworkUrl(admin, path) : artworkUrl(admin, path);
 
+/** The picture no longer needs the photo. A failed scan's photo may wait for the sweep instead. */
+async function dropPhoto(admin: Admin, scan: ScanRow): Promise<void> {
+  if (!keepsFailedPhoto(scan.traits, scan.match, keepFailedScanPhotos())) await deleteScanPhotos(admin, [scan]);
+}
+
 /** Draws, stores and records one claimed picture. Never throws. */
 async function draw(
   admin: Admin,
@@ -107,7 +113,7 @@ async function draw(
       name: "watch_artwork_drawn",
       properties: { model_id: look.model_id || "unlisted", cost_usd: drawn.usd.toFixed(6) },
     });
-    await deleteScanPhotos(admin, [scan]);
+    await dropPhoto(admin, scan);
     return { status: "ready", key, url: await urlFor(admin, scan, path) };
   } catch (e) {
     const failure = aiFailure(e);
@@ -139,7 +145,7 @@ async function draw(
     });
     if (refund) return NONE;
     if (claim.attempt < MAX_ARTWORK_ATTEMPTS) return { status: "pending", key };
-    await deleteScanPhotos(admin, [scan]);
+    await dropPhoto(admin, scan);
     return NONE;
   }
 }
@@ -162,14 +168,14 @@ async function artworkForScan(
   const { model, look, key } = subject;
   const row = scan.match.kind === "unlisted" ? await loadArtwork(admin, key) : await loadLookArtwork(admin, look);
   if (row?.status === "ready" && row.storage_path) {
-    await deleteScanPhotos(admin, [scan]);
+    await dropPhoto(admin, scan);
     return ok({ status: "ready", key: row.key, url: await urlFor(admin, scan, row.storage_path) });
   }
   if (row?.status === "pending" && Date.now() - Date.parse(row.started_at) < CLAIM_STALE_MINUTES * 60_000) {
     return ok({ status: "pending", key });
   }
   if (row && row.attempts >= MAX_ARTWORK_ATTEMPTS) {
-    await deleteScanPhotos(admin, [scan]);
+    await dropPhoto(admin, scan);
     return ok(NONE);
   }
 
@@ -196,10 +202,10 @@ async function artworkForScan(
       return ok(await drawing);
     }
     case "ready":
-      await deleteScanPhotos(admin, [scan]);
+      await dropPhoto(admin, scan);
       return ok({ status: "ready", key, url: await urlFor(admin, scan, claim.storage_path) });
     case "failed":
-      await deleteScanPhotos(admin, [scan]);
+      await dropPhoto(admin, scan);
       return ok(NONE);
     case "pending":
       return ok({ status: "pending", key });

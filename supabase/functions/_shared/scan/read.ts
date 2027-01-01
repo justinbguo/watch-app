@@ -16,6 +16,8 @@ export interface Reading {
   traits: Traits;
   /** The AI's own 0 to 1 for brand and model_family together. 0 when it gave none. */
   name_confidence: number;
+  /** True when the AI gave no usable number, so the 0 above is ours. */
+  is_score_missing: boolean;
   /** Set only on a follow-up read that still has a useful question. */
   question?: FollowUpQuestion;
   usd: number;
@@ -129,7 +131,7 @@ const list = (v: unknown, max: number) =>
 const oneOf = <T extends string>(allowed: readonly T[], v: unknown): T =>
   allowed.find((x) => x === v) ?? ("unknown" as T);
 
-function toReading(reply: string, talk?: FollowUpTalk): Pick<Reading, "traits" | "name_confidence" | "question"> {
+function toReading(reply: string, talk?: FollowUpTalk): Pick<Reading, "traits" | "name_confidence" | "is_score_missing" | "question"> {
   let o: Record<string, unknown>;
   try {
     o = JSON.parse(reply);
@@ -139,6 +141,7 @@ function toReading(reply: string, talk?: FollowUpTalk): Pick<Reading, "traits" |
   if (!o || typeof o !== "object" || typeof o.brand !== "string") {
     throw new AiError("bad_reply", "The AI's reply did not describe a watch.");
   }
+  const isScoreMissing = typeof o.name_confidence !== "number";
   const sure = typeof o.name_confidence === "number" ? o.name_confidence : 0;
   const traits: Traits = {
     brand: text(o.brand), model_family: text(o.model_family), variant: text(o.variant),
@@ -153,7 +156,7 @@ function toReading(reply: string, talk?: FollowUpTalk): Pick<Reading, "traits" |
     optional_candidate_refs: list(o.optional_candidate_refs, 4),
   };
   const question = talk && cleanQuestion(o.question, o.question_options, talk.answers);
-  return { traits, name_confidence: Math.min(1, Math.max(0, sure)), ...(question && { question }) };
+  return { traits, name_confidence: Math.min(1, Math.max(0, sure)), is_score_missing: isScoreMissing, ...(question && { question }) };
 }
 
 export function toBase64(bytes: Uint8Array): string {

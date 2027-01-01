@@ -44,6 +44,7 @@ OPENROUTER_API_KEY=local-standin
 GOOGLE_VISION_API_KEY=local-standin
 EBAY_CLIENT_ID=local-standin
 EBAY_CLIENT_SECRET=local-standin
+SCAN_KEEP_FAILED_PHOTOS=true
 EOF
 
 python3 supabase/scripts/ai-standin.py "$STANDIN_PORT" &
@@ -255,9 +256,32 @@ SETTLED="$(expect 200 "$(follow_up "$ASKER_TOKEN" "$DOUBT_ID" '[{"question":"Are
 assert_json "$SETTLED" 'd["match"]["kind"] == "sure" and d["match"]["model"]["id"] == "rolex-submariner" and "question" not in d'
 assert_json "$SETTLED" 'd["estimate"]["basis"] == "model"'
 EVIDENCE="$(rest GET "$ASKER_TOKEN" "watch_scan_evidence?scan_id=eq.$DOUBT_ID&select=kind&order=id")"
-assert_json "$EVIDENCE" '[r["kind"] for r in d] == ["follow_up", "match", "question", "follow_up", "answer", "match"]'
+assert_json "$EVIDENCE" '[r["kind"] for r in d] == ["match", "follow_up", "match", "question", "follow_up", "answer", "match"]'
 SAVED="$(rest GET "$ASKER_TOKEN" "watch_scans?id=eq.$DOUBT_ID&select=match")"
 assert_json "$SAVED" 'd[0]["match"]["kind"] == "sure"'
+
+echo "==> 5a2. A scan with no model keeps its brand, its evidence and its photo until the sweep"
+FAILER="$(new_user)"
+FAILER_TOKEN="$(field "$FAILER" '["access_token"]')"
+FAILER_ID="$(field "$FAILER" '["user"]["id"]')"
+expect 200 "$(scan "$FAILER_TOKEN" unknown)" >/dev/null
+[[ "$(scan_photos "$FAILER_ID")" == "0" ]] || { echo "a photo with no watch was kept" >&2; exit 1; }
+BRANDED="$(expect 200 "$(scan "$FAILER_TOKEN" brand-later)")"
+assert_json "$BRANDED" 'd["match"] == {"kind": "unlisted", "brand": "Armitron", "name": ""}'
+BRANDED_ID="$(field "$BRANDED" '["scan_id"]')"
+assert_json "$(expect 200 "$(picture "$FAILER_TOKEN" "$BRANDED_ID")")" 'd["artwork"]["status"] == "ready"'
+[[ "$(scan_photos "$FAILER_ID")" == "1" ]] || { echo "the failed scan's photo was not kept" >&2; exit 1; }
+sleep 1
+BRANDED_EVIDENCE="$(rest GET "$FAILER_TOKEN" "watch_scan_evidence?scan_id=eq.$BRANDED_ID&select=kind,detail")"
+assert_json "$BRANDED_EVIDENCE" '[(r["kind"], r["detail"]["lookup"], r["detail"]["pages"]["similar"]) for r in d] == [("match", "brand_only", ["Seiko Zaratsu Moonrise review"])]'
+FAILURES="$(curl -fsS "$API_URL/rest/v1/events?user_id=eq.$FAILER_ID&name=eq.ai_call&select=properties" \
+  -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY")"
+assert_json "$FAILURES" 'sorted((r["properties"]["failure"], r["properties"]["score_missing"]) for r in d) == [("model_unknown", "false"), ("no_watch", "false")]'
+curl -fsS -o /dev/null -X PATCH "$API_URL/rest/v1/watch_scans?id=eq.$BRANDED_ID" \
+  -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+  -H "Content-Type: application/json" -d '{"created_at":"2020-01-01T00:00:00Z"}'
+expect 200 "$(post watch-artwork "$SERVICE_ROLE_KEY" '{"action":"sweep"}')" >/dev/null
+[[ "$(scan_photos "$FAILER_ID")" == "0" ]] || { echo "the failed scan's photo was not swept" >&2; exit 1; }
 
 echo "==> 5b. POST /functions/v1/watch-artwork (shared, drawn once, photo deleted)"
 OTHER_JSON="$(new_user)"

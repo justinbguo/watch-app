@@ -204,3 +204,21 @@ export function confirmedOnPages(
     return named !== undefined && named.id !== match.model.id && named.rank > 0;
   });
 }
+
+/**
+ * The second read with only its brand, for a first read that had none. Undefined when nothing
+ * backs the brand. Similar pages do not count, because most show other watches.
+ */
+export function brandFromPages(
+  first: Traits, second: Traits, pages: PhotoPages, models: readonly CanonicalModel[] = MODELS,
+): Traits | undefined {
+  const brand = wordsOf(second.brand).join(" ");
+  if (first.brand || !brand) return undefined;
+  const names = (line: string) => {
+    const tokens = wordsOf(line);
+    return ` ${tokens.join(" ")} `.includes(` ${brand} `) && !hasBrandConflict(second.brand, tokens, models);
+  };
+  if (!names(second.visible_dial_text.join(" ")) && !pages.same.some(names)) return undefined;
+  // No page backs the model, and a guessed reference could bring it back.
+  return { ...second, model_family: "", variant: "", optional_candidate_refs: [] };
+}

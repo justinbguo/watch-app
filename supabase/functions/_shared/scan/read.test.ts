@@ -57,6 +57,8 @@ Deno.test("the AI rates its own name, and a missing rating counts as unsure", as
   const rated = async (name_confidence: unknown) => (await read(reply(chat({ ...good, name_confidence })))).name_confidence;
   assertEquals([await rated(0.4), await rated(7), await rated("high"), await rated(undefined)], [0.4, 1, 0, 0]);
   assert(sent.response_format.json_schema.schema.required.includes("name_confidence"));
+  const missing = async (name_confidence: unknown) => (await read(reply(chat({ ...good, name_confidence })))).is_score_missing;
+  assertEquals([await missing(0), await missing(0.4), await missing("high"), await missing(undefined)], [false, false, true, true]);
 });
 
 Deno.test("page titles from an image search are sent as untrusted data", async () => {

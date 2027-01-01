@@ -22,6 +22,8 @@ REPLIES = {
     "unknown": {"name_confidence": 0},
     # Named only on the second look, once the image search has answered.
     "obscure": {"brand": "Seiko", "model_family": "Automatic Power Reserve", "dial_color": "white", "name_confidence": 0.3},
+    # Gets a brand on the second look, and a model no page backs.
+    "brand-later": {"dial_color": "white", "case_shape": "round", "name_confidence": 0},
     # The pictures of these two never succeed. See image_reply.
     "bad-picture": {"brand": "Cartier", "model_family": "Crash", "dial_color": "cream"},
     "no-credits": {"brand": "Tissot", "model_family": "PRX", "dial_color": "blue",
@@ -48,6 +50,8 @@ def scan_reply(body):
     traits = {**TRAITS, **REPLIES[name]}
     if name == "obscure" and b"An image search found" in body:
         traits.update(model_family="Zaratsu Moonrise", name_confidence=0.9)
+    if name == "brand-later" and b"An image search found" in body:
+        traits.update(brand="Armitron", model_family="Madeup", visible_dial_text=["ARMITRON"], name_confidence=0.2)
     if b"question_options" in body:
         # A follow-up. The first read asks, and an answer settles it.
         if b"The owner answered" in body:

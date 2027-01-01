@@ -1,5 +1,5 @@
 import {
-  aiFailure, lookupConfig, readPhoto, type ScanAiConfig, scanAiConfig, type ScanReading,
+  aiFailure, keepFailedScanPhotos, lookupConfig, readPhoto, type ScanAiConfig, scanAiConfig, type ScanReading,
 } from "../_shared/ai.ts";
 import {
   createRequestId,
@@ -12,14 +12,16 @@ import {
 import { lookKey, lookOf } from "../_shared/scan/artwork.ts";
 import { answersFit, type FollowUpAnswer, parseAnswers, shouldAsk, strongerMatch } from "../_shared/scan/follow_up.ts";
 import {
-  canSearch, confirmedOnPages, foundOnPages, LOOKUP_USD, lookupGate, searchByPhoto, showsWatch,
+  brandFromPages, canSearch, confirmedOnPages, foundOnPages, LOOKUP_USD, lookupGate, searchByPhoto, showsWatch,
 } from "../_shared/scan/lookup.ts";
 import { matchModel } from "../_shared/scan/match.ts";
+import { keepsFailedPhoto, nameFailure } from "../_shared/scan/outcome.ts";
 import { runPipeline } from "../_shared/scan/pipeline.ts";
 import { matchRationale } from "../_shared/scan/rationale.ts";
 import type { PhotoPages } from "../_shared/scan/read.ts";
 import { Artwork, CanonicalModel, Match, ScanResponse, Traits } from "../_shared/scan/types.ts";
 import {
+  addEvidence,
   artworkState,
   artworkUrl,
   estimateValue,
@@ -89,8 +91,9 @@ async function artworkFor(
  * skipped: no watch in photo, or search is off.
  * capped: this month's searches or today's budget are used up.
  * confirmed: the pages confirmed the first read, so no second read ran.
+ * brand_only: the second read added a brand the first one lacked, but no model.
  */
-type LookupResult = "skipped" | "capped" | "failed" | "no_pages" | "confirmed" | "kept" | "replaced";
+type LookupResult = "skipped" | "capped" | "failed" | "no_pages" | "confirmed" | "kept" | "brand_only" | "replaced";
 type WebLookup =
   | { readonly status: "skipped" | "capped" | "failed" }
   | { readonly status: "ok"; readonly pages: PhotoPages };
@@ -98,6 +101,9 @@ interface Named {
   readonly read: ScanReading;
   readonly match: Match;
   readonly lookup: LookupResult;
+  readonly pages?: PhotoPages;
+  /** What the second read said, kept or not. */
+  readonly secondMatch?: Match;
 }
 
 /** Starts reverse image search in parallel with the first read. Never throws. */
@@ -156,13 +162,13 @@ async function nameFromWeb(
   const found = await lookupLoad;
   if (found.status !== "ok") return { read: first, match, lookup: found.status };
   const { pages } = found;
-  if (!pages.same.length && !pages.similar.length) return { read: first, match, lookup: "no_pages" };
+  if (!pages.same.length && !pages.similar.length) return { read: first, match, lookup: "no_pages", pages };
   if (confirmedOnPages(first.traits, match, pages, models)) {
-    return { read: first, match, lookup: "confirmed" };
+    return { read: first, match, lookup: "confirmed", pages };
   }
 
   const slot = await reserveLook();
-  if (slot.status !== "ok") return { read: first, match, lookup: slot.status };
+  if (slot.status !== "ok") return { read: first, match, lookup: slot.status, pages };
 
   const started = performance.now();
   try {
@@ -185,9 +191,13 @@ async function nameFromWeb(
       fallbackUsed: first.fallbackUsed || second.fallbackUsed,
     };
     const secondMatch = matchOf(second.traits);
-    return foundOnPages(second.traits, pages, secondMatch, models)
-      ? { read: { ...first, ...second, ...spent }, match: secondMatch, lookup: "replaced" }
-      : { read: { ...first, ...spent }, match, lookup: "kept" };
+    if (foundOnPages(second.traits, pages, secondMatch, models)) {
+      return { read: { ...first, ...second, ...spent }, match: secondMatch, lookup: "replaced", pages, secondMatch };
+    }
+    const branded = brandFromPages(first.traits, second.traits, pages, models);
+    return branded
+      ? { read: { ...first, ...second, ...spent, traits: branded }, match: matchOf(branded), lookup: "brand_only", pages, secondMatch }
+      : { read: { ...first, ...spent }, match, lookup: "kept", pages, secondMatch };
   } catch (e) {
     const failure = aiFailure(e);
     await closeLook(slot.callId, {
@@ -198,7 +208,7 @@ async function nameFromWeb(
     });
     logStructured("error", "second_look_failed", { request_id: requestId, reason: failure.reason, detail: failure.detail });
     // A call that may have been billed counts as much as the first one did.
-    return { read: { ...first, usd: first.usd + (failure.costUsd ?? first.usd) }, match, lookup: "failed" };
+    return { read: { ...first, usd: first.usd + (failure.costUsd ?? first.usd) }, match, lookup: "failed", pages };
   }
 }
 
@@ -225,7 +235,7 @@ async function estimateFor(
   return null;
 }
 
-/** Saves the scan, and a copy of the photo only when a picture may still be drawn from it. */
+/** Saves the scan, and a copy of the photo when a picture may be drawn from it or a failure is worth a look. */
 async function saveScan(
   admin: Admin,
   userId: string,
@@ -386,7 +396,8 @@ async function scanPhoto(
     memoryLoad.catch(() => {});
     const save = async () => {
       const artwork = await artworkFor(admin, scanId, match, traits, canDraw, memoryLoad);
-      const keepPhoto = canDraw && (match.kind === "choose" || artwork.status === "pending");
+      const keepPhoto = (canDraw && (match.kind === "choose" || artwork.status === "pending")) ||
+        keepsFailedPhoto(traits, match, keepFailedScanPhotos());
       await saveScan(admin, userId, {
         id: scanId, traits, match, modelUsed: read.model, photo: keepPhoto ? photo : null,
         sourceHash: await sha256Hex(photo.bytes),
@@ -411,6 +422,14 @@ async function scanPhoto(
       fun_fact: funFact ?? undefined,
     };
 
+    const failure = nameFailure(traits, match);
+    const { pages, lookup, secondMatch } = named;
+    if (pages) {
+      const detail = { before: firstMatch, read: secondMatch ?? firstMatch, kept: match, model_used: read.model, lookup, pages };
+      runInBackground(addEvidence(admin, userId, scanId, [{ kind: "match", detail }]).catch((e) =>
+        logStructured("error", "scan_evidence_failed", { request_id: requestId, scan_id: scanId, error: String(e) })
+      ));
+    }
     // The person does not wait for our own records.
     runInBackground(Promise.all([
       // The first row holds the first read. A second look has its own `look` row.
@@ -427,7 +446,9 @@ async function scanPhoto(
             cost_usd: read.usd.toFixed(6),
             name_confidence: firstConfidence.toFixed(2),
             final_confidence: read.name_confidence.toFixed(2),
-            lookup: named.lookup,
+            lookup,
+            score_missing: String(read.is_score_missing),
+            ...(failure && { failure }),
           },
         },
         identifiedEvent(userId, match),
