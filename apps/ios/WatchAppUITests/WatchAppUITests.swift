@@ -1534,6 +1534,57 @@ final class WatchAppUITests: XCTestCase {
         }
     }
 
+    func testScanQuestionsNarrowAChoice() throws {
+        try eachAppearance("choose") { look in
+            let help = app.buttons["scan-choose-help"]
+            XCTAssertTrue(help.waitForExistence(timeout: 15))
+            help.tap()
+            let title = app.staticTexts["scan-question-title"]
+            XCTAssertTrue(app.buttons["scan-answer-0"].waitForExistence(timeout: 8))
+            XCTAssertEqual(title.label, "How wide is the case, without the crown?")
+            attachScreenshot(named: "scan-question-\(look)")
+            if look == "dark" {
+                app.buttons["scan-question-skip"].tap()
+                XCTAssertTrue(app.buttons["scan-option-rolex-datejust-36"].waitForExistence(timeout: 5))
+                XCTAssertFalse(help.exists, "Questions run once per scan")
+                return
+            }
+            app.buttons["scan-answer-1"].tap()
+            expectation(for: NSPredicate(format: "label == %@", "Is there a second time zone on the dial?"), evaluatedWith: title)
+            waitForExpectations(timeout: 8)
+            app.buttons["scan-answer-unsure"].tap()
+            XCTAssertTrue(app.staticTexts["scan-result-name"].waitForExistence(timeout: 8))
+            XCTAssertEqual(app.staticTexts["scan-result-name"].label, "Rolex Datejust 41")
+        }
+    }
+
+    func testScanAsksBeforeItNamesADoubtfulWatch() throws {
+        try eachAppearance("doubt") { _ in
+            XCTAssertTrue(app.buttons["scan-answer-unsure"].waitForExistence(timeout: 15))
+            app.buttons["scan-question-skip"].tap()
+            XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 8))
+        }
+    }
+
+    func testScanAsksForTheCasebackWhenVersionsDiffer() throws {
+        try eachAppearance("caseback") { look in
+            let request = app.buttons["scan-result-caseback"]
+            XCTAssertTrue(request.waitForExistence(timeout: 15))
+            attachScreenshot(named: "scan-caseback-\(look)")
+            request.tap()
+            let field = app.textFields["reference-field"]
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            field.tap()
+            field.typeText("126300")
+            app.buttons["reference-save"].tap()
+            let status = app.staticTexts["scan-result-reference-status"]
+            XCTAssertTrue(status.waitForExistence(timeout: 5))
+            XCTAssertEqual(status.label, "Reference 126300, confirmed by you")
+            XCTAssertFalse(request.exists)
+            attachScreenshot(named: "scan-caseback-answered-\(look)")
+        }
+    }
+
     func testScanOffersAChoiceBetweenModels() throws {
         try eachAppearance("choose") { look in
             let option = app.buttons["scan-option-rolex-datejust-36"]

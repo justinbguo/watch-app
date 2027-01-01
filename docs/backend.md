@@ -29,6 +29,7 @@
 - `supabase/migrations/0024_lifetime_plan.sql`: `entitlements.plan` accepts `lifetime`.
 - `supabase/migrations/0025_collection_value_reveal.sql`: one-time `collection_value_revealed_at` and `reveal_collection_value()`.
 - `supabase/migrations/0026_paid_feed_unlock.sql`: paid Monthly, Annual, and Lifetime collectors pass `feed_is_unlocked`, and `get_collector_profile` returns `is_paid`.
+- `supabase/migrations/0027_scan_evidence.sql`: append-only `watch_scan_evidence`, `watch_scans.source_sha256`, `reserve_scan_follow_up`, and `record_scan_reference`.
 - `supabase/seed.sql`: idempotent seed for `watch_catalog`, 13-month `catalog_price_history`, and bundled market prices.
 - `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `watch-artwork`, `superwall-webhook`, `delete-account`, `retire-guest-account`, `watch-price`, `ebay-account-deletion`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.
@@ -61,6 +62,7 @@ With `GOOGLE_VISION_API_KEY` set, a JPEG, PNG or WebP photo up to 7 MB goes to G
 - A failed AI call gives the scan back. Only `ok` calls and `pending` calls under 5 minutes old count against the limit.
 - `estimate_watch_value` takes the median of the latest `watch_price_daily` values. It tries references that fit the metal and dial, then the metal, then the whole model. It returns null when it has no price. The payload also carries `sample_count` and `confidence` from the daily rows.
 - After a `choose` answer, the app saves the pick in `watch_scans.chosen_model_id` and calls `estimate_watch_value` for the price.
+- `follow_up: {scan_id, answers}` reads the same photo again with every answer so far and returns a better match, the next `question`, or both. It uses a `look` slot and no scan. Its `quota_remaining_24h` is always 0 and means nothing. See `docs/decisions/0095-scan-questions-and-evidence.md`.
 - An `unlisted` model is counted in `scan_review_queue`, and its picture is private. See Unlisted watches.
 
 `watch-artwork` draws one picture per look and shares it with everyone. A picture of an unlisted watch belongs to its scan instead.
@@ -135,6 +137,7 @@ xcodebuild test -project apps/ios/WatchApp.xcodeproj -scheme WatchApp \
 - `entitlements`, `ai_calls`, `webhook_events`, and `private.collection_summaries` cannot be written by `anon` or `authenticated`.
 - `watch_references` and `watch_price_daily` are read-only for `anon` and `authenticated`. `watch_price_comps` stays `service_role` only.
 - `watch_scans` is owner-only. The owner can change `chosen_model_id` and `chosen_reference_id` and nothing else. Account deletion removes the rows and the photos.
+- `watch_scan_evidence` is private. `service_role` can only read and add rows. A signed-in owner adds a reference through `record_scan_reference`.
 - `watch_artworks`, `watch_online_prices`, `ebay_version_prices`, `scan_review_queue` and `scan_review_open` are `service_role` only. The `watch-artwork` bucket is public to read, and only `service_role` can write it. Shared pictures have no owner and survive account deletion. Private ones are in `watch-photos` under their owner and do not.
 - A price search takes its name from a stored scan, never from the request, and quotes it as data.
 - `SupabaseConfiguration` refuses `service_role` JWTs and `sb_secret_` keys on iOS.

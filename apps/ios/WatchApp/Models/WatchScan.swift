@@ -47,8 +47,17 @@ struct ScanResponse: Decodable, Equatable, Sendable {
     var rationale: String? = nil
     /// A curated model fact. `nil` when the server sent none.
     var funFact: String? = nil
+    /// True when likely versions differ in value, so the number on the caseback would help.
+    var needsCaseback: Bool? = nil
+    /// True when a question could narrow the model.
+    var canFollowUp: Bool? = nil
+    /// Only in the answer to a follow-up. `nil` when nothing useful is left to ask.
+    var question: ScanQuestion? = nil
 
     enum CodingKeys: String, CodingKey {
+        case needsCaseback = "needs_caseback"
+        case canFollowUp = "can_follow_up"
+        case question
         case scanID = "scan_id"
         case match
         case traits
@@ -58,6 +67,34 @@ struct ScanResponse: Decodable, Equatable, Sendable {
         case quotaRemaining24h = "quota_remaining_24h"
         case rationale
         case funFact = "fun_fact"
+    }
+}
+
+/// One question the AI wrote for this watch. The screen adds `Not sure`.
+struct ScanQuestion: Decodable, Equatable, Sendable {
+    var text: String
+    var options: [String]
+}
+
+struct ScanQuestionAnswer: Encodable, Equatable, Sendable {
+    var question: String
+    /// Empty when the person was not sure.
+    var answer: String
+}
+
+/// How the app came to know a reference. The raw values are the server's.
+enum ReferenceSource: String, Codable, Hashable, Sendable {
+    case typed
+    /// Picked from the likely references.
+    case suggested
+    /// Read in a photo of the watch.
+    case photo
+
+    func caption(for reference: String) -> String {
+        switch self {
+        case .typed, .suggested: "Reference \(reference), confirmed by you"
+        case .photo: "Reference \(reference), read from your photo"
+        }
     }
 }
 
@@ -378,6 +415,8 @@ struct ScanDetails: Codable, Hashable, Sendable {
     var picture: WatchPicture
     /// The reference the person typed.
     var reference: String?
+    var referenceSource: ReferenceSource? = nil
+    var needsCaseback: Bool? = nil
     /// The price that came with the scan. It comes from similar watches, not a known version.
     var scanEstimate: ScanEstimate?
     /// True while the shown price comes from similar watches instead of a known version.
@@ -479,6 +518,7 @@ enum ScanAnswer {
                 modelAliases: aliases,
                 traits: response.traits,
                 picture: picture(bundledID: bundled, artwork: response.artwork, scanID: response.scanID, modelID: modelID),
+                needsCaseback: response.needsCaseback,
                 scanEstimate: estimate,
                 rationale: response.rationale,
                 funFact: response.funFact

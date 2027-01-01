@@ -19,6 +19,8 @@ struct AddWatchSheet: View {
     @State private var photo: PreparedWatchPhoto?
     @State private var response: ScanResponse?
     @State private var prompt: ScanPrompt?
+    @State private var question: ScanQuestion?
+    @State private var answers: [ScanQuestionAnswer] = []
     @State private var showsReference = false
     @State private var showsReport = false
     /// Leaving a scan must also drop its answer.
@@ -81,12 +83,21 @@ struct AddWatchSheet: View {
                     onManual: openManualConfirm
                 )
                 .modifier(StageChrome(onClose: close))
+            case .question:
+                ScanQuestionView(
+                    question: question,
+                    photoData: photoData,
+                    onAnswer: answer,
+                    onSkip: skipQuestions
+                )
+                .modifier(StageChrome(onClose: close))
             case .choose:
                 ScanChooseView(
                     options: options,
                     brand: response?.traits.brand ?? "",
                     traits: response?.traits ?? ScanTraits(),
                     photoData: photoData,
+                    onHelp: response?.canFollowUp == true ? askForHelp : nil,
                     onPick: pick
                 ) {
                     appState.track("scan_options_rejected")
@@ -202,6 +213,8 @@ struct AddWatchSheet: View {
         photo = nil
         response = nil
         prompt = nil
+        question = nil
+        answers = []
         identification = nil
         identifyingFinished = false
     }
@@ -286,20 +299,72 @@ struct AddWatchSheet: View {
 
     private func scan(_ photo: PreparedWatchPhoto) async {
         do {
-            let answer = try await appState.scan(photo)
+            var answer = try await appState.scan(photo)
             guard !Task.isCancelled else { return }
-            response = answer
-            if let result = ScanAnswer.identification(from: answer) {
-                accept(result)
-                requestExtras()
-            } else if case .unknown = answer.match {
-                prompt = .unknown
+            // A choice has names to pick from, so there a question waits until the person wants one.
+            if answer.canFollowUp == true, ScanAnswer.identification(from: answer) != nil,
+               let better = await appState.followUp(photo, scanID: answer.scanID, answers: []) {
+                answer = better
             }
+            guard !Task.isCancelled else { return }
+            take(answer)
         } catch {
             guard !Task.isCancelled else { return }
             prompt = .failure(ScanFailure(error))
         }
         finishIdentifyingIfReady()
+    }
+
+    private func take(_ answer: ScanResponse) {
+        response = answer
+        question = answer.question
+        if let result = ScanAnswer.identification(from: answer) {
+            accept(result)
+            // The name may still change, so its picture and price wait for the last answer.
+            if question == nil { requestExtras() }
+        } else if case .unknown = answer.match {
+            prompt = .unknown
+        }
+    }
+
+    // MARK: Questions
+
+    private func askForHelp() {
+        appState.track("scan_help_requested")
+        move(to: .question)
+        ask()
+    }
+
+    private func answer(_ choice: String) {
+        guard let question else { return }
+        answers.append(ScanQuestionAnswer(question: question.text, answer: choice))
+        ask()
+    }
+
+    private func ask() {
+        guard let photo, let scanID = response?.scanID else { return leaveQuestions() }
+        question = nil
+        work?.cancel()
+        work = Task {
+            let next = await appState.followUp(photo, scanID: scanID, answers: answers)
+            guard !Task.isCancelled else { return }
+            if let next { take(next) }
+            if question == nil { leaveQuestions() }
+        }
+    }
+
+    private func skipQuestions() {
+        appState.track("scan_questions_skipped", properties: ["answers": "\(answers.count)"])
+        work?.cancel()
+        leaveQuestions()
+    }
+
+    private func leaveQuestions() {
+        question = nil
+        // One round per scan. Asking again would repeat the same questions.
+        response?.canFollowUp = false
+        requestExtras()
+        moveToAnswer()
     }
 
     /// The picture and, when the scan came without one, the price.
@@ -314,6 +379,8 @@ struct AddWatchSheet: View {
         work?.cancel()
         prompt = nil
         response = nil
+        question = nil
+        answers = []
         identifyingFinished = false
         move(to: AddWatchFlow.stageAfterCapture())
         work = Task { await scan(photo) }
@@ -361,12 +428,14 @@ struct AddWatchSheet: View {
         move(to: .search)
     }
 
-    private func setReference(_ value: String) {
-        appState.track("scan_reference_set", properties: ["is_empty": "\(value.isEmpty)"])
+    private func setReference(_ value: String, source: ReferenceSource) {
+        appState.track("scan_reference_set", properties: ["is_empty": "\(value.isEmpty)", "source": source.rawValue])
         identification = identification?.applyingReference(value, price: appState.price)
+        identification?.scan?.referenceSource = value.isEmpty ? nil : source
         reference = value
         showsReference = false
         guard let scan = identification?.scan else { return }
+        appState.recordReference(value, source: source, scan: scan)
         appState.requestPicture(scan.picture)
         if scan.reference != nil || scan.scanEstimate == nil {
             appState.requestPrice(scan.ticket)
@@ -382,6 +451,10 @@ struct AddWatchSheet: View {
 
     private func finishIdentifyingIfReady() {
         guard identifyingFinished, stage == .building else { return }
+        if question != nil { move(to: .question) } else { moveToAnswer() }
+    }
+
+    private func moveToAnswer() {
         if prompt != nil {
             move(to: .prompt)
         } else if !options.isEmpty {

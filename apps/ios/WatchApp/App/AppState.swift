@@ -556,6 +556,41 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// A better answer, the next question, or both. `nil` when it fails or takes too long, so the caller keeps what it has.
+    func followUp(_ photo: PreparedWatchPhoto, scanID: String, answers: [ScanQuestionAnswer]) async -> ScanResponse? {
+        let start = ContinuousClock.now
+        let response = await withTaskGroup(of: ScanResponse?.self) { [scanner] group in
+            group.addTask {
+                try? await scanner.followUp(scanID: scanID, jpeg: photo.jpeg, dialText: photo.dialText, answers: answers)
+            }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(15))
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+        track("scan_follow_up", properties: [
+            "answers": "\(answers.count)",
+            "not_sure": "\(answers.last?.answer.isEmpty == true)",
+            "match": response?.match.kindName ?? "failed",
+            "has_question": "\(response?.question != nil)",
+            "duration_ms": Self.milliseconds(since: start)
+        ])
+        return response
+    }
+
+    /// Best-effort. The server keeps every reference given for a scan, not only the last.
+    func recordReference(_ reference: String, source: ReferenceSource, scan: ScanDetails) {
+        guard let client = authManager.client else { return }
+        Task {
+            try? await client.recordScanReference(
+                scanID: scan.scanID, reference: reference, source: source, modelID: scan.modelID
+            )
+        }
+    }
+
     private static func milliseconds(since start: ContinuousClock.Instant) -> String {
         "\(Int((ContinuousClock.now - start) / .milliseconds(1)))"
     }

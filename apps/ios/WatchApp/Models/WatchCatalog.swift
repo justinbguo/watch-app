@@ -187,6 +187,8 @@ enum AddWatchStage: String, Equatable, CaseIterable {
     case building
     /// The photo needs a retake, or the scan has no answer.
     case prompt
+    /// The model is in doubt, and one answer could settle it.
+    case question
     case choose
     case result
     case confirm

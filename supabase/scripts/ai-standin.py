@@ -48,6 +48,12 @@ def scan_reply(body):
     traits = {**TRAITS, **REPLIES[name]}
     if name == "obscure" and b"An image search found" in body:
         traits.update(model_family="Zaratsu Moonrise", name_confidence=0.9)
+    if b"question_options" in body:
+        # A follow-up. The first read asks, and an answer settles it.
+        if b"The owner answered" in body:
+            traits.update(optional_candidate_refs=[], question="", question_options=[])
+        else:
+            traits.update(question="Are there three small dials?", question_options=["Yes", "No"])
     text = json.dumps(traits)
     if name == "fallback" and json.loads(body)["model"] == "gpt-6.2-sol":
         text = "not json"

@@ -119,6 +119,8 @@ struct ScanChooseView: View {
     let brand: String
     let traits: ScanTraits
     var photoData: Data?
+    /// Asks a question that could settle it. `nil` when none is left.
+    var onHelp: (() -> Void)?
     var onPick: (CloseMatch) -> Void
     var onNone: () -> Void
 
@@ -146,11 +148,16 @@ struct ScanChooseView: View {
                 }
             }
         } footer: {
-            SecondaryButton(
-                title: options.count == 1 ? "It’s a different watch" : "None of these",
-                accessibilityID: "scan-choose-none",
-                action: onNone
-            )
+            VStack(spacing: AppTheme.Space.sm) {
+                if let onHelp {
+                    PrimaryButton(title: "Help me decide", accessibilityID: "scan-choose-help", action: onHelp)
+                }
+                SecondaryButton(
+                    title: options.count == 1 ? "It’s a different watch" : "None of these",
+                    accessibilityID: "scan-choose-none",
+                    action: onNone
+                )
+            }
         }
         .background(alignment: .topLeading) {
             AccessibilityStageMarker(identifier: "scan-choose")
@@ -201,10 +208,78 @@ struct ScanChooseView: View {
     }
 }
 
+/// One question about the watch in hand. One tap answers, and nobody has to know.
+struct ScanQuestionView: View {
+    /// `nil` while the photo is being read again.
+    let question: ScanQuestion?
+    var photoData: Data?
+    var onAnswer: (String) -> Void
+    var onSkip: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        OnboardingStagePage(stageMinimum: AppTheme.Layout.onboardingStageWatchMinimum, footerPadding: AppTheme.Space.md) {
+            ScanStagePhoto(photoData: photoData)
+        } sheet: {
+            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+                Text(question?.text ?? "Taking another look")
+                    .font(AppTheme.Typography.stepTitle)
+                    .tracking(AppTheme.Tracking.stepTitle)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("scan-question-title")
+                if let question {
+                    VStack(spacing: AppTheme.Space.xs) {
+                        ForEach(Array(question.options.enumerated()), id: \.element) { index, option in
+                            row(option, id: "scan-answer-\(index)") { onAnswer(option) }
+                        }
+                        row("Not sure", id: "scan-answer-unsure", isQuiet: true) { onAnswer("") }
+                    }
+                } else {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button)
+                        .accessibilityLabel("Reading your photo again")
+                }
+            }
+            .animation(AppTheme.Motion.resolved(AppTheme.Motion.snappy, reduceMotion: reduceMotion), value: question)
+        } footer: {
+            SecondaryButton(title: "Skip questions", accessibilityID: "scan-question-skip", action: onSkip)
+        }
+        .background(alignment: .topLeading) {
+            AccessibilityStageMarker(identifier: "scan-question")
+        }
+    }
+
+    private func row(_ title: String, id: String, isQuiet: Bool = false, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            Text(title)
+                .font(AppTheme.Typography.headline)
+                .foregroundStyle(isQuiet ? AppTheme.Color.textSecondary : AppTheme.Color.textPrimary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, AppTheme.Space.md)
+                .padding(.vertical, AppTheme.Space.sm)
+                .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.button, alignment: .leading)
+                .background(
+                    AppTheme.Color.canvas,
+                    in: RoundedRectangle(cornerRadius: AppTheme.Layout.trayFieldRadius, style: .continuous)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(QuietButtonStyle())
+        .accessibilityIdentifier(id)
+    }
+}
+
 /// Takes the exact version from a collector who knows it. Nobody has to.
 struct ReferenceTray: View {
     var suggestions: [String] = []
-    var onSave: (String) -> Void
+    var onSave: (String, ReferenceSource) -> Void
     var onClose: () -> Void
 
     @State private var typed: String
@@ -217,13 +292,19 @@ struct ReferenceTray: View {
     init(
         current: String,
         suggestions: [String] = [],
-        onSave: @escaping (String) -> Void,
+        onSave: @escaping (String, ReferenceSource) -> Void,
         onClose: @escaping () -> Void
     ) {
         self.suggestions = suggestions
         self.onSave = onSave
         self.onClose = onClose
         _typed = State(initialValue: current)
+    }
+
+    private func save() {
+        let value = String(typed.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+        func holds(_ list: [String]) -> Bool { list.contains { $0.caseInsensitiveCompare(value) == .orderedSame } }
+        onSave(value, holds(scannedRefs) ? .photo : holds(suggestions) ? .suggested : .typed)
     }
 
     private var chips: [String] {
@@ -239,7 +320,7 @@ struct ReferenceTray: View {
             closeID: "reference-close",
             saveID: "reference-save",
             onClose: onClose,
-            onSave: { onSave(String(typed.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))) }
+            onSave: save
         ) {
             TrayField(title: "Reference", text: $typed, usesMono: true, accessibilityID: "reference-field")
             if !chips.isEmpty {

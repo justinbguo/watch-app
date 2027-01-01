@@ -235,6 +235,30 @@ LOOKUP_COSTS="$(curl -fsS "$API_URL/rest/v1/ai_calls?user_id=eq.$(field "$LOOKUP
   -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY")"
 assert_json "$LOOKUP_COSTS" 'sorted((c["kind"], c["status"], c["cost_usd"]) for c in d) == [("look", "ok", 0.0041), ("lookup", "ok", 0.0035), ("scan", "ok", 0.0041)]'
 
+echo "==> 5a. A follow-up question narrows a choice, once per photo and owner"
+ASKER="$(new_user)"
+ASKER_TOKEN="$(field "$ASKER" '["access_token"]')"
+# follow_up <token> <scan id> <answers json> [photo]
+follow_up() {
+  post identify-watch "$1" "{\"image_base64\":\"${4:-$TINY_JPEG_B64}\",\"ocr_text\":[\"standin:choose\"],\"follow_up\":{\"scan_id\":\"$2\",\"answers\":$3}}"
+}
+DOUBT="$(expect 200 "$(scan "$ASKER_TOKEN" choose)")"
+assert_json "$DOUBT" 'd["can_follow_up"] is True and "question" not in d'
+DOUBT_ID="$(field "$DOUBT" '["scan_id"]')"
+expect 404 "$(follow_up "$ACCESS_TOKEN" "$DOUBT_ID" '[]')" >/dev/null
+OTHER_PHOTO="$(python3 -c 'import base64; print(base64.b64encode(bytes([0xff,0xd8,0xff,0xe0,0,16,0x4a,0x46,0x49,0x46,0,1,1,0,0,2,0,2,0,0,0xff,0xd9])).decode())')"
+expect 400 "$(follow_up "$ASKER_TOKEN" "$DOUBT_ID" '[]' "$OTHER_PHOTO")" >/dev/null
+expect 400 "$(follow_up "$ASKER_TOKEN" "$DOUBT_ID" '[{"question":"Made up?","answer":"Yes"}]')" >/dev/null
+ASKED="$(expect 200 "$(follow_up "$ASKER_TOKEN" "$DOUBT_ID" '[]')")"
+assert_json "$ASKED" 'd["match"]["kind"] == "choose" and d["question"] == {"text": "Are there three small dials?", "options": ["Yes", "No"]}'
+SETTLED="$(expect 200 "$(follow_up "$ASKER_TOKEN" "$DOUBT_ID" '[{"question":"Are there three small dials?","answer":"No"}]')")"
+assert_json "$SETTLED" 'd["match"]["kind"] == "sure" and d["match"]["model"]["id"] == "rolex-submariner" and "question" not in d'
+assert_json "$SETTLED" 'd["estimate"]["basis"] == "model"'
+EVIDENCE="$(rest GET "$ASKER_TOKEN" "watch_scan_evidence?scan_id=eq.$DOUBT_ID&select=kind&order=id")"
+assert_json "$EVIDENCE" '[r["kind"] for r in d] == ["follow_up", "match", "question", "follow_up", "answer", "match"]'
+SAVED="$(rest GET "$ASKER_TOKEN" "watch_scans?id=eq.$DOUBT_ID&select=match")"
+assert_json "$SAVED" 'd[0]["match"]["kind"] == "sure"'
+
 echo "==> 5b. POST /functions/v1/watch-artwork (shared, drawn once, photo deleted)"
 OTHER_JSON="$(new_user)"
 OTHER_TOKEN="$(field "$OTHER_JSON" '["access_token"]')"
