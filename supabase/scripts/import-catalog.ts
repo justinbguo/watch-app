@@ -70,37 +70,43 @@ if (dry) {
 const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 if (!service) throw new Error("SUPABASE_SERVICE_ROLE_KEY is required for --write");
 
-if (modelsFile) {
-  const models = JSON.parse(await Deno.readTextFile(modelsFile)) as ModelRow[];
-  let modelsWritten = 0;
-  for (const m of models) {
-    const res = await fetch(`${url}/rest/v1/watch_models?on_conflict=id`, {
+const BATCH_SIZE = 500;
+async function upsertBatch(table: string, items: Record<string, unknown>[]) {
+  for (let i = 0; i < items.length; i += BATCH_SIZE) {
+    const chunk = items.slice(i, i + BATCH_SIZE);
+    const res = await fetch(`${url}/rest/v1/${table}?on_conflict=id`, {
       method: "POST",
       headers: {
-        apikey: service,
-        authorization: `Bearer ${service}`,
+        apikey: service!,
+        authorization: `Bearer ${service!}`,
         "content-type": "application/json",
         prefer: "resolution=merge-duplicates,return=minimal",
       },
-      body: JSON.stringify({
-        id: m.id,
-        brand: m.brand.trim(),
-        name: m.name.trim(),
-        aliases: m.aliases ?? [],
-        rank: m.rank ?? 1,
-      }),
+      body: JSON.stringify(chunk),
     });
-    if (!res.ok) throw new Error(`model upsert failed for ${m.id}: ${res.status} ${await res.text()}`);
-    modelsWritten++;
+    if (!res.ok) throw new Error(`${table} upsert failed at ${i}: ${res.status} ${await res.text()}`);
   }
-  console.log(`wrote ${modelsWritten} models`);
 }
 
-let written = 0;
-for (const row of clean) {
-  const id = `${row.brand}-${row.reference}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const body = {
-    id,
+if (modelsFile) {
+  const models = JSON.parse(await Deno.readTextFile(modelsFile)) as ModelRow[];
+  await upsertBatch(
+    "watch_models",
+    models.map((m) => ({
+      id: m.id,
+      brand: m.brand.trim(),
+      name: m.name.trim(),
+      aliases: m.aliases ?? [],
+      rank: m.rank ?? 1,
+    })),
+  );
+  console.log(`wrote ${models.length} models`);
+}
+
+await upsertBatch(
+  "watch_references",
+  clean.map((row) => ({
+    id: `${row.brand}-${row.reference}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
     brand: row.brand.trim(),
     model: row.model.trim(),
     reference_number: row.reference.trim(),
@@ -109,18 +115,6 @@ for (const row of clean) {
     size_mm: row.size_mm ?? null,
     years: row.years ?? "",
     ...(row.model_id ? { model_id: row.model_id } : {}),
-  };
-  const res = await fetch(`${url}/rest/v1/watch_references?on_conflict=id`, {
-    method: "POST",
-    headers: {
-      apikey: service,
-      authorization: `Bearer ${service}`,
-      "content-type": "application/json",
-      prefer: "resolution=merge-duplicates,return=minimal",
-    },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(`upsert failed for ${id}: ${res.status} ${await res.text()}`);
-  written++;
-}
-console.log(`wrote ${written} rows`);
+  })),
+);
+console.log(`wrote ${clean.length} rows`);
