@@ -18,7 +18,7 @@ Annual: $49.99/year, shown as $4.16/mo with "Billed $49.99/year" and a Save 58% 
 - Payments: Superwall on mobile. `entitlements` is the server source of truth, written only by verified webhooks. The app reads its own entitlement row.
 - Analytics: `events` table (`snake_case` names). Every user-visible feature emits an event.
 - iOS: SwiftUI (`apps/ios`). The Xcode project is generated from `apps/ios/project.yml`. See `docs/decisions/0002-xcode-project-structure.md`. Android (React Native) is parked in `docs/later.md`.
-- Admin: Vite + React dashboard in `apps/admin`. Admin-only Supabase Auth, allowlist table, and RPCs. See `docs/decisions/0082-admin-dashboard.md`.
+- Admin: Vite + React dashboard in `apps/admin`. Admin-only Supabase Auth, allowlist table, and RPCs. Hosted on Grok Build. See `docs/decisions/0082-admin-dashboard.md` and `docs/decisions/0094-admin-dashboard-host.md`.
 
 ## Commands
 

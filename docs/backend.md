@@ -29,6 +29,7 @@
 - `supabase/migrations/0024_lifetime_plan.sql`: `entitlements.plan` accepts `lifetime`.
 - `supabase/migrations/0025_collection_value_reveal.sql`: one-time `collection_value_revealed_at` and `reveal_collection_value()`.
 - `supabase/migrations/0026_paid_feed_unlock.sql`: paid Monthly, Annual, and Lifetime collectors pass `feed_is_unlocked`, and `get_collector_profile` returns `is_paid`.
+- `supabase/migrations/0027_admin_free_watch_cap_10.sql`: `app_config.free_watch_cap` moves from 3 to 10 to match the Free owned-watch cap.
 - `supabase/seed.sql`: idempotent seed for `watch_catalog`, 13-month `catalog_price_history`, and bundled market prices.
 - `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `watch-artwork`, `superwall-webhook`, `delete-account`, `retire-guest-account`, `watch-price`, `ebay-account-deletion`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.
@@ -153,7 +154,7 @@ cp apps/admin/.env.example apps/admin/.env.local
 cd apps/admin && npm install && npm run dev
 ```
 
-Do not deploy this dashboard or point it at a hosted project until Auth redirect URLs, the first admin row, and a static host are chosen. Runtime still ignores `app_config` until the follow-up in `docs/later.md`.
+Hosted: Grok Build serves `apps/admin`. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` as app secrets. The browser loads them from `/api/config`. Apply `0018_admin_dashboard.sql` and `0027_admin_free_watch_cap_10.sql`, then insert the first `public.admins` row. Runtime still ignores `app_config` until the follow-up in `docs/later.md`. See `docs/decisions/0094-admin-dashboard-host.md`.
 
 ## Staging deployment checklist
 

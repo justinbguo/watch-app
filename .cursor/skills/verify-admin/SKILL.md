@@ -5,7 +5,7 @@ description: Lint, typecheck, and test the TimeBox admin dashboard in apps/admin
 
 # Verify the admin dashboard
 
-The dashboard lives in `apps/admin`. It talks to local Supabase with the publishable anon key only.
+The dashboard lives in `apps/admin`. It talks to Supabase with the publishable anon key only. Local `npm run dev` reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. The published app reads `SUPABASE_URL` and `SUPABASE_ANON_KEY` from `/api/config`.
 
 ```bash
 cd apps/admin

@@ -9,7 +9,7 @@ import {
   updateConfig,
 } from './lib/api'
 import { SAMPLE_LABEL, sampleAudit, sampleConfig, sampleMetrics, sampleSpend } from './lib/sample'
-import { createAdminClient, hasSupabaseConfig } from './lib/supabase'
+import { createAdminClient, hasSupabaseConfig, loadSupabaseConfig } from './lib/supabase'
 import type { AiSpend, AuditRow, ConfigRow, Metrics, PageId } from './lib/types'
 import { LoginPage } from './pages/LoginPage'
 import { MetricsPage } from './pages/MetricsPage'
@@ -30,7 +30,12 @@ function sampleMode(): boolean {
 
 export default function App() {
   const sample = sampleMode()
-  const client = useMemo(() => (!sample && hasSupabaseConfig() ? createAdminClient() : null), [sample])
+  const [configReady, setConfigReady] = useState(sample)
+  const [configError, setConfigError] = useState<string | null>(null)
+  const client = useMemo(
+    () => (!sample && configReady && hasSupabaseConfig() ? createAdminClient() : null),
+    [sample, configReady],
+  )
   const [page, setPage] = useState<PageId>(() => {
     const hash = window.location.hash.replace('#', '')
     return hash === 'metrics' || hash === 'settings' || hash === 'push' ? hash : 'spend'
@@ -38,6 +43,24 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [adminUserId, setAdminUserId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (sample) return
+    let cancelled = false
+    loadSupabaseConfig()
+      .then(() => {
+        if (!cancelled) setConfigReady(true)
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setConfigError(err instanceof Error ? err.message : 'Could not load admin config')
+          setConfigReady(true)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [sample])
   const isAdmin = sample || Boolean(session && adminUserId === session.user.id)
   const [spend, setSpend] = useState<AiSpend | null>(sample ? sampleSpend : null)
   const [metrics, setMetrics] = useState<Metrics | null>(sample ? sampleMetrics : null)
@@ -99,11 +122,22 @@ export default function App() {
     )
   }
 
-  if (!hasSupabaseConfig() || !client) {
+  if (!configReady) {
     return (
       <main className="login">
         <h1 className="brand">TimeBox admin</h1>
-        <p className="muted">Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then restart the dev server.</p>
+        <p className="muted">Loading…</p>
+      </main>
+    )
+  }
+
+  if (configError || !hasSupabaseConfig() || !client) {
+    return (
+      <main className="login">
+        <h1 className="brand">TimeBox admin</h1>
+        <p className="muted">
+          {configError ?? 'Set SUPABASE_URL and SUPABASE_ANON_KEY, then reload.'}
+        </p>
       </main>
     )
   }
