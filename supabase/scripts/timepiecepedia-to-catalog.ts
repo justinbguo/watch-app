@@ -8,7 +8,12 @@
 //
 // Source: https://github.com/timepiecepedia/timepiecepedia-data (CC0 1.0). Keep the output
 // outside the repo. The dataset is not shipped in this change.
-import { MODELS, plain, sameBrand } from "../functions/_shared/scan/models.ts";
+import {
+  MODELS,
+  plain,
+  sameBrand,
+  wordsOf,
+} from "../functions/_shared/scan/models.ts";
 import { nameModel } from "../functions/_shared/scan/match.ts";
 import type { CanonicalModel } from "../functions/_shared/scan/types.ts";
 
@@ -47,7 +52,12 @@ export interface Report {
   brands_kept: number;
   models_curated: number;
   models_generated: number;
-  skipped: { no_reference: number; no_brand_or_family: number; duplicate: number };
+  skipped: {
+    no_reference: number;
+    no_brand_or_family: number;
+    generic_family: number;
+    duplicate: number;
+  };
   kept_by_model: Record<string, number>;
 }
 
@@ -150,7 +160,113 @@ export function caseFrom(material: string): string {
 
 export function sizeFrom(raw: string): number | null {
   const n = Number.parseFloat(raw);
-  return Number.isFinite(n) && n > 0 && n < 1000 ? Math.round(n * 10) / 10 : null;
+  return Number.isFinite(n) && n > 0 && n < 1000
+    ? Math.round(n * 10) / 10
+    : null;
+}
+
+/**
+ * Words that describe a kind of watch, a case shape, a size, or a bucket, not a model.
+ * A family made only of these would become a watch_models row that can steal scans.
+ */
+const GENERIC_FAMILY_WORDS = new Set([
+  "all",
+  "automatic",
+  "bucket",
+  "cabriolet",
+  "cars",
+  "chronograph",
+  "chronographs",
+  "chronometer",
+  "class",
+  "classic",
+  "classics",
+  "clocks",
+  "collection",
+  "collections",
+  "contemporary",
+  "dial",
+  "dive",
+  "diver",
+  "divers",
+  "diving",
+  "dress",
+  "editions",
+  "edition",
+  "field",
+  "gents",
+  "heritage",
+  "horological",
+  "instrument",
+  "instruments",
+  "ladies",
+  "lady",
+  "legacy",
+  "limited",
+  "machine",
+  "machines",
+  "manual",
+  "marine",
+  "men",
+  "mens",
+  "midsize",
+  "mini",
+  "model",
+  "models",
+  "military",
+  "mecha",
+  "museum",
+  "navy",
+  "oval",
+  "outdoor",
+  "pilot",
+  "pilots",
+  "pocket",
+  "quartz",
+  "racing",
+  "rectangular",
+  "skeleton",
+  "single",
+  "smartwatch",
+  "special",
+  "sport",
+  "sporting",
+  "sports",
+  "series",
+  "tonneau",
+  "three",
+  "hand",
+  "hands",
+  "timepiece",
+  "timepieces",
+  "vintage",
+  "watch",
+  "watches",
+  "women",
+  "womens",
+  "wound",
+  "aviation",
+  "academy",
+  "squad",
+  "range",
+  "line",
+  "and",
+  "of",
+  "the",
+  "for",
+  "order",
+  "connected",
+  "miscellaneous",
+]);
+
+/** A family that names a kind of watch, a size, or a year, and no model. */
+export function isGenericFamily(family: string): boolean {
+  const words = wordsOf(family);
+  if (words.length === 0) return true;
+  return words.every((w) =>
+    GENERIC_FAMILY_WORDS.has(w) || /^\d+(\.\d+)?s?$/.test(w) ||
+    /^\d+(\.\d+)?mm$/.test(w)
+  );
 }
 
 /** Same slug as import-catalog.ts, so the two agree on row ids. */
@@ -169,7 +285,12 @@ export function convertRows(
   sources: readonly SourceRow[],
   models: readonly CanonicalModel[] = MODELS,
 ): { models: ModelRow[]; rows: CatalogRow[]; report: Report } {
-  const skipped = { no_reference: 0, no_brand_or_family: 0, duplicate: 0 };
+  const skipped = {
+    no_reference: 0,
+    no_brand_or_family: 0,
+    generic_family: 0,
+    duplicate: 0,
+  };
   const brandOf = new Map<string, string>();
   const curatedIds = new Set(models.map((m) => m.id));
   const generatedModels = new Map<string, ModelRow>();
@@ -207,6 +328,9 @@ export function convertRows(
       modelId = curated.id;
       modelName = curated.name;
       usedCuratedIds.add(curated.id);
+    } else if (isGenericFamily(rawFamily)) {
+      skipped.generic_family++;
+      continue;
     } else {
       const baseId = slug(`${brand}-${rawFamily}`);
       modelId = curatedIds.has(baseId) ? `${baseId}-tp` : baseId;
@@ -243,7 +367,8 @@ export function convertRows(
   }
 
   const rows = [...picked.values()].sort((a, b) =>
-    a.model_id.localeCompare(b.model_id) || a.reference.localeCompare(b.reference)
+    a.model_id.localeCompare(b.model_id) ||
+    a.reference.localeCompare(b.reference)
   );
   const newModels = [...generatedModels.values()].sort((a, b) =>
     a.id.localeCompare(b.id)
@@ -272,7 +397,7 @@ export function formatReport(r: Report): string {
   const lines = [
     `source rows: ${r.source_rows}`,
     `kept: ${r.kept} across ${r.brands_kept} brands (${r.models_curated} curated models, ${r.models_generated} generated models)`,
-    `skipped: no reference ${r.skipped.no_reference}, no brand or family ${r.skipped.no_brand_or_family}, duplicate ${r.skipped.duplicate}`,
+    `skipped: no reference ${r.skipped.no_reference}, no brand or family ${r.skipped.no_brand_or_family}, generic family ${r.skipped.generic_family}, duplicate ${r.skipped.duplicate}`,
   ];
   return lines.join("\n");
 }
@@ -297,7 +422,10 @@ async function main() {
 
   const modelsPath = flag("--models");
   if (modelsPath) {
-    await Deno.writeTextFile(modelsPath, `${JSON.stringify(models, null, 2)}\n`);
+    await Deno.writeTextFile(
+      modelsPath,
+      `${JSON.stringify(models, null, 2)}\n`,
+    );
   }
 
   const text = formatReport(report);

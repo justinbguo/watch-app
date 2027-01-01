@@ -2,6 +2,7 @@ import {
   caseFrom,
   convertRows,
   dialFrom,
+  isGenericFamily,
   parseCsv,
   primaryReference,
   sizeFrom,
@@ -119,4 +120,46 @@ Deno.test("convertRows never maps an unlisted family to a generic rank-0 model t
   eq(rows.length, 1);
   eq(rows[0].model_id, "rolex-zzz-unlisted-family");
   eq(models.length, 1);
+});
+
+Deno.test("isGenericFamily drops bucket names and keeps model names", () => {
+  for (
+    const f of [
+      "Classic",
+      "Pocket Watches",
+      "Ladies Watches",
+      "Three-hand Models",
+      "39mm Midsize",
+      "1950'S",
+      "1966",
+      "Special & Limited",
+      "Pilot Watches",
+    ]
+  ) {
+    eq(isGenericFamily(f), true);
+  }
+  for (
+    const f of [
+      "Lady Serenade",
+      "Senator",
+      "Submariner",
+      "Pano",
+      "DS-8",
+      "Royal Oak",
+    ]
+  ) {
+    eq(isGenericFamily(f), false);
+  }
+});
+
+Deno.test("convertRows skips generic families and counts them", () => {
+  const { rows, report } = convertRows([
+    row({
+      family: "Ladies Watches",
+      name: "Ladies Watches 28",
+      reference: "LW-1",
+    }),
+  ]);
+  eq(rows.length, 0);
+  eq(report.skipped.generic_family, 1);
 });
