@@ -180,7 +180,7 @@ enum FeedSeed {
             bio: bio,
             watches: watches.map(CollectorWatch.init(sample:)),
             wishlist: wishlist.map(CollectorWatch.init(sample:)),
-            collectionValueCents: watches.reduce(0) { $0 + $1.estimatedMarketValueCents },
+            collectionValueCents: watches.reduce(0) { $0 + $1.builtInValueCents },
             wearingToday: wearing.map(CollectorWatch.init(sample:))
         )
     }

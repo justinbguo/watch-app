@@ -62,6 +62,7 @@ struct AddWatchSheet: View {
                     },
                     onManual: openManualConfirm
                 )
+                .task { await appState.refreshServerWatches() }
             case .building, .question, .choose, .found, .price:
                 scanScene
             case .prompt:
@@ -167,7 +168,8 @@ struct AddWatchSheet: View {
         ScanSceneView(
             stage: stage,
             photoData: photoData,
-            sample: sampleID.flatMap { WatchCatalog.reference(id: $0) },
+            // A server model has a picture, like a scan, and no bundled cutout.
+            sample: picked?.picture == nil ? picked : nil,
             picture: picture,
             watchName: stage == .building ? "" : result.displayName,
             landing: landing,
@@ -256,8 +258,11 @@ struct AddWatchSheet: View {
     }
 
     private var result: WatchScanResultModel {
-        WatchScanCatalog.result(from: identification ?? .manual, sample: sampleID.flatMap { WatchCatalog.reference(id: $0) })
+        WatchScanCatalog.result(from: identification ?? .manual, sample: picked)
     }
+
+    /// The watch picked by name.
+    private var picked: SampleWatchReference? { sampleID.flatMap { WatchCatalog.reference(id: $0) } }
 
     /// Only a photo can name the wrong watch.
     private var canCorrect: Bool { identification?.scan?.modelID != nil }
@@ -280,6 +285,7 @@ struct AddWatchSheet: View {
     private func selectSample(_ sample: SampleWatchReference) {
         clearScan()
         sampleID = sample.id
+        if !sample.isBuiltIn { appState.track("server_watch_picked", properties: ["model_id": sample.id]) }
         move(to: AddWatchFlow.stageAfterCapture())
         work = Task {
             let result = await appState.identify(sampleID: sample.id)
@@ -343,7 +349,8 @@ struct AddWatchSheet: View {
     }
 
     private var picture: WatchPicture? {
-        ConfirmWatchPresentation.resolvedPicture(
+        if let picked { return isRenamed ? nil : picked.picture }
+        return ConfirmWatchPresentation.resolvedPicture(
             identification: identification,
             brand: brand,
             model: model,
@@ -584,7 +591,7 @@ struct AddWatchSheet: View {
             personalNotes: notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? nil
                 : notes.trimmingCharacters(in: .whitespacesAndNewlines),
-            picture: photo == nil ? nil : picture ?? .unavailable,
+            picture: picture ?? (photo == nil ? nil : .unavailable),
             price: priceToSave
         )
         do {
@@ -719,7 +726,7 @@ struct AddWatchSearchView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, AppTheme.Space.md)
         } else {
-            VStack(spacing: 0) {
+            LazyVStack(spacing: 0) {
                 ForEach(Array(matches.enumerated()), id: \.element.id) { index, sample in
                     Button {
                         Haptics.selection()
@@ -745,14 +752,16 @@ struct AddWatchSearchView: View {
                         .tracking(AppTheme.Tracking.headline)
                         .foregroundStyle(AppTheme.Color.textPrimary)
                         .lineLimit(1)
-                    Text(sample.referenceNumber)
-                        .font(AppTheme.Typography.watchRowReference)
-                        .monospacedDigit()
-                        .tracking(AppTheme.Tracking.numeric)
-                        .foregroundStyle(AppTheme.Color.textSecondary)
+                    if !sample.referenceNumber.isEmpty {
+                        Text(sample.referenceNumber)
+                            .font(AppTheme.Typography.watchRowReference)
+                            .monospacedDigit()
+                            .tracking(AppTheme.Tracking.numeric)
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                WatchListMoney(cents: sample.estimatedMarketValueCents)
+                WatchListMoney(cents: sample.estimatedMarketValueCents, missing: WatchValueCopy.none)
             }
             .padding(.vertical, AppTheme.Layout.watchRowVerticalPadding)
             .frame(maxWidth: .infinity, minHeight: AppTheme.TapTarget.minimum, alignment: .leading)

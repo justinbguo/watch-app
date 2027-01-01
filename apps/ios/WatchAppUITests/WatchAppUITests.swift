@@ -275,6 +275,61 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "wishlist-detail-saved-fields")
     }
 
+    func testServerModelIsBrowsedSavedAndAddedWithoutAScan() throws {
+        app.launchArguments = ["-UITestMode", "-UITestSkipOnboarding", "-UITestServerWatches"]
+        app.launch()
+        tapTab("Wishlist")
+        app.buttons["wishlist-search-button"].tap()
+        let field = app.textFields["wishlist-search"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("Timex")
+        let t80 = app.buttons["wishlist-discover-timex-t80"]
+        XCTAssertTrue(t80.waitForExistence(timeout: 5))
+        XCTAssertTrue(t80.label.contains("$80"), t80.label)
+        let marlin = app.buttons["wishlist-discover-timex-marlin"]
+        XCTAssertTrue(marlin.label.contains("No estimate yet"), marlin.label)
+        attachScreenshot(named: "server-watch-browse")
+        t80.tap()
+        XCTAssertTrue(app.staticTexts["watch-detail-name"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["watch-detail-value"].label, "$80")
+        XCTAssertFalse(app.buttons["watch-range-1Y"].exists, "One price is not a history")
+        attachScreenshot(named: "server-watch-detail")
+        app.buttons["watch-detail-back"].tap()
+        XCTAssertTrue(marlin.waitForExistence(timeout: 5))
+        marlin.tap()
+        XCTAssertTrue(app.staticTexts["watch-detail-no-value"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "server-watch-detail-unpriced")
+        app.buttons["watch-detail-back"].tap()
+
+        tapTab("Collection")
+        app.buttons["collection-empty-add"].tap()
+        XCTAssertTrue(app.buttons["add-watch-open-search"].waitForExistence(timeout: 5))
+        app.buttons["add-watch-open-search"].tap()
+        let search = app.textFields["add-watch-search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("Timex")
+        let row = app.buttons["add-watch-catalog-timex-t80"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        attachScreenshot(named: "server-watch-search")
+        row.tap()
+        let found = app.buttons["scan-found-continue"]
+        XCTAssertTrue(found.waitForExistence(timeout: 10))
+        attachScreenshot(named: "server-watch-found")
+        found.tap()
+        let next = app.buttons["scan-result-continue"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        attachScreenshot(named: "server-watch-price")
+        next.tap()
+        let save = app.buttons["aha-save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        attachScreenshot(named: "server-watch-confirm")
+        save.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["watch-saved"].waitForExistence(timeout: 10))
+        attachScreenshot(named: "server-watch-saved")
+    }
+
     func testCameraFirstAddWatchOpensSearchWithManualAdd() throws {
         launchSkippingOnboarding()
         tapTab("Collection")

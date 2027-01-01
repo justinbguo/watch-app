@@ -34,6 +34,7 @@ Launch arguments:
 - `-UITestSkipOnboarding` marks onboarding complete and opens the tab shell.
 - `-UITestCollectionCount N` seeds N sample watches on the unlimited plan. It needs `-UITestMode`.
 - `-UITestScan <name>` scripts the photo scan with no server. Names: `sure`, `pending`, `no-estimate`, `pricing`, `choose`, `doubt`, `caseback`, `unlisted`, `unknown`, `glare`, `blur`, `offline`, `daily-limit`. It needs `-UITestMode`. The shutter then sends a drawn photo through the real crop and checks. Without it, the shutter picks a sample Submariner. Debug builds only.
+- `-UITestServerWatches` lists two sample server models: `timex-t80` with a picture and a price, and `timex-marlin` with neither. It needs `-UITestMode`.
 - `-UITestFreePlan` keeps those seeded watches on the Free plan. Use it to start at or near the 10-watch cap.
 - `-UITestMessagingSendFails` makes mock sends land as failed so the thread can show `Couldn't send. Tap to retry.` It needs `-UITestMode`.
 

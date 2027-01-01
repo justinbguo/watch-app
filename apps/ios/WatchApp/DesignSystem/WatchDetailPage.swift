@@ -21,6 +21,8 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
     var onUnlockPrices: (() -> Void)? = nil
     /// Says that a price is missing, rather than hidden.
     var missingValueText: String? = nil
+    /// False when only today's price is known. The chart, its timeframes and the gain then stay away.
+    var hasHistory = true
     var points: (PortfolioRange) -> [PortfolioPoint]
     var change: ([PortfolioPoint]) -> WatchDetailChange
     @ViewBuilder var artwork: Artwork
@@ -151,26 +153,30 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
                 valueRow(latestCents: latestCents, change: change(points))
                     .padding(.horizontal, AppTheme.Space.md)
             }
-            PortfolioChartView(
-                points: points,
-                height: AppTheme.Layout.watchDetailChartHeight,
-                isNegative: PortfolioChartFormatting.isNegative(in: points),
-                selectedPoint: $scrubbedPoint,
-                accessibilityID: "watch-valuation-chart",
-                accessibilityLabel: "Watch value chart"
-            )
-            .allowsHitTesting(!locksMarketPrices)
+            if hasHistory {
+                PortfolioChartView(
+                    points: points,
+                    height: AppTheme.Layout.watchDetailChartHeight,
+                    isNegative: PortfolioChartFormatting.isNegative(in: points),
+                    selectedPoint: $scrubbedPoint,
+                    accessibilityID: "watch-valuation-chart",
+                    accessibilityLabel: "Watch value chart"
+                )
+                .allowsHitTesting(!locksMarketPrices)
+            }
         }
         .padding(.top, AppTheme.Space.md)
-        EditorialRailRow(
-            options: Array(PortfolioRange.allCases),
-            selection: $range,
-            title: { $0.rawValue },
-            accessibilityID: { "watch-range-\($0.rawValue)" },
-            fillsWidth: true
-        )
-        .padding(.horizontal, AppTheme.Space.md)
-        .padding(.top, AppTheme.Space.xs)
+        if hasHistory {
+            EditorialRailRow(
+                options: Array(PortfolioRange.allCases),
+                selection: $range,
+                title: { $0.rawValue },
+                accessibilityID: { "watch-range-\($0.rawValue)" },
+                fillsWidth: true
+            )
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.top, AppTheme.Space.xs)
+        }
     }
 
     /// While a finger is on the chart, the price and the trailing slot show that
@@ -188,9 +194,11 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
                 .accessibilityIdentifier("watch-detail-value")
             Spacer(minLength: 0)
             ZStack(alignment: .trailing) {
-                changeLabel(change)
-                    .opacity(scrubbedPoint == nil ? 1 : 0)
-                    .accessibilityHidden(scrubbedPoint != nil)
+                if hasHistory {
+                    changeLabel(change)
+                        .opacity(scrubbedPoint == nil ? 1 : 0)
+                        .accessibilityHidden(scrubbedPoint != nil)
+                }
                 if let scrubbedPoint {
                     Text(PortfolioChartFormatting.scrubDateLabel(scrubbedPoint.date))
                         .foregroundStyle(AppTheme.Color.textSecondary)

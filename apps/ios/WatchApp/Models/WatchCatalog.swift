@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Brand and reference catalog for Add Watch search and Wishlist discovery.
 /// The fourteen bundled collectible watches stay in `SampleWatchCatalog.all`.
@@ -39,13 +40,57 @@ enum WatchCatalog {
         SampleWatchCatalog.all + extraReferences
     }
 
-    static func reference(id: String) -> SampleWatchReference? {
-        references.first { $0.id == id }
+    /// The built-in watches, then every model the server added. Use it to browse, search and look up.
+    static var listed: [SampleWatchReference] { listing.withLock(\.watches) }
+
+    /// Replaces the server's models. An empty list leaves the built-in watches.
+    static func setServerWatches(_ watches: [SampleWatchReference]) {
+        let next = Listing(server: watches)
+        listing.withLock { $0 = next }
     }
 
-    /// Catalog brands in onboarding maker order, then any leftover catalog brands.
-    static var brands: [String] {
-        let catalogBrands = Set(references.map(\.brand))
+    private static let listing = OSAllocatedUnfairLock(initialState: Listing(server: []))
+
+    /// Built once per change, because views read it on every render.
+    private struct Listing {
+        let watches: [SampleWatchReference]
+        let brands: [String]
+        let byID: [String: SampleWatchReference]
+        let serverByName: [String: SampleWatchReference]
+
+        init(server: [SampleWatchReference]) {
+            watches = WatchCatalog.references + server
+            brands = WatchCatalog.orderedBrands(watches)
+            byID = Dictionary(watches.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            serverByName = Dictionary(
+                server.map { (WatchCatalog.nameKey($0.brand, $0.model), $0) }, uniquingKeysWith: { first, _ in first }
+            )
+        }
+    }
+
+    private static func nameKey(_ brand: String, _ model: String) -> String {
+        "\(brand)|\(model)".folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    }
+
+    static func reference(id: String) -> SampleWatchReference? {
+        listing.withLock { $0.byID[id] }
+    }
+
+    /// The listed watch with this name. A server model has no reference, so a typed one does not rule it out.
+    static func listed(brand: String?, model: String?, reference: String?) -> SampleWatchReference? {
+        references.first { WishlistDiscovery.matches(brand: brand, model: model, reference: reference, sample: $0) }
+            ?? listing.withLock { $0.serverByName[nameKey(brand ?? "", model ?? "")] }
+    }
+
+    static func hasPicture(_ sample: SampleWatchReference) -> Bool {
+        sample.picture != nil || bundledArtworkID(for: sample) != nil
+    }
+
+    /// Brands in onboarding maker order, then the rest by name.
+    static var brands: [String] { listing.withLock(\.brands) }
+
+    private static func orderedBrands(_ watches: [SampleWatchReference]) -> [String] {
+        let catalogBrands = Set(watches.map(\.brand))
         var ordered: [String] = []
         for maker in WatchmakerBrand.allCases {
             let name = catalogBrandName(for: maker)
@@ -53,14 +98,11 @@ enum WatchCatalog {
                 ordered.append(name)
             }
         }
-        for brand in references.map(\.brand) where !ordered.contains(brand) {
-            ordered.append(brand)
-        }
-        return ordered
+        return ordered + catalogBrands.subtracting(ordered).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
 
     static func search(_ query: String) -> [SampleWatchReference] {
-        WishlistDiscovery.filtered(references, query: query)
+        WishlistDiscovery.filtered(listed, query: query)
     }
 
     static func lineName(for sample: SampleWatchReference) -> String {
@@ -81,7 +123,9 @@ enum WatchCatalog {
     ]
 
     /// Cutout for a catalog listing. It may borrow one from the same line, so never use it for an owned watch.
+    /// A server model never borrows one, because a shared line name can hide a different watch.
     static func bundledArtworkID(for sample: SampleWatchReference) -> String? {
+        guard sample.isBuiltIn else { return nil }
         if renderedReferences.contains(where: { $0.id == sample.id }) {
             return sample.id
         }
@@ -259,11 +303,13 @@ struct WatchScanResultModel: Equatable {
     }
 
     /// A scan brings its own range. A catalog pick has a placeholder spread of 8% either side.
+    /// A server model has one price and no range.
     var lowCents: Int? { scan == nil ? wholeDollars(percent: 92) : scan?.lowCents }
     var highCents: Int? { scan == nil ? wholeDollars(percent: 108) : scan?.highCents }
 
     private func wholeDollars(percent: Int) -> Int? {
-        estimatedMarketValueCents.map { (max(0, $0) * percent / 10_000) * 100 }
+        guard sample?.isBuiltIn != false else { return nil }
+        return estimatedMarketValueCents.map { (max(0, $0) * percent / 10_000) * 100 }
     }
 }
 
@@ -285,13 +331,15 @@ enum WatchScanCatalog {
                     && $0.model == identification.model
                     && $0.referenceNumber == identification.referenceNumber
             }
+        // The server knows a model's name, not its movement, size or year.
+        let isBuiltIn = resolvedSample?.isBuiltIn != false
         let facts = facts(for: resolvedSample)
         return WatchScanResultModel(
             brand: identification.brand,
             model: identification.model,
             referenceNumber: identification.referenceNumber,
             estimatedMarketValueCents: identification.estimatedMarketValueCents,
-            attributes: attributes(
+            attributes: !isBuiltIn ? [] : attributes(
                 reference: identification.referenceNumber,
                 movement: resolvedSample?.movement ?? "Automatic",
                 caseSize: resolvedSample?.caseSize ?? "—",

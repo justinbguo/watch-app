@@ -30,6 +30,7 @@
 - `supabase/migrations/0025_collection_value_reveal.sql`: one-time `collection_value_revealed_at` and `reveal_collection_value()`.
 - `supabase/migrations/0026_paid_feed_unlock.sql`: paid Monthly, Annual, and Lifetime collectors pass `feed_is_unlocked`, and `get_collector_profile` returns `is_paid`.
 - `supabase/migrations/0027_scan_evidence.sql`: append-only `watch_scan_evidence`, `watch_scans.source_sha256`, `reserve_scan_follow_up`, and `record_scan_reference`.
+- `supabase/migrations/0028_browse_models.sql`: `browse_watch_models()`, every model with its oldest picture and one price, for browse and search.
 - `supabase/seed.sql`: idempotent seed for `watch_catalog`, 13-month `catalog_price_history`, and bundled market prices.
 - `supabase/functions/`: Deno 2 Edge Functions (`health`, `me-entitlements`, `create-upload-url`, `identify-watch`, `watch-artwork`, `superwall-webhook`, `delete-account`, `retire-guest-account`, `watch-price`, `ebay-account-deletion`) and `_shared/` modules.
 - `supabase/tests/`: pgTAP security penetration and domain workflow tests.
@@ -65,7 +66,7 @@ With `GOOGLE_VISION_API_KEY` set, a JPEG, PNG or WebP photo up to 7 MB goes to G
 - `follow_up: {scan_id, answers}` reads the same photo again with every answer so far and returns a better match, the next `question`, or both. It uses a `look` slot and no scan. Its `quota_remaining_24h` is always 0 and means nothing. See `docs/decisions/0095-scan-questions-and-evidence.md`.
 - An `unlisted` model is counted in `scan_review_queue`, and its picture is private. See Unlisted watches.
 
-`watch-artwork` draws one picture per look and shares it with everyone. A picture of an unlisted watch belongs to its scan instead.
+`watch-artwork` draws one picture per look and shares it with everyone. A picture of an unlisted watch belongs to its scan instead. The oldest finished picture stands in for a look that differs only in an unread or silver-colored metal (`loadLookArtwork`).
 
 - `claim_watch_artwork` lets one caller draw. Others get `pending` and ask again. A claim older than 4 minutes can be taken over.
 - A look gets 3 tries. A refused key, empty balance or rate limit does not use one.

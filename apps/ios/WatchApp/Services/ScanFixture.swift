@@ -124,6 +124,16 @@ struct ScanFixture: WatchScanning {
         return (name == .blur ? Self.blurred(image) : image).jpegData(compressionQuality: 0.9)
     }
 
+    /// What browse shows for server models: one with a picture and a price, and one with neither.
+    static func serverWatches() -> [SampleWatchReference] {
+        if let image = greenDial()?.pngData() { WatchPictureStore.shared.store(image, key: key) }
+        let base = URL(string: "https://example.invalid")!
+        return ServerWatchStore.watches(from: [
+            ServerModel(id: "timex-t80", brand: "Timex", name: "T80", catalogIDs: [], pictureKey: key, picturePath: "t80.png", valueCents: 8_000),
+            ServerModel(id: "timex-marlin", brand: "Timex", name: "Marlin", catalogIDs: [], pictureKey: nil, picturePath: nil, valueCents: nil)
+        ], baseURL: base)
+    }
+
     /// No bundled cutout has a green Datejust dial, so this takes the generated-picture path.
     private static func greenDial() -> UIImage? {
         filtered(UIImage(named: "watch-rolex-datejust-126334"), "CIHueAdjust", [kCIInputAngleKey: -1.4])
