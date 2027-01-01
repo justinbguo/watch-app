@@ -47,7 +47,7 @@ select is(
   6,
   'app_config is seeded with the six current runtime values'
 );
-select is((select value from public.app_config where key = 'free_watch_cap'), '3'::jsonb, 'free watch cap is 3');
+select is((select value from public.app_config where key = 'free_watch_cap'), '10'::jsonb, 'free watch cap is 10');
 select is((select value from public.app_config where key = 'daily_scan_limit'), '{"free": 5, "paid": 50}'::jsonb, 'daily scan limits match production defaults');
 select is((select value from public.app_config where key = 'ai_spend_cap'), '{"daily_usd": 10, "alert_usd": 5}'::jsonb, 'AI spend cap matches private.ai_budget');
 select is((select value from public.app_config where key = 'photo_search_enabled'), 'false'::jsonb, 'photo search starts off');
@@ -92,7 +92,7 @@ select throws_ok('select * from public.admins', '42501', null, 'non-admin cannot
 select throws_ok('select * from public.app_config_audit', '42501', null, 'non-admin cannot read the audit log');
 select is(
   public.get_public_app_config() ->> 'free_watch_cap',
-  '3',
+  '10',
   'a signed-in collector can read public config keys'
 );
 select ok(

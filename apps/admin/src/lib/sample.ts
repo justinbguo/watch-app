@@ -96,7 +96,7 @@ export const sampleConfig: ConfigRow[] = [
   },
   {
     key: 'free_watch_cap',
-    value: 3,
+    value: 10,
     visibility: 'public',
     description: 'Owned watches a Free plan may keep.',
     updated_by: null,
@@ -118,7 +118,7 @@ export const sampleAudit: AuditRow[] = [
     key: 'free_watch_cap',
     changed_by: 'sample-admin',
     changed_at: '2026-12-30T18:04:00Z',
-    old_value: 3,
-    new_value: 3,
+    old_value: 10,
+    new_value: 10,
   },
 ]
