@@ -40,6 +40,7 @@ export interface ScanRow {
 export interface FollowUpScan {
   readonly traits: Traits;
   readonly match: Match;
+  readonly model_used: string;
   readonly photo_path: string | null;
   readonly source_sha256: string | null;
   readonly questions: readonly FollowUpQuestion[];
@@ -66,7 +67,7 @@ export async function addEvidence(
 
 export async function loadFollowUpScan(admin: SupabaseClient, userId: string, scanId: string): Promise<FollowUpScan | null> {
   const [scan, asked] = await Promise.all([
-    admin.from("watch_scans").select("traits, match, photo_path, source_sha256")
+    admin.from("watch_scans").select("traits, match, model_used, photo_path, source_sha256")
       .eq("id", scanId).eq("user_id", userId).maybeSingle<Omit<FollowUpScan, "questions">>(),
     admin.from("watch_scan_evidence").select("detail").eq("scan_id", scanId).eq("user_id", userId)
       .eq("kind", "question").order("id").returns<{ detail: FollowUpQuestion }[]>(),

@@ -16,6 +16,7 @@ Deno.test("only words that could find the watch are searched", () => {
   );
   assertEquals(clues?.words, ["251105", "AM-4174", "BLUE"]);
   assertEquals(cluesFrom(traits({ brand: "", visible_dial_text: ["QUARTZ"] })), undefined);
+  assertEquals(cluesFrom(traits({ visible_dial_text: ["FOSSIL", "100 METERS"] })), undefined);
 });
 
 // deno-lint-ignore no-explicit-any

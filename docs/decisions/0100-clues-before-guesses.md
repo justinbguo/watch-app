@@ -8,10 +8,10 @@ The log of three failed scans (Power, Castleton, Fossil) showed the same pattern
 
 ## Decision
 
-- **The back comes first.** With no model, or an unlisted name the reader doubts, the first question is ours: "What's on the back of the watch?" A photo or typed text answers it.
+- **The back comes first.** With no model, or an unlisted name the reader doubts, the first question is ours: "What's on the back of the watch?" A photo or typed text answers it. It is asked at once, with no AI call, because the scan has just read the same photo.
 - **People can write their own answer** to any question, up to 120 characters. The prompt marks it as untrusted data.
 - **The reader returns all visible text,** including the strap and caseback, in `other_visible_text`.
-- **The words are searched on the web.** `text_search.ts` sends the brand, the telling words, typed answers and the look. It keeps only pages that the search really opened. It runs inside a follow-up, never in the first scan, so a clear scan is as fast as before.
+- **The words are searched on the web.** `text_search.ts` sends the brand, the telling words, typed answers and the look. It keeps only pages that the search really opened. It runs only when there are such words, and only after the question about the back, so a clear scan is as fast as before. It gets 15 seconds: in the first staging run 9 was too few for two of three searches.
 - **Search results are weak evidence.** They show which models exist. An unlisted name that comes with them is dropped when the reader's confidence is under 0.5.
 - **No second read without a lead.** When no page title says more than the brand and words such as "analog watch", the read is skipped and logged as `no_leads`.
 - **No question the photo answers.** A question is dropped when an option with a number is already printed on the watch.

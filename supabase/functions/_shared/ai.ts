@@ -67,7 +67,7 @@ export function lookupConfig(env: Env = fromDeno): LookupConfig | undefined {
 
 export function textSearchConfig(env: Env = fromDeno): TextSearchConfig | undefined {
   const openaiKey = env("OPENAI_API_KEY");
-  return openaiKey ? { openaiKey, model: priceAiConfig(env).model, timeoutMs: 9_000, fetchFn: aiFetch(env) } : undefined;
+  return openaiKey ? { openaiKey, model: priceAiConfig(env).model, timeoutMs: 15_000, fetchFn: aiFetch(env) } : undefined;
 }
 
 /** Off unless a project asks for it. A kept photo still goes with the daily sweep. */

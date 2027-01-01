@@ -24,7 +24,7 @@ import { runPipeline } from "../_shared/scan/pipeline.ts";
 import { matchRationale } from "../_shared/scan/rationale.ts";
 import type { PhotoPages } from "../_shared/scan/read.ts";
 import { cluesFrom, searchByText } from "../_shared/scan/text_search.ts";
-import { Artwork, CanonicalModel, Match, ScanResponse, Traits } from "../_shared/scan/types.ts";
+import { Artwork, CanonicalModel, FollowUpQuestion, Match, ScanResponse, Traits } from "../_shared/scan/types.ts";
 import {
   addEvidence,
   artworkState,
@@ -580,6 +580,38 @@ async function readAgain(
   }
 }
 
+async function followUpResponse(
+  admin: Admin, userId: string, scanId: string, now: { match: Match; traits: Traits; model_used: string },
+  ocr: readonly string[], canDraw: boolean, question: FollowUpQuestion | undefined,
+): Promise<ScanResponse> {
+  const { match, traits } = now;
+  const memoryLoad = match.kind === "unlisted" && match.name ? loadMemory(admin, userId, match) : Promise.resolve(null);
+  memoryLoad.catch(() => {});
+  const [{ models, references }, siblingValues] = await Promise.all([
+    loadCandidates(admin, traits), match.kind === "sure" ? loadModelReferenceValues(admin, match.model.id) : [],
+  ]);
+  const finished = runPipeline(traits, models, references, siblingValues, ocr);
+  const [artwork, estimate, funFact] = await Promise.all([
+    artworkFor(admin, scanId, match, traits, canDraw, memoryLoad),
+    estimateFor(admin, match, traits, memoryLoad),
+    match.kind === "sure" ? loadFunFact(admin, match.model.id) : Promise.resolve(null),
+  ]);
+  return {
+    scan_id: scanId, match, traits, estimate, artwork,
+    model_used: now.model_used,
+    // A follow-up uses no scans, and the app already knows how many are left.
+    quota_remaining_24h: 0,
+    needs_caseback: finished.needsCaseback,
+    can_follow_up: question !== undefined,
+    question,
+    modified: finished.evidence.modified,
+    aftermarket: finished.evidence.aftermarket,
+    homage: finished.evidence.homage,
+    rationale: match.kind === "sure" ? matchRationale(traits) : undefined,
+    fun_fact: funFact ?? undefined,
+  };
+}
+
 /**
  * Reads the same photo again with the person's answers, then asks the next question or none.
  * The app keeps the answer it has when this fails, so a failure never costs the scan.
@@ -594,6 +626,18 @@ async function followUp(
   if (await sha256Hex(photo.bytes) !== scan.source_sha256) return fail("bad_request", "Send the scanned photo.", 400);
   if (!answersFit(answers, scan.questions, canType)) return fail("bad_request", "Answer the questions this scan asked.", 400);
 
+  const config = scanAiConfig();
+  // Only the copy saved with the scan can be drawn from.
+  const canDraw = Boolean(config.openaiKey) && scan.photo_path !== null;
+  // The scan just read this photo. Another look adds nothing until the back is known, so this asks at once and for free.
+  if (canType && !answers.length && needsClues(scan.match, 0) && shouldAsk(scan.match, 0, 0, showsWatch(scan.traits))) {
+    if (!scan.questions.some((q) => q.text === BACK_QUESTION.text)) {
+      await addEvidence(admin, userId, scanId, [{ kind: "question", detail: BACK_QUESTION }]);
+    }
+    log.add("question", "ok", { question: BACK_QUESTION, reason: "no_sure_model" });
+    return ok(await followUpResponse(admin, userId, scanId, scan, ocr, canDraw, BACK_QUESTION));
+  }
+
   const { data: slot, error: slotError } = await admin.rpc("reserve_scan_follow_up", {
     p_user_id: userId, p_scan_id: scanId,
   });
@@ -603,7 +647,6 @@ async function followUp(
   if (slot.status === "used_up") return fail("rate_limited", "This scan has no questions left.", 429);
   if (slot.status !== "ok") return fail("scans_paused", "Watch scanning is paused for today.", 503);
 
-  const config = scanAiConfig();
   const started = performance.now();
   const closeCall = async (fields: Record<string, unknown>) => {
     const { error } = await admin.from("ai_calls")
@@ -615,9 +658,10 @@ async function followUp(
   const typed = answers.filter((a) => isTyped(a, scan.questions) && !(back && a.question === BACK_QUESTION.text));
   const candidates = scan.match.kind === "choose" ? scan.match.options.map((o) => o.model) : [];
   const talk = { answers, candidates, back };
-  // Searches once at the start and again for each new word the owner gives. A new photo of the back is read first.
-  const hasNewWords = !answers.length || (last !== undefined && typed.includes(last));
-  let pages = needsClues(scan.match, 0) && hasNewWords
+  // Searches once for the words in the photo, and again for each new word the owner gives. A new photo of the back is read first.
+  const isFirstRead = answers.length === (canType ? 1 : 0);
+  const hasNewWords = isFirstRead || (last !== undefined && typed.includes(last));
+  let pages = needsClues(scan.match, 0) && hasNewWords && !isNewBack
     ? await searchWords(admin, userId, scan.traits, typed, requestId, log) : undefined;
   const readAt = performance.now();
   let read: ScanReading;
@@ -671,17 +715,6 @@ async function followUp(
   ];
   await saveFollowUp(admin, userId, scanId, { traits, match, model_used: read.model }, evidence);
 
-  // Only the copy saved with the scan can be drawn from.
-  const canDraw = Boolean(config.openaiKey) && scan.photo_path !== null;
-  const memoryLoad = match.kind === "unlisted" && match.name ? loadMemory(admin, userId, match) : Promise.resolve(null);
-  memoryLoad.catch(() => {});
-  const siblingValues = match.kind === "sure" ? await loadModelReferenceValues(admin, match.model.id) : [];
-  const finished = runPipeline(traits, models, references, siblingValues, ocr);
-  const [artwork, estimate, funFact] = await Promise.all([
-    artworkFor(admin, scanId, match, traits, canDraw, memoryLoad),
-    estimateFor(admin, match, traits, memoryLoad),
-    match.kind === "sure" ? loadFunFact(admin, match.model.id) : Promise.resolve(null),
-  ]);
   runInBackground((async () => {
     await admin.from("events").insert({
       user_id: userId,
@@ -692,20 +725,7 @@ async function followUp(
       },
     });
   })());
-  return ok({
-    scan_id: scanId, match, traits, estimate, artwork,
-    model_used: read.model,
-    // A follow-up uses no scans, and the app already knows how many are left.
-    quota_remaining_24h: 0,
-    needs_caseback: finished.needsCaseback,
-    can_follow_up: question !== undefined,
-    question,
-    modified: finished.evidence.modified,
-    aftermarket: finished.evidence.aftermarket,
-    homage: finished.evidence.homage,
-    rationale: match.kind === "sure" ? matchRationale(traits) : undefined,
-    fun_fact: funFact ?? undefined,
-  });
+  return ok(await followUpResponse(admin, userId, scanId, { match, traits, model_used: read.model }, ocr, canDraw, question));
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {

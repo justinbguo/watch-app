@@ -33,12 +33,12 @@ const PLAIN = new Set(
 const isTelling = (line: string, brand: readonly string[]) =>
   wordsOf(line).some((w) => w.length > 1 && !brand.includes(w) && !GENERIC.has(w) && !PLAIN.has(w) && !/^\d{1,3}(m|mm|ft)?$/.test(w));
 
-/** Undefined when there is no brand and no word that could find this watch. */
+/** Undefined when no word could find this watch. A brand alone finds every watch it made. */
 export function cluesFrom(t: Traits, typed: readonly FollowUpAnswer[] = []): Clues | undefined {
   const brand = wordsOf(t.brand);
   const lines = [...typed.map((a) => a.answer), ...t.other_visible_text ?? [], ...t.visible_dial_text];
   const words = [...new Set(lines.map((s) => s.trim()).filter((s) => isTelling(s, brand)))].slice(0, MAX_WORDS);
-  if (!brand.length && !words.length) return undefined;
+  if (!words.length) return undefined;
   const look = [t.case_material, t.case_shape, t.dial_color, ...t.complications]
     .filter((v) => v && v !== "unknown" && v !== "other").map((v) => v.replace(/_/g, " ")).join(", ");
   return { brand: t.brand, words, look };
@@ -75,7 +75,7 @@ pages: up to ${MAX_PAGES} pages that name a wristwatch of this brand or with the
     headers: { authorization: `Bearer ${cfg.openaiKey}`, "content-type": "application/json" },
     body: JSON.stringify({
       model: cfg.model, input,
-      tools: [{ type: "web_search", filters: { blocked_domains: BLOCKED_SITES } }],
+      tools: [{ type: "web_search", search_context_size: "low", filters: { blocked_domains: BLOCKED_SITES } }],
       tool_choice: "required", max_tool_calls: 2,
       include: ["web_search_call.action.sources"],
       text: { format: { type: "json_schema", name: "pages", strict: true, schema: SCHEMA } },
