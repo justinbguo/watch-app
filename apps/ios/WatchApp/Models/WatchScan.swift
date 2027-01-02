@@ -579,10 +579,12 @@ enum ScanAnswer {
 
 /// Pricing is an explicit second step, including for existing subscribers.
 enum ScanPricingStep: Equatable {
-    case identification, paywall, price, saveOnly
+    case identification, paywall, paywallDismissed, price, saveOnly
+
+    var offersPriceLookup: Bool { self == .identification || self == .paywallDismissed }
 
     static func afterRequest(hasPaidAccess: Bool) -> Self { hasPaidAccess ? .price : .paywall }
-    static func afterPaywall(didUnlock: Bool) -> Self { didUnlock ? .price : .saveOnly }
+    static func afterPaywall(didUnlock: Bool) -> Self { didUnlock ? .price : .paywallDismissed }
 }
 
 extension WatchIdentificationResult {

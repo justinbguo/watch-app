@@ -21,6 +21,7 @@ struct WatchScanResultView: View {
     var requiresPriceAccess = false
     var continueTitle = "Continue"
     var onRetryPrice: (() -> Void)? = nil
+    var onSaveWithoutPrice: (() -> Void)? = nil
     var priceIssue: ScanPriceIssue? = nil
     var onReference: (() -> Void)? = nil
     var onReport: (() -> Void)? = nil
@@ -128,6 +129,16 @@ struct WatchScanResultView: View {
                     ) {
                         guard pictureState == .ready else { return }
                         onContinue()
+                    }
+                    if let onSaveWithoutPrice {
+                        SecondaryButton(
+                            title: "Save to collection",
+                            accessibilityID: "scan-result-save",
+                            isEnabled: pictureState == .ready
+                        ) {
+                            guard pictureState == .ready else { return }
+                            onSaveWithoutPrice()
+                        }
                     }
                 }
             }

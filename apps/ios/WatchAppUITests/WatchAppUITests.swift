@@ -1778,12 +1778,13 @@ final class WatchAppUITests: XCTestCase {
             expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: button)
             waitForExpectations(timeout: 20)
             XCTAssertEqual(button.label, "Find the price")
+            XCTAssertFalse(app.buttons["scan-result-save"].exists)
             attachScreenshot(named: "scan-image-ready-\(look)")
             button.tap()
             XCTAssertTrue(app.buttons["paywall-close"].waitForExistence(timeout: 5))
             app.buttons["paywall-close"].tap()
             XCTAssertTrue(app.buttons["paywall-close"].waitForNonExistence(timeout: 5))
-            XCTAssertEqual(button.label, "Continue without a price")
+            assertScanSaveBelowPrice()
             XCTAssertTrue(button.isEnabled)
         }
     }
@@ -1967,9 +1968,14 @@ final class WatchAppUITests: XCTestCase {
             XCTAssertTrue(app.buttons["paywall-close"].waitForNonExistence(timeout: 5))
             XCTAssertFalse(app.buttons["rescue-open"].exists)
             XCTAssertFalse(app.staticTexts["scan-result-value"].exists)
-            XCTAssertEqual(app.buttons["scan-result-continue"].label, "Continue without a price")
+            assertScanSaveBelowPrice()
             attachScreenshot(named: "scan-price-access-dismissed-\(look)")
             app.buttons["scan-result-continue"].tap()
+            XCTAssertTrue(app.buttons["paywall-close"].waitForExistence(timeout: 5))
+            app.buttons["paywall-close"].tap()
+            XCTAssertTrue(app.buttons["paywall-close"].waitForNonExistence(timeout: 5))
+            assertScanSaveBelowPrice()
+            app.buttons["scan-result-save"].tap()
             XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 5))
             app.buttons["aha-save"].tap()
             XCTAssertTrue(app.staticTexts["saved-collection-total"].waitForExistence(timeout: 8))
@@ -2749,7 +2755,10 @@ final class WatchAppUITests: XCTestCase {
         attachScreenshot(named: "gallery-paywall-large-text-details")
         app.buttons["paywall-close"].tap()
         XCTAssertTrue(next.waitForExistence(timeout: 5))
-        XCTAssertEqual(next.label, "Continue without a price")
+        assertScanSaveBelowPrice()
+        attachScreenshot(named: "scan-save-below-price-large-text")
+        app.buttons["scan-result-save"].tap()
+        XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 5))
     }
 
     func testScanRequiresCasebackAndCanRetakeFront() throws {
@@ -2852,6 +2861,19 @@ final class WatchAppUITests: XCTestCase {
         XCTAssertTrue(["Continue", "Continue without a price"].contains(button.label))
     }
 
+    private func assertScanSaveBelowPrice(file: StaticString = #filePath, line: UInt = #line) {
+        let price = app.buttons["scan-result-continue"]
+        let save = app.buttons["scan-result-save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertEqual(price.label, "Find the price", file: file, line: line)
+        XCTAssertEqual(save.label, "Save to collection", file: file, line: line)
+        XCTAssertTrue(price.isHittable, file: file, line: line)
+        XCTAssertTrue(save.isHittable, file: file, line: line)
+        XCTAssertGreaterThan(save.frame.minY, price.frame.maxY, file: file, line: line)
+        XCTAssertFalse(app.staticTexts["scan-result-value"].exists, file: file, line: line)
+        XCTAssertFalse(app.buttons["scan-price-retry"].exists, file: file, line: line)
+    }
+
     func testScanPricePaywallDismissalSavesWithoutValuation() throws {
         defer { XCUIDevice.shared.appearance = .light }
         for (look, appearance) in [("light", XCUIDevice.Appearance.light), ("dark", .dark)] {
@@ -2866,6 +2888,7 @@ final class WatchAppUITests: XCTestCase {
             let button = app.buttons["scan-result-continue"]
             XCTAssertTrue(button.waitForExistence(timeout: 15))
             XCTAssertEqual(button.label, "Find the price")
+            XCTAssertFalse(app.buttons["scan-result-save"].exists)
             XCTAssertFalse(app.staticTexts["scan-result-value"].exists)
             XCTAssertFalse(app.staticTexts["scan-result-rationale"].exists)
             XCTAssertTrue(app.buttons["scan-result-details"].exists)
@@ -2880,10 +2903,15 @@ final class WatchAppUITests: XCTestCase {
             app.buttons["paywall-close"].tap()
             XCTAssertTrue(app.buttons["paywall-close"].waitForNonExistence(timeout: 5))
             XCTAssertFalse(app.buttons["rescue-open"].exists)
-            XCTAssertEqual(button.label, "Continue without a price")
+            assertScanSaveBelowPrice()
             XCTAssertFalse(app.staticTexts["scan-result-value"].exists)
             attachScreenshot(named: "scan-save-without-price-\(look)")
             button.tap()
+            XCTAssertTrue(app.buttons["paywall-close"].waitForExistence(timeout: 5))
+            app.buttons["paywall-close"].tap()
+            XCTAssertTrue(app.buttons["paywall-close"].waitForNonExistence(timeout: 5))
+            assertScanSaveBelowPrice()
+            app.buttons["scan-result-save"].tap()
             XCTAssertTrue(app.buttons["aha-save"].waitForExistence(timeout: 8))
             app.buttons["aha-save"].tap()
             let savedTotal = app.staticTexts["saved-collection-total"]

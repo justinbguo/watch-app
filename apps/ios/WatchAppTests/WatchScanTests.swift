@@ -770,8 +770,10 @@ final class WatchScanAppTests: XCTestCase {
     func testScanPriceRoutingKeepsDismissalSeparateFromPurchase() {
         XCTAssertEqual(ScanPricingStep.afterRequest(hasPaidAccess: false), .paywall)
         XCTAssertEqual(ScanPricingStep.afterRequest(hasPaidAccess: true), .price)
-        XCTAssertEqual(ScanPricingStep.afterPaywall(didUnlock: false), .saveOnly)
+        XCTAssertEqual(ScanPricingStep.afterPaywall(didUnlock: false), .paywallDismissed)
         XCTAssertEqual(ScanPricingStep.afterPaywall(didUnlock: true), .price)
+        XCTAssertTrue(ScanPricingStep.paywallDismissed.offersPriceLookup)
+        XCTAssertFalse(ScanPricingStep.saveOnly.offersPriceLookup)
     }
 
     func testASavedWatchGetsItsPriceOnceItIsFound() async throws {

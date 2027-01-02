@@ -200,8 +200,9 @@ struct AddWatchSheet: View {
                     isPricing: isPricing,
                     showsPrice: pricingStep == .price,
                     requiresPriceAccess: !appState.entitlementState.grantsPaidAccess,
-                    continueTitle: pricingStep == .identification ? "Find the price" : pricingStep == .saveOnly ? "Continue without a price" : "Continue",
+                    continueTitle: pricingStep.offersPriceLookup ? "Find the price" : pricingStep == .saveOnly ? "Continue without a price" : "Continue",
                     onRetryPrice: canRetryPrice ? retryPricing : nil,
+                    onSaveWithoutPrice: pricingStep == .paywallDismissed ? openOwnership : nil,
                     priceIssue: identification?.scan.map { appState.priceIssue(for: $0.ticket) } ?? nil,
                     onReference: identification?.scan?.modelID == nil ? nil : openReference,
                     onReport: pricingStep != .price || identification?.scan == nil ? nil : { showsReport = true },
@@ -437,16 +438,26 @@ struct AddWatchSheet: View {
 
     private func continueFromResult() {
         guard pictureState == .ready else { return }
-        guard pricingStep == .identification else {
-            appState.track("scan_save_selected", properties: ["priced": String(pricingStep == .price)])
-            move(to: AddWatchFlow.stageAfterResult())
+        guard pricingStep.offersPriceLookup else {
+            openOwnership()
             return
         }
         appState.track("scan_price_requested")
+        // Reopening is explicit; a rejected cached plan must not bypass the paywall again.
+        if pricingStep == .paywallDismissed {
+            presentPricePaywall()
+            return
+        }
         pricingStep = .afterRequest(hasPaidAccess: appState.entitlementState.grantsPaidAccess)
         if pricingStep == .paywall {
             presentPricePaywall()
         } else { startPricing() }
+    }
+
+    private func openOwnership() {
+        guard pictureState == .ready else { return }
+        appState.track("scan_save_selected", properties: ["priced": String(pricingStep == .price)])
+        move(to: AddWatchFlow.stageAfterResult())
     }
 
     private func presentPricePaywall() {
