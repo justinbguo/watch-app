@@ -9,6 +9,12 @@ APP="${1:?path to a simulator WatchApp.app}"
 SUPABASE_DIR="${2:?folder of a running local Supabase}"
 RUNS="${3:-5}"
 SECONDS_IDLE="${4:-60}"
+ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
+# A database reset or another simulator journey would invalidate this sample.
+if ! python3 "$ROOT/scripts/with-backend-lock.py" --check-held; then
+  exec python3 "$ROOT/scripts/with-backend-lock.py" bash "$0" "$@"
+fi
+. "$(dirname "$0")/verify-lock.sh"
 BUNDLE="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")"
 UDID="${WATCH_SIM_UDID:-$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')}"
 

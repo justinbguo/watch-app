@@ -315,7 +315,7 @@ final class StubSupabaseService: SupabaseService {
                 brand: result.brand,
                 model: result.model,
                 reference: result.referenceNumber,
-                costCents: reference.estimatedMarketValueCents - 40_000,
+                costCents: reference.estimatedMarketValueCents.map { $0 - 40_000 },
                 identificationStatus: .identified,
                 identificationConfidence: result.confidence,
                 artworkStyle: result.artworkStyle,

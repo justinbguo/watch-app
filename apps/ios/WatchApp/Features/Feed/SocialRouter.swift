@@ -227,7 +227,7 @@ private struct SocialPopups: ViewModifier {
             }
             .customPopup(
                 isPresented: $router.showsAddWatch,
-                style: AddWatchFlow.usesFullScreenChrome(for: addWatchStage) ? .fullScreen : .fullCard,
+                style: AddWatchFlow.popupStyle(for: addWatchStage),
                 accessibilityID: "add-watch-overlay",
                 closeAccessibilityID: "add-watch-overlay-close",
                 showsCloseButton: false,

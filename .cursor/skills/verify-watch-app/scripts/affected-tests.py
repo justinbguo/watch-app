@@ -23,6 +23,18 @@ ONBOARDING = [
 ]
 TOUR = ["testTourLightsUpEachStopAndEndsOnCollection"]
 SCAN = [
+    "testScanQuestionsNarrowAChoice",
+    "testScanAsksForTheBackWhenThereIsNoModel",
+    "testScanAsksBeforeItNamesADoubtfulWatch",
+    "testScanLibraryAdjustmentAndPhotoEvidence",
+    "testScanImageFinishesBeforeOpeningPricePaywall",
+    "testScanImageFailureOffersRetryWithoutAdvancing",
+    "testScanPricePurchaseContinuesToEstimate",
+    "testScanPricePaywallDismissalSavesWithoutValuation",
+    "testScanCasebackAtLargeText",
+    "testScanCasebackWarningKeepsTheFrontPhoto",
+    "testScanObservedReferenceUsesItsOwnPrice",
+    "testScanRequiresCasebackAndCanRetakeFront",
     "testScanAnswersWithModelPictureAndSaves",
     "testScanWrongAnswerIsOneTapFromSearch",
     "testScanShowsOwnPhotoWhilePictureIsPending",
@@ -31,21 +43,31 @@ SCAN = [
     "testScanOfAnUnlistedWatchSavesItsNameAndPrice",
     "testScanDatesAnOldPrice",
     "testScanSaysWhenItIsStillLookingForAPrice",
+    "testScanPriceSearchCompletesBeforeOwnership",
+    "testScanWaitingHeadersRotateDuringRealMotion",
+    "testScanPriceAccessFailureOpensPaywall",
+    "testScanPricePurchaseWithDelayedAccessDoesNotReopenPaywall",
+    "testScanPriceJourneyAtLargeText",
     "testScanThatCannotAnswerOffersAWayForward",
     "testScanWarnsAboutGlareAndBlurBeforeItRuns",
 ]
-ADD_WATCH = SCAN + [
+MANUAL = ["testManualConfirmWatchKeepsIdentityEditable", "testManualSuggestionsPreserveOwnershipAndExactValue", "testManualEntryAtLargeTextAndDiscard", "testManualPhotoAndInvalidAmount"]
+ADD_WATCH = SCAN + MANUAL + [
+    "testCameraFirstSourcesAndGalleryAdjustment",
+    "testCameraDeniedKeepsAlternateSourcesAvailable",
+    "testPastedLinkFindsTheWatch",
+    "testServerModelIsBrowsedSavedAndAddedWithoutAScan",
     "testCameraFirstAddWatchOpensSearchWithManualAdd",
     "testConfirmWatchKeepsMatchedIdentityReadOnly",
-    "testManualConfirmWatchKeepsIdentityEditable",
     "testFreeCapOpensPaywallOnAddWatch",
 ]
-CONFIRM = SCAN + ["testConfirmWatchKeepsMatchedIdentityReadOnly"]
+CONFIRM = SCAN + MANUAL + ["testConfirmWatchKeepsMatchedIdentityReadOnly"]
 GRID = ["testCollectionSwitchesToThreeColumnGrid", "testFirstWatchRevealShowsTotalThenPaywallOnce"]
 SHARE = ["testShareCollectionPopupOpensAndDismisses", "testShareStudioFitsEveryHeroLayout", "testFirstWatchRevealShowsTotalThenPaywallOnce"]
 LOG_WEAR = ["testLogWearCountsOnWatchDetailAndPostsToFeed"]
 DETAIL = ["testWatchDetailAndEdit"] + LOG_WEAR
 WISHLIST = [
+    "testServerModelIsBrowsedSavedAndAddedWithoutAScan",
     "testWishlistAddAndMoveToCollection",
     "testEmptyCollectionAndWishlistShowPrompts",
     "testWishlistHeartSavesAndDetailEditsTarget",
@@ -63,20 +85,29 @@ PROFILE = ["testProfileStatsEditAndDeleteAccount"]
 OWN_POST = ["testEditAndDeleteOwnPost"]
 FOLLOW = ["testFollowCollectorAndSeeFollowLists"]
 PAYWALL = [
+    "testScanPriceAccessFailureOpensPaywall",
+    "testScanPricePurchaseWithDelayedAccessDoesNotReopenPaywall",
+    "testScanPricePaywallDismissalSavesWithoutValuation",
+    "testScanPricePurchaseContinuesToEstimate",
     "testPrimaryPaywallDismissOpensTheGiftAndXKeepsFree",
     "testRescuePaywallClaimRecordsDiscountedStandard",
     "testLifetimePlanHidesTheSettingsUpgradePill",
 ]
 CORE_SCREENS = ["testCaptureTenCoreScreens"]
 # One pass over the app, for a change that reaches most screens. `--all` before a release covers the rest.
-SMOKE = CORE_SCREENS + ["testScanAnswersWithModelPictureAndSaves", "testWatchDetailAndEdit"]
+SMOKE = CORE_SCREENS + ["testScanAnswersWithModelPictureAndSaves", "testScanPricePaywallDismissalSavesWithoutValuation", "testWatchDetailAndEdit"]
 
 # Every file under Features/ belongs here. A trailing "/" covers a folder; exact files win.
 SCREENS = {
     "Features/Collection/AddWatchSheet.swift": ADD_WATCH,
+    "Features/Collection/ManualWatchEntryView.swift": MANUAL,
     "Features/Collection/ScanFollowUpViews.swift": SCAN,
+    "Features/Collection/ScanExperienceViews.swift": CONFIRM + ONBOARDING,
+    "Features/Collection/ScanPhotoAdjustment.swift": ["testScanLibraryAdjustmentAndPhotoEvidence", "testScanCasebackAtLargeText"],
+    "Features/Collection/ScanEvidencePhotos.swift": ["testScanLibraryAdjustmentAndPhotoEvidence"],
+    "Features/Collection/ScanViewfinderShade.swift": ["testCameraFirstSourcesAndGalleryAdjustment", "testScanLibraryAdjustmentAndPhotoEvidence", "testScanCasebackAtLargeText"],
     "Features/Collection/PriceReportTray.swift": ["testScanAnswersWithModelPictureAndSaves", "testScanOfAnUnlistedWatchSavesItsNameAndPrice"],
-    "Features/Collection/EmptyCollectionGuide.swift": ["testEmptyCollectionAndWishlistShowPrompts"] + ONBOARDING + TOUR,
+    "Features/Collection/EmptyCollectionGuide.swift": ["testEmptyCollectionAndWishlistShowPrompts", "testScanCasebackAtLargeText"] + ONBOARDING + TOUR,
     "Features/Collection/CollectionShareCardView.swift": SHARE,
     "Features/Collection/CollectionShareRenderer.swift": SHARE,
     "Features/Collection/CollectionWatchGrid.swift": GRID,
@@ -88,7 +119,7 @@ SCREENS = {
         "testEmptyCollectionAndWishlistShowPrompts",
         "testCameraFirstAddWatchOpensSearchWithManualAdd",
     ] + SHARE + LOG_WEAR + ONBOARDING + TOUR,
-    "Features/Wishlist/MoveToCollectionSheet.swift": [WISHLIST[0], "testFreeCapOnWishlistMoveKeepsItem"],
+    "Features/Wishlist/MoveToCollectionSheet.swift": ["testWishlistAddAndMoveToCollection", "testFreeCapOnWishlistMoveKeepsItem"],
     "Features/Wishlist/": WISHLIST,
     "Features/Feed/FeedUnlockGateView.swift": GATE,
     "Features/Feed/RedeemInviteSheet.swift": GATE,
@@ -118,7 +149,7 @@ SCREENS = {
     "Features/Onboarding/AhaMomentView.swift": CONFIRM,
     "Features/Onboarding/BuildingCollectionView.swift": CONFIRM,
     "Features/Onboarding/WatchNoteTagPicker.swift": CONFIRM,
-    "Features/Onboarding/ScanDemoViews.swift": CONFIRM,
+    "Features/Onboarding/ScanDemoViews.swift": CONFIRM + ONBOARDING,
     "Features/Onboarding/OnboardingComponents.swift": ONBOARDING + CONFIRM,
     "Features/Onboarding/": ONBOARDING,
 }

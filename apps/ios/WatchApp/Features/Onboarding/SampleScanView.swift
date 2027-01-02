@@ -34,7 +34,8 @@ struct SampleScanView: View {
                 title: OnboardingCopy.scanAction,
                 systemImage: "viewfinder",
                 accessibilityID: "scan-start",
-                isLoading: isScanning
+                isLoading: isScanning,
+                loadingTitle: "Identifying…"
             ) {
                 isScanning = true
             }

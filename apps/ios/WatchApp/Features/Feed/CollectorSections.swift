@@ -221,7 +221,7 @@ private struct StatTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
             Text(value)
-                .font(AppTheme.Typography.mono(size: 24, weight: .medium))
+                .font(AppTheme.Typography.inter(size: 28, weight: .medium, relativeTo: .title2))
                 .monospacedDigit()
                 .foregroundStyle(AppTheme.Color.textPrimary)
             Spacer(minLength: 0)
@@ -427,7 +427,7 @@ struct ProfileValue: View {
                 if let cents {
                     MoneyText(
                         cents: cents,
-                        font: AppTheme.Typography.mono(size: 18, weight: .medium),
+                        font: AppTheme.Typography.inter(size: 25, weight: .medium, relativeTo: .title3),
                         color: AppTheme.Color.accent,
                         accessibilityName: accessibilityName
                     )

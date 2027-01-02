@@ -135,10 +135,11 @@ final class WishlistDiscoveryTests: XCTestCase {
         XCTAssertTrue(grandSeiko.contains(where: { $0.id == SampleWatchCatalog.grandSeikoSnowflake.id }))
 
         let all = WishlistDiscovery.watches(for: WishlistDiscovery.allTab, favoriteBrand: nil)
-        XCTAssertEqual(all.count, WatchCatalog.references.count)
+        XCTAssertEqual(all.map(\.id), WatchCatalog.references.filter(WatchCatalog.hasPicture).map(\.id), "All shows only watches with a picture")
+        XCTAssertFalse(all.contains { $0.id == "seiko-presage-srpb41" })
         let grouped = WishlistDiscovery.groupedByBrand(all)
         XCTAssertEqual(grouped.map(\.brand), WatchCatalog.brands)
-        XCTAssertEqual(grouped.flatMap(\.watches).count, WatchCatalog.references.count)
+        XCTAssertEqual(grouped.flatMap(\.watches).count, all.count)
     }
 
     func testBrandTabsOmitTheRedundantMakerPrefixOnDiscoveryCards() {

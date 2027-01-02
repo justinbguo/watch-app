@@ -47,6 +47,7 @@ struct NotificationPromptView: View {
                     title: NotificationPromptCopy.enable,
                     accessibilityID: "notification-enable",
                     isLoading: isAsking,
+                    loadingTitle: "Enabling reminder…",
                     action: ask
                 )
             }

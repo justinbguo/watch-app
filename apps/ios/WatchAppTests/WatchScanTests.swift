@@ -3,6 +3,27 @@ import XCTest
 @testable import WatchApp
 
 final class WatchScanDecodingTests: XCTestCase {
+    func testWatchStoryUsesTheResponseThenAnExactModelFallback() {
+        XCTAssertEqual(WatchStoryFacts.resolve(serverFact: "  A curated story.  ", brand: "Rolex", model: "Datejust 41"), "A curated story.")
+        XCTAssertEqual(WatchStoryFacts.resolve(serverFact: " \n", brand: "Rolex", model: "Datejust 41"), "The Jubilee bracelet was created for the Datejust’s debut in 1945.")
+        XCTAssertNotNil(WatchStoryFacts.resolve(serverFact: nil, brand: "Cartier", model: "Cartier Santos Medium"))
+        XCTAssertNil(WatchStoryFacts.resolve(serverFact: nil, brand: "Other maker", model: "Datejust 41"))
+        XCTAssertNil(WatchStoryFacts.resolve(serverFact: nil, brand: "Rolex", model: "Datejust-inspired watch"))
+        XCTAssertNil(WatchStoryFacts.resolve(serverFact: nil, brand: "Baltic", model: "Aquascaphe"))
+    }
+    func testObservedCasebackReferenceSelectsItsOwnPriceTicket() throws {
+        var response = try JSONDecoder().decode(ScanResponse.self, from: Data(ScanJSON.text(match: ScanJSON.sure).utf8))
+        XCTAssertNil(response.observedReference, "Older servers remain compatible")
+        var payload = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(ScanJSON.text(match: ScanJSON.sure).utf8)) as? [String: Any])
+        payload["observed_reference"] = "126300"
+        response = try JSONDecoder().decode(ScanResponse.self, from: JSONSerialization.data(withJSONObject: payload))
+        let result = try XCTUnwrap(ScanAnswer.identification(from: response))
+        XCTAssertEqual(result.referenceNumber, "126300")
+        XCTAssertEqual(result.scan?.ticket.reference, "126300")
+        XCTAssertNil(result.estimatedMarketValueCents, "Wait for this version's price")
+        XCTAssertNil(result.scan?.scanEstimate)
+    }
+
     func testSureDecodesTheModelAndTheEstimate() throws {
         let response = try ScanJSON.response(match: ScanJSON.sure)
         guard case .sure(let model) = response.match else { return XCTFail("Expected sure") }
@@ -356,6 +377,22 @@ final class WatchScanClientTests: XCTestCase {
         XCTAssertTrue(String(decoding: body, as: UTF8.self).contains("ROLEX"))
     }
 
+    func testScanSendsBothPhotosAndKeepsTheirTextSeparate() async throws {
+        let client = try makeClient { request in
+            if request.url?.path.hasSuffix("/auth/v1/signup") == true { return (200, ScanJSON.session) }
+            return (200, Data(ScanJSON.text(match: ScanJSON.sure).utf8))
+        }
+        let front = Data([0xff, 0xd8, 1]), back = Data([0xff, 0xd8, 2])
+        let scanner = RemoteWatchScanner(client: client, ensureSession: { _ = try await client.signInAnonymously() })
+        _ = try await scanner.scan(jpeg: front, dialText: ["ROLEX"], casebackJPEG: back, casebackText: ["126300"])
+        let data = try XCTUnwrap(ScanURLProtocol.lastBody)
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(body["image_base64"] as? String, front.base64EncodedString())
+        XCTAssertEqual(body["caseback_image_base64"] as? String, back.base64EncodedString())
+        XCTAssertEqual(body["ocr_text"] as? [String], ["ROLEX"])
+        XCTAssertEqual(body["caseback_ocr_text"] as? [String], ["126300"])
+    }
+
     func testArtworkCallDecodesAPicture() async throws {
         let client = try makeClient { request in
             if request.url?.path.hasSuffix("/auth/v1/signup") == true { return (200, ScanJSON.session) }
@@ -515,7 +552,7 @@ final class WatchScanAppTests: XCTestCase {
             var varied = photo
             varied.jpeg = Data([0xff, 0xd8, byte])
             do {
-                let response = try await state.scan(varied)
+                let response = try await state.scan(varied, caseback: photo)
                 return XCTFail("Got \(response.match)")
             } catch {
                 XCTAssertEqual(error as? ScanFailure, .notConnected)
@@ -533,11 +570,61 @@ final class WatchScanAppTests: XCTestCase {
             service: LocalWatchAppService(directory: directory), authManager: AuthManager(client: nil)
         )
         do {
-            _ = try await state.scan(photo)
+            _ = try await state.scan(photo, caseback: photo)
             XCTFail("A scan needs a server")
         } catch {
             XCTAssertEqual(error as? ScanFailure, .notConnected)
         }
+    }
+
+    func testScanWaitsForDownloadAndCanRetryAFailedImage() async throws {
+        let response = try ScanJSON.response(match: ScanJSON.sure)
+        let ready = ScanArtwork.ready(key: "gate", url: "https://example.invalid/gate.png")
+        let scanner = StubScanner(response: response, artwork: [ready, ready])
+        let loader = ScanPictureLoadProbe()
+        let state = makeState(scanner, loadPicture: { _, _ in await loader.load() })
+        let details = try XCTUnwrap(ScanAnswer.identification(from: response)?.scan)
+        state.requestPicture(details.picture)
+        for _ in 0..<200 {
+            if await loader.calls > 0 { break }
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        XCTAssertEqual(state.pictureState(for: details), .generating, "A ready URL is not a displayed image")
+        await loader.finish(false)
+        for _ in 0..<200 where state.pictureState(for: details) == .generating {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        XCTAssertEqual(state.pictureState(for: details), .failed)
+        XCTAssertNil(state.picture(for: details).url)
+        await loader.finish(true)
+        state.requestPicture(details.picture)
+        for _ in 0..<200 where state.pictureState(for: details) != .ready {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        XCTAssertEqual(state.pictureState(for: details), .ready)
+        XCTAssertEqual(state.picture(for: details).url, "https://example.invalid/gate.png")
+        let calls = await loader.calls
+        XCTAssertEqual(calls, 2)
+    }
+
+    func testScanImageTimeoutOffersRetryInsteadOfStayingBusyForever() async throws {
+        let response = try ScanJSON.response(match: ScanJSON.sure)
+        let scanner = StubScanner(response: response, artwork:
+            Array(repeating: .pending(key: "gate"), count: 4) + [.ready(key: "gate", url: "https://example.invalid/gate.png")])
+        let state = makeState(scanner)
+        let details = try XCTUnwrap(ScanAnswer.identification(from: response)?.scan)
+        state.requestPicture(details.picture)
+        for _ in 0..<200 where state.pictureState(for: details) != .failed {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        XCTAssertEqual(state.pictureState(for: details), .failed)
+        state.requestPicture(details.picture)
+        for _ in 0..<200 where state.pictureState(for: details) != .ready {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        XCTAssertEqual(state.pictureState(for: details), .ready)
+        let priceCalls = await scanner.priceCalls
+        XCTAssertEqual(priceCalls, 0)
     }
 
     func testASavedWatchGetsItsPictureOnceItIsReady() async throws {
@@ -546,7 +633,7 @@ final class WatchScanAppTests: XCTestCase {
             artwork: [.pending(key: "look"), .ready(key: "look", url: "https://example.invalid/look.png")]
         )
         let state = makeState(scanner)
-        let response = try await state.scan(photo)
+        let response = try await state.scan(photo, caseback: photo)
         let details = try XCTUnwrap(ScanAnswer.identification(from: response)?.scan)
         try state.addWatch(draft(reference: "", cents: nil, picture: state.picture(for: details)))
         state.requestPicture(details.picture)
@@ -555,6 +642,136 @@ final class WatchScanAppTests: XCTestCase {
         (state.service as? LocalWatchAppService)?.flushPendingEvents()
         let reopened = LocalWatchAppService(directory: directory).loadSnapshot()
         XCTAssertEqual(reopened.watches.first?.picture?.key, "look")
+    }
+
+    func testFreeScanAndReportNeverRequestPriceEvenAfterRelaunch() async throws {
+        let scanner = StubScanner(response: try ScanJSON.response(match: ScanJSON.sure),
+                                  prices: [.ready(try ScanJSON.listingsEstimate())])
+        let state = makeState(scanner, paid: false)
+        let response = try await state.scan(photo, caseback: photo)
+        let result = try XCTUnwrap(ScanAnswer.identification(from: response)).identificationOnly()
+        XCTAssertNil(result.estimatedMarketValueCents)
+        XCTAssertNil(result.scan?.scanEstimate)
+        XCTAssertTrue(result.historicalSeries.isEmpty)
+        let ticket = try XCTUnwrap(result.scan?.ticket)
+        state.requestPrice(ticket)
+        state.loadPriceReport(ticket)
+        XCTAssertFalse(state.isPricing(ticket))
+        // Older saved tickets must also respect current access on relaunch.
+        try state.addWatch(draft(reference: "", cents: nil, picture: .unavailable, price: WatchPrice(ticket: ticket)))
+        (state.service as? LocalWatchAppService)?.flushPendingEvents()
+        let reopened = makeState(scanner, paid: false)
+        await Task.yield()
+        let calls = await scanner.priceCalls
+        XCTAssertEqual(calls, 0)
+        XCTAssertTrue(reopened.valuations.isEmpty)
+        XCTAssertFalse(reopened.canRevealCollectionValue)
+    }
+
+    func testPaidIdentificationDoesNotStartPricingUntilRequested() async throws {
+        let scanner = StubScanner(response: try ScanJSON.response(match: ScanJSON.sure),
+                                  prices: [.ready(try ScanJSON.listingsEstimate())])
+        let state = makeState(scanner)
+        let response = try await state.scan(photo, caseback: photo)
+        let result = try XCTUnwrap(ScanAnswer.identification(from: response)).identificationOnly()
+        let before = await scanner.priceCalls
+        XCTAssertEqual(before, 0)
+        XCTAssertNil(result.estimatedMarketValueCents)
+        let ticket = try XCTUnwrap(result.scan?.ticket)
+        state.requestPrice(ticket)
+        for _ in 0..<200 where state.isPricing(ticket) { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(state.price(for: ticket)?.valueCents, 62_500)
+    }
+
+    func testCancelledPriceDoesNotPublishALateAnswerAndCanBeRetried() async throws {
+        let found = try ScanJSON.listingsEstimate()
+        let scanner = StubScanner(response: try ScanJSON.response(match: ScanJSON.sure), prices: [.ready(found), .ready(found)], priceDelay: .milliseconds(50))
+        let state = makeState(scanner)
+        let ticket = PriceTicket(scanID: "cancelled", modelID: "dj41")
+        state.requestPrice(ticket)
+        for _ in 0..<100 {
+            if await scanner.priceCalls > 0 { break }
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        state.cancelPriceRequest(ticket)
+        XCTAssertFalse(state.isPricing(ticket))
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertNil(state.price(for: ticket))
+        state.requestPrice(ticket)
+        for _ in 0..<200 where state.isPricing(ticket) { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(state.price(for: ticket), found)
+    }
+
+    func testUnpricedIdentificationDoesNotAcquireAValueFromMarketRefresh() async throws {
+        let state = makeState(DisconnectedWatchScanner())
+        try state.addWatch(draft(reference: "126300", cents: nil, picture: .unavailable))
+        let market = ScanMarketSpy()
+        await state.refreshMarketPricing(client: market)
+        let calls = await market.calls
+        XCTAssertEqual(calls, 0)
+        XCTAssertTrue(state.valuations.isEmpty)
+    }
+
+    func testPriceWaitsForVerifiedPurchaseButNeverRetriesALostSession() async throws {
+        let response = try ScanJSON.response(match: ScanJSON.sure)
+        let found = try ScanJSON.listingsEstimate()
+        let ticket = PriceTicket(scanID: "scan", modelID: nil)
+        let pending = SupabaseBackendError(statusCode: 403, code: "forbidden", message: "", requestID: nil)
+        let scanner = StubScanner(response: response, prices: [.ready(found)], priceFailures: [pending])
+        let polling = ScanPolling(waits: [.milliseconds(1)])
+        let answer = await polling.price(ticket, scanner: scanner)
+        XCTAssertEqual(answer?.price, .ready(found))
+        let calls = await scanner.priceCalls
+        XCTAssertEqual(calls, 2)
+
+        let expired = StubScanner(response: response, priceFailures: [pending, pending])
+        let unfinished = await polling.price(ticket, scanner: expired)
+        XCTAssertNil(unfinished, "An entitlement that never verifies stops at the polling limit")
+        let expiredCalls = await expired.priceCalls
+        XCTAssertEqual(expiredCalls, 2)
+
+        let signedOut = StubScanner(response: response, prices: [.ready(found)], priceFailures: [
+            SupabaseBackendError(statusCode: 401, code: "unauthorized", message: "", requestID: nil)
+        ])
+        let refused = await polling.price(ticket, scanner: signedOut)
+        XCTAssertEqual(refused?.price, ScanPrice.none)
+        let signedOutCalls = await signedOut.priceCalls
+        XCTAssertEqual(signedOutCalls, 1)
+    }
+
+    func testPriceDeadlineIncludesTheNetworkRequest() async throws {
+        let scanner = StubScanner(response: try ScanJSON.response(match: ScanJSON.sure),
+                                  prices: [.ready(try ScanJSON.listingsEstimate())], priceDelay: .seconds(5))
+        let polling = ScanPolling(waits: [.seconds(5)], priceTimeout: .milliseconds(30))
+        let start = ContinuousClock.now
+        let result = await polling.priceResult(PriceTicket(scanID: "slow", modelID: nil), scanner: scanner)
+        guard case .issue(.timedOut) = result else { return XCTFail("The network request must fit inside the deadline") }
+        XCTAssertLessThan(start.duration(to: .now), .seconds(1))
+    }
+
+    func testPriceAccessDenialsHaveAShortRetryBudget() async throws {
+        let refusal = SupabaseBackendError(statusCode: 403, code: "forbidden", message: "", requestID: nil)
+        let scanner = StubScanner(response: try ScanJSON.response(match: ScanJSON.sure), priceFailures: Array(repeating: refusal, count: 20))
+        let polling = ScanPolling(waits: Array(repeating: .milliseconds(1), count: 20))
+        let result = await polling.priceResult(PriceTicket(scanID: "denied", modelID: nil), scanner: scanner)
+        guard case .issue(.access) = result else { return XCTFail("Show an access problem, not missing market evidence") }
+        let count = await scanner.priceCalls
+        XCTAssertEqual(count, 4)
+    }
+
+    func testTimexT80HasTheVerifiedModelFamilyFact() {
+        for name in ["T80", "T 80", "Timex T80", "T80 Digital"] {
+            XCTAssertEqual(WatchStoryFacts.resolve(serverFact: nil, brand: "Timex", model: name),
+                           "The T80 traces its digital roots to 1974, when Timex introduced its first LCD watch.")
+        }
+        XCTAssertNil(WatchStoryFacts.resolve(serverFact: nil, brand: "Casio", model: "T80"))
+    }
+
+    func testScanPriceRoutingKeepsDismissalSeparateFromPurchase() {
+        XCTAssertEqual(ScanPricingStep.afterRequest(hasPaidAccess: false), .paywall)
+        XCTAssertEqual(ScanPricingStep.afterRequest(hasPaidAccess: true), .price)
+        XCTAssertEqual(ScanPricingStep.afterPaywall(didUnlock: false), .saveOnly)
+        XCTAssertEqual(ScanPricingStep.afterPaywall(didUnlock: true), .price)
     }
 
     func testASavedWatchGetsItsPriceOnceItIsFound() async throws {
@@ -710,6 +927,7 @@ final class WatchScanAppTests: XCTestCase {
             polling: ScanPolling(waits: Array(repeating: .seconds(5), count: 5))
         )
         let ticket = PriceTicket(scanID: "scan", modelID: nil)
+        state.setTesterPlan(.standardAnnual)
         state.requestPrice(ticket)
         state.requestPicture(WatchPicture(scanID: "scan", modelID: nil))
         XCTAssertTrue(state.isPricing(ticket))
@@ -718,6 +936,7 @@ final class WatchScanAppTests: XCTestCase {
         XCTAssertFalse(state.isPricing(ticket))
         XCTAssertNil(state.price(for: ticket))
 
+        state.setTesterPlan(.standardAnnual)
         state.requestPrice(ticket)
         XCTAssertTrue(state.isPricing(ticket))
         state.deleteAccount()
@@ -725,12 +944,59 @@ final class WatchScanAppTests: XCTestCase {
         XCTAssertNil(state.price(for: ticket))
     }
 
-    private func makeState(_ scanner: WatchScanning) -> AppState {
-        AppState(
-            service: LocalWatchAppService(directory: directory),
+    func testAFollowUpDecodesItsQuestionAndOlderAnswersStillDecode() throws {
+        let old = try ScanJSON.response(match: ScanJSON.choose)
+        XCTAssertNil(old.question)
+        XCTAssertNil(old.canFollowUp)
+        XCTAssertNil(old.needsCaseback)
+        let text = ScanJSON.text(match: ScanJSON.choose).replacingOccurrences(
+            of: #""model_used""#,
+            with: #""can_follow_up":true,"question":{"text":"Date window?","options":["Yes","No"]},"model_used""#
+        )
+        let asked = try JSONDecoder().decode(ScanResponse.self, from: Data(text.utf8))
+        XCTAssertEqual(asked.question, ScanQuestion(text: "Date window?", options: ["Yes", "No"]))
+        XCTAssertEqual(asked.canFollowUp, true)
+    }
+
+    func testAFollowUpSendsTheScanAndEveryAnswer() throws {
+        let body = try JSONEncoder().encode(ScanFollowUp(
+            scanID: "scan", answers: [ScanQuestionAnswer(question: "Date window?", answer: "")]
+        ))
+        let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual(sent["scan_id"] as? String, "scan")
+        XCTAssertEqual(sent["answers"] as? [[String: String]], [["question": "Date window?", "answer": ""]])
+        XCTAssertEqual(sent["can_type"] as? Bool, true)
+        XCTAssertNil(sent["back_image_base64"])
+    }
+
+    func testAQuestionAboutTheBackHasNoOptions() throws {
+        let json = #"{"text":"What’s on the back of the watch?","options":[],"kind":"back"}"#
+        let question = try JSONDecoder().decode(ScanQuestion.self, from: Data(json.utf8))
+        XCTAssertTrue(question.asksForBack)
+        XCTAssertFalse(ScanQuestion(text: "Date window?", options: ["Yes", "No"]).asksForBack)
+    }
+
+    @MainActor
+    func testAFailedFollowUpGivesNothingSoTheScanKeepsItsAnswer() async throws {
+        let state = makeState(StubScanner(response: try ScanJSON.response(match: ScanJSON.choose), failure: .server))
+        let photo = PreparedWatchPhoto(jpeg: Data(), dialText: [], source: .camera, problem: nil)
+        let answer = await state.followUp(photo, scanID: "scan", answers: [])
+        XCTAssertNil(answer)
+    }
+
+    private func makeState(
+        _ scanner: WatchScanning,
+        paid: Bool = true,
+        loadPicture: @escaping @Sendable (String, String) async -> Bool = { _, _ in true }
+    ) -> AppState {
+        let service = LocalWatchAppService(directory: directory)
+        if paid { service.setTesterPlan(.standardAnnual, offer: .listPrice) }
+        return AppState(
+            service: service,
             authManager: AuthManager(client: nil),
             scanner: scanner,
-            polling: ScanPolling(waits: Array(repeating: .milliseconds(1), count: 3))
+            polling: ScanPolling(waits: Array(repeating: .milliseconds(1), count: 3)),
+            loadScanPicture: loadPicture
         )
     }
 
@@ -747,20 +1013,29 @@ private actor StubScanner: WatchScanning {
     let response: ScanResponse
     private var queue: [ScanArtwork]
     private var prices: [ScanPrice]
+    private var priceFailures: [SupabaseBackendError]
     private let failure: ScanFailure?
+    private let priceDelay: Duration?
     private(set) var artworkCalls = 0
     private(set) var priceCalls = 0
 
     var report: PriceReport?
 
-    init(response: ScanResponse, artwork: [ScanArtwork] = [], prices: [ScanPrice] = [], failure: ScanFailure? = nil) {
+    init(response: ScanResponse, artwork: [ScanArtwork] = [], prices: [ScanPrice] = [], failure: ScanFailure? = nil, priceFailures: [SupabaseBackendError] = [], priceDelay: Duration? = nil) {
         self.response = response
         self.prices = prices
+        self.priceFailures = priceFailures
         queue = artwork
         self.failure = failure
+        self.priceDelay = priceDelay
     }
 
-    func scan(jpeg: Data, dialText: [String]) async throws -> ScanResponse { response }
+    func scan(jpeg: Data, dialText: [String], casebackJPEG: Data, casebackText: [String]) async throws -> ScanResponse { response }
+
+    func followUp(scanID: String, jpeg: Data, dialText: [String], answers: [ScanQuestionAnswer], back: Data?) async throws -> ScanResponse {
+        if let failure { throw failure }
+        return response
+    }
 
     func artwork(scanID: String, modelID: String?) async throws -> ScanArtwork {
         artworkCalls += 1
@@ -770,6 +1045,8 @@ private actor StubScanner: WatchScanning {
 
     func price(_ ticket: PriceTicket) async throws -> PriceAnswer {
         priceCalls += 1
+        if let priceDelay { try? await Task.sleep(for: priceDelay) }
+        if !priceFailures.isEmpty { throw priceFailures.removeFirst() }
         if let failure { throw failure }
         return PriceAnswer(price: prices.isEmpty ? .none : prices.removeFirst(), report: report)
     }
@@ -873,4 +1150,27 @@ private final class ScanURLProtocol: URLProtocol {
         }
         return data
     }
+}
+
+private actor ScanMarketSpy: MarketPricingReading {
+    private(set) var calls = 0
+    func dailyCurve(referenceID: String, from: Date?) async -> [WatchPriceDaily] { [] }
+    func latestEstimate(catalogID: String?, brand: String?, model: String?, reference: String?) async -> MarketPriceEstimate? {
+        calls += 1
+        return MarketPriceEstimate(catalogID: catalogID, referenceNumber: reference ?? "", valueCents: 865_000,
+                                   series: [], source: "market")
+    }
+}
+
+private actor ScanPictureLoadProbe {
+    private(set) var calls = 0
+    private var result: Bool?
+
+    func load() async -> Bool {
+        calls += 1
+        while result == nil && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(1)) }
+        return result ?? false
+    }
+
+    func finish(_ result: Bool) { self.result = result }
 }

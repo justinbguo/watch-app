@@ -2,6 +2,7 @@ import { assertEquals } from "@std/assert";
 import {
   BUCKET_LIMITS,
   decodeValidatedBase64Image,
+  decodeScanPhotos,
   detectImageMimeFromBytes,
   isUuid,
   parseOcrText,
@@ -77,4 +78,19 @@ Deno.test("isUuid accepts canonical UUIDs and rejects garbage", () => {
 Deno.test("parseOcrText keeps only lines of text", () => {
   assertEquals(parseOcrText(["ROLEX", 5, null, "Submariner"]), ["ROLEX", "Submariner"]);
   assertEquals(parseOcrText("ROLEX"), []);
+});
+
+
+Deno.test("paired scans validate the back as strictly as the front before any AI call", () => {
+  const jpeg = btoa(String.fromCharCode(255, 216, 255, 224, 0, 0, 0, 0, 0, 0, 0, 0));
+  const pair = decodeScanPhotos({ image_base64: jpeg, caseback_image_base64: jpeg, caseback_ocr_text: ["14060", 7] });
+  assertEquals(pair.ok, true);
+  if (pair.ok) assertEquals(pair.value.caseback?.ocr, ["14060"]);
+  const old = decodeScanPhotos({ image_base64: jpeg });
+  assertEquals(old.ok, true);
+  if (old.ok) assertEquals(old.value.caseback, undefined);
+  for (const back of [null, 7, "", "not base64", btoa("<html>not a photo</html>"),
+    btoa(String.fromCharCode(0, 0, 0, 24, 102, 116, 121, 112, 104, 101, 105, 99))]) {
+    assertEquals(decodeScanPhotos({ image_base64: jpeg, caseback_image_base64: back }).ok, false);
+  }
 });

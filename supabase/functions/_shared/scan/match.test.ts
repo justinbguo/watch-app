@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "@std/assert";
-import { matchModel } from "./match.ts";
+import { matchCaseback, matchModel } from "./match.ts";
 import { MODELS } from "./models.ts";
 import type { KnownReference, Match, Traits } from "./types.ts";
 
@@ -120,4 +120,29 @@ Deno.test("Panerai 3-digit and short PAM references match without matching longe
 Deno.test("one clear name is sure, and nothing read stays unknown", () => {
   assertEquals(answer(run({ model_family: "Submariner" })), "rolex-submariner");
   assertEquals(run({ brand: "" }).kind, "unknown");
+});
+
+
+Deno.test("a complete caseback reference needs phone OCR and compatible front evidence", () => {
+  const resolve = (observed: string, ocr: string[], over: Partial<Traits> = {}) =>
+    matchCaseback(traits({ model_family: "Submariner", ...over }), MODELS, REFS, observed, ocr);
+  assertEquals(resolve("14060", ["ROLEX", "Ref. 14060"]).reference, "14060");
+  assertEquals(resolve("116610-LN", ["116610LN"]).reference, "116610LN");
+  for (const [observed, ocr] of [
+    ["14060", []], ["14060", ["991406099"]], ["14060", ["Serial 14060"]],
+    ["14060", ["Calibre 14060"]], ["14060", ["Serial number:", "14060"]], ["116610", ["116610"]], ["99999", ["99999"]],
+    ["", ["14060"]],
+  ] as [string, string[]][]) assertEquals(resolve(observed, ocr).reference, null);
+  assertEquals(resolve("116610LV", ["116610LV"], { dial_color: "black" }).reference, null);
+  assertEquals(resolve("116618LB", ["116618LB"], { case_material: "steel" }).reference, null);
+  assertEquals(resolve("14060", ["14060"], { brand: "Tudor" }).reference, null);
+  const conflict = resolve("124270", ["124270"]);
+  assertEquals(conflict.reference, null);
+  assertEquals(conflict.match.kind, "choose");
+  const unknownName = resolve("14060", ["14060"], { model_family: "Automatic" });
+  assertEquals(unknownName.reference, "14060");
+  assertEquals(answer(unknownName.match), "rolex-submariner");
+  assertEquals(matchCaseback(traits({}), MODELS, REFS, "14060", ["14060"], false), {
+    match: { kind: "unknown" }, reference: null,
+  });
 });

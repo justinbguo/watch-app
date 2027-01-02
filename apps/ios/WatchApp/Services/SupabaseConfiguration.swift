@@ -27,12 +27,13 @@ struct SupabaseConfiguration: Equatable, Sendable {
     }
 
     /// Resolves configuration from environment or Info.plist.
-    /// Returns `nil` in `-UITestMode` or when unconfigured so local-first mode remains default.
+    /// Tests never inherit a developer's bundled backend connection.
+    /// Returns `nil` in XCTest, `-UITestMode`, or when unconfigured.
     static func current(
         processInfo: ProcessInfo = .processInfo,
         bundle: Bundle = .main
     ) -> SupabaseConfiguration? {
-        if processInfo.arguments.contains("-UITestMode") {
+        if processInfo.arguments.contains("-UITestMode") || NSClassFromString("XCTestCase") != nil {
             return nil
         }
         let env = processInfo.environment

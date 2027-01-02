@@ -146,3 +146,19 @@ Deno.test("the local stand-in is ignored on a hosted project", () => {
   assertEquals(aiFetch(env("https://abc.supabase.co")), fetch);
   assertEquals(aiFetch(env("http://kong:8000")) === fetch, false);
 });
+
+
+Deno.test("fallback retains both pictures and caseback text", async () => {
+  const contents: { type: string; text?: string }[][] = [];
+  const fetchFn: typeof fetch = async (_url, init) => {
+    const body = JSON.parse(String(init?.body));
+    contents.push(body.messages[0].content);
+    return contents.length === 1 ? reply("not json") : GOOD();
+  };
+  await readPhoto(PHOTO, ["front"], { ...provider({}).config, fetchFn }, undefined, undefined, { photo: PHOTO, ocr: ["14060"] });
+  assertEquals(contents.length, 2);
+  for (const content of contents) {
+    assertEquals(content.filter((c) => c.type === "image_url").length, 2);
+    assertEquals(content[0]?.text?.includes("14060"), true);
+  }
+});

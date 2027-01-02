@@ -173,7 +173,7 @@ struct FeedPostCard: View {
             )
             .overlay { LikeBurst(trigger: likeBursts, isOnPhoto: post.photoPath != nil) }
             Text(post.resolvedWatchName)
-                .font(AppTheme.Typography.title3)
+                .font(AppTheme.Typography.inter(size: 20, weight: .semibold, relativeTo: .title3))
                 .tracking(AppTheme.Tracking.title)
                 .foregroundStyle(AppTheme.Color.textPrimary)
         }

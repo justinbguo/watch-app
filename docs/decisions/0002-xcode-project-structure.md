@@ -28,6 +28,14 @@ Use **XcodeGen**. `apps/ios/project.yml` is the single source of truth for `apps
 
 ## Consequences
 
+### Local Debug backend configuration — 2027-01-01
+
+Debug builds optionally include the gitignored `apps/ios/Secrets.xcconfig` through `Configuration/Debug.xcconfig`. The checked-in example documents the server URL and public anon key. Info.plist expands those build settings, so the connection survives opening the app outside Xcode. Release explicitly clears both settings and does not include the local file. XCTest and `-UITestMode` ignore the bundled connection to keep verification offline. Profile → Settings → Tester controls shows the selected server on normal Debug launches.
+
+StoreKit uses Swift framework autolinking; the generator no longer restores the explicit dependency removed from the local Xcode project.
+
+Verification: the built Debug Info.plist resolves to `timebox-staging` with a nonempty public app key; the generated Release configuration has no local config include and clears both settings. `WatchAppTests` ran 344 tests with two skips and no failures. The scan/save journey (light and dark) and detail/edit journey passed. The core-screen journey failed because XCTest could not tap `wishlist-tab-Saved`; that broader UI check remains unresolved. Evidence: `/tmp/watch-app-verify/20270101-130917`.
+
 - Parallel work lands as new files under the target folders plus a regenerated project, which merges cleanly.
 - `project.yml` changes still need a regenerate-and-commit step. CI runs tests against the committed project.
 - A future split of models and services into a Swift package remains possible, but it is no longer required to avoid pbxproj conflicts.

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct PaywallView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @EnvironmentObject private var appState: AppState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let placement: PaywallPlacement
@@ -29,7 +30,7 @@ struct PaywallView: View {
                 )
             } else {
                 primaryPaywall
-                    .background { WatchDetailStage().ignoresSafeArea() }
+                    .background(AppTheme.Color.canvas.ignoresSafeArea())
                     .zIndex(1)
                     // The page drops away and leaves the dark stage the gift lands on.
                     .transition(.asymmetric(
@@ -58,61 +59,108 @@ struct PaywallView: View {
     }
 
     private var primaryPaywall: some View {
-        OnboardingStagePage(stageMinimum: 88, footerPadding: AppTheme.Space.xs) {
-            VStack(spacing: AppTheme.Space.sm) {
-                OnboardingStageHeader(
-                    title: title,
-                    subtitle: placement == .featureGate ? featureGateCopy : PaywallCopy.valueLine,
-                    titleID: "paywall-title",
-                    titleFont: AppTheme.Typography.paywallHeadline,
-                    titleTracking: AppTheme.Tracking.paywallHeadline
-                )
-                .padding(.leading, AppTheme.Space.lg)
-                // Clears the close button.
-                .padding(.trailing, AppTheme.TapTarget.minimum + AppTheme.Space.md)
-                WatchFan(watches: fanWatches, front: $frontWatch, reach: 2)
-                    .frame(minHeight: 64, maxHeight: 96)
-                    .accessibilityLabel("Watches")
-            }
-        } sheet: {
-            VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
-                // Plan cards stay above the trial timeline so Monthly and Lifetime
-                // remain fully visible above the sticky CTA on short phones.
-                PaywallPlanPicker(selection: $selectedPlan)
-                if selectedPlan == .standardAnnual {
-                    PaywallTimeline(
-                        steps: timeline(for: selectedPricing),
-                        sizing: [timeline(for: PricingCatalog.annual), timeline(for: PricingCatalog.annual, offer: .rescue)]
-                    )
-                    // Keeps the one-line captions clear of the sticky trial CTA on short phones.
-                    .padding(.bottom, AppTheme.Space.md)
+        ScrollView {
+            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
+                Text(title)
+                    .font(AppTheme.Typography.paywallHeadline)
+                    .tracking(AppTheme.Tracking.paywallHeadline)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("paywall-title")
+                    .padding(.trailing, AppTheme.TapTarget.minimum)
+                if placement == .scanPrice, let context = appState.scanPaywallContext {
+                    scanContext(context)
+                } else {
+                    VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
+                        Text(placement == .featureGate ? featureGateCopy : PaywallCopy.valueLine)
+                            .font(AppTheme.Typography.feedMeta)
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        WatchFan(watches: fanWatches, front: $frontWatch, reach: 2)
+                            .frame(height: 82)
+                            .accessibilityLabel("Watches")
+                    }
                 }
+                PaywallPlanPicker(selection: $selectedPlan)
+                PaywallTimeline(
+                    steps: timeline(for: PricingCatalog.annual),
+                    sizing: [timeline(for: PricingCatalog.annual), timeline(for: PricingCatalog.annual, offer: .rescue)]
+                )
+                .opacity(selectedPlan == .standardAnnual ? 1 : 0)
+                .accessibilityHidden(selectedPlan != .standardAnnual)
+                if typeSize.isAccessibilitySize { billingAndLegal }
             }
-        } footer: {
-            PrimaryButton(
-                title: PaywallCopy.primaryCTATitle(plan: selectedPlan, trialDays: EntitlementState.trialLengthDays),
-                accessibilityID: "paywall-start-trial",
-                isEnabled: !isRestoring,
-                isLoading: isPurchasing
-            ) {
-                Task { await startPurchase() }
+            .padding(.horizontal, AppTheme.Space.lg)
+            .padding(.top, AppTheme.Space.lg)
+            .padding(.bottom, AppTheme.Space.md)
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+        .background(AppTheme.Color.canvas.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            OnboardingFooter(background: AppTheme.Color.canvas, bottomPadding: AppTheme.Space.xs) {
+                PrimaryButton(
+                    title: PaywallCopy.primaryCTATitle(plan: selectedPlan, trialDays: EntitlementState.trialLengthDays),
+                    accessibilityID: "paywall-start-trial",
+                    isEnabled: !isRestoring,
+                    isLoading: isPurchasing,
+                    loadingTitle: "Completing purchase…"
+                ) {
+                    Task { await startPurchase() }
+                }
+                if !typeSize.isAccessibilitySize { billingAndLegal }
             }
+            .environment(\.primaryButtonKind, .emerald)
+        }
+        .overlay(alignment: .topTrailing) {
+            CloseIconButton(accessibilityID: "paywall-close", action: presentRescueOrFinish)
+                .padding(.trailing, AppTheme.Space.md)
+                .padding(.top, AppTheme.Space.sm)
+        }
+    }
+
+    private var billingAndLegal: some View {
+        VStack(spacing: 0) {
             SteadyText(
                 purchaseError ?? disclosure(for: selectedPricing),
                 sizing: PricingCatalog.paidPlans.map(disclosure(for:))
             )
-                .font(AppTheme.Typography.paywallFooter)
-                .foregroundStyle(purchaseError == nil ? AppTheme.Color.textSecondary : AppTheme.WatchStage.destructive)
-                .multilineTextAlignment(.center)
-                .padding(.top, AppTheme.Space.xs)
-                .accessibilityIdentifier(purchaseError == nil ? "paywall-billing-disclosure" : "paywall-purchase-error")
+            .font(AppTheme.Typography.paywallFooter)
+            .foregroundStyle(purchaseError == nil ? AppTheme.Color.textSecondary : AppTheme.Color.negative)
+            .multilineTextAlignment(.center)
+            .padding(.top, AppTheme.Space.xs)
+            .accessibilityIdentifier(purchaseError == nil ? "paywall-billing-disclosure" : "paywall-purchase-error")
             PaywallFooterLinks(legalDocument: $legalDocument, onRestore: restore)
         }
-        .overlay(alignment: .topTrailing) {
-            CloseIconButton(accessibilityID: "paywall-close", action: presentRescueOrFinish)
-                .environment(\.colorScheme, .dark)
-                .padding(.trailing, AppTheme.Space.md)
+    }
+
+    private func scanContext(_ context: ScanPaywallContext) -> some View {
+        let watch = context.identification
+        return HStack(spacing: AppTheme.Space.lg) {
+            WatchArtworkView(
+                brand: watch.brand,
+                reference: watch.referenceNumber,
+                slug: watch.catalogID,
+                picture: watch.scan.map { appState.picture(for: $0) },
+                ownPhoto: context.photoData,
+                size: 112,
+                ownPhotoSize: 92,
+                presentation: .plain
+            )
+            .frame(width: 86, height: 112)
+            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                Text(WatchNameFormatting.displayTitle(brand: watch.brand, model: watch.model))
+                    .font(AppTheme.Typography.headline)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                Text("Compare listings and see a current asking-price range.")
+                    .font(AppTheme.Typography.feedMeta)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .lineSpacing(3)
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("paywall-scan-watch")
     }
 
     private var selectedPricing: PricingCatalog.PlanPricing {
@@ -137,6 +185,7 @@ struct PaywallView: View {
     }
 
     private var title: String {
+        if placement == .scanPrice { return "What’s it worth?" }
         let answers = appState.onboarding.answers
         return PaywallCopy.title(goal: answers.watchIntent == .want ? .nextGrail : answers.goal)
     }
@@ -159,6 +208,10 @@ struct PaywallView: View {
     }
 
     private func presentRescueOrFinish() {
+        if placement == .scanPrice {
+            finishFree()
+            return
+        }
         if PaywallFlow.destinationAfterPrimaryClose(rescueOfferedThisSession: rescueOfferedThisSession) == .free {
             finishFree()
             return

@@ -1,7 +1,9 @@
+import type { TextSearchConfig } from "./scan/text_search.ts";
 import { logStructured } from "./http.ts";
 import type { EbayConfig } from "./scan/ebay.ts";
 import type { LookupConfig } from "./scan/lookup.ts";
-import { AiError, type PhotoPages, type Reading, readTraits, scanVendor } from "./scan/read.ts";
+import type { FollowUpTalk } from "./scan/follow_up.ts";
+import { AiError, type CasebackPhoto, type PhotoPages, type Reading, readTraits, scanVendor } from "./scan/read.ts";
 
 type Env = (name: string) => string | undefined;
 const fromDeno: Env = (name) => Deno.env.get(name)?.trim() || undefined;
@@ -63,14 +65,24 @@ export function lookupConfig(env: Env = fromDeno): LookupConfig | undefined {
   return key ? { key, timeoutMs: 8_000, fetchFn: aiFetch(env) } : undefined;
 }
 
+export function textSearchConfig(env: Env = fromDeno): TextSearchConfig | undefined {
+  const openaiKey = env("OPENAI_API_KEY");
+  return openaiKey ? { openaiKey, model: priceAiConfig(env).model, timeoutMs: 15_000, fetchFn: aiFetch(env) } : undefined;
+}
+
+/** Off unless a project asks for it. A kept photo still goes with the daily sweep. */
+export const keepFailedScanPhotos = (env: Env = fromDeno): boolean => env("SCAN_KEEP_FAILED_PHOTOS") === "true";
+
 export async function readPhoto(
   photo: { readonly mime: string; readonly bytes: Uint8Array },
   ocr: readonly string[],
   config: ScanAiConfig,
   pages?: PhotoPages,
+  talk?: FollowUpTalk,
+  caseback?: CasebackPhoto,
 ): Promise<ScanReading> {
   const read = async (model: string, fallbackUsed: boolean): Promise<ScanReading> => ({
-    ...await readTraits(photo, ocr, { ...config, model }, pages),
+    ...await readTraits(photo, ocr, { ...config, model }, pages, talk, caseback),
     provider: model.includes("/") ? "openrouter" : "openai",
     fallbackUsed,
   });

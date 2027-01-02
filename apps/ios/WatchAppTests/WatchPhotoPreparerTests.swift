@@ -121,6 +121,49 @@ final class WatchPhotoPreparerTests: XCTestCase {
         XCTAssertEqual(PhotoCheckLimits.jpegQuality, 0.78)
     }
 
+    func testAdjustedCropMatchesPreviewAndCannotExposeEmptyPixels() {
+        for size in [CGSize(width: 1200, height: 800), CGSize(width: 600, height: 1600)] {
+            for zoom: CGFloat in [0.5, 1, 2, 4, 8] {
+                for offset: CGFloat in [-10, 0, 10] {
+                    let crop = ScanPhotoCrop(zoom: zoom, offset: CGSize(width: offset, height: -offset))
+                    let rect = crop.sourceRect(image: size)
+                    XCTAssertTrue(CGRect(origin: .zero, size: size).contains(rect))
+                    XCTAssertEqual(rect.width, rect.height, accuracy: 0.001)
+                    XCTAssertGreaterThan(rect.width, 0)
+                }
+            }
+        }
+        let crop = ScanPhotoCrop(zoom: 2, offset: CGSize(width: 0.5, height: 0))
+        XCTAssertEqual(crop.sourceRect(image: CGSize(width: 800, height: 1200)), CGRect(x: 0, y: 400, width: 400, height: 400))
+    }
+
+    func testUserCropSurvivesRotationAndPreparation() async throws {
+        let image = draw(CGSize(width: 800, height: 400)) { context in
+            UIColor.blue.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 800, height: 400))
+            UIColor.red.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 400, height: 400))
+        }
+        let rotated = ScanPhotoCrop.rotated(image)
+        XCTAssertEqual(rotated.size, CGSize(width: 400, height: 800))
+        let crop = ScanPhotoCrop(offset: CGSize(width: 0, height: 0.5))
+        let jpeg = try XCTUnwrap(crop.jpeg(from: rotated))
+        let prepared = await WatchPhotoPreparer.prepare(jpeg, reticle: nil, preservesCrop: true)
+        let saved = try XCTUnwrap(prepared)
+        let result = try XCTUnwrap(UIImage(data: saved.jpeg))
+        XCTAssertEqual(result.size, CGSize(width: 400, height: 400))
+        XCTAssertEqual(saved.source, .library)
+        let color = try centerColor(result)
+        XCTAssertGreaterThan(color.red, 230)
+        XCTAssertLessThan(color.blue, 25)
+    }
+
+    func testEvidenceCopyNeverConfirmsAGuessedReference() {
+        XCTAssertEqual(ScanEvidenceCopy.summary(modelID: "datejust", reference: nil), "Model identified · Reference unconfirmed")
+        XCTAssertEqual(ScanEvidenceCopy.summary(modelID: nil, reference: nil), "Watch described · Not in the catalog")
+        XCTAssertEqual(ScanEvidenceCopy.summary(modelID: "datejust", reference: "126300"), "Reference recorded · 126300")
+    }
+
     // MARK: Helpers
 
     private func pixels(_ size: Int, _ value: (Int, Int) -> UInt8) -> WatchPhotoPreparer.GrayPixels {

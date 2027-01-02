@@ -35,9 +35,7 @@ struct WishlistWatch: Hashable {
         model = watch.model ?? ""
         reference = watch.reference ?? ""
         artworkStyle = watch.artworkStyle
-        sample = WatchCatalog.references.first {
-            WishlistDiscovery.matches(brand: watch.brand, model: watch.model, reference: watch.reference, sample: $0)
-        }
+        sample = WatchCatalog.listed(brand: watch.brand, model: watch.model, reference: watch.reference)
         itemID = nil
     }
 
@@ -70,7 +68,7 @@ struct WishlistWatch: Hashable {
             estimatedPriceCents: targetCents,
             notes: WishlistForm.trimmedNotes(notes ?? ""),
             artworkStyle: artworkStyle,
-            catalogID: sample?.id
+            catalogID: sample?.catalogID
         )
     }
 

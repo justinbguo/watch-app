@@ -110,6 +110,20 @@ final class AppStateTrackTests: XCTestCase {
         XCTAssertEqual(state.profile.displayName, "Sam Lee")
     }
 
+    func testScanPaywallContextCannotLeakIntoAnotherPaywall() {
+        let context = ScanPaywallContext(identification: .manual, photoData: Data([1, 2, 3]))
+        state.presentPaywall(.scanPrice, scanContext: context)
+        XCTAssertEqual(state.scanPaywallContext?.photoData, context.photoData)
+        state.finishPaywall()
+        XCTAssertNil(state.scanPaywallContext)
+        XCTAssertNil(state.paywallPlacement)
+
+        state.presentPaywall(.scanPrice, scanContext: context)
+        state.presentPaywall(.settingsUpgrade)
+        XCTAssertNil(state.scanPaywallContext)
+        XCTAssertEqual(state.paywallPlacement, .settingsUpgrade)
+    }
+
     func testPaywallActionsPublishTheirChanges() {
         assertPublishes("present", event: "paywall_viewed") { state.presentPaywall(.settingsUpgrade) }
         XCTAssertEqual(state.paywallPlacement, .settingsUpgrade)
@@ -118,6 +132,32 @@ final class AppStateTrackTests: XCTestCase {
         assertPublishes("continue free") { state.continueFree() }
         assertPublishes("restore") { state.restorePurchases() }
         assertPublishes("dismiss") { state.paywallPlacement = nil }
+    }
+
+    func testScanPaywallDismissalDoesNotTreatCachedPaidAccessAsAPurchase() {
+        state.setTesterPlan(.standardAnnual)
+        state.presentPaywall(.scanPrice)
+        state.finishPaywall()
+        XCTAssertTrue(state.entitlementState.grantsPaidAccess)
+        XCTAssertFalse(state.scanPricePaywallUnlocked)
+    }
+
+    func testScanPaywallResumesOnlyAfterPurchaseOrRestoreInThatPresentation() async {
+        state.presentPaywall(.scanPrice)
+        let purchased = await state.purchase(plan: .standardAnnual)
+        XCTAssertTrue(purchased)
+        state.finishPaywall()
+        XCTAssertTrue(state.scanPricePaywallUnlocked)
+
+        state.presentPaywall(.scanPrice)
+        XCTAssertFalse(state.scanPricePaywallUnlocked)
+        let restored = await state.restorePurchasesFromStore()
+        XCTAssertTrue(restored)
+        state.finishPaywall()
+        XCTAssertTrue(state.scanPricePaywallUnlocked)
+
+        state.presentPaywall(.settingsUpgrade)
+        XCTAssertFalse(state.scanPricePaywallUnlocked)
     }
 
     func testMessagingPublishesItsChanges() throws {

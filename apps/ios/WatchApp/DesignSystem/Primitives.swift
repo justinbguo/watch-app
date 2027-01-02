@@ -1,5 +1,77 @@
 import SwiftUI
 
+/// A watch's maker and model share one hierarchy across scan, detail, and purchase context.
+struct GalleryWatchIdentity: View {
+    var brand: String?
+    var model: String?
+    var centered = false
+    var font: Font = AppTheme.Typography.galleryModel
+    var accessibilityID: String? = nil
+
+    var body: some View {
+        Text(WatchNameFormatting.displayTitle(brand: brand, model: model))
+            .font(font)
+            .tracking(AppTheme.Tracking.title)
+            .foregroundStyle(AppTheme.Color.textPrimary)
+            .multilineTextAlignment(centered ? .center : .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier(accessibilityID ?? "")
+    }
+}
+
+/// A short, aligned evidence row instead of a comma-separated description.
+struct GalleryFactRow: View {
+    struct Fact: Identifiable {
+        let title: String
+        let value: String
+        var id: String { title }
+    }
+    let facts: [Fact]
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(spacing: AppTheme.Space.sm) {
+            HairlineDivider()
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppTheme.Space.md))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: AppTheme.Space.md))
+            layout {
+                ForEach(facts) { fact in
+                    VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
+                        Text(fact.value)
+                            .font(AppTheme.Typography.sectionTitle)
+                            .foregroundStyle(AppTheme.Color.textPrimary)
+                        Text(fact.title)
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            HairlineDivider()
+        }
+    }
+}
+
+/// Brand and model form one title with equal size, weight and color.
+struct GalleryWatchCaption: View {
+    var brand: String?
+    var model: String?
+    var compact = false
+
+    var body: some View {
+        Text(WatchNameFormatting.displayTitle(brand: brand, model: model))
+            .font(compact ? AppTheme.Typography.editorialCardTitleCompact : AppTheme.Typography.editorialCardTitle)
+            .foregroundStyle(AppTheme.Color.textPrimary)
+            .lineLimit(2)
+            .frame(maxWidth: .infinity, minHeight: compact ? 32 : 38, alignment: .topLeading)
+    }
+}
+
 /// Compact filter pill. Selected state uses a flat emerald fill and a white label.
 struct CompactFilterPill: View {
     let title: String
@@ -324,6 +396,7 @@ struct EditorialRailTab: View {
 
 /// Horizontal Editorial Rail. Used for Collection timeframes and sort.
 struct EditorialRailRow<Option: Identifiable & Hashable>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let options: [Option]
     @Binding var selection: Option
     var title: (Option) -> String
@@ -332,7 +405,7 @@ struct EditorialRailRow<Option: Identifiable & Hashable>: View {
 
     var body: some View {
         Group {
-            if fillsWidth {
+            if fillsWidth && !typeSize.isAccessibilitySize {
                 HStack(spacing: AppTheme.Space.sm) {
                     ForEach(options) { option in
                         EditorialRailTab(
@@ -443,6 +516,7 @@ struct StudioWatchTile<Artwork: View>: View {
 /// Editorial floating caption under a studio tile: quiet title, mono price, and optional gain/loss delta.
 struct EditorialFloatingCaption: View {
     let title: String
+    var brand: String? = nil
     var priceText: String
     var deltaText: String? = nil
     var deltaCents: Int? = nil
@@ -452,14 +526,15 @@ struct EditorialFloatingCaption: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
-            Text(title)
-                .font(compact ? AppTheme.Typography.editorialCardTitleCompact : AppTheme.Typography.editorialCardTitle)
-                .tracking(AppTheme.Tracking.tight)
-                .foregroundStyle(AppTheme.Color.textPrimary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if let brand {
+                GalleryWatchCaption(brand: brand, model: title, compact: compact)
+            } else {
+                Text(title)
+                    .font(compact ? AppTheme.Typography.editorialCardTitleCompact : AppTheme.Typography.editorialCardTitle)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, minHeight: compact ? 32 : 38, alignment: .topLeading)
+            }
             LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }, lockSize: compact ? 9 : 10) {
                 Text(priceText)
                     .font(hasPrice

@@ -270,39 +270,6 @@ final class OnboardingFlowTests: XCTestCase {
 }
 
 final class WatchScanFlowTests: XCTestCase {
-    func testIdentifyStepsAdvanceInOrderAndFinish() {
-        XCTAssertEqual(
-            WatchScanIdentifyProgress.steps.map(\.title),
-            ["Analyzing image", "Identifying the watch", "Estimating its value"]
-        )
-        XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .analyzingImage, completedCount: 0), .active)
-        XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .identifyingWatch, completedCount: 0), .pending)
-        XCTAssertEqual(WatchScanIdentifyProgress.advancing(completedCount: 0), 1)
-        XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .analyzingImage, completedCount: 1), .done)
-        XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .identifyingWatch, completedCount: 1), .active)
-        XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .estimatingValue, completedCount: 2), .active)
-        XCTAssertEqual(WatchScanIdentifyProgress.advancing(completedCount: 2), 3)
-        XCTAssertEqual(WatchScanIdentifyProgress.phase(for: .estimatingValue, completedCount: 3), .done)
-        XCTAssertEqual(WatchScanIdentifyProgress.advancing(completedCount: 9), 3)
-    }
-
-    func testReelKeepsOneSpeedThenStopsOnTheAnswer() {
-        var motion = ReelMotion()
-        XCTAssertEqual(motion.position(at: 7.3), 7.3 * ReelMotion.speed, accuracy: 0.001, "A slow scan never changes the speed")
-        motion.land(at: 7.3)
-        let frame = 1.0 / 60
-        var last = motion.position(at: 7.3), step = ReelMotion.speed * frame, time = 7.3
-        while !motion.hasStopped(at: time) {
-            time += frame
-            let next = motion.position(at: time)
-            XCTAssertGreaterThanOrEqual(next, last)
-            XCTAssertLessThanOrEqual(next - last, step + 0.001, "It only slows down, with no jump where the slowdown starts")
-            (step, last) = (next - last, next)
-        }
-        XCTAssertEqual(last, Double(motion.landingSlot ?? 0))
-        XCTAssertGreaterThan(motion.landingSlot ?? 0, Int(7.3 * ReelMotion.speed) + 3, "The answer is set while it is off screen")
-    }
-
     func testEveryNoteTagSitsInOneSection() {
         XCTAssertEqual(Set(WatchNoteTag.all).count, WatchNoteTag.all.count)
         XCTAssertTrue(Set(WatchNoteTag.all).isDisjoint(with: WatchCondition.standard))

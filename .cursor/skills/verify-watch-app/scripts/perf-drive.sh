@@ -9,6 +9,12 @@ DD="${1:?derived data dir}"
 SUPABASE_DIR="${2:?folder of a running local Supabase}"
 RUNS="${3:-5}"
 OUT="${4:-/tmp/perf-drive}"
+ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
+# Always acquire backend before simulator when an operation needs both.
+if ! python3 "$ROOT/scripts/with-backend-lock.py" --check-held; then
+  exec python3 "$ROOT/scripts/with-backend-lock.py" bash "$0" "$@"
+fi
+. "$(dirname "$0")/verify-lock.sh"
 UDID="${WATCH_SIM_UDID:-$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')}"
 XCTESTRUN="$(ls "$DD"/Build/Products/*.xctestrun | head -1)"
 

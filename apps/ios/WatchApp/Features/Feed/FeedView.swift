@@ -94,7 +94,7 @@ struct FeedView: View {
                 title: \.rawValue,
                 accessibilityID: { $0 == .forYou ? "feed-tab-for-you" : "feed-tab-following" }
             )
-            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.horizontal, AppTheme.Space.screenHorizontal)
             .onChange(of: section) { _, section in
                 appState.track("feed_section_changed", properties: ["section": section.rawValue])
             }
@@ -205,7 +205,7 @@ struct FeedView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, AppTheme.Space.md)
+                    .padding(.horizontal, AppTheme.Space.screenHorizontal)
                     .padding(.top, AppTheme.Space.sm)
                     .padding(.bottom, AppTheme.Space.md)
                     .id(Self.feedScrollTopID)

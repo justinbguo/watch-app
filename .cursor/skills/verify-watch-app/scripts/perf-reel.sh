@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Main-thread load while the scan reel waits for its answer, on a scripted 9 s scan. No server and no network.
+# Main-thread load while photo identification waits for its answer, on a scripted 9 s scan. No server and no network.
 #   perf-reel.sh <derived data dir> [runs] [out dir]
 # Build first: xcodebuild build-for-testing -derivedDataPath <dir>. The scripted scan needs a Debug build.
 # Prints per run: main-thread busy ms, total ms, busy percent.
@@ -8,6 +8,7 @@ set -euo pipefail
 DD="${1:?derived data dir}"
 RUNS="${2:-3}"
 OUT="${3:-/tmp/perf-reel}"
+. "$(dirname "$0")/verify-lock.sh"
 UDID="${WATCH_SIM_UDID:-$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')}"
 XCTESTRUN="$(ls "$DD"/Build/Products/*.xctestrun | head -1)"
 

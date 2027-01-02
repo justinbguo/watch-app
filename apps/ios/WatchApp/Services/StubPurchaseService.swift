@@ -18,6 +18,9 @@ final class StubPurchaseService: PurchaseServing, @unchecked Sendable {
 
     func purchase(productID: String) async throws -> PurchaseOutcome {
         try await loadProducts()
+        if LaunchConfiguration.delaysTestPurchase {
+            try await Task.sleep(nanoseconds: 5_000_000_000)
+        }
         if let purchaseError { throw purchaseError }
         if let purchaseResult { return purchaseResult }
         guard let mapped = PricingCatalog.planAndOffer(forProductID: productID) else {

@@ -1,0 +1,32 @@
+[
+  {
+    "stage": "reading",
+    "source": "/tmp/watch-app-verify/20270102-095743/screens/F6035394-FCBB-4BFF-B068-A8BA805F3251.png",
+    "name": "atelier-reading-dark_0_2C663334-81C3-4242-BFD6-A8B66AB23B2D.png"
+  },
+  {
+    "stage": "reveal",
+    "source": "/tmp/watch-app-verify/20270102-095743/screens/F2DC8B39-A80A-4F5A-BC36-15AEF77C6987.png",
+    "name": "atelier-reveal-dark_0_75924235-393D-4BFF-B836-199D5F60DC31.png"
+  },
+  {
+    "stage": "price-search",
+    "source": "/tmp/watch-app-verify/20270102-095743/screens/AF4EAB1A-3733-484A-B8D1-48729F4FF35D.png",
+    "name": "atelier-price-search-dark_0_2115796A-0738-4268-BE85-6721EFC70251.png"
+  },
+  {
+    "stage": "price-result",
+    "source": "/tmp/watch-app-verify/20270102-095743/screens/240361D8-2CF6-473B-8B23-7866108C8533.png",
+    "name": "atelier-price-result-dark_0_27DE21A6-193B-4CBF-A65C-5FF19BE4FF4E.png"
+  },
+  {
+    "stage": "ownership",
+    "source": "/tmp/watch-app-verify/20270102-095743/screens/5B071511-4D33-4974-8EBB-D94D40910582.png",
+    "name": "atelier-ownership-dark_0_70BED9B6-DDE0-44AE-9665-5FD90586C54F.png"
+  },
+  {
+    "stage": "saved",
+    "source": "/tmp/watch-app-verify/20270102-095743/screens/F3D7EAC3-4C90-4CD2-8BCC-8EDC4820C27D.png",
+    "name": "atelier-saved-dark_0_4D109A45-86DA-4463-A518-A00CFE06ACA0.png"
+  }
+]

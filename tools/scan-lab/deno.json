@@ -1,7 +1,15 @@
 {
-  "exclude": ["data"],
+  "exclude": [
+    "data"
+  ],
   "tasks": {
-    "test": "deno check *.ts && deno test"
+    "test": "deno check *.ts && deno test",
+    "exa:plan": "deno run exa-lab.ts",
+    "exa:lookup": "deno run --env-file=../../.env --allow-env=EXA_API_KEY,OPENAI_API_KEY,AI_PRICE_MODEL --allow-write=data/exa --allow-net=api.exa.ai,api.openai.com exa-lab.ts --live",
+    "exa:smoke": "deno run --env-file=../../.env --allow-env=EXA_API_KEY,OPENAI_API_KEY,AI_PRICE_MODEL --allow-write=data/exa --allow-net=api.exa.ai,api.openai.com exa-lab.ts --live",
+    "exa:compare": "deno run --env-file=../../.env --allow-env=EXA_API_KEY,OPENAI_API_KEY,AI_PRICE_MODEL --allow-write=data/exa --allow-net=api.exa.ai,api.openai.com exa-lab.ts --live --provider both",
+    "exa:sources": "deno run --env-file=../../.env --allow-env=EXA_API_KEY --allow-read=data/exa --allow-write=data/exa --allow-net=api.exa.ai exa-sources.ts",
+    "exa:sold": "deno run --env-file=../../.env --allow-env=EXA_API_KEY --allow-read=data/exa --allow-write=data/exa --allow-net=api.exa.ai exa-sold.ts"
   },
   "imports": {
     "@std/encoding/base64": "jsr:@std/encoding@1.0.11/base64"

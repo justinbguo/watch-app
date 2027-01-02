@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import { MODELS } from "./models.ts";
 import { colorsIn, isOtherColor, isOtherEdition } from "./looks.ts";
-import { findPrice, isSoldAs, type Listing, priceFrom, priceKey, type PriceSubject, reportListings, storable, storableChecked, type VersionPrice, type VersionPrices } from "./price.ts";
+import { findPrice, isSoldAs, type Listing, priceFrom, priceKey, priceSubject, type PriceSubject, reportListings, storable, storableChecked, type VersionPrice, type VersionPrices } from "./price.ts";
 
 const T80: PriceSubject = { brand: "Timex", name: "T80", case_material: "steel" };
 const l = (n: number, price: number, over: Partial<Listing> = {}): Listing => ({
@@ -72,6 +72,7 @@ Deno.test("a name joins the list only when separate sellers use it for a watch w
   assertEquals(named("Casio", "SSQ", ssq), false);
   assertEquals(named("Timex", "80", Array(3).fill("Timex 80 watch")), false);
   assertEquals(named("Timex", "Steel", Array(3).fill("Timex steel watch")), false);
+  assertEquals(named("Seiko", "Seiko Automatic Power Reserve", Array(3).fill("Seiko Automatic Power Reserve watch")), false);
   // A word from the dial of a watch we have is not a new model.
   assertEquals(named("Omega", "Professional", Array(3).fill("Omega Speedmaster Professional 42mm")), false);
 });
@@ -542,4 +543,87 @@ Deno.test("storableChecked strips eBay and international eBay or blocked sites f
     { listing: l(4, 100, { url: "https://www.jomashop.com/watch-1.html" }), dropped: null },
   ]);
   assertEquals(kept.map((c) => c.listing.url), ["https://www.jomashop.com/watch-1.html"]);
+});
+
+const QP: PriceSubject = {
+  brand: "Jaeger-LeCoultre", name: "Master Control", case_material: "steel", isBroad: true, features: ["perpetual calendar"],
+};
+const qp = (n: number, price: number, title: string) => l(n, price, { title: `Jaeger-LeCoultre ${title}` });
+
+Deno.test("a perpetual calendar is priced only from perpetual calendars and listings of its reference", () => {
+  const p = priceFrom(QP, [
+    qp(1, 43000, "Master Control Perpetual Calendar Q4178180"),
+    qp(2, 45000, "Master Control Chronometre Perpetual Calendar Q4178180 39mm"),
+    qp(3, 46000, "Master Control Q4178180"),
+    qp(4, 9000, "Master Control Date"),
+    qp(5, 27000, "Master Control Perpetual Calendar Q149842A"),
+  ], pages);
+  assertEquals([p.estimate?.value_cents, p.estimate?.basis], [4500000, "listings"]);
+  assertEquals(p.checked.map((c) => c.dropped), [null, null, null, "other_version", "other_version"]);
+});
+
+Deno.test("a plain watch is not priced from its chronograph or perpetual calendar", () => {
+  const plain: PriceSubject = { brand: "Jaeger-LeCoultre", name: "Master Control", case_material: "steel", isBroad: true };
+  const p = priceFrom(plain, [
+    qp(1, 9000, "Master Control Date"), qp(2, 9500, "Master Control"), qp(3, 10000, "Master Control"),
+    qp(4, 15000, "Master Control Chronograph"), qp(5, 30000, "Master Control Perpetual Calendar"),
+  ], pages);
+  assertEquals(p.checked.map((c) => c.dropped), [null, null, null, "other_version", "other_version"]);
+});
+
+Deno.test("chronograph narrows the listings only when enough sellers say it", () => {
+  const chrono: PriceSubject = { brand: "Casio", name: "Edifice", case_material: "steel", isBroad: true, features: ["chronograph"] };
+  const titled = (n: number, price: number, title: string) => l(n, price, { title: `Casio Edifice ${title}` });
+  const one = [titled(1, 100, "Chronograph"), titled(2, 110, "watch"), titled(3, 120, "watch")];
+  assertEquals(priceFrom(chrono, one, pages).listings.length, 3);
+  const enough = [...one, titled(4, 105, "Chronograph"), titled(5, 115, "Chrono")];
+  assertEquals(priceFrom(chrono, enough, pages).listings.length, 3);
+});
+
+Deno.test("a complication is read from the photo unless the name or brand always has it", () => {
+  const read = (brand: string, model_family: string, complications: string[]) =>
+    priceSubject({ kind: "unlisted", brand, name: model_family } as never, {
+      brand, model_family, variant: "", complications, visible_dial_text: [], optional_candidate_refs: [],
+      dial_color: "blue", case_material: "steel",
+    } as never, null, null)?.features;
+  assertEquals(read("Jaeger-LeCoultre", "Master Control", ["perpetual calendar", "moonphase"]), ["perpetual calendar"]);
+  assertEquals(read("Omega", "Speedmaster", ["chronograph"]), undefined);
+  assertEquals(read("Citizen", "Attesa", ["perpetual calendar", "world time"]), ["world time"]);
+  assertEquals(read("Rolex", "Datejust", ["Oyster Perpetual", "date"]), undefined);
+  assertEquals(priceKey(QP) === priceKey({ ...QP, features: undefined }), false);
+});
+
+/** The lookup answers with pages, the listing search with listings, and every page counts as opened. */
+function looker(stated: { url: string; reference: string }[], listings: Listing[]) {
+  const asked: string[] = [];
+  const fetchFn = ((_: unknown, init: RequestInit) => {
+    const body = JSON.parse(String(init.body)), isLookUp = body.text.format.name === "pages";
+    asked.push(body.input);
+    const rows = isLookUp ? { pages: stated } : { listings };
+    return Promise.resolve(Response.json({
+      output: [
+        { type: "web_search_call", action: { type: "search", sources: [...stated, ...listings].map((x) => ({ url: x.url })) } },
+        { type: "message", content: [{ text: JSON.stringify(rows) }] },
+      ],
+      usage: { input_tokens: 0, output_tokens: 0 },
+    }));
+  }) as typeof fetch;
+  return { asked, find: () => findPrice(QP, { model: "gpt-6-luna", openaiKey: "k", fetchFn }) };
+}
+
+Deno.test("a rare watch's reference is looked up, then searched for, once two sites agree", async () => {
+  const listed = [
+    qp(1, 43000, "Master Control Q4178180"), qp(2, 45000, "Master Control Q4178180"),
+    qp(3, 46000, "Master Control Q4178180"),
+  ];
+  const stated = [{ url: "https://maker.com/w", reference: "Q4178180" }, { url: "https://dealer.com/w", reference: "q4178180" }];
+  const two = looker(stated, listed);
+  const found = await two.find();
+  assertEquals([found.estimate?.value_cents, found.estimate?.basis, two.asked.length], [4500000, "listings", 2]);
+  assertEquals(two.asked[1]!.includes("reference Q4178180"), true);
+  assertEquals(found.usd, 0.02);
+  // One site is not agreement, so listings that print only that reference do not count.
+  const one = looker(stated.slice(0, 1), listed);
+  assertEquals((await one.find()).estimate, null);
+  assertEquals(one.asked.some((input) => input.includes("reference Q4178180")), false);
 });

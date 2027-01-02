@@ -51,6 +51,8 @@ struct WishlistDetailView: View {
             valueCents: watch.marketValueCents,
             locksMarketPrices: appState.locksMarketPrices,
             onUnlockPrices: { appState.presentPaywall(.priceLock) },
+            missingValueText: WatchValueCopy.none,
+            hasHistory: !marketHistory.isEmpty,
             points: { range in
                 PortfolioAggregator.marketSeries(marketHistory, range: range)
             },
@@ -66,6 +68,7 @@ struct WishlistDetailView: View {
                 reference: watch.reference,
                 slug: watch.sample?.id,
                 isOwned: false,
+                picture: watch.sample?.picture,
                 size: AppTheme.Layout.watchDetailHero,
                 presentation: .hero
             )
@@ -74,7 +77,7 @@ struct WishlistDetailView: View {
                 isSaved: saved != nil,
                 watchName: displayName,
                 accessibilityID: "wishlist-detail-heart",
-                foreground: AppTheme.WatchStage.ink,
+                foreground: AppTheme.Color.textPrimary,
                 action: toggleSaved
             )
         } content: {
@@ -133,8 +136,7 @@ struct WishlistDetailView: View {
            !remote.series.isEmpty {
             return remote.series
         }
-        let cents = watch.marketValueCents ?? sample.estimatedMarketValueCents
-        return SampleWatchCatalog.twelveMonthSeries(endingAt: cents, seed: sample.id)
+        return sample.sampleSeries(endingAt: watch.marketValueCents)
     }
 
     private var fields: some View {
@@ -176,7 +178,7 @@ struct WishlistDetailView: View {
 
     @ViewBuilder
     private var specifications: some View {
-        if let sample = watch.sample {
+        if let sample = watch.sample, sample.isBuiltIn {
             VStack(spacing: 0) {
                 WatchDetailRow(title: "Case size", value: sample.caseSize)
                 WatchDetailRow(title: "Movement", value: sample.movement, showsDivider: false)

@@ -235,3 +235,41 @@ export function matchModel(read: Traits, models: Models, refs: References): Matc
   if (model.rank === 0 && !hasOwnVote && others.length === 1 && votes.length >= ENOUGH_VOTES) return sure(other);
   return choice([model, ...others], refs);
 }
+
+/** Require a complete catalog reference read by the image reader and also present in phone OCR.
+ * Never promote a guessed, partial, serial or movement number to an exact version.
+ */
+export function matchCaseback(
+  traits: Traits, models: Models, refs: References, observed: string, ocr: readonly string[], consistent = true,
+): { match: Match; reference: string | null } {
+  if (!consistent) return { match: { kind: "unknown" }, reference: null };
+  const base = matchModel(traits, models, refs);
+  const exactKey = (s: string) => plain(s).replace(/[^a-z0-9]/g, "");
+  const key = exactKey(observed);
+  // Keep token boundaries: 1234 must not match a serial 99123499. Formatting punctuation may differ.
+  const printed = ocr.some((line, index) => {
+    if (/\b(serial|s\/?n|calib(?:re|er)|movement)\b/i.test(line)) return false;
+    if (index > 0 && /^\s*(serial(?: number)?|s\/?n|calib(?:re|er)|movement)\W*$/i.test(ocr[index - 1]!)) return false;
+    const words = line.match(/[a-zA-Z0-9]+(?:[.\-/][a-zA-Z0-9]+)*/g) ?? [];
+    return words.some((word) => exactKey(word) === key) || exactKey(line) === key;
+  });
+  if (key.length < 4 || !/\d/.test(key) || !printed) return { match: base, reference: null };
+  const own = new Set(models.filter((m) => sameBrand(m.brand, traits.brand)).map((m) => m.id));
+  const hits = refs.filter((r) => own.has(r.model_id) && exactKey(r.reference) === key);
+  const ids = new Set(hits.map((r) => r.model_id));
+  if (ids.size !== 1) return { match: base, reference: null };
+  const hit = hits[0];
+  if (!hit) return { match: base, reference: null };
+  const model = models.find((m) => m.id === hit.model_id)!;
+  const named = matchModel({ ...traits, optional_candidate_refs: [] }, models, refs);
+  if (named.kind === "choose") return { match: named, reference: null };
+  if (named.kind === "sure" && named.model.id !== model.id && !isVersionOf(model, named.model)) {
+    return { match: choice([named.model, model], refs), reference: null };
+  }
+  const fits = hits.some((r) =>
+    (traits.dial_color === "unknown" || r.dial_color === "unknown" || r.dial_color === traits.dial_color) &&
+    (traits.case_material === "unknown" || r.case_material === "unknown" || r.case_material === traits.case_material)
+  );
+  if (!fits) return { match: base, reference: null };
+  return { match: { kind: "sure", model }, reference: hit.reference };
+}

@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertRejects } from "@std/assert";
-import { drawWatch, lookKey, lookOf } from "./artwork.ts";
+import { canShow, drawWatch, lookKey, lookOf } from "./artwork.ts";
 import { AiError, toBase64 } from "./read.ts";
 import type { CanonicalModel, Traits } from "./types.ts";
 
@@ -44,6 +44,20 @@ Deno.test("a look has one stable key that is safe as a file name", () => {
   assertEquals(lookKey(look), lookKey(lookOf(model.id, { ...traits, variant: "", visible_dial_text: ["x"] })));
   assert(/^[a-z0-9_.-]+$/.test(lookKey({ ...look, model_id: "../Évil/ID" })));
   assert(lookKey(look) !== lookKey({ ...look, dial_color: "black" }));
+});
+
+Deno.test("a picture stands in for the same watch read with another metal, and for no other watch", () => {
+  const t80 = { ...traits, dial_color: "silver", bezel_type: "smooth", bezel_color: "silver" } as Traits;
+  const key = lookKey(lookOf("timex-t80", { ...t80, case_material: "unknown" }));
+  const fits = (over: Partial<Traits>, k = key) => canShow(k, lookOf("timex-t80", { ...t80, ...over }));
+  assertEquals([fits({ case_material: "unknown" }), fits({}), fits({ case_material: "resin" })], [true, true, true]);
+  assertEquals([fits({ dial_color: "blue" }), fits({ strap_type: "leather" }), fits({ bezel_color: "gold" })], [false, false, false]);
+  const steel = lookKey(lookOf("timex-t80", t80));
+  assertEquals([fits({ case_material: "titanium" }, steel), fits({ case_material: "rose_gold" }, steel)], [true, false]);
+  // Without a bezel color, an unread metal could be gold.
+  const blind = { ...t80, bezel_color: "unknown" } as Traits;
+  assertEquals(canShow(lookKey(lookOf("timex-t80", { ...blind, case_material: "unknown" })), lookOf("timex-t80", blind)), false);
+  assertEquals(canShow("timex-t80.silver.steel.smooth.metal_bracelet", lookOf("timex-t80", t80)), false);
 });
 
 Deno.test("one model with two bezel colors is two pictures", () => {

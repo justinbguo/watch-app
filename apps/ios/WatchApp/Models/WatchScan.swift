@@ -1,5 +1,11 @@
 import Foundation
 
+/// Transient presentation context. The photo is never persisted with the paywall.
+struct ScanPaywallContext {
+    let identification: WatchIdentificationResult
+    let photoData: Data?
+}
+
 /// Client timings for one scan. Upload and identify share one round trip.
 struct ScanTimings: Equatable, Sendable {
     var prepareMs: Int?
@@ -38,7 +44,7 @@ struct ScanResponse: Decodable, Equatable, Sendable {
     var scanID: String
     var match: ScanMatch
     var traits: ScanTraits
-    /// `nil` when no price is known.
+    /// Legacy response field. Identification now returns `nil`; pricing has its own endpoint.
     var estimate: ScanEstimate?
     var artwork: ScanArtwork
     var modelUsed: String
@@ -47,8 +53,19 @@ struct ScanResponse: Decodable, Equatable, Sendable {
     var rationale: String? = nil
     /// A curated model fact. `nil` when the server sent none.
     var funFact: String? = nil
+    /// A complete catalog reference read from the back and corroborated by phone OCR.
+    var observedReference: String? = nil
+    /// True when likely versions differ in value, so the number on the caseback would help.
+    var needsCaseback: Bool? = nil
+    /// True when a question could narrow the model.
+    var canFollowUp: Bool? = nil
+    /// Only in the answer to a follow-up. `nil` when nothing useful is left to ask.
+    var question: ScanQuestion? = nil
 
     enum CodingKeys: String, CodingKey {
+        case needsCaseback = "needs_caseback"
+        case canFollowUp = "can_follow_up"
+        case question
         case scanID = "scan_id"
         case match
         case traits
@@ -58,6 +75,44 @@ struct ScanResponse: Decodable, Equatable, Sendable {
         case quotaRemaining24h = "quota_remaining_24h"
         case rationale
         case funFact = "fun_fact"
+        case observedReference = "observed_reference"
+    }
+}
+
+/// One question about this watch. The screen adds `Type it` and `Not sure`.
+struct ScanQuestion: Decodable, Equatable, Sendable {
+    var text: String
+    var options: [String]
+    /// `back` has no options. A photo of the back answers it.
+    var kind: String? = nil
+
+    var asksForBack: Bool { kind == "back" }
+}
+
+struct ScanQuestionAnswer: Encodable, Equatable, Sendable {
+    /// The server refuses a longer answer.
+    static let maxLength = 120
+    /// What the server hears when a photo is the answer.
+    static let photoOfBack = "Photo of the back"
+
+    var question: String
+    /// Empty when the person was not sure.
+    var answer: String
+}
+
+/// How the app came to know a reference. The raw values are the server's.
+enum ReferenceSource: String, Codable, Hashable, Sendable {
+    case typed
+    /// Picked from the likely references.
+    case suggested
+    /// Read in a photo of the watch.
+    case photo
+
+    func caption(for reference: String) -> String {
+        switch self {
+        case .typed, .suggested: "Reference \(reference), confirmed by you"
+        case .photo: "Reference \(reference), read from your photo"
+        }
     }
 }
 
@@ -88,6 +143,10 @@ enum ScanMatch: Decodable, Equatable, Sendable {
             // A newer server can add kinds. The unknown screen still offers every way forward.
             self = .unknown
         }
+    }
+
+    var isChoice: Bool {
+        if case .choose = self { true } else { false }
     }
 
     var kindName: String {
@@ -260,7 +319,7 @@ struct PriceTicket: Codable, Hashable, Sendable {
     var scanID: String
     /// `nil` for a watch that is not on our list.
     var modelID: String?
-    /// The reference the person typed. `nil` asks for the typical range of the model.
+    /// The reference chosen by the person or corroborated from the caseback. `nil` asks for the typical range of the model.
     var reference: String?
 
     enum CodingKeys: String, CodingKey {
@@ -339,6 +398,13 @@ enum ScanFailure: String, Error, Equatable, Sendable {
     ]
 }
 
+/// Progress through a photo scan requires artwork that can actually be displayed.
+enum ScanPictureState: Equatable {
+    case generating
+    case ready
+    case failed
+}
+
 /// Where a scanned watch gets its picture. Saved on the watch, on this phone only: the server has no column for it.
 struct WatchPicture: Codable, Hashable, Sendable {
     /// Catalog id of a bundled cutout with this exact look.
@@ -376,9 +442,11 @@ struct ScanDetails: Codable, Hashable, Sendable {
     var pricedOn: String?
     var hasOtherColors: Bool?
     var picture: WatchPicture
-    /// The reference the person typed.
+    /// The reference chosen by the person or corroborated from the caseback.
     var reference: String?
-    /// The price that came with the scan. It comes from similar watches, not a known version.
+    var referenceSource: ReferenceSource? = nil
+    var needsCaseback: Bool? = nil
+    /// The model price from the explicit lookup, retained while a reference is priced.
     var scanEstimate: ScanEstimate?
     /// True while the shown price comes from similar watches instead of a known version.
     var isTypicalPrice: Bool?
@@ -403,7 +471,7 @@ enum ScanAnswer {
     static func identification(from response: ScanResponse) -> WatchIdentificationResult? {
         switch response.match {
         case .sure(let model):
-            return known(
+            let result = known(
                 brand: model.brand,
                 name: model.name,
                 modelID: model.id,
@@ -411,6 +479,11 @@ enum ScanAnswer {
                 estimate: response.estimate,
                 response: response
             )
+            guard let reference = response.observedReference, !reference.isEmpty else { return result }
+            // A model-wide estimate must not masquerade as this observed reference's price.
+            var exact = result.choosing(reference: reference).withoutPrice()
+            exact.scan?.scanEstimate = nil
+            return exact
         case .unlisted(let brand, let name):
             return WatchIdentificationResult(
                 brand: brand,
@@ -479,6 +552,7 @@ enum ScanAnswer {
                 modelAliases: aliases,
                 traits: response.traits,
                 picture: picture(bundledID: bundled, artwork: response.artwork, scanID: response.scanID, modelID: modelID),
+                needsCaseback: response.needsCaseback,
                 scanEstimate: estimate,
                 rationale: response.rationale,
                 funFact: response.funFact
@@ -503,7 +577,24 @@ enum ScanAnswer {
     }
 }
 
+/// Pricing is an explicit second step, including for existing subscribers.
+enum ScanPricingStep: Equatable {
+    case identification, paywall, price, saveOnly
+
+    static func afterRequest(hasPaidAccess: Bool) -> Self { hasPaidAccess ? .price : .paywall }
+    static func afterPaywall(didUnlock: Bool) -> Self { didUnlock ? .price : .saveOnly }
+}
+
 extension WatchIdentificationResult {
+    /// Discards legacy scan estimates until the collector explicitly requests pricing.
+    func identificationOnly() -> WatchIdentificationResult {
+        var copy = withoutPrice()
+        copy.historicalSeries = []
+        copy.scan?.scanEstimate = nil
+        copy.scan?.sampleCount = nil
+        return copy
+    }
+
     func priced(_ estimate: ScanEstimate?) -> WatchIdentificationResult {
         guard let estimate, estimate.valueCents > 0 else { return self }
         var copy = self

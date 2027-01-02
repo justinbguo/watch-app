@@ -38,13 +38,12 @@
 ## Local verification
 
 ```bash
-supabase start
-supabase db reset
-./supabase/scripts/verify-db.sh
-(cd supabase/functions && deno check */index.ts _shared && deno test --allow-env _shared)
-(cd tools/scan-lab && deno test)
-./supabase/scripts/verify-functions.sh
+make backend-start
+make check SCOPE=backend
+make check SCOPE=db
 ```
+
+The database scope resets **local** data, replays the seed, and runs SQL and HTTP checks under one shared lock. Coordinate with the backend owner first; use these wrappers across worktrees. Live performance scripts acquire the backend lock before the simulator lock. See `docs/development.md`.
 
 `verify-functions.sh` starts `ai-standin.py`, a fake OpenAI, so it needs no key and spends nothing. `LOCAL_AI_STANDIN_URL` points the functions at it. The setting does nothing on a hosted project, whose `SUPABASE_URL` is https.
 
@@ -54,13 +53,13 @@ To test on a second stack, copy `supabase/` to a folder that Docker can mount, c
 
 See `docs/decisions/0065-model-first-scan.md` for the decision and `supabase/functions/_shared/scan/types.ts` for the request and response types.
 
-`identify-watch` reserves a daily scan, reads traits with one AI model, matches them to `watch_models`, and prices the match with `estimate_watch_value` first. Online listings fill in only when that daily cache has no value. See `docs/decisions/0085-daily-price-first-and-owner-multipliers.md`.
+`identify-watch` reserves a daily scan, reads traits with one AI model, matches them to `watch_models`, and returns identity, artwork state and facts with `estimate: null`. Pricing happens only through an explicit paid `watch-price` request, which checks the daily cache before listings. See `docs/decisions/0085-daily-price-first-and-owner-multipliers.md`.
 
 With `GOOGLE_VISION_API_KEY` set, a JPEG, PNG or WebP photo up to 7 MB goes to Google Cloud Vision Web Detection only after the first read, and only when `lookupGate` finds the name unsure or the matched model's priced versions more than 10% apart. When the pages confirm a listed model, the scan answers from that read. Otherwise the AI reads the photo again with the page titles, after `reserve_ai_second_look` takes a daily-cap slot of kind `look`. A name counts only when one page contains all of its words. The AI's confidence score is not used to decide. `reserve_web_lookup` allows 1,000 searches a calendar month (`web_lookup_month` in `private.ai_limit_settings`). Searches and second looks count toward the daily cap and never use up a scan. The `ai_call` event holds `name_confidence`, `final_confidence` and `lookup` (`skipped`, `capped`, `failed`, `no_pages`, `confirmed`, `kept` or `replaced`). No key means no photo goes to Google. See `docs/decisions/0077-photo-search-for-unsure-names.md` and `docs/decisions/0080-gated-photo-search-and-cross-vendor-fallback.md`.
 
 - A failed AI call gives the scan back. Only `ok` calls and `pending` calls under 5 minutes old count against the limit.
 - `estimate_watch_value` takes the median of the latest `watch_price_daily` values. It tries references that fit the metal and dial, then the metal, then the whole model. It returns null when it has no price. The payload also carries `sample_count` and `confidence` from the daily rows.
-- After a `choose` answer, the app saves the pick in `watch_scans.chosen_model_id` and calls `estimate_watch_value` for the price.
+- After a `choose` answer, artwork generation records the picked model. Pricing waits for the collector’s explicit paid request.
 - An `unlisted` model is counted in `scan_review_queue`, and its picture is private. See Unlisted watches.
 
 `watch-artwork` draws one picture per look and shares it with everyone. A picture of an unlisted watch belongs to its scan instead.
@@ -87,7 +86,7 @@ eBay allows 5,000 searches a day. `take_ebay_call` counts each one before it is 
 
 `watch-price` also returns `report`: what the photo said, each search, and each listing with the reason it was left out. The dial color is part of the search and of the saved price. `has_other_colors` marks a price that needed other colors. The saved report never holds eBay listings, so they come back only from the search that found them. See `docs/decisions/0074-color-in-prices-and-a-price-report.md`.
 
-`scan_watch_memory` (`0012_scan_watch_memory.sql`) keeps each collector's own unlisted names: the private picture and the last price for the dial color. It is written by `watch-artwork` and `watch-price`, and read by `identify-watch`, so a rescan shows the same picture and price even after the watch is deleted. It is never shared, and account deletion removes it. Prices are still shared by brand, name, metal and dial, as before.
+`scan_watch_memory` (`0012_scan_watch_memory.sql`) keeps each collector's own unlisted names: the private picture and the last price for the dial color. It is written by `watch-artwork` and `watch-price`, and read by `identify-watch`, so a rescan can reuse the picture even after the watch is deleted. The remembered price is not returned by identification. It is never shared, and account deletion removes it. Prices are still shared by brand, name, metal and dial, as before.
 
 Scan limits live in `private.ai_limit_settings` (`0013_scan_limit_settings.sql`): 5 a day for free accounts and 50 for paid, counted over 24 hours. `deploy-staging.sh` raises the free limit to 500 on staging only, through `supabase/scripts/staging-scan-limit.sql`. Production keeps 5.
 
@@ -163,5 +162,27 @@ Do not deploy this dashboard or point it at a hosted project until Auth redirect
 3. Schedule the daily photo sweep described under Watch scan.
 4. Configure Superwall webhook URL to `https://<project-ref>.supabase.co/functions/v1/superwall-webhook`.
 5. Enable Sign in with Apple in Supabase Auth dashboard.
-6. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in the iOS build configuration.
+6. Copy `apps/ios/Secrets.xcconfig.example` to the gitignored `apps/ios/Secrets.xcconfig`, then set the server URL and public anon key there. Debug builds include it through `Configuration/Debug.xcconfig` and embed the resolved settings in Info.plist. Rebuild in Xcode; Profile → Settings → Tester controls shows the selected server. Release and test runs do not inherit this local connection.
 7. When a paid Apple Developer team is configured, add the Sign in with Apple capability (`WatchApp.entitlements`) and define `SIGN_IN_WITH_APPLE_ENABLED` in `apps/ios/project.yml` to switch `AppleSignInButton` from the Personal Team local fallback to the native `ASAuthorizationAppleIDCredential` + SHA-256 nonce flow.
+
+
+### Paired photo identification
+
+`identify-watch` accepts optional `caseback_image_base64` and `caseback_ocr_text` alongside the front photo for older-client compatibility; the current iOS photo flow requires both. Both images are validated before quota reservation, and both reach each reader invocation. A corroborated complete catalog reference returns as `observed_reference`; the client uses it as `watch-price.reference` only after paid pricing is requested. The back image and raw back OCR are transient and are not written to Storage, scan rows or analytics. See decision 0096.
+
+
+## Paid scan pricing
+
+`watch-price` calls `get_my_entitlement_summary` through the authenticated user client before reading the scan or a cached price. The RPC computes `watch_limit: null` only for effective paid access (including active trials and canceled plans still within their access period); Free/expired access receives 403 and entitlement lookup failure receives 500. No price cache, report, external listing request or AI pricing call runs before this check. Identification no longer reads an estimate for the response. Artwork remains available independently. No schema migration is required. See decision 0097.
+
+
+Integrated scan/catalog contracts (decision 0105): local migrations 0027–0030 match timebox-staging's scan evidence, `browse_watch_models`, restricted scan logs and failed-photo retention. `identify-watch` supports paired initial photos and bounded follow-up questions, typed answers and back photos; both initial and follow-up responses have `estimate: null`. `watch-price` checks effective paid access before reading cached values or invoking providers, and carries rare-complication evidence through matching without broad model fallback. Staging function deployment is limited to `identify-watch`, `watch-price`, and `watch-artwork`; it needs no schema push when versions already match. `scan-log.sh` reads private diagnostics through the authorized local/server tooling; clients never receive privileged keys.
+
+
+Scan stories (0108): `identify-watch` and final follow-up responses prefer curated `watch_models.fun_fact`. The existing structured reader can supply an optional short fact, bound to its original brand/model and accepted only for a confident, consistent read matching the final identity. This generated fallback is not independently verified history. Invalid, promotional, oversized, uncertain and mismatched stories are dropped; no extra AI call, schema migration or vendor is involved. Existing AI cost logs include the extra output tokens. The client has a small exact-model curated fallback for older responses.
+
+## Shared scan facts
+
+Migration 0031 adds server-only `watch_fact_cache`; no Swift table model is needed. `identify-watch` returns its resolved text through the existing `fun_fact` field for initial and follow-up scans. Cache entries distinguish curated, reader and generated origins, record model/call/timestamp provenance, and cover catalog and unlisted identities. `claim_watch_fact` deduplicates fallback calls, reserves kind `fact` in the shared AI budget, and enforces 20 fallback calls per user/day. Generation sends maker/model text only and times out after four seconds; unknown facts remain absent. Fresh facts last 180 days, failures six hours, interrupted claims 30 seconds. The T80 curated seed links Timex's published history. See decision 0109 for precedence, lease rules and test coverage.
+
+Migration 0032 aligns the admin dashboard’s pending/unknown fact-cost estimate with the spending cap (USD 0.005); actual billed costs still take priority.

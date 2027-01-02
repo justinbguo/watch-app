@@ -1,0 +1,23 @@
+begin;
+select plan(14);
+insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+values ('ffffffff-ffff-ffff-ffff-fffffffffff2', 'authenticated', 'authenticated', 'facts@example.com', '{"display_name":"Facts"}', now(), now());
+select ok(not has_table_privilege('anon','public.watch_fact_cache','SELECT'), 'anonymous clients cannot read the cache');
+select ok(not has_table_privilege('authenticated','public.watch_fact_cache','INSERT'), 'clients cannot poison facts');
+select ok(not has_function_privilege('authenticated','public.claim_watch_fact(uuid,text,text,text,text,text)','EXECUTE'), 'clients cannot reserve AI fact calls');
+select ok(has_table_privilege('service_role','public.watch_fact_cache','SELECT'), 'edge service can read facts');
+select ok((select relrowsecurity from pg_class where oid='public.watch_fact_cache'::regclass), 'cache enables RLS');
+select is((select origin from public.watch_fact_cache where fact_key='timex|t80'), 'curated', 'T80 seed has provenance');
+select is(public.claim_watch_fact('ffffffff-ffff-ffff-ffff-fffffffffff2','timex|t80','Timex','T80',null,'test'), null::uuid, 'curated fact costs nothing');
+create temp table fact_claim as select public.claim_watch_fact('ffffffff-ffff-ffff-ffff-fffffffffff2','new|model','New','Model',null,'test') as id;
+select ok((select id is not null from fact_claim), 'new model reserves one call');
+select is(public.claim_watch_fact('ffffffff-ffff-ffff-ffff-fffffffffff2','new|model','New','Model',null,'test'), null::uuid, 'second scan reuses the live claim');
+select is((select kind from public.ai_calls where id=(select id from fact_claim)), 'fact', 'call is accounted separately');
+update public.watch_fact_cache set expires_at=now()-interval '1 second' where fact_key='new|model';
+select ok(public.claim_watch_fact('ffffffff-ffff-ffff-ffff-fffffffffff2'::uuid,'new|model','New','Model',null,'test') is not null, 'expired lease can recover');
+update private.ai_budget set daily_usd=0;
+select is(public.claim_watch_fact('ffffffff-ffff-ffff-ffff-fffffffffff2','new|other','New','Other',null,'test'), null::uuid, 'fact generation respects the global daily cap');
+select is(private.ai_call_cost_usd('fact', null), 0.005::numeric, 'unknown fact spend is conservatively visible in admin totals');
+select is(private.ai_call_cost_usd('fact', 0.0005), 0.0005::numeric, 'known fact spend uses the actual billed amount');
+select * from finish();
+rollback;

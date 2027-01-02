@@ -36,7 +36,7 @@ extension WatchmakerBrand {
     }
 
     var averagePriceCents: Int {
-        let prices = catalogWatches.map(\.estimatedMarketValueCents)
+        let prices = catalogWatches.compactMap(\.estimatedMarketValueCents)
         guard !prices.isEmpty else { return 0 }
         return prices.reduce(0, +) / prices.count / 10_000 * 10_000
     }

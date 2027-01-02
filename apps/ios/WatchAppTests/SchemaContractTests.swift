@@ -250,7 +250,8 @@ final class SchemaContractTests: XCTestCase {
             "events",
             "ai_calls",
             "webhook_events",
-            "watch_scan_feedback"
+            "watch_scan_feedback",
+            "watch_fact_cache" // Server-only shared facts; scans project fun_fact to Swift.
         ]
         for table in requiredTables {
             XCTAssertNotNil(schema.tables[table], "Missing required Postgres table public.\(table)")

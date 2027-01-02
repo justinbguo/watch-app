@@ -48,6 +48,8 @@ export interface Traits {
   case_material: CaseMaterial;
   strap_type: StrapType;
   visible_dial_text: string[];
+  /** Words elsewhere on the watch: strap, clasp, case or back. Absent on scans from before it was read. */
+  other_visible_text?: string[];
   /** Evidence for the model, and a hint for which listings to price from. Never shown as the answer. */
   optional_candidate_refs: string[];
 }
@@ -128,6 +130,14 @@ export type Artwork =
   | { status: "pending"; key: string }
   | { status: "none" };
 
+/** One question about this watch. The app adds its own "Not sure" and a way to type an answer. */
+export interface FollowUpQuestion {
+  text: string;
+  options: string[];
+  /** back: ours, not the AI's. It has no options, and a photo of the back answers it too. */
+  kind?: "back";
+}
+
 export interface ScanResponse {
   scan_id: string;
   match: Match;
@@ -137,14 +147,20 @@ export interface ScanResponse {
   artwork: Artwork;
   model_used: string;
   quota_remaining_24h: number;
-  /** True when sibling versions differ in value by more than 10%, so a caseback photo would help. */
+  /** True when likely versions differ in value, or the guesses disagree, so a caseback photo would help. */
   needs_caseback?: boolean;
+  /** Complete known reference read from the caseback and corroborated by phone OCR. */
+  observed_reference?: string;
+  /** True when a question could narrow the model. Send the photo again with `follow_up` to get one. */
+  can_follow_up?: boolean;
+  /** Only in the answer to a follow-up. Absent when nothing useful is left to ask. */
+  question?: FollowUpQuestion;
   modified?: boolean;
   aftermarket?: boolean;
   homage?: boolean;
   /** One line on what the photo matched, such as `matched on dial text and bezel`. */
   rationale?: string;
-  /** A curated sentence from `watch_models.fun_fact`. Never AI-generated. */
+  /** Curated model story, or a bounded, identity-matched fact from the existing reader call. */
   fun_fact?: string;
 }
 
@@ -161,7 +177,7 @@ export type Price =
 /** Why a listing did not count. */
 export type DropReason =
   | "not_opened" | "blocked_site" | "currency" | "not_a_watch" | "other_metal" | "part" | "other_model" | "other_color"
-  | "special_edition" | "duplicate" | "far_price" | "new_stock";
+  | "other_version" | "special_edition" | "duplicate" | "far_price" | "new_stock";
 export interface PriceSearch {
   site: "ebay" | "web";
   /** What was asked, in words a person can read. */

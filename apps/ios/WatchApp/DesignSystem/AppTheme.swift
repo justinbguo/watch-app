@@ -53,12 +53,13 @@ enum AppTheme {
         static let tabBarSelectedIcon = FlatButton.adaptive(light: 0x111613, dark: 0xFFFFFF)
         static let tabBarInactiveIcon = FlatButton.adaptive(light: 0x6B736E, dark: 0x8B938E)
 
-        /// Hairline Ghost secondary label. Dark mode uses `#E6EAE7`.
+        /// Neutral secondary label; the legacy symbol is retained for existing callers.
         static let hairlineGhostLabel = HairlineGhost.label
     }
 
     /// Primary and quiet buttons: one flat color, no gradient, rim, or glow.
     enum FlatButton {
+        static let cornerRadius: CGFloat = 16
         static let pressedFillHex: UInt32 = 0x004D2E
         static let pressedScale: CGFloat = 0.98
         static let disabledOpacity: CGFloat = 0.45
@@ -70,17 +71,19 @@ enum AppTheme {
         }
     }
 
-    /// Canonical Option 2 Hairline Ghost tokens for secondary buttons.
-    /// Fill stays near-transparent. The only chrome is a 1 pt ink hairline.
+    /// Neutral secondary buttons. Legacy naming keeps existing callers stable.
+    /// Poster-specific ink overloads preserve contrast on custom backdrops.
     enum HairlineGhost {
         static let fillOpacity: Double = 0.02
         static let strokeOpacity: Double = 0.14
         static let strokeWidth: CGFloat = 1
-        static let cornerRadius: CGFloat = 12
-        static let pressedOpacity: Double = 0.75
+        static let cornerRadius: CGFloat = 16
+        static let pressedOpacity: Double = 1
         static let pressedFillOpacity: Double = 0.06
-        static let darkLabelHex: UInt32 = 0xE6EAE7
-        static let lightLabelHex: UInt32 = 0x102018
+        static let darkLabelHex: UInt32 = 0xF4F3E9
+        static let lightLabelHex: UInt32 = 0x18261E
+        static let lightFillHex: UInt32 = 0xE8E6DF
+        static let darkFillHex: UInt32 = 0x292C2A
         static let compactHeight: CGFloat = 32
         static let compactHorizontalPadding: CGFloat = 12
         static let compactVerticalPadding: CGFloat = 7
@@ -88,16 +91,10 @@ enum AppTheme {
         static let label = FlatButton.adaptive(light: lightLabelHex, dark: darkLabelHex)
 
         static func fill(for colorScheme: ColorScheme, pressed: Bool = false) -> SwiftUI.Color {
-            let opacity = pressed ? pressedFillOpacity : fillOpacity
-            return colorScheme == .dark
-                ? SwiftUI.Color.white.opacity(opacity)
-                : SwiftUI.Color.black.opacity(opacity)
-        }
-
-        static func stroke(for colorScheme: ColorScheme) -> SwiftUI.Color {
-            colorScheme == .dark
-                ? SwiftUI.Color.white.opacity(strokeOpacity)
-                : SwiftUI.Color.black.opacity(strokeOpacity)
+            let hex: UInt32 = colorScheme == .dark
+                ? (pressed ? 0x343835 : darkFillHex)
+                : (pressed ? 0xDCDAD2 : lightFillHex)
+            return SwiftUI.Color(uiColor: UIColor(hex: hex))
         }
 
         /// Studio chrome sits on a poster backdrop, so ink follows the poster
@@ -191,11 +188,11 @@ enum AppTheme {
         static let sheetOverrun: CGFloat = 600
     }
 
-    /// The scan flow's page. Daylight in Light mode (warm stone, the watch on it), Evening in Dark mode (the green stage).
+    /// Scan inherits Gallery's warm paper and evening-green canvas.
     /// Colors resolve from the environment's color scheme, so one view serves both.
     enum ScanPage {
-        static let ink = FlatButton.adaptive(light: 0x1B2620, dark: 0xF2F7F4)
-        static let dim = FlatButton.adaptive(light: 0x5D625A, dark: 0xB3C2BA)
+        static let ink = Color.textPrimary
+        static let dim = Color.textSecondary
         static let accent = FlatButton.adaptive(light: 0x006039, dark: 0x9FF0C6)
         /// Inverted ink for text sitting on an `ink`-filled pill (like the selected Condition segment).
         static let invertedInk = FlatButton.adaptive(light: 0xFFFFFF, dark: 0x0B1F17)
@@ -208,10 +205,7 @@ enum AppTheme {
                 : UIColor(hex: 0xFFFFFF, alpha: 0.62)
         })
         /// The page edge under the footer, matching the bottom of the background.
-        static let ground = FlatButton.adaptive(light: 0xDDD4C5, dark: 0x061C14)
-        static let stoneTop = SwiftUI.Color(uiColor: UIColor(hex: 0xF3EEE5))
-        static let stoneMiddle = SwiftUI.Color(uiColor: UIColor(hex: 0xE9E2D6))
-        static let stoneBottom = SwiftUI.Color(uiColor: UIColor(hex: 0xDDD4C5))
+        static let ground = Color.canvas
     }
 
     /// Tags that float over the green stage. Fixed colors, so they stand out in Light and Dark.
@@ -275,19 +269,22 @@ enum AppTheme {
     }
 
     enum Typography {
+        static let galleryModel = inter(size: 32, weight: .semibold, relativeTo: .largeTitle)
+        static let sectionTitle = inter(size: 15, weight: .medium, relativeTo: .subheadline)
+        static let button = inter(size: 16, weight: .semibold, relativeTo: .headline)
         static let display = inter(size: 34, weight: .semibold, relativeTo: .largeTitle)
-        static let largeTitle = inter(size: 34, weight: .semibold, relativeTo: .largeTitle)
-        static let title = inter(size: 22, weight: .semibold, relativeTo: .title2)
+        static let largeTitle = inter(size: 32, weight: .semibold, relativeTo: .largeTitle)
+        static let title = inter(size: 28, weight: .semibold, relativeTo: .title2)
         /// One headline per onboarding step. Paywall headlines use `paywallHeadline`.
-        static let stepTitle = inter(size: 28, weight: .semibold, relativeTo: .title)
+        static let stepTitle = inter(size: 32, weight: .semibold, relativeTo: .title)
         /// Paywall headlines only. Instrument Serif is slender, so it sits a step above `stepTitle`.
-        static let paywallHeadline = instrumentSerif(size: 32, relativeTo: .title)
+        static let paywallHeadline = instrumentSerif(size: 38, relativeTo: .title)
         /// Rescue offer hero, such as `50% off`.
         static let paywallDisplay = instrumentSerif(size: 80, relativeTo: .largeTitle)
-        /// Collection portfolio total only. Other prices stay on JetBrains Mono.
+        /// Collection portfolio total. Smaller numeric evidence stays monospaced.
         static let collectionTotal = instrumentSerif(size: 48, relativeTo: .largeTitle)
-        static let title3 = inter(size: 20, weight: .semibold, relativeTo: .title3)
-        static let headline = inter(size: 17, weight: .semibold, relativeTo: .headline)
+        static let title3 = inter(size: 20, weight: .medium, relativeTo: .title3)
+        static let headline = inter(size: 17, weight: .medium, relativeTo: .headline)
         static let body = inter(size: 17, weight: .regular, relativeTo: .body)
         static let callout = inter(size: 16, weight: .regular, relativeTo: .callout)
         static let caption = inter(size: 12, weight: .regular, relativeTo: .caption)
@@ -296,10 +293,10 @@ enum AppTheme {
         /// Shared Collection / Wishlist row title: Brand + Model on one line.
         static let watchRowTitle = inter(size: 15, weight: .semibold, relativeTo: .subheadline)
         /// Two-column Wishlist discovery and saved card titles.
-        /// Regular Inter keeps the editorial caption quiet under the studio tile.
-        static let wishlistCardTitle = inter(size: 14, weight: .regular, relativeTo: .subheadline)
+        /// Brand and model use the same Inter size, weight and color.
+        static let wishlistCardTitle = inter(size: 15, weight: .medium, relativeTo: .subheadline)
         static let editorialCardTitle = wishlistCardTitle
-        static let editorialCardTitleCompact = inter(size: 13, weight: .regular, relativeTo: .caption)
+        static let editorialCardTitleCompact = inter(size: 13, weight: .medium, relativeTo: .caption)
         static let editorialRail = inter(size: 14, weight: .regular, relativeTo: .subheadline)
         static let editorialRailSelected = inter(size: 14, weight: .semibold, relativeTo: .subheadline)
         /// Favorite-brand grid labels. 16 pt so maker names stay crisp on one line.
@@ -310,9 +307,9 @@ enum AppTheme {
         static let watchRowMetric = mono(size: 12, weight: .medium)
         static let filterPill = inter(size: 13, weight: .semibold, relativeTo: .caption)
         static let mono = mono(size: 16, weight: .medium)
-        static let money = mono(size: 28, weight: .bold)
-        static let moneyLarge = mono(size: 44, weight: .bold)
-        static let moneyPaywall = mono(size: 23, weight: .bold)
+        static let money = inter(size: 32, weight: .medium, relativeTo: .title)
+        static let moneyLarge = inter(size: 40, weight: .medium, relativeTo: .largeTitle)
+        static let moneyPaywall = inter(size: 21, weight: .medium, relativeTo: .title3)
         static let moneyCaption = mono(size: 16, weight: .medium)
         /// Compact paywall footer under the trial CTA. Visual size stays 11 pt;
         /// hit targets still expand to 44 pt.
@@ -320,8 +317,8 @@ enum AppTheme {
         /// Social Feed captions stay regular and airy under the post body.
         static let feedCaption = inter(size: 16, weight: .regular, relativeTo: .callout)
         static let feedMeta = inter(size: 13, weight: .regular, relativeTo: .caption)
-        /// Hairline Ghost secondary labels stay Inter Medium.
-        static let hairlineGhost = inter(size: 16, weight: .medium, relativeTo: .callout)
+        /// Full-width secondary labels match primary actions; compact labels stay Medium.
+        static let hairlineGhost = inter(size: 16, weight: .semibold, relativeTo: .callout)
         static let hairlineGhostCompact = inter(size: 13, weight: .medium, relativeTo: .caption)
         /// Collector Pass Tray friend-slot labels.
         static let inviteTraySlot = inter(size: 13, weight: .medium, relativeTo: .caption)
@@ -366,7 +363,7 @@ enum AppTheme {
             UIFont(name: interName(for: weight), size: 16) != nil
         }
 
-        /// JetBrains Mono for prices, deltas, references, and hero balances.
+        /// JetBrains Mono for compact numeric evidence, deltas, dates, and references.
         /// Falls back to the system monospaced face when the bundled cuts are missing.
         static func mono(size: CGFloat, weight: Weight) -> Font {
             let name: String
@@ -393,7 +390,7 @@ enum AppTheme {
             return UIFont(name: name, size: 16) != nil
         }
 
-        /// Instrument Serif Regular for the paywall headline and the Collection total.
+        /// Gallery display face for page titles, watch identities, and hero values.
         /// Falls back to the system serif when the bundled cut is missing.
         static func instrumentSerif(size: CGFloat, relativeTo textStyle: Font.TextStyle) -> Font {
             if UIFont(name: instrumentSerifRegularName, size: size) != nil {
@@ -422,7 +419,7 @@ enum AppTheme {
         /// Collection portfolio total in Instrument Serif. Milder than mono hero tracking.
         static let collectionTotal: CGFloat = -0.8
         /// 28 pt step headlines in onboarding.
-        static let stepTitle: CGFloat = -1.1
+        static let stepTitle: CGFloat = -0.4
         /// Paywall headlines in Instrument Serif. Serifs collide under Inter's tight tracking.
         static let paywallHeadline: CGFloat = -0.4
         /// Rescue `50% off` display.
@@ -447,7 +444,7 @@ enum AppTheme {
         static let xxl: CGFloat = 48
         static let xxxl: CGFloat = 64
         /// Canonical horizontal inset for screen content. Matches DESIGN.md `{spacing.md}`.
-        static let screenHorizontal: CGFloat = md
+        static let screenHorizontal: CGFloat = lg
     }
 
     enum Radius {
@@ -485,7 +482,7 @@ enum AppTheme {
 
     enum TapTarget {
         static let minimum: CGFloat = 44
-        static let button: CGFloat = 54
+        static let button: CGFloat = 52
         /// Compact Feed Message control. Hit target still expands to 44 pt.
         static let feedMessage: CGFloat = 32
         /// Full-width Share poster CTA.
@@ -531,17 +528,17 @@ enum AppTheme {
         static let messageBubbleGutter: CGFloat = 48
         static let unreadBadge: CGFloat = 8
         static let watchContextArtwork: CGFloat = 72
-        static let inputShadowRadius: CGFloat = 8
+        static let inputShadowRadius: CGFloat = 3
         static let inputShadowY: CGFloat = 2
         /// Two-column Collection cards on a 393 pt phone. Portrait-square studio tile.
         static let collectionTwoColumnArtwork: CGFloat = 168
         static let collectionTwoColumnTileHeight: CGFloat = 190
-        static let collectionTwoColumnCardHeight: CGFloat = 236
+        static let collectionTwoColumnCardHeight: CGFloat = 270
         /// Three-column Collection cards: square studio tiles with a generously filled cutout.
         static let collectionThreeColumnArtwork: CGFloat = 100
         static let collectionThreeColumnTileHeight: CGFloat = 115
         /// Extra caption room so a two-line Brand + Model title stays inside the equal-height card.
-        static let collectionThreeColumnCardHeight: CGFloat = 186
+        static let collectionThreeColumnCardHeight: CGFloat = 208
         /// Modest horizontal inset so wide cases stay off the tile edge and heart.
         static let studioTileHorizontalPadding: CGFloat = 8
         /// Tight vertical inset so the watch fills ~94–96% of the tile height.
@@ -583,12 +580,14 @@ enum AppTheme {
         static let cameraSearchGlyph: CGFloat = 24
         static let cameraLibraryThumb: CGFloat = 36
         static let cameraHUDScrimHeight: CGFloat = 240
+        /// Scrollable camera instructions above the centered reticle at accessibility sizes.
+        static let cameraAccessibleGuidanceHeight: CGFloat = 88
         /// Two-column Wishlist discovery cards with generously scaled watch PNGs.
         static let wishlistDiscoverArtwork: CGFloat = 168
         static let wishlistDiscoverTileHeight: CGFloat = 190
         /// Fixed two-line title slot so every discovery and saved card stays equal height.
         static let wishlistCardTitleHeight: CGFloat = 36
-        static let wishlistDiscoverCardHeight: CGFloat = 236
+        static let wishlistDiscoverCardHeight: CGFloat = 270
         static let feedPostArtworkHeight: CGFloat = 268
         static let feedPostWatchArtwork: CGFloat = 220
         static let likeBurstGlyph: CGFloat = 84
@@ -621,19 +620,13 @@ enum AppTheme {
         static let brandPickerCardHeight: CGFloat = 104
         /// Room the watch keeps on the scan result when the text needs the rest.
         static let scanResultStageMinimum: CGFloat = 260
-        /// The spin is the main event: big watches pass a center slot, with neighbors fading at the edges.
-        static let scanReelSlot: CGFloat = 230
-        static let scanReelWatch: CGFloat = 210
-        static let scanReelPitch: CGFloat = 150
-        /// The collector's photo sits small above the spin, as in the Daylight mockup.
-        static let scanIdentifyFrame: CGFloat = 112
         static let inviteTrayApexLift: CGFloat = InviteTray.apexLift
         static let inviteTrayShareHeight: CGFloat = InviteTray.shareHeight
     }
 
     static func applyChrome() {
         let titleFont = UIFont(name: Typography.interSemiBoldName, size: 17) ?? .boldSystemFont(ofSize: 17)
-        let largeTitleFont = UIFont(name: Typography.interSemiBoldName, size: 34) ?? .systemFont(ofSize: 34, weight: .semibold)
+        let largeTitleFont = UIFont(name: Typography.instrumentSerifRegularName, size: 38) ?? .systemFont(ofSize: 34, weight: .regular)
         let bodyFont = UIFont(name: Typography.interRegularName, size: 17) ?? .systemFont(ofSize: 17)
 
         let navigation = UINavigationBarAppearance()

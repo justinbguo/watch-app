@@ -60,14 +60,7 @@ struct CollectionWatchCard: View {
                 )
             }
 
-            Text(title)
-                .font(isThreeColumn ? AppTheme.Typography.editorialCardTitleCompact : AppTheme.Typography.editorialCardTitle)
-                .tracking(AppTheme.Tracking.tight)
-                .foregroundStyle(AppTheme.Color.textPrimary)
-                .lineLimit(isThreeColumn ? 2 : 1)
-                .truncationMode(.tail)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, minHeight: isThreeColumn ? 32 : nil, alignment: .topLeading)
+            GalleryWatchCaption(brand: watch.brand, model: watch.model, compact: isThreeColumn)
             VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
                 LockedPrice(locked: locksPrices, unlock: { unlockPrices?() }, lockSize: isThreeColumn ? 9 : 10) {
                     Text(priceText)
@@ -118,10 +111,6 @@ struct CollectionWatchCard: View {
         isThreeColumn
             ? AppTheme.Layout.collectionThreeColumnCardHeight
             : AppTheme.Layout.collectionTwoColumnCardHeight
-    }
-
-    private var title: String {
-        WatchNameFormatting.displayTitle(brand: watch.brand, model: watch.model)
     }
 
     private var accessibilityID: String {

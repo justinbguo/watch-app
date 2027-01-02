@@ -9,16 +9,20 @@ import UIKit
 @Observable
 final class ScanProgressStore {
     var pictures: [String: WatchPicture] = [:]
+    var pictureFailures: Set<String> = []
     var prices: [PriceTicket: ScanEstimate] = [:]
     /// Kept in memory only, because eBay's listings may not be saved.
     var reports: [PriceTicket: PriceReport] = [:]
     var pricing: Set<PriceTicket> = []
+    var priceIssues: [PriceTicket: ScanPriceIssue] = [:]
 
     func clear() {
         pictures.removeAll()
+        pictureFailures.removeAll()
         prices.removeAll()
         reports.removeAll()
         pricing.removeAll()
+        priceIssues.removeAll()
     }
 }
 
@@ -44,9 +48,15 @@ final class AppState: ObservableObject {
     @Published var notifications: [FeedNotification]
     @Published var follows: [Follow]
     @Published var paywallPlacement: PaywallPlacement?
+    @Published private(set) var scanPaywallContext: ScanPaywallContext?
+    /// Read when the paywall closes; cached paid access alone must never resume a rejected lookup.
+    private(set) var scanPricePaywallUnlocked = false
     @Published var showNotificationPrompt = false
     @Published var messageThreads: [MessageThread]
     @Published var messagesByThread: [UUID: [DirectMessage]]
+    /// Changes when the server's watch list does, so browse and search redraw.
+    @Published private(set) var serverWatchCount = 0
+    private var serverWatches: ServerWatchStore?
     private var cachedAvatar: (path: String, image: UIImage)?
     private var portfolioCache = PortfolioCache()
 
@@ -66,6 +76,7 @@ final class AppState: ObservableObject {
     let purchases: PurchaseCoordinator
     private let scanner: WatchScanning
     private let polling: ScanPolling
+    private let loadScanPicture: @Sendable (String, String) async -> Bool
     private let scanProgress = ScanProgressStore()
     private var pictureRequests: [String: Task<Void, Never>] = [:]
     private var priceRequests: [PriceTicket: Task<Void, Never>] = [:]
@@ -81,7 +92,10 @@ final class AppState: ObservableObject {
         authManager: AuthManager? = nil,
         purchases: PurchaseCoordinator? = nil,
         scanner: WatchScanning? = nil,
-        polling: ScanPolling = ScanPolling()
+        polling: ScanPolling = ScanPolling(),
+        loadScanPicture: @escaping @Sendable (String, String) async -> Bool = { key, url in
+            await WatchPictureStore.shared.load(key: key, url: url) != nil
+        }
     ) {
         self.service = service
         self.watchPhoto = { service.photoData(path: $0) }
@@ -89,6 +103,7 @@ final class AppState: ObservableObject {
         self.authManager = authManager
         self.scanner = scanner ?? Self.makeScanner(authManager)
         self.polling = polling
+        self.loadScanPicture = loadScanPicture
         self.purchases = purchases ?? PurchaseCoordinator.makeDefault(
             service: service,
             authManager: authManager
@@ -131,6 +146,7 @@ final class AppState: ObservableObject {
         startCloudSync()
         startPurchases()
         startMarketPricing()
+        startServerWatches()
         resumePendingPictures()
         resumeMissingPrices()
     }
@@ -171,9 +187,11 @@ final class AppState: ObservableObject {
         }
     }
 
-    private func refreshMarketPricing(client: MarketPricingReading) async {
+    func refreshMarketPricing(client: MarketPricingReading) async {
         var changed = false
         for watch in watches {
+            // Refresh existing valuations only. A saved identification is not consent to price it.
+            guard latestValuation(for: watch.id) != nil else { continue }
             // Prices are per reference, so a watch without one keeps the estimate from its scan.
             guard watch.reference?.isEmpty == false else { continue }
             let catalog = WatchCatalog.references.first {
@@ -209,6 +227,38 @@ final class AppState: ObservableObject {
             refresh()
         }
         track("market_pricing_refreshed", properties: ["watch_count": "\(watches.count)"])
+    }
+
+    private func startServerWatches() {
+        #if DEBUG
+        if LaunchConfiguration.listsServerWatches {
+            WatchCatalog.setServerWatches(ScanFixture.serverWatches())
+            serverWatchCount = WatchCatalog.listed.count - WatchCatalog.references.count
+        }
+        #endif
+        guard !LaunchConfiguration.isUITestMode, let client = authManager.client,
+              let configuration = SupabaseConfiguration.current() else { return }
+        let list = ServerWatchStore(baseURL: configuration.url) { [authManager] offset, limit in
+            if await client.currentSession() == nil { _ = await authManager.restoreOrStartAnonymousSession() }
+            return try await client.browseModels(offset: offset, limit: limit)
+        }
+        serverWatches = list
+        Task { [weak self] in
+            if let saved = await list.saved() { self?.show(saved) }
+            await self?.refreshServerWatches()
+        }
+    }
+
+    /// Runs at launch and when browse or search opens, at most every 10 minutes. Nothing polls.
+    func refreshServerWatches() async {
+        guard let watches = await serverWatches?.refreshIfOld() else { return }
+        show(watches)
+        track("server_watches_refreshed", properties: ["count": "\(watches.count)"])
+    }
+
+    private func show(_ watches: [SampleWatchReference]) {
+        WatchCatalog.setServerWatches(watches)
+        serverWatchCount = watches.count
     }
 
     private func startPurchases() {
@@ -532,11 +582,20 @@ final class AppState: ObservableObject {
     func notePrepareMs(_ ms: Int) { lastScanTimings.prepareMs = ms }
 
     /// Throws `ScanFailure`. It never answers with a watch the server did not name.
-    func scan(_ photo: PreparedWatchPhoto) async throws -> ScanResponse {
-        track("scan_started", properties: ["source": photo.source.rawValue, "dial_text_count": "\(photo.dialText.count)"])
+    func scan(_ photo: PreparedWatchPhoto, caseback: PreparedWatchPhoto) async throws -> ScanResponse {
+        track("scan_started", properties: [
+            "source": photo.source.rawValue,
+            "dial_text_count": "\(photo.dialText.count)",
+            "has_caseback": "true"
+        ])
         let start = ContinuousClock.now
         do {
-            let response = try await scanner.scan(jpeg: photo.jpeg, dialText: photo.dialText)
+            let response = try await scanner.scan(
+                jpeg: photo.jpeg,
+                dialText: photo.dialText,
+                casebackJPEG: caseback.jpeg,
+                casebackText: caseback.dialText
+            )
             let ms = Int(Self.milliseconds(since: start)) ?? 0
             // The photo is the request body, so upload and identify share one round trip.
             lastScanTimings.uploadMs = ms
@@ -545,6 +604,7 @@ final class AppState: ObservableObject {
                 "source": "photo",
                 "match": response.match.kindName,
                 "has_estimate": "\(response.estimate != nil)",
+                "has_caseback": "true",
                 "duration_ms": "\(ms)",
                 "quota_remaining": "\(response.quotaRemaining24h)"
             ])
@@ -553,6 +613,47 @@ final class AppState: ObservableObject {
             let failure = ScanFailure(error)
             track("scan_failed", properties: ["reason": failure.rawValue, "duration_ms": Self.milliseconds(since: start)])
             throw failure
+        }
+    }
+
+    /// A better answer, the next question, or both. `nil` when it fails or takes too long, so the caller keeps what it has.
+    func followUp(
+        _ photo: PreparedWatchPhoto, scanID: String, answers: [ScanQuestionAnswer], back: Data? = nil
+    ) async -> ScanResponse? {
+        let start = ContinuousClock.now
+        let response = await withTaskGroup(of: ScanResponse?.self) { [scanner] group in
+            group.addTask {
+                try? await scanner.followUp(
+                    scanID: scanID, jpeg: photo.jpeg, dialText: photo.dialText, answers: answers, back: back
+                )
+            }
+            group.addTask {
+                // A web search and two reads can run in one follow-up.
+                try? await Task.sleep(for: .seconds(30))
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+        track("scan_follow_up", properties: [
+            "answers": "\(answers.count)",
+            "not_sure": "\(answers.last?.answer.isEmpty == true)",
+            "has_back_photo": "\(back != nil)",
+            "match": response?.match.kindName ?? "failed",
+            "has_question": "\(response?.question != nil)",
+            "duration_ms": Self.milliseconds(since: start)
+        ])
+        return response
+    }
+
+    /// Best-effort. The server keeps every reference given for a scan, not only the last.
+    func recordReference(_ reference: String, source: ReferenceSource, scan: ScanDetails) {
+        guard let client = authManager.client else { return }
+        Task {
+            try? await client.recordScanReference(
+                scanID: scan.scanID, reference: reference, source: source, modelID: scan.modelID
+            )
         }
     }
 
@@ -566,25 +667,46 @@ final class AppState: ObservableObject {
         return scanProgress.pictures[details.scanID] ?? details.picture
     }
 
-    /// Asks for the generated picture until it is ready. It outlives the Add Watch screens, so the answer never waits.
+    func pictureState(for details: ScanDetails) -> ScanPictureState {
+        if details.picture.bundledID != nil { return .ready }
+        if scanProgress.pictureFailures.contains(details.scanID) { return .failed }
+        return scanProgress.pictures[details.scanID]?.url == nil ? .generating : .ready
+    }
+
+    /// Resolves generation and downloads the image before unlocking scan progression.
+    /// Also completes legacy watches that were saved with a pending picture.
     func requestPicture(_ picture: WatchPicture) {
-        guard picture.isPending, let scanID = picture.scanID, pictureRequests[scanID] == nil else { return }
-        pictureRequests[scanID] = Task { [weak self, scanner, polling] in
-            let artwork = await polling.result(scanID: scanID, modelID: picture.modelID, scanner: scanner)
-            guard let self, !Task.isCancelled else { return }
-            pictureRequests[scanID] = nil
-            // Still pending after the last check. The next launch asks again.
-            guard let artwork else { return }
-            var resolved = WatchPicture.unavailable
-            if case .ready(let key, let url) = artwork {
-                resolved = picture
-                resolved.key = key
-                resolved.url = url
-                // Downloads now, so Collection and the share poster have it without a wait.
-                _ = await WatchPictureStore.shared.load(key: key, url: url)
+        guard picture.bundledID == nil, let scanID = picture.scanID,
+              pictureRequests[scanID] == nil,
+              scanProgress.pictures[scanID]?.url == nil else { return }
+        scanProgress.pictureFailures.remove(scanID)
+        scanProgress.pictures[scanID] = nil
+        pictureRequests[scanID] = Task { [weak self, scanner, polling, loadScanPicture] in
+            let artwork: ScanArtwork?
+            if let key = picture.key, let url = picture.url {
+                artwork = .ready(key: key, url: url)
+            } else {
+                artwork = await polling.result(scanID: scanID, modelID: picture.modelID, scanner: scanner)
             }
-            track("watch_picture_resolved", properties: ["result": resolved.url == nil ? "unavailable" : "ready"])
+            guard let self, !Task.isCancelled else { return }
+            defer { if !Task.isCancelled { pictureRequests[scanID] = nil } }
+            guard case .ready(let key, let url) = artwork else {
+                scanProgress.pictureFailures.insert(scanID)
+                track("watch_picture_resolved", properties: ["result": "unavailable", "reason": artwork == nil ? "timeout" : "generation"])
+                return
+            }
+            let loaded = await loadScanPicture(key, url)
+            guard !Task.isCancelled else { return }
+            guard loaded else {
+                scanProgress.pictureFailures.insert(scanID)
+                track("watch_picture_resolved", properties: ["result": "unavailable", "reason": "download"])
+                return
+            }
+            var resolved = picture
+            resolved.key = key
+            resolved.url = url
             scanProgress.pictures[scanID] = resolved
+            track("watch_picture_resolved", properties: ["result": "ready"])
             var updatedWatch = false
             for watch in watches where watch.picture?.scanID == scanID && watch.picture?.isPending == true {
                 service.setPicture(resolved, watchID: watch.id)
@@ -598,13 +720,15 @@ final class AppState: ObservableObject {
     private func resumePendingPictures() {
         let recent = Date().addingTimeInterval(-24 * 60 * 60)
         for watch in watches where watch.createdAt > recent {
-            if let picture = watch.picture { requestPicture(picture) }
+            if let picture = watch.picture, picture.isPending { requestPicture(picture) }
         }
     }
 
     func price(for ticket: PriceTicket) -> ScanEstimate? { scanProgress.prices[ticket] }
 
     func isPricing(_ ticket: PriceTicket) -> Bool { scanProgress.pricing.contains(ticket) }
+
+    func priceIssue(for ticket: PriceTicket) -> ScanPriceIssue? { scanProgress.priceIssues[ticket] }
 
     func priceReport(for ticket: PriceTicket) -> PriceReport? { scanProgress.reports[ticket] }
 
@@ -613,21 +737,35 @@ final class AppState: ObservableObject {
         if scanProgress.reports[ticket] == nil { startPriceRequest(ticket) }
     }
 
-    /// Looks for a price online. It outlives the Add Watch screens, so nobody waits for it to save.
+    /// An explicit paid search. The scan flow presents its own pending screen.
     func requestPrice(_ ticket: PriceTicket) {
         if scanProgress.prices[ticket] == nil { startPriceRequest(ticket) }
     }
 
+    /// Stops client polling. A request already accepted by the server may finish there.
+    func cancelPriceRequest(_ ticket: PriceTicket) {
+        priceRequests.removeValue(forKey: ticket)?.cancel()
+        scanProgress.pricing.remove(ticket)
+    }
+
     private func startPriceRequest(_ ticket: PriceTicket) {
-        guard scanProgress.pricing.insert(ticket).inserted else { return }
+        guard entitlementState.grantsPaidAccess, scanProgress.pricing.insert(ticket).inserted else { return }
+        scanProgress.priceIssues[ticket] = nil
         let start = ContinuousClock.now
         priceRequests[ticket] = Task { [weak self, scanner, polling] in
-            let answer = await polling.price(ticket, scanner: scanner)
+            let outcome = await polling.priceResult(ticket, scanner: scanner)
             guard let self, !Task.isCancelled else { return }
             priceRequests[ticket] = nil
             scanProgress.pricing.remove(ticket)
-            if let report = answer?.report { scanProgress.reports[ticket] = report }
-            guard case .ready(let estimate) = answer?.price, estimate.valueCents > 0 else {
+            guard case .answer(let answer) = outcome else {
+                if case .issue(let issue) = outcome {
+                    scanProgress.priceIssues[ticket] = issue
+                    track("watch_price_resolved", properties: ["result": issue.rawValue, "duration_ms": Self.milliseconds(since: start)])
+                }
+                return
+            }
+            if let report = answer.report { scanProgress.reports[ticket] = report }
+            guard case .ready(let estimate) = answer.price, estimate.valueCents > 0 else {
                 track("watch_price_resolved", properties: ["result": "none", "duration_ms": Self.milliseconds(since: start)])
                 return
             }
@@ -831,6 +969,7 @@ final class AppState: ObservableObject {
         switch await purchases.purchase(plan: plan, offer: offer) {
         case .entitled:
             refresh()
+            if paywallPlacement == .scanPrice { scanPricePaywallUnlocked = true }
             presentTrialFollowUp()
             return true
         case .cancelled:
@@ -880,13 +1019,14 @@ final class AppState: ObservableObject {
         switch await purchases.restore() {
         case .entitled:
             refresh()
+            if paywallPlacement == .scanPrice { scanPricePaywallUnlocked = true }
             return true
         case .cancelled, .pending:
             return false
         case .failed(let message):
             lastPurchaseError = message
             refresh()
-            return entitlementState.grantsPaidAccess
+            return false
         }
     }
 
@@ -933,7 +1073,7 @@ final class AppState: ObservableObject {
             usedDemoCollection: onboarding.usedDemoCollection,
             watches: watches
         )
-        return !entitlementState.grantsPaidAccess && preferences.collectionValueRevealedAt == nil && owned > 0
+        return !entitlementState.grantsPaidAccess && preferences.collectionValueRevealedAt == nil && owned > 0 && !valuations.isEmpty
     }
 
     func revealCollectionValueIfNeeded() {
@@ -945,7 +1085,9 @@ final class AppState: ObservableObject {
         presentPaywall(.priceReveal)
     }
 
-    func presentPaywall(_ placement: PaywallPlacement) {
+    func presentPaywall(_ placement: PaywallPlacement, scanContext: ScanPaywallContext? = nil) {
+        scanPricePaywallUnlocked = false
+        scanPaywallContext = placement == .scanPrice ? scanContext : nil
         paywallPlacement = placement
         track("paywall_viewed", properties: ["placement": placement.rawValue])
     }
@@ -957,6 +1099,7 @@ final class AppState: ObservableObject {
             next.collectionValueRevealedAt = Date()
             updatePreferences(next)
         }
+        scanPaywallContext = nil
         paywallPlacement = nil
     }
 
@@ -1284,6 +1427,7 @@ final class AppState: ObservableObject {
         TrialReminder.cancel()
         cancelScanRequests()
         service.resetForTesting()
+        scanPaywallContext = nil
         paywallPlacement = nil
         showNotificationPrompt = false
         refresh()
@@ -1301,6 +1445,7 @@ final class AppState: ObservableObject {
         cancelScanRequests()
         service.deleteAccount()
         WatchPictureStore.shared.removeAll()
+        scanPaywallContext = nil
         paywallPlacement = nil
         showNotificationPrompt = false
         messaging.stop()
@@ -1327,6 +1472,7 @@ enum PaywallPlacement: String, Identifiable {
     case settingsUpgrade = "settings_upgrade"
     case priceReveal = "price_reveal"
     case priceLock = "price_lock"
+    case scanPrice = "scan_price"
 
     var id: String { rawValue }
 }

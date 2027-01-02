@@ -7,8 +7,7 @@ struct WatchDetailChange {
     var tenthsOfPercent: Int?
 }
 
-/// Shared page for one watch: a pinned header over the green stage, then a sheet with the name,
-/// maker logo, price, chart, and the caller's own content. Collection and Wishlist both use it.
+/// Shared Gallery page: identity, object, then value and ownership evidence.
 struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -21,6 +20,8 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
     var onUnlockPrices: (() -> Void)? = nil
     /// Says that a price is missing, rather than hidden.
     var missingValueText: String? = nil
+    /// False when only today's price is known. The chart, its timeframes and the gain then stay away.
+    var hasHistory = true
     var points: (PortfolioRange) -> [PortfolioPoint]
     var change: ([PortfolioPoint]) -> WatchDetailChange
     @ViewBuilder var artwork: Artwork
@@ -35,6 +36,7 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
             header
             ScrollView {
                 VStack(spacing: AppTheme.Space.lg) {
+                    identity.padding(.horizontal, AppTheme.Space.lg)
                     stage
                     sheet
                 }
@@ -42,25 +44,24 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
         }
-        .background { WatchDetailStage().ignoresSafeArea() }
+        .background(AppTheme.Color.canvas.ignoresSafeArea())
         .background { WatchDetailInteractivePopEnabler() }
         .watchHidesTabBar()
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
     }
 
-    /// Pinned over the stage, so the status bar and icons always sit on green.
+    /// Pinned actions share the adaptive canvas and remain above scrolling artwork.
     private var header: some View {
         HStack {
             BareHeaderIconButton(
                 systemImage: "chevron.left",
                 accessibilityID: "watch-detail-back",
                 accessibilityLabel: "Back",
-                foreground: AppTheme.WatchStage.ink
+                foreground: AppTheme.Color.textPrimary
             ) {
                 dismiss()
             }
@@ -77,38 +78,30 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
             .frame(height: AppTheme.Layout.watchDetailHero)
             .overlay { artwork }
             .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous))
-            .shadow(color: .black.opacity(0.45), radius: 18, y: 14)
-            .padding(.horizontal, AppTheme.Space.md)
+            .shadow(color: .black.opacity(0.14), radius: 12, x: 4, y: 10)
+            .padding(.horizontal, AppTheme.Space.screenHorizontal)
     }
 
     private var sheet: some View {
         VStack(alignment: .leading, spacing: 0) {
-            identity
-                .padding(.horizontal, AppTheme.Space.md)
             if let valueCents {
                 valuation(latestCents: valueCents, points: points(range))
             } else if let missingValueText {
                 Text(missingValueText)
                     .font(AppTheme.Typography.callout)
                     .foregroundStyle(AppTheme.Color.textSecondary)
-                    .padding(.horizontal, AppTheme.Space.md)
+                    .padding(.horizontal, AppTheme.Space.screenHorizontal)
                     .padding(.top, AppTheme.Space.sm)
                     .accessibilityIdentifier("watch-detail-no-value")
             }
             content
                 .padding(.top, AppTheme.Space.sm)
         }
-        .padding(.top, AppTheme.Space.lg)
+        .padding(.top, AppTheme.Space.sm)
         .padding(.bottom, AppTheme.Space.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .top) {
-            // Runs past the content so an overscroll never shows the stage below.
-            UnevenRoundedRectangle(
-                topLeadingRadius: AppTheme.WatchStage.sheetRadius,
-                topTrailingRadius: AppTheme.WatchStage.sheetRadius,
-                style: .continuous
-            )
-            .fill(AppTheme.Color.surface)
+            AppTheme.Color.canvas
             .padding(.bottom, -AppTheme.WatchStage.sheetOverrun)
         }
     }
@@ -116,16 +109,10 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
     private var identity: some View {
         HStack(alignment: .top, spacing: AppTheme.Space.sm) {
             VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
-                Text(WatchNameFormatting.displayTitle(brand: brand, model: model))
-                    .font(AppTheme.Typography.title)
-                    .tracking(AppTheme.Tracking.title)
-                    .foregroundStyle(AppTheme.Color.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .accessibilityIdentifier("watch-detail-name")
+                GalleryWatchIdentity(brand: brand, model: model, font: AppTheme.Typography.largeTitle, accessibilityID: "watch-detail-name")
                 if let reference, !reference.isEmpty {
                     Text(reference)
-                        .font(AppTheme.Typography.mono(size: 16, weight: .medium))
+                        .font(AppTheme.Typography.watchRowReference)
                         .monospacedDigit()
                         .tracking(AppTheme.Tracking.numeric)
                         .foregroundStyle(AppTheme.Color.textSecondary)
@@ -133,7 +120,7 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
             }
             Spacer(minLength: 0)
             if let logo = WatchmakerBrand.logoAssetName(forWatchBrand: brand) {
-                BrandLogoView(assetName: logo, size: AppTheme.Layout.watchDetailBrandLogo)
+                BrandLogoView(assetName: logo, size: 40)
             }
         }
     }
@@ -149,28 +136,32 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
                 accessibilityID: "price-unlock"
             ) {
                 valueRow(latestCents: latestCents, change: change(points))
-                    .padding(.horizontal, AppTheme.Space.md)
+                    .padding(.horizontal, AppTheme.Space.screenHorizontal)
             }
-            PortfolioChartView(
-                points: points,
-                height: AppTheme.Layout.watchDetailChartHeight,
-                isNegative: PortfolioChartFormatting.isNegative(in: points),
-                selectedPoint: $scrubbedPoint,
-                accessibilityID: "watch-valuation-chart",
-                accessibilityLabel: "Watch value chart"
-            )
-            .allowsHitTesting(!locksMarketPrices)
+            if hasHistory {
+                PortfolioChartView(
+                    points: points,
+                    height: AppTheme.Layout.watchDetailChartHeight,
+                    isNegative: PortfolioChartFormatting.isNegative(in: points),
+                    selectedPoint: $scrubbedPoint,
+                    accessibilityID: "watch-valuation-chart",
+                    accessibilityLabel: "Watch value chart"
+                )
+                .allowsHitTesting(!locksMarketPrices)
+            }
         }
         .padding(.top, AppTheme.Space.md)
+        if hasHistory {
         EditorialRailRow(
             options: Array(PortfolioRange.allCases),
             selection: $range,
-            title: { $0.rawValue },
+            title: { $0.title },
             accessibilityID: { "watch-range-\($0.rawValue)" },
             fillsWidth: true
         )
-        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.horizontal, AppTheme.Space.screenHorizontal)
         .padding(.top, AppTheme.Space.xs)
+        }
     }
 
     /// While a finger is on the chart, the price and the trailing slot show that
@@ -188,9 +179,11 @@ struct WatchDetailPage<Artwork: View, Actions: View, Content: View>: View {
                 .accessibilityIdentifier("watch-detail-value")
             Spacer(minLength: 0)
             ZStack(alignment: .trailing) {
-                changeLabel(change)
-                    .opacity(scrubbedPoint == nil ? 1 : 0)
-                    .accessibilityHidden(scrubbedPoint != nil)
+                if hasHistory {
+                    changeLabel(change)
+                        .opacity(scrubbedPoint == nil ? 1 : 0)
+                        .accessibilityHidden(scrubbedPoint != nil)
+                }
                 if let scrubbedPoint {
                     Text(PortfolioChartFormatting.scrubDateLabel(scrubbedPoint.date))
                         .foregroundStyle(AppTheme.Color.textSecondary)
@@ -222,7 +215,7 @@ struct WatchDetailRow: View {
     let title: String
     let value: String
     /// Off for words, which use Inter.
-    var usesMono: Bool = true
+    var usesMono: Bool = false
     var showsDivider: Bool = true
     var accessibilityID: String? = nil
     /// Makes the whole row a button with a pencil after its value.
@@ -259,6 +252,7 @@ struct WatchDetailRow: View {
                     .accessibilityHidden(true)
             }
         }
+        .padding(.horizontal, AppTheme.Space.xs)
     }
 }
 

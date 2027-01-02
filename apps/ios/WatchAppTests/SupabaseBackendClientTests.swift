@@ -21,6 +21,10 @@ final class SupabaseBackendClientTests: XCTestCase {
 
     // MARK: - SupabaseConfiguration
 
+    func testUnitTestsDoNotInheritTheLocalBackendConnection() {
+        XCTAssertNil(SupabaseConfiguration.current())
+    }
+
     func testConfigurationRejectsServiceRoleKeysAndAcceptsAnonKey() {
         let anonPayload = Data(#"{"role":"anon","iss":"supabase"}"#.utf8).base64EncodedString()
         let servicePayload = Data(#"{"role":"service_role","iss":"supabase"}"#.utf8).base64EncodedString()

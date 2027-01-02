@@ -76,7 +76,7 @@ struct MessageWatchContext: Codable, Hashable {
                 model: match.model,
                 reference: match.referenceNumber,
                 artworkStyle: match.artworkStyle,
-                marketValueCents: match.estimatedMarketValueCents,
+                marketValueCents: match.builtInValueCents,
                 feedPostID: post.id
             )
         }
@@ -98,7 +98,7 @@ struct MessageWatchContext: Codable, Hashable {
             model: sample.model,
             reference: sample.referenceNumber,
             artworkStyle: sample.artworkStyle,
-            marketValueCents: sample.estimatedMarketValueCents,
+            marketValueCents: sample.builtInValueCents,
             feedPostID: feedPostID
         )
     }

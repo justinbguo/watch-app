@@ -225,3 +225,27 @@ export function validateUploadRequest(
 
   return ok({ bucket, contentType, byteSize });
 }
+
+
+/** Validate both photos before reserving any scan quota. Older clients may send only the front. */
+export function decodeScanPhotos(body: Record<string, unknown>): Result<{
+  front: { bytes: Uint8Array; mime: AllowedImageMime };
+  caseback?: { photo: { bytes: Uint8Array; mime: AllowedImageMime }; ocr: string[] };
+}> {
+  const decode = (value: unknown) => {
+    if (typeof value !== "string" || !value) {
+      return err({ code: "bad_request" as const, message: "Provide a valid watch photo.", status: 400 });
+    }
+    const result = decodeValidatedBase64Image(value, BUCKET_LIMITS["watch-photos"]);
+    if (result.ok && result.value.mime === "image/heic") {
+      return err({ code: "bad_request" as const, message: "Send JPEG, PNG, or WebP photos.", status: 400 });
+    }
+    return result;
+  };
+  const front = decode(body.image_base64);
+  if (!front.ok) return front;
+  if (body.caseback_image_base64 === undefined) return ok({ front: front.value });
+  const back = decode(body.caseback_image_base64);
+  if (!back.ok) return back;
+  return ok({ front: front.value, caseback: { photo: back.value, ocr: parseOcrText(body.caseback_ocr_text) } });
+}

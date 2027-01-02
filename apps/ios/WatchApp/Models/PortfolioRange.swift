@@ -7,6 +7,8 @@ enum PortfolioRange: String, CaseIterable, Identifiable, Hashable {
     case oneYear = "1Y"
     case all = "ALL"
 
+    var title: String { self == .all ? "All" : rawValue }
+
     var id: String { rawValue }
 
     var accessibilityIdentifier: String {

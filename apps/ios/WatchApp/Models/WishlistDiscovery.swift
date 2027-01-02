@@ -97,13 +97,16 @@ enum WishlistDiscovery {
         for tab: String,
         favoriteBrand: String?,
         query: String = "",
-        catalog: [SampleWatchReference] = WatchCatalog.references
+        catalog: [SampleWatchReference] = WatchCatalog.listed
     ) -> [SampleWatchReference] {
         let scoped: [SampleWatchReference]
         switch tab {
         case forYouTab:
-            scoped = recommended(favoriteBrand: favoriteBrand, catalog: catalog)
-        case allTab, savedTab:
+            scoped = recommended(favoriteBrand: favoriteBrand, catalog: catalog.filter(\.isBuiltIn))
+        case allTab:
+            // Hundreds of server models have no picture yet. Their brand tab and search still list them.
+            scoped = catalog.filter(WatchCatalog.hasPicture)
+        case savedTab:
             scoped = catalog
         default:
             scoped = catalog.filter {
@@ -159,7 +162,8 @@ enum WishlistDiscovery {
             options: [.caseInsensitive, .diacriticInsensitive]
         ) == .orderedSame
         let itemReference = (reference ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let referenceMatch = itemReference.isEmpty
+        // A server model has no reference, so any version of it matches.
+        let referenceMatch = itemReference.isEmpty || sample.referenceNumber.isEmpty
             || itemReference.compare(
                 sample.referenceNumber,
                 options: [.caseInsensitive, .diacriticInsensitive]
@@ -168,6 +172,6 @@ enum WishlistDiscovery {
     }
 
     static func catalogSample(for item: WishlistItem) -> SampleWatchReference? {
-        WatchCatalog.references.first { matches(item, sample: $0) }
+        WatchCatalog.listed(brand: item.brand, model: item.model, reference: item.reference)
     }
 }

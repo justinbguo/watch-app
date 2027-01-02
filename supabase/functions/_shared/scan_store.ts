@@ -1,8 +1,12 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { logStructured } from "./http.ts";
 import { PriceSubject, priceKey, priceSubject, VersionPrice, VersionPrices, words } from "./scan/price.ts";
+import { MODELS, sameBrand } from "./scan/models.ts";
+import { canShow, lookKey } from "./scan/artwork.ts";
+import type { FollowUpAnswer } from "./scan/follow_up.ts";
+import type { PhotoPages } from "./scan/read.ts";
 import { refKey } from "./scan/references.ts";
-import { Artwork, CanonicalModel, Estimate, KnownReference, Match, PriceReport, Traits } from "./scan/types.ts";
+import { Artwork, CanonicalModel, Estimate, FollowUpQuestion, KnownReference, Look, Match, PriceReport, Traits } from "./scan/types.ts";
 import { extensionForMime, AllowedImageMime } from "./validation.ts";
 
 export { priceSubject };
@@ -30,6 +34,57 @@ export interface ScanRow {
   readonly chosen_model_id: string | null;
   readonly photo_path: string | null;
   readonly photo_sha256: string | null;
+  readonly keeps_failed_photo: boolean;
+}
+
+/** One scan as a follow-up needs it. `questions` holds everything it was asked so far. */
+export interface FollowUpScan {
+  readonly traits: Traits;
+  readonly match: Match;
+  readonly model_used: string;
+  readonly photo_path: string | null;
+  readonly source_sha256: string | null;
+  readonly questions: readonly FollowUpQuestion[];
+}
+export type ScanEvidence =
+  | { readonly kind: "question"; readonly detail: FollowUpQuestion }
+  | { readonly kind: "answer"; readonly detail: FollowUpAnswer }
+  | {
+    readonly kind: "match";
+    readonly detail: {
+      before: Match; read: Match; kept: Match; model_used: string;
+      /** Set when an image search ran. */
+      lookup?: string; pages?: PhotoPages;
+    };
+  };
+
+export async function addEvidence(
+  admin: SupabaseClient, userId: string, scanId: string, evidence: readonly ScanEvidence[],
+): Promise<void> {
+  const { error } = await admin.from("watch_scan_evidence")
+    .insert(evidence.map((e) => ({ scan_id: scanId, user_id: userId, kind: e.kind, detail: e.detail })));
+  if (error) throw new Error(error.message);
+}
+
+export async function loadFollowUpScan(admin: SupabaseClient, userId: string, scanId: string): Promise<FollowUpScan | null> {
+  const [scan, asked] = await Promise.all([
+    admin.from("watch_scans").select("traits, match, model_used, photo_path, source_sha256")
+      .eq("id", scanId).eq("user_id", userId).maybeSingle<Omit<FollowUpScan, "questions">>(),
+    admin.from("watch_scan_evidence").select("detail").eq("scan_id", scanId).eq("user_id", userId)
+      .eq("kind", "question").order("id").returns<{ detail: FollowUpQuestion }[]>(),
+  ]);
+  if (scan.error || asked.error) throw new Error((scan.error ?? asked.error)?.message);
+  return scan.data && { ...scan.data, questions: asked.data.map((row) => row.detail) };
+}
+
+/** Throws when it fails: a question that was not saved could not be answered. */
+export async function saveFollowUp(
+  admin: SupabaseClient, userId: string, scanId: string,
+  now: { traits: Traits; match: Match; model_used: string }, evidence: readonly ScanEvidence[],
+): Promise<void> {
+  await addEvidence(admin, userId, scanId, evidence);
+  const { error } = await admin.from("watch_scans").update(now).eq("id", scanId).eq("user_id", userId);
+  if (error) throw new Error(error.message);
 }
 
 export type StoredReport = Pick<PriceReport, "searches" | "listings">;
@@ -86,7 +141,7 @@ export async function loadCandidates(
   if (!traits.brand.trim()) return { models: [], references: [] };
   const brand = /\bgrand seiko\b/i.test(`${traits.brand} ${traits.model_family} ${traits.variant} ${traits.visible_dial_text.join(" ")}`)
     ? "Grand Seiko"
-    : traits.brand;
+    : MODELS.find((model) => sameBrand(model.brand, traits.brand))?.brand ?? traits.brand;
   const { data, error } = await admin.rpc("match_watch_candidates", {
     p_brand: brand,
     p_tokens: tokensOf(traits),
@@ -162,7 +217,9 @@ export async function loadPriceGroupId(
     .eq("model_id", modelId).returns<{ price_group_id: string | null; reference: string }[]>();
   if (error) throw new Error(error.message);
   const known = data.find((r) => refKey(r.reference) === refKey(reference));
-  return known?.price_group_id ?? null;
+  const group = known?.price_group_id;
+  // No evidence says unpriced siblings are worth the same amount. Keep their cache keys separate.
+  return group && !group.endsWith(":unpriced") ? group : null;
 }
 
 /** The shared price found online, or null when nobody has found one in time. */
@@ -265,6 +322,19 @@ export async function loadArtwork(admin: SupabaseClient, key: string): Promise<A
     .select("key, status, storage_path, attempts, started_at").eq("key", key).maybeSingle<ArtworkRow>();
   if (error) throw new Error(error.message);
   return data;
+}
+
+/**
+ * The picture row for a listed model's look. The oldest finished picture that fits wins over a newer exact one,
+ * so every scan of one watch shows the same picture and none is drawn twice.
+ */
+export async function loadLookArtwork(admin: SupabaseClient, look: Look): Promise<ArtworkRow | null> {
+  const { data, error } = await admin.from("watch_artworks")
+    .select("key, status, storage_path, attempts, started_at")
+    .eq("model_id", look.model_id).eq("dial_color", look.dial_color).eq("status", "ready")
+    .order("created_at").order("key").returns<ArtworkRow[]>();
+  if (error) throw new Error(error.message);
+  return data.find((row) => canShow(row.key, look)) ?? await loadArtwork(admin, lookKey(look));
 }
 
 export function artworkUrl(admin: SupabaseClient, path: string): string {

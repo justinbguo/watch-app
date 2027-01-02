@@ -17,7 +17,7 @@ struct HookView: View {
         let trend: [Int]
         let reaction: (emoji: String, name: String, text: String)
 
-        var gainCents: Int { watch.estimatedMarketValueCents * (100 - trend[0]) / 10_000 * 100 }
+        var gainCents: Int { watch.builtInValueCents * (100 - trend[0]) / 10_000 * 100 }
     }
 
     private static let scenes = [
@@ -31,7 +31,7 @@ struct HookView: View {
     private var scene: Scene { Self.scenes[index] }
     private var watch: SampleWatchReference { scene.watch }
     private var gain: String { CurrencyMath.formatSignedUSD(cents: scene.gainCents) }
-    private var price: String { CurrencyMath.formatUSD(cents: watch.estimatedMarketValueCents) }
+    private var price: String { CurrencyMath.formatUSD(cents: watch.builtInValueCents) }
 
     var body: some View {
         OnboardingStagePage {

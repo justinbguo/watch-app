@@ -39,11 +39,11 @@ struct CollectionView: View {
                     EditorialRailRow(
                         options: Array(PortfolioRange.allCases),
                         selection: $range,
-                        title: { $0.rawValue },
+                        title: { $0.title },
                         accessibilityID: { $0.accessibilityIdentifier },
                         fillsWidth: true
                     )
-                    .padding(.horizontal, AppTheme.Space.md)
+                    .padding(.horizontal, AppTheme.Space.screenHorizontal)
                     .padding(.top, AppTheme.Space.sm)
                     .padding(.vertical, AppTheme.Space.xxs)
 
@@ -51,7 +51,7 @@ struct CollectionView: View {
                     setupSection
 
                     controls
-                        .padding(.horizontal, AppTheme.Space.md)
+                        .padding(.horizontal, AppTheme.Space.screenHorizontal)
                         .padding(.top, AppTheme.Space.md)
 
                     if isEmpty {
@@ -78,7 +78,11 @@ struct CollectionView: View {
                 revealCollectionIfReady()
             }
             .onChange(of: showAddWatch) { _, showing in
-                if !showing { revealCollectionIfReady() }
+                if showing {
+                    addWatchStage = AddWatchFlow.initialStage
+                } else {
+                    revealCollectionIfReady()
+                }
             }
             .onChange(of: range) { _, newValue in
                 scrubbedPoint = nil
@@ -99,7 +103,7 @@ struct CollectionView: View {
         }
         .customPopup(
             isPresented: $showAddWatch,
-            style: AddWatchFlow.usesFullScreenChrome(for: addWatchStage) ? .fullScreen : .fullCard,
+            style: AddWatchFlow.popupStyle(for: addWatchStage),
             accessibilityID: "add-watch-overlay",
             closeAccessibilityID: "add-watch-overlay-close",
             showsCloseButton: false,
@@ -175,11 +179,11 @@ struct CollectionView: View {
                 isCovered: showsPopup || appState.paywallPlacement != nil,
                 action: openLogWear
             )
-            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.horizontal, AppTheme.Space.screenHorizontal)
             .padding(.top, AppTheme.Space.md)
         } else if let watch = appState.lastWear?.watch ?? logWearWatches.first {
             LogWearCard(watch: watch, caption: logWearCaption, action: openLogWear)
-                .padding(.horizontal, AppTheme.Space.md)
+                .padding(.horizontal, AppTheme.Space.screenHorizontal)
                 .padding(.top, AppTheme.Space.md)
         }
     }
@@ -199,7 +203,7 @@ struct CollectionView: View {
                     }
                 }
             )
-            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.horizontal, AppTheme.Space.screenHorizontal)
             .padding(.top, AppTheme.Space.sm)
         }
     }
@@ -331,7 +335,7 @@ struct CollectionView: View {
                     .accessibilityIdentifier(scrubbedPoint == nil ? "portfolio-range-label" : "portfolio-chart-selection")
             }
         }
-        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.horizontal, AppTheme.Space.screenHorizontal)
         .padding(.top, AppTheme.Space.md)
     }
 
@@ -358,6 +362,7 @@ struct CollectionView: View {
                 }
             }
             .scrollIndicators(.hidden)
+            .frame(minHeight: AppTheme.TapTarget.minimum)
             .frame(maxWidth: .infinity, alignment: .leading)
             .animation(AppTheme.Motion.snappy, value: sort)
 
@@ -447,7 +452,7 @@ struct CollectionView: View {
                 }
             }
         }
-        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.horizontal, AppTheme.Space.screenHorizontal)
     }
 
     private func revealCollectionIfReady() {

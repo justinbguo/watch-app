@@ -50,7 +50,7 @@ struct LeaderboardView: View {
                     }
                 }
             }
-            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.horizontal, AppTheme.Space.screenHorizontal)
             .padding(.top, AppTheme.Space.sm)
             .padding(.bottom, AppTheme.Space.md)
         }
@@ -71,7 +71,7 @@ private struct LeaderboardRankCard: View {
                 .font(AppTheme.Typography.callout)
                 .foregroundStyle(AppTheme.WatchStage.ink.opacity(0.8))
             Text(entry.map { "#\($0.rank)" } ?? "Not ranked")
-                .font(entry == nil ? AppTheme.Typography.title : AppTheme.Typography.mono(size: 44, weight: .medium))
+                .font(entry == nil ? AppTheme.Typography.title : AppTheme.Typography.inter(size: 44, weight: .medium, relativeTo: .largeTitle))
                 .foregroundStyle(AppTheme.WatchStage.ink)
                 .accessibilityIdentifier("leaderboard-my-rank")
             Text(detail)

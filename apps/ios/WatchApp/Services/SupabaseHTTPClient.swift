@@ -336,13 +336,28 @@ actor SupabaseHTTPClient {
         )
     }
 
-    /// Sends a tight crop of the watch and the text the phone read on it.
-    func identifyWatch(imageData: Data, dialText: [String] = []) async throws -> ScanResponse {
+    /// Sends a tight crop of the watch, an optional caseback photo, and the text the phone read on them.
+    func identifyWatch(
+        imageData: Data,
+        dialText: [String] = [],
+        casebackImageData: Data? = nil,
+        casebackText: [String] = [],
+        followUp: ScanFollowUp? = nil
+    ) async throws -> ScanResponse {
         struct Payload: Encodable {
             let image_base64: String
             let ocr_text: [String]
+            let caseback_image_base64: String?
+            let caseback_ocr_text: [String]?
+            let follow_up: ScanFollowUp?
         }
-        let body = try encoder.encode(Payload(image_base64: imageData.base64EncodedString(), ocr_text: dialText))
+        let body = try encoder.encode(Payload(
+            image_base64: imageData.base64EncodedString(),
+            ocr_text: dialText,
+            caseback_image_base64: casebackImageData?.base64EncodedString(),
+            caseback_ocr_text: casebackImageData != nil ? casebackText : nil,
+            follow_up: followUp
+        ))
         return try await send(
             path: "/functions/v1/identify-watch",
             method: "POST",
@@ -372,6 +387,22 @@ actor SupabaseHTTPClient {
             path: "/rest/v1/rpc/record_scan_feedback",
             method: "POST",
             body: try encoder.encode(feedback),
+            requiresAuth: true,
+            allowRefreshRetry: true
+        )
+    }
+
+    func recordScanReference(scanID: String, reference: String, source: ReferenceSource, modelID: String?) async throws {
+        struct Payload: Encodable {
+            let p_scan_id: String
+            let p_reference: String
+            let p_source: ReferenceSource
+            let p_model_id: String?
+        }
+        _ = try await sendRaw(
+            path: "/rest/v1/rpc/record_scan_reference",
+            method: "POST",
+            body: try encoder.encode(Payload(p_scan_id: scanID, p_reference: reference, p_source: source, p_model_id: modelID)),
             requiresAuth: true,
             allowRefreshRetry: true
         )

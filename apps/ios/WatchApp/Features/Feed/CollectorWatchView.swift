@@ -38,7 +38,7 @@ struct CollectorWatchView: View {
                     isSaved: saved != nil,
                     watchName: watch.title,
                     accessibilityID: "collector-watch-heart",
-                    foreground: AppTheme.WatchStage.ink,
+                    foreground: AppTheme.Color.textPrimary,
                     action: toggleSaved
                 )
             }

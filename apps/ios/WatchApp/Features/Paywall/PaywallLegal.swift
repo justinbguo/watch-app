@@ -145,17 +145,21 @@ struct PaywallLegalDocumentSheet: View {
 }
 
 struct PaywallFooterLinks: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Binding var legalDocument: PaywallLegalDocument?
     var onRestore: () -> Void
 
     var body: some View {
-        HStack(spacing: AppTheme.Space.xs) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: AppTheme.Space.xs))
+            : AnyLayout(HStackLayout(spacing: AppTheme.Space.xs))
+        layout {
             footerButton(PaywallCopy.restorePurchases, accessibilityID: "paywall-restore", action: onRestore)
-            footerDot
+            if !typeSize.isAccessibilitySize { footerDot }
             footerButton(PaywallCopy.terms, accessibilityID: "paywall-terms") {
                 legalDocument = .terms
             }
-            footerDot
+            if !typeSize.isAccessibilitySize { footerDot }
             footerButton(PaywallCopy.privacy, accessibilityID: "paywall-privacy") {
                 legalDocument = .privacy
             }
@@ -176,45 +180,30 @@ struct PaywallFooterLinks: View {
             Text(title)
                 .font(AppTheme.Typography.paywallFooter)
                 .foregroundStyle(AppTheme.Color.textTertiary)
-                .lineLimit(1)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: typeSize.isAccessibilitySize ? AppTheme.TapTarget.minimum : nil)
         }
         .buttonStyle(QuietButtonStyle())
         .accessibilityIdentifier(accessibilityID)
     }
 }
 
-/// Annual is the visual focus. Monthly stays a quiet anchor, and Lifetime sits beside it.
+/// Annual leads three stacked plan rows; Monthly provides the comparison anchor.
 struct PaywallPlanPicker: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var selection: EntitlementState.Plan
 
     var body: some View {
-        VStack(spacing: AppTheme.Space.sm) {
+        VStack(spacing: AppTheme.Space.xs) {
             planCard(PricingCatalog.annual, accessibilityID: "paywall-annual")
-            let layout = dynamicTypeSize >= .xLarge
-                ? AnyLayout(VStackLayout(spacing: AppTheme.Space.md))
-                : AnyLayout(HStackLayout(spacing: AppTheme.Space.sm))
-            layout {
-                planCard(PricingCatalog.monthly, accessibilityID: "paywall-monthly", quiet: true)
-                planCard(PricingCatalog.lifetime, accessibilityID: "paywall-lifetime")
-            }
+            planCard(PricingCatalog.monthly, accessibilityID: "paywall-monthly")
+            planCard(PricingCatalog.lifetime, accessibilityID: "paywall-lifetime")
         }
-        // Room for the badge that sits on the top edge.
-        .padding(.top, AppTheme.Space.xs)
     }
 
-    private func planCard(
-        _ pricing: PricingCatalog.PlanPricing,
-        accessibilityID: String,
-        quiet: Bool = false
-    ) -> some View {
-        PaywallPlanCard(
-            pricing: pricing,
-            isSelected: selection == pricing.plan,
-            accessibilityID: accessibilityID,
-            quiet: quiet
-        ) {
+    private func planCard(_ pricing: PricingCatalog.PlanPricing, accessibilityID: String) -> some View {
+        PaywallPlanCard(pricing: pricing, isSelected: selection == pricing.plan, accessibilityID: accessibilityID) {
             selection = pricing.plan
         }
     }
@@ -224,63 +213,49 @@ private struct PaywallPlanCard: View {
     let pricing: PricingCatalog.PlanPricing
     let isSelected: Bool
     var accessibilityID: String
-    var quiet: Bool = false
     var action: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: AppTheme.Radius.hairlineGhost, style: .continuous)
         Button {
             Haptics.selection()
             action()
         } label: {
             VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                HStack {
-                    Text(pricing.displayName)
-                        .font(AppTheme.Typography.headline)
-                        .tracking(AppTheme.Tracking.headline)
-                    Spacer(minLength: 0)
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 20, weight: .medium))
-                        .foregroundStyle(isSelected ? AppTheme.Color.accent : AppTheme.Color.textTertiary)
-                        .contentTransition(.symbolEffect(.replace))
-                        .accessibilityHidden(true)
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppTheme.Space.xs))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: AppTheme.Space.sm))
+                layout {
+                    HStack(spacing: AppTheme.Space.xs) {
+                        Text(pricing.displayName)
+                            .font(AppTheme.Typography.sectionTitle)
+                        if let badge = pricing.saveBadgeCopy {
+                            Text(badge)
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(AppTheme.Color.accent)
+                                .fixedSize()
+                                .accessibilityIdentifier("\(accessibilityID)-save")
+                        }
+                    }
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                    Text(pricing.period == .lifetime ? pricing.list.annualDisplay : pricing.list.monthlyDisplay)
+                        .font(AppTheme.Typography.sectionTitle)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("\(accessibilityID)-monthly")
                 }
-                Text(pricing.period == .lifetime ? pricing.list.annualDisplay : pricing.list.monthlyDisplay)
-                    .font(quiet ? AppTheme.Typography.headline : AppTheme.Typography.moneyPaywall)
-                    .tracking(AppTheme.Tracking.numeric)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .accessibilityIdentifier("\(accessibilityID)-monthly")
-                // The amount charged. App Review wants it as easy to read as the monthly figure.
                 Text(pricing.list.billedDisplay)
-                    .font(AppTheme.Typography.mono(size: 13, weight: .semibold))
-                    .tracking(AppTheme.Tracking.numeric)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .font(AppTheme.Typography.feedMeta)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("\(accessibilityID)-billed")
             }
             .foregroundStyle(AppTheme.Color.textPrimary)
-            .padding(.horizontal, AppTheme.Space.sm)
-            .padding(.top, AppTheme.Space.md)
-            .padding(.bottom, AppTheme.Space.sm)
+            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.vertical, AppTheme.Space.sm)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(isSelected ? AppTheme.Color.accentMuted : AppTheme.Color.canvas, in: shape)
-            .overlay {
-                if isSelected { shape.strokeBorder(AppTheme.Color.accent, lineWidth: 2) }
-            }
-            .overlay(alignment: .top) {
-                if let badge = pricing.saveBadgeCopy {
-                    Text(badge)
-                        .font(AppTheme.Typography.captionEmphasis)
-                        .foregroundStyle(AppTheme.Color.buttonLabel)
-                        .fixedSize()
-                        .padding(.horizontal, AppTheme.Space.sm)
-                        .padding(.vertical, 4)
-                        .background { FlatButtonFill(kind: .emerald, shape: .capsule, isPressed: false) }
-                        .offset(y: -13)
-                        .accessibilityIdentifier("\(accessibilityID)-save")
-                }
-            }
+            .background(isSelected ? AppTheme.Color.accentMuted.opacity(0.5) : AppTheme.Color.surface, in: shape)
+            .overlay { shape.strokeBorder(isSelected ? AppTheme.Color.accent : AppTheme.Color.hairline, lineWidth: 1) }
         }
         .buttonStyle(TactileButtonStyle())
         .accessibilityIdentifier(accessibilityID)

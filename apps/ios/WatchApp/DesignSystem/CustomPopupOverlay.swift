@@ -133,42 +133,50 @@ struct CustomPopupOverlay<Content: View>: View {
 
     @ViewBuilder
     private var popupCard: some View {
-        switch style {
-        case .card:
+        if style == .card {
             compactCard
-        case .fullCard:
-            fullCard
-        case .fullScreen:
-            fullScreen
-        case .tray:
-            tray
+        } else {
+            edgeCard
         }
     }
 
-    /// Content stays inside the safe area, so it rides above the keyboard. Only the fill runs past it.
-    private var tray: some View {
-        let shape = UnevenRoundedRectangle(
-            topLeadingRadius: AppTheme.InviteTray.topRadius,
-            topTrailingRadius: AppTheme.InviteTray.topRadius,
-            style: .continuous
-        )
-        return content()
-            .frame(maxWidth: .infinity)
+    /// Tray, full card, and full screen share one view, so a flow keeps its state when its style changes between steps.
+    /// Tray content stays inside the safe area, so it rides above the keyboard. Only the fill runs past it.
+    private var edgeCard: some View {
+        let fillsHeight = style != .tray
+        return cardBody
+            .frame(maxWidth: .infinity, maxHeight: fillsHeight ? .infinity : nil, alignment: .top)
             .background(alignment: .top) {
-                shape
+                if style == .tray {
+                    UnevenRoundedRectangle(
+                        topLeadingRadius: AppTheme.InviteTray.topRadius,
+                        topTrailingRadius: AppTheme.InviteTray.topRadius,
+                        style: .continuous
+                    )
                     .fill(AppTheme.Color.inviteTraySurface)
                     .padding(.bottom, -AppTheme.Layout.trayOverrun)
+                } else if style == .fullCard {
+                    AppTheme.Color.canvas
+                }
             }
-            .padding(.top, AppTheme.Space.lg)
+            .clipShape(EdgeCardClip(cornerRadius: style == .fullCard ? AppTheme.Radius.lg : nil))
+            .padding(.horizontal, style == .fullCard ? AppTheme.Space.xs : 0)
+            .padding(.top, style == .fullScreen ? 0 : AppTheme.Space.lg)
+            .padding(.bottom, style == .fullCard ? AppTheme.Space.xs : 0)
             .offset(y: max(0, dragOffset))
-            .gesture(dragGesture)
-            .transition(trayTransition)
+            .gesture(dragGesture, including: style == .fullScreen ? .subviews : .all)
+            .transition(edgeTransition)
     }
 
-    private var fullScreen: some View {
-        content()
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
+    private var edgeTransition: AnyTransition {
+        switch style {
+        case .tray:
+            return trayTransition
+        case .fullCard:
+            return fullCardTransition
+        case .card, .fullScreen:
+            return reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom))
+        }
     }
 
     private var compactCard: some View {
@@ -186,19 +194,6 @@ struct CustomPopupOverlay<Content: View>: View {
         .offset(y: max(0, dragOffset))
         .gesture(dragGesture)
         .transition(popupTransition)
-    }
-
-    private var fullCard: some View {
-        cardBody
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(AppTheme.Color.canvas)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
-            .padding(.horizontal, AppTheme.Space.xs)
-            .padding(.top, AppTheme.Space.lg)
-            .padding(.bottom, AppTheme.Space.xs)
-            .offset(y: max(0, dragOffset))
-            .gesture(dragGesture)
-            .transition(fullCardTransition)
     }
 
     private var cardBody: some View {
@@ -227,7 +222,7 @@ struct CustomPopupOverlay<Content: View>: View {
             content()
                 .padding(.horizontal, style == .card ? AppTheme.Space.md : 0)
                 .padding(.bottom, style == .card ? AppTheme.Space.md : 0)
-                .frame(maxWidth: .infinity, maxHeight: style == .fullCard ? .infinity : nil, alignment: .top)
+                .frame(maxWidth: .infinity, maxHeight: style == .fullCard || style == .fullScreen ? .infinity : nil, alignment: style == .fullScreen ? .center : .top)
         }
     }
 
@@ -287,6 +282,18 @@ struct CustomPopupOverlay<Content: View>: View {
         withAnimation(AppTheme.Motion.resolved(AppTheme.Motion.reveal, reduceMotion: reduceMotion) ?? AppTheme.Motion.quick) {
             isPresented = false
         }
+    }
+}
+
+/// Rounds the full card. Other styles draw past their bounds into the safe area, so they stay unclipped.
+private struct EdgeCardClip: Shape {
+    var cornerRadius: CGFloat?
+
+    func path(in rect: CGRect) -> Path {
+        guard let cornerRadius else {
+            return Path(rect.insetBy(dx: -AppTheme.Layout.trayOverrun, dy: -AppTheme.Layout.trayOverrun))
+        }
+        return RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).path(in: rect)
     }
 }
 

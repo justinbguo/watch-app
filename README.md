@@ -21,17 +21,19 @@ apps/ios/                 SwiftUI iOS app (project.yml generates WatchApp.xcodep
 
 - **iOS:** SwiftUI
 - **Backend:** Supabase (Postgres, Auth, Storage, Edge Functions)
-- **AI identification:** OpenRouter (DeepSeek default) or OpenAI, called only from the server
-- **Paywalls:** Superwall. `PricingCatalog` lists Annual at $49.99/year ($4.16/mo), Monthly at $9.99/mo, and Lifetime at $149.99, plus a 50%-off first-year Annual rescue offer at $24.99/year ($2.08/mo). `entitlements` is the server source of truth.
+- **AI identification:** Configured OpenAI/OpenRouter readers with cross-vendor fallback, called only from Edge Functions (`scanAiConfig` owns defaults)
+- **Paywalls:** StoreKit 2 through `PurchaseServing`, with Superwall integration reserved at that boundary. `PricingCatalog` lists Annual at $49.99/year ($4.16/mo), Monthly at $9.99/mo, and Lifetime at $149.99, plus a 50%-off first-year Annual rescue offer at $24.99/year ($2.08/mo). `entitlements` is the server source of truth.
 
 Android (React Native) is out of scope for this scaffold. See `docs/later.md`.
 
 ## Local setup
 
+Run `make help` for setup and verification entry points. Start with `make setup` for iOS, `make setup SCOPE=backend`, or `make setup SCOPE=admin`. Existing environment files are preserved. See [the development workflow](docs/development.md) for isolated worktrees and checks, and [the release runbook](docs/releasing.md) for staging and TestFlight.
+
 ### 1. Environment
 
 ```bash
-cp .env.example .env
+make setup SCOPE=backend
 ```
 
 Fill in values locally. Do not commit `.env` or any real keys.
@@ -41,17 +43,17 @@ Fill in values locally. Do not commit `.env` or any real keys.
 Install the [Supabase CLI](https://supabase.com/docs/guides/cli), then from the repo root:
 
 ```bash
-supabase start
-supabase db reset
+make backend-start
+make backend-reset
 ```
 
-`supabase start` prints the local API URL and anon key. Put those in `.env` as `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Keep `SUPABASE_SERVICE_ROLE_KEY` on the server only.
+The local startup prints the API URL and anon key. Put those in `.env` as `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Keep `SUPABASE_SERVICE_ROLE_KEY` on the server only. Reset deletes local data; coordinate it with any other task using the shared local backend. The wrappers queue operations across worktrees.
 
 Studio is at [http://127.0.0.1:54423](http://127.0.0.1:54423).
 
 ### 3. iOS
 
-Requires a Mac with Xcode 15 or later. From the repo root:
+Requires a Mac with Xcode and an iOS SDK compatible with `apps/ios/project.yml`. From the repo root:
 
 ```bash
 ./apps/ios/scripts/generate-project.sh
@@ -62,9 +64,11 @@ Then select the **WatchApp** scheme and an iPhone simulator, and Run.
 
 The Xcode project is generated from `apps/ios/project.yml`. Do not hand-edit `project.pbxproj`. `WatchAppTests` (including `SchemaContractTests`, `LocalStoreResilienceTests`, `WatchArtworkAssetTests`, `OnboardingFlowTests`, `CatalogBrandMappingTests`, `PricingCatalogTests`, `ProfilePreferencesTests`, `WatchCatalogTests`, `AddWatchFlowTests`, `ConfirmWatchPresentationTests`, `MessagingStoreTests`, `FlatButtonTests`, `CollectionViewModeTests`, `CollectionShareRendererTests`, `WatchScanFlowTests`, `WishlistDiscoveryTests`, demo-cap replacement coverage, typography/tracking coverage, brand-prefix display, Wishlist target and notes editing, Profile pop-up routing, Feed preview-gate coverage, paywall copy coverage, and chart formatting coverage) run in GitHub Actions on every pull request. `WatchAppUITests` holds the simulator journeys.
 
-The iOS app uses `LocalWatchAppService`, so onboarding and the four-tab shell run without a live backend. Social Feed starts locked, previews three collector posts, then slides up the Collector Pass Tray (`Unlock the Feed`) after the collector scrolls past the third post. After three friends join, collectors can post wrist shots, like, report, and block. If every author is blocked, Feed shows a quiet empty state with Manage Blocked Users. Profile holds subscription, moderation, and Delete Account. Free holds 10 owned watches; demo sample watches do not consume that cap. Adding or moving an 11th owned watch opens the `$/mo` paywall and keeps the wishlist item. Dismissing that paywall shows a once-per-session 50%-off rescue offer.
+The iOS app uses `LocalWatchAppService`, so onboarding and the five-tab shell run without a live backend. Social Feed starts locked, previews three collector posts, then slides up the Collector Pass Tray (`Unlock the Feed`) after the collector scrolls past the third post. Three joined friends or paid Monthly, Annual, or Lifetime access unlocks posting and the full Feed. Report and block remain available for visible content. If every author is blocked, Feed shows a quiet empty state with Manage Blocked Users. Profile holds subscription, moderation, and Delete Account. Free holds 10 owned watches; demo sample watches do not consume that cap. Adding or moving an 11th owned watch opens the `$/mo` paywall and keeps the wishlist item. Dismissing that paywall shows a once-per-session 50%-off rescue offer.
 
-Next iOS steps: add the Supabase Swift package, point a live `SupabaseService` at your project URL and anon key, and replace stub identification with an Edge Function call.
+Live HTTP services, cloud sync, catalog browsing, messaging, paired-photo identification and explicitly paid pricing are already implemented. Configure Debug through the optional gitignored `apps/ios/Secrets.xcconfig`; see [the iOS guide](apps/ios/README.md). Tests use offline fixtures, and Release needs explicit connection configuration.
+
+The current integrated foundation is `ai-scan-2`. See [the integration audit](docs/audits/2027-01-02-branch-foundation.md) before reusing an older worktree or starting dependent work.
 
 ## Docs
 

@@ -51,7 +51,7 @@ struct WatchProfileView: View {
                 systemImage: "pencil",
                 accessibilityID: "watch-edit",
                 accessibilityLabel: "Edit watch",
-                foreground: AppTheme.WatchStage.ink
+                foreground: AppTheme.Color.textPrimary
             ) {
                 showEdit = true
             }
@@ -59,7 +59,7 @@ struct WatchProfileView: View {
                 systemImage: "trash",
                 accessibilityID: "watch-delete",
                 accessibilityLabel: "Remove from collection",
-                foreground: AppTheme.WatchStage.destructive
+                foreground: AppTheme.Color.negative
             ) {
                 showDeleteConfirm = true
             }
@@ -116,17 +116,18 @@ struct WatchProfileView: View {
                     }
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, AppTheme.Space.md)
+                    .padding(.horizontal, AppTheme.Space.screenHorizontal)
                     .padding(.bottom, AppTheme.Space.sm)
             }
             WatchDetailRow(
                 title: "Cost basis",
                 value: current.costCents.map { CurrencyMath.formatUSD(cents: $0) } ?? "Add",
+                usesMono: current.costCents != nil,
                 accessibilityID: "watch-detail-cost"
             ) {
                 showCost = true
             }
-            WatchDetailRow(title: "Purchased", value: purchaseDateLabel)
+            WatchDetailRow(title: "Purchased", value: purchaseDateLabel, usesMono: true)
             WatchDetailRow(title: "Box", value: inclusionLabel(current.hasBox))
             WatchDetailRow(title: "Papers", value: inclusionLabel(current.hasPapers))
             if current.identificationConfidence != nil {
@@ -136,6 +137,7 @@ struct WatchProfileView: View {
             WatchDetailRow(
                 title: "Wears",
                 value: "\(appState.wearLogs(for: current.id).count)",
+                usesMono: true,
                 showsDivider: current.personalNotes?.isEmpty == false,
                 accessibilityID: "watch-detail-wears"
             )

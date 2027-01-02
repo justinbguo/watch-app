@@ -37,6 +37,10 @@ Package.resolved
 *.xcodeproj/xcuserdata/
 *.xcworkspace/xcuserdata/
 
+# Python
+__pycache__/
+*.py[cod]
+
 # Node / Bun
 node_modules/
 .bun/

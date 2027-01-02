@@ -41,7 +41,7 @@ struct PreparedWatchPhoto: Equatable, Sendable {
         case library
     }
 
-    /// Upright and cropped. This is what gets sent and what gets saved.
+    /// Prepared for upload. Only the front photo is saved with the watch.
     var jpeg: Data
     var dialText: [String]
     var source: Source
@@ -51,15 +51,15 @@ struct PreparedWatchPhoto: Equatable, Sendable {
 /// Crops, reads and checks a photo on the phone, before any network call.
 enum WatchPhotoPreparer {
     /// `nil` when the data is not a photo or the task was cancelled.
-    static func prepare(_ data: Data, reticle: ReticleFrame?) async -> PreparedWatchPhoto? {
+    static func prepare(_ data: Data, reticle: ReticleFrame?, isCaseback: Bool = false, preservesCrop: Bool = false) async -> PreparedWatchPhoto? {
         await runOffMain {
             guard !Task.isCancelled, let image = uprightImage(data) else { return nil }
             let size = CGSize(width: image.width, height: image.height)
-            let area = reticle.map { cropRect(image: size, frame: $0) } ?? subjectRect(in: image, size: size)
+            let area = reticle.map { cropRect(image: size, frame: $0) } ?? ((isCaseback || preservesCrop) ? CGRect(origin: .zero, size: size) : subjectRect(in: image, size: size))
             guard !Task.isCancelled, let cropped = image.cropping(to: area), let jpeg = jpegData(cropped) else { return nil }
             PhotoCache.prewarm(jpeg)
             guard !Task.isCancelled else { return nil }
-            let text = dialText(in: cropped)
+            let text = isCaseback ? Array(recognizeText(in: cropped).prefix(20)) : dialText(in: cropped)
             guard !Task.isCancelled else { return nil }
             return PreparedWatchPhoto(
                 jpeg: jpeg,

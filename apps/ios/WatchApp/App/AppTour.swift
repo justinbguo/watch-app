@@ -19,7 +19,7 @@ final class AppTour: ObservableObject {
 
         var spotlightsTab: Bool { self == .feed || self == .profile }
 
-        /// Search lives inside the camera, so its stop keeps the Add button lit.
+        /// Search opens from Add Watch, so its stop keeps the Add button lit.
         var target: Stop { self == .search ? .addWatch : self }
 
         var title: String {
@@ -33,8 +33,8 @@ final class AppTour: ObservableObject {
 
         var message: String {
             switch self {
-            case .addWatch: return "Point your camera at the dial. We find the model and what it’s worth."
-            case .search: return "Tap the magnifying glass in the camera to find any watch by name or reference."
+            case .addWatch: return "Tap Add Watch, then photograph the front and back. We’ll help identify your watch."
+            case .search: return "Tap Search below the camera button to find a watch by name or reference."
             case .feed: return "Wrist shots from other collectors. Bring in three friends to post your own."
             case .profile: return "Your collection, your wishlist, and your posts. Settings are at the top."
             }
@@ -231,20 +231,25 @@ private struct TourDim: Shape {
 /// The bottom of the Add Watch camera with its search glyph lit. A drawing, so the tour never asks for the camera.
 private struct TourCameraPreview: View {
     var body: some View {
-        HStack {
-            Image(systemName: "photo")
-                .foregroundStyle(.white.opacity(0.4))
-                .frame(maxWidth: .infinity)
+        VStack(spacing: AppTheme.Space.md) {
             Circle()
                 .fill(.white.opacity(0.4))
                 .padding(4)
                 .overlay { Circle().stroke(.white.opacity(0.4), lineWidth: 2) }
                 .frame(width: 44, height: 44)
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
-                .overlay { Circle().stroke(AppTheme.Color.emerald, lineWidth: 2) }
-                .frame(maxWidth: .infinity)
+            HStack {
+                ForEach(["link", "photo", "magnifyingglass", "pencil"], id: \.self) { symbol in
+                    Image(systemName: symbol)
+                        .foregroundStyle(symbol == "magnifyingglass" ? .white : .white.opacity(0.4))
+                        .frame(width: 44, height: 44)
+                        .overlay {
+                            if symbol == "magnifyingglass" {
+                                Circle().stroke(AppTheme.Color.emerald, lineWidth: 2)
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                }
+            }
         }
         .font(.system(size: 20, weight: .semibold))
         .padding(.vertical, AppTheme.Space.md)

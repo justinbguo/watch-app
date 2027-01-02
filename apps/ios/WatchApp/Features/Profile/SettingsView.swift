@@ -48,7 +48,7 @@ struct SettingsView: View {
     }
 
     private var planSection: some View {
-        GroupedSection(title: "Plan") {
+        GroupedSection(title: nil) {
             HStack(spacing: AppTheme.Space.sm) {
                 Text(planLabel)
                     .font(AppTheme.Typography.headline)
@@ -92,7 +92,7 @@ struct SettingsView: View {
     }
 
     private var accountSection: some View {
-        GroupedSection(title: "Account") {
+        GroupedSection(title: nil) {
             SettingsRow(
                 title: "View public profile",
                 systemImage: "person.crop.circle",
@@ -118,7 +118,7 @@ struct SettingsView: View {
 
     private var signInSection: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-            GroupedSection(title: "Sign in") {
+            GroupedSection(title: nil) {
                 SettingsRow(
                     title: appState.preferences.signedInWithApple ? "Signed in with Apple" : "Continue with Apple",
                     systemImage: "apple.logo",
@@ -145,7 +145,7 @@ struct SettingsView: View {
     }
 
     private var preferencesSection: some View {
-        GroupedSection(title: "Preferences") {
+        GroupedSection(title: nil) {
             SettingsRow(
                 title: "Appearance",
                 systemImage: "circle.lefthalf.filled",

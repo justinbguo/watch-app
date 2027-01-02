@@ -1,0 +1,29 @@
+name: Development workflow
+
+on:
+  pull_request:
+    paths:
+      - "scripts/**"
+      - ".cursor/skills/verify-watch-app/scripts/**"
+      - "Makefile"
+      - "supabase/scripts/verify-*.sh"
+      - ".github/workflows/workflow-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - ".cursor/skills/verify-watch-app/scripts/**"
+      - "Makefile"
+      - "supabase/scripts/verify-*.sh"
+      - ".github/workflows/workflow-ci.yml"
+
+jobs:
+  workflow:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: make check SCOPE=workflow

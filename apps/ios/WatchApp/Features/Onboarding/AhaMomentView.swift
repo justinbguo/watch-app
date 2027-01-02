@@ -53,21 +53,24 @@ struct AhaMomentView: View {
     @Binding var hasBox: Bool?
     @Binding var hasPapers: Bool?
     var errorMessage: String?
-    /// Shows the steps behind the price. `nil` without a scan.
-    var onReport: (() -> Void)? = nil
     var onClose: (() -> Void)? = nil
+    var onEditIdentity: (() -> Void)? = nil
+    var onBack: (() -> Void)? = nil
     var onConfirm: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
     @State private var isKeyboardUp = false
     @State private var showsStory = false
+    @State private var showsManualValue = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var colorScheme
 
     private var allowsIdentityEditing: Bool {
-        ConfirmWatchPresentation.allowsIdentityEditing(identification: identification)
+        onEditIdentity == nil && ConfirmWatchPresentation.allowsIdentityEditing(identification: identification)
     }
 
     private var watchValueCents: Int? {
-        ConfirmWatchPresentation.watchValueCents(
+        if onEditIdentity != nil { return ManualWatchEntry.amountCents(estimatedValue) }
+        return ConfirmWatchPresentation.watchValueCents(
             estimatedValue: estimatedValue,
             identification: identification
         )
@@ -81,14 +84,22 @@ struct AhaMomentView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppTheme.Space.lg) {
+                Text("Make it yours.")
+                    .font(AppTheme.Typography.display)
+                    .foregroundStyle(AppTheme.Color.textPrimary)
+                    .padding(.trailing, AppTheme.TapTarget.minimum)
                 identity
-                // A listed watch had its price on the page before.
+                if onEditIdentity != nil {
+                    Text("Everything below is optional.")
+                        .font(AppTheme.Typography.callout)
+                        .foregroundStyle(AppTheme.Color.textSecondary)
+                }
+                // Every scanned watch now has an identification result before this page.
                 if allowsIdentityEditing {
-                    if onReport != nil || hasScanEstimate { scanAnswer }
                     identityFields
                 }
                 VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-                    Text("What did you pay?")
+                    Text("What did you pay? · Optional")
                         .font(AppTheme.Typography.callout)
                         .foregroundStyle(AppTheme.ScanPage.dim)
                         .accessibilityAddTraits(.isHeader)
@@ -98,20 +109,21 @@ struct AhaMomentView: View {
                         isTypical: identification?.scan?.isTypicalPrice == true,
                         emptyHint: emptyPriceHint,
                         usesScanPageStyle: true,
+                        preservesInvalidInput: onEditIdentity != nil,
+                        isPersonalValue: onEditIdentity != nil,
                         fieldID: "field-cost",
                         gainID: "aha-watch-value"
                     )
+                    if onEditIdentity != nil, let issue = ManualWatchEntry.amountError(purchasePrice, label: "purchase price") {
+                        TrayError(message: issue, accessibilityID: "manual-cost-error")
+                    }
                 }
                 section("Condition") {
                     conditionBar
                 }
-                section("What came with it?") {
-                    HStack(spacing: AppTheme.Space.sm) {
-                        inclusionTile("Box", systemImage: "shippingbox", value: $hasBox, id: "field-box")
-                        inclusionTile("Papers", systemImage: "doc.text", value: $hasPapers, id: "field-papers")
-                    }
-                }
+                includedItems
                 storyRow
+                if onEditIdentity != nil { manualValue }
                 if let errorMessage {
                     TrayError(message: errorMessage, accessibilityID: "aha-error")
                 }
@@ -122,18 +134,31 @@ struct AhaMomentView: View {
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
+        .mask { Rectangle().ignoresSafeArea(edges: .bottom) }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             OnboardingFooter(background: AppTheme.ScanPage.ground, bottomPadding: AppTheme.Space.lg) {
-                PrimaryButton(title: "Save to collection", accessibilityID: "aha-save", action: onConfirm)
+                VStack(spacing: AppTheme.Space.xs) {
+                    if onEditIdentity != nil {
+                        Text("2 of 2 · Ownership details")
+                            .font(AppTheme.Typography.caption)
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                            .accessibilityIdentifier("manual-progress")
+                    }
+                    PrimaryButton(title: "Save to collection", accessibilityID: "aha-save", isEnabled: manualAmountError == nil, action: onConfirm)
+                }
             }
-            .environment(\.primaryButtonKind, colorScheme == .dark ? .white : .emerald)
+            .environment(\.primaryButtonKind, .emerald)
         }
         .background { ScanPageBackground().ignoresSafeArea() }
-        .overlay(alignment: .topTrailing) {
-            if let onClose {
-                CloseIconButton(accessibilityID: "add-watch-close", action: onClose)
-                    .padding(AppTheme.Space.md)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack {
+                if let onBack {
+                    CircularIconButton(systemImage: "chevron.left", accessibilityID: "aha-back", accessibilityLabel: "Back to watch result", action: onBack)
+                }
+                Spacer()
+                if let onClose { CloseIconButton(accessibilityID: "add-watch-close", action: onClose) }
             }
+            .padding(.horizontal, AppTheme.Space.md)
         }
         .customPopup(isPresented: $showsStory, style: .tray, accessibilityID: "watch-story-tray") {
             WatchStoryTray(notes: $notes, onClose: { showsStory = false })
@@ -161,32 +186,33 @@ struct AhaMomentView: View {
     // MARK: Identity
 
     private var identity: some View {
-        HStack(spacing: AppTheme.Space.md) {
-            WatchArtworkView(
-                brand: brand,
-                reference: reference,
-                slug: identification?.catalogID,
-                isOwned: identification?.catalogID == nil,
-                picture: picture,
-                ownPhoto: photoData,
-                size: 112,
-                presentation: .plain
-            )
-            VStack(alignment: .leading, spacing: 2) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppTheme.Space.xs))
+            : AnyLayout(HStackLayout(spacing: AppTheme.Space.md))
+        return layout {
+            if !typeSize.isAccessibilitySize {
+                WatchArtworkView(
+                    brand: brand,
+                    reference: reference,
+                    slug: identification?.catalogID,
+                    isOwned: identification?.catalogID == nil,
+                    picture: picture,
+                    ownPhoto: photoData,
+                    size: 72,
+                    presentation: .plain
+                )
+            }
+            VStack(alignment: .leading, spacing: AppTheme.Space.xxs) {
                 if allowsIdentityEditing {
                     Text(displayName)
-                        .font(AppTheme.Typography.title)
+                        .font(AppTheme.Typography.headline)
                         .tracking(AppTheme.Tracking.title)
                         .accessibilityIdentifier("aha-title")
                 } else {
-                    Text(brand)
-                        .font(AppTheme.Typography.feedMeta)
-                        .foregroundStyle(AppTheme.ScanPage.dim)
-                        .accessibilityIdentifier("field-brand")
-                    Text(WatchNameFormatting.displayModel(brand: brand, model: model))
-                        .font(AppTheme.Typography.title)
+                    Text(WatchNameFormatting.displayTitle(brand: brand, model: model))
+                        .font(AppTheme.Typography.headline)
                         .tracking(AppTheme.Tracking.title)
-                        .accessibilityIdentifier("field-model")
+                        .accessibilityIdentifier("field-brand")
                 }
                 if !reference.isEmpty {
                     Text(reference)
@@ -198,15 +224,22 @@ struct AhaMomentView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(AppTheme.ScanPage.ink)
-            Spacer(minLength: AppTheme.TapTarget.minimum)
+            if let onEditIdentity {
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                TextLinkButton(title: "Edit", accessibilityID: "manual-edit-identity", action: onEditIdentity)
+                    .accessibilityLabel("Edit watch details")
+            } else if !typeSize.isAccessibilitySize {
+                Spacer(minLength: AppTheme.TapTarget.minimum)
+            }
         }
     }
 
     // MARK: Controls
 
     private var conditionBar: some View {
-        HStack(spacing: 4) {
-            ForEach(WatchCondition.standard.reversed(), id: \.self) { option in
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+        return layout {
+            ForEach(WatchCondition.standard, id: \.self) { option in
                 let isSelected = condition == option
                 Button {
                     Haptics.selection()
@@ -214,10 +247,10 @@ struct AhaMomentView: View {
                 } label: {
                     Text(option)
                         .font(AppTheme.Typography.inter(size: 14, weight: isSelected ? .semibold : .medium, relativeTo: .subheadline))
-                        .foregroundStyle(isSelected ? AppTheme.ScanPage.invertedInk : AppTheme.ScanPage.dim)
+                        .foregroundStyle(isSelected ? .white : AppTheme.Color.textPrimary)
                         .frame(maxWidth: .infinity)
-                        .frame(minHeight: 42)
-                        .background(isSelected ? AppTheme.ScanPage.ink : .clear, in: Capsule())
+                        .frame(minHeight: AppTheme.TapTarget.minimum)
+                        .background(isSelected ? AppTheme.Color.buttonFill : AppTheme.HairlineGhost.fill(for: colorScheme), in: Capsule())
                         .contentShape(Capsule())
                 }
                 .buttonStyle(QuietButtonStyle())
@@ -225,8 +258,16 @@ struct AhaMomentView: View {
                 .accessibilityIdentifier("condition-\(option.lowercased())")
             }
         }
-        .padding(4)
-        .background(AppTheme.ScanPage.panel, in: Capsule())
+    }
+
+    private var includedItems: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: AppTheme.Space.sm))
+            : AnyLayout(HStackLayout(spacing: AppTheme.Space.sm))
+        return layout {
+            inclusionTile("Box", systemImage: "shippingbox", value: $hasBox, id: "field-box")
+            inclusionTile("Papers", systemImage: "doc.text", value: $hasPapers, id: "field-papers")
+        }
     }
 
     private func inclusionTile(_ title: String, systemImage: String, value: Binding<Bool?>, id: String) -> some View {
@@ -235,33 +276,21 @@ struct AhaMomentView: View {
             Haptics.selection()
             value.wrappedValue = !isOn
         } label: {
-            VStack(alignment: .leading, spacing: AppTheme.Space.md) {
-                HStack {
+            HStack(spacing: AppTheme.Space.sm) {
                     Image(systemName: systemImage)
-                        .font(.system(size: 20, weight: .regular))
+                        .font(.system(size: 17, weight: .regular))
                         .foregroundStyle(AppTheme.ScanPage.ink)
-                    Spacer()
-                    ZStack {
-                        Circle()
-                            .strokeBorder(AppTheme.ScanPage.ink.opacity(0.2), lineWidth: 1.5)
-                            .opacity(isOn ? 0 : 1)
-                        Circle()
-                            .fill(AppTheme.ScanPage.accent)
-                            .opacity(isOn ? 1 : 0)
-                        if isOn {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(AppTheme.ScanPage.accentInk)
-                        }
-                    }
-                    .frame(width: 22, height: 22)
-                }
                 Text(title)
                     .font(AppTheme.Typography.inter(size: 16, weight: .medium, relativeTo: .body))
                     .foregroundStyle(AppTheme.ScanPage.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Image(systemName: isOn ? "checkmark" : "plus")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(isOn ? AppTheme.Color.accent : AppTheme.Color.textSecondary)
             }
             .padding(AppTheme.Space.md)
-            .frame(maxWidth: .infinity, minHeight: 92, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
             .background(AppTheme.ScanPage.panel, in: RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.lg, style: .continuous))
         }
@@ -276,6 +305,7 @@ struct AhaMomentView: View {
             showsStory = true
         } label: {
             HStack(spacing: AppTheme.Space.md) {
+                Image(systemName: "book.closed").foregroundStyle(AppTheme.Color.textPrimary)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Add its story")
                         .font(AppTheme.Typography.inter(size: 16, weight: .medium, relativeTo: .body))
@@ -299,6 +329,34 @@ struct AhaMomentView: View {
     }
 
     // MARK: Unlisted / Manual
+
+    private var manualAmountError: String? {
+        guard onEditIdentity != nil else { return nil }
+        return ManualWatchEntry.amountError(purchasePrice, label: "purchase price")
+            ?? ManualWatchEntry.amountError(estimatedValue, label: "value")
+    }
+
+    @ViewBuilder
+    private var manualValue: some View {
+        if showsManualValue || !estimatedValue.isEmpty {
+            VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+                Text("Your valuation · Optional")
+                    .font(AppTheme.Typography.callout)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                PriceEntry(text: $estimatedValue, usesScanPageStyle: true, preservesInvalidInput: true,
+                           fieldLabel: "Your valuation in USD", fieldID: "field-value", gainID: "manual-value-note")
+                if let issue = ManualWatchEntry.amountError(estimatedValue, label: "value") {
+                    TrayError(message: issue, accessibilityID: "manual-value-error")
+                }
+                Text("Your own estimate for this watch as it is today. Leave blank if you’re unsure.")
+                    .font(AppTheme.Typography.caption)
+                    .foregroundStyle(AppTheme.Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            TextLinkButton(title: "Add your own valuation", accessibilityID: "manual-add-value") { showsManualValue = true }
+        }
+    }
 
     private var identityFields: some View {
         section("Which watch is it?") {
@@ -326,35 +384,6 @@ struct AhaMomentView: View {
         }
     }
 
-    /// The price of a watch we do not list. It skips the result page, so it is shown here.
-    private var scanAnswer: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-            HStack {
-                Text("Estimate")
-                    .font(AppTheme.Typography.callout)
-                    .foregroundStyle(AppTheme.ScanPage.dim)
-                Spacer()
-                Text(estimateText)
-                    .font(watchValueCents != nil ? AppTheme.Typography.mono(size: 16, weight: .semibold) : AppTheme.Typography.callout)
-                    .foregroundStyle(AppTheme.ScanPage.ink)
-                    .accessibilityIdentifier("aha-estimate")
-            }
-            PriceSourceLinks(
-                sources: identification?.scan?.sources ?? [],
-                pricedOn: identification?.scan?.pricedOn,
-                hasOtherColors: identification?.scan?.hasOtherColors == true
-            )
-            if let onReport, !isPricing {
-                TextLinkButton(
-                    title: PriceReportCopy.link(hasPrice: watchValueCents != nil),
-                    tint: AppTheme.ScanPage.accent,
-                    accessibilityID: "price-report-open",
-                    action: onReport
-                )
-            }
-        }
-    }
-
     /// The scan has a price or is getting one, so there is nothing to type.
     private var hasScanEstimate: Bool {
         identification?.scan != nil && (isPricing || identification?.estimatedMarketValueCents != nil)
@@ -365,18 +394,10 @@ struct AhaMomentView: View {
         return watchValueCents == nil ? nil : "Add it to see your gain or loss."
     }
 
-    private var estimateText: String {
-        guard let watchValueCents else { return isPricing ? WatchValueCopy.looking : WatchValueCopy.none }
-        guard let low = identification?.scan?.lowCents, let high = identification?.scan?.highCents, high > low else {
-            return CurrencyMath.formatUSD(cents: watchValueCents)
-        }
-        return "\(CurrencyMath.formatUSD(cents: low)) to \(CurrencyMath.formatUSD(cents: high))"
-    }
-
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
             Text(title)
-                .font(AppTheme.Typography.inter(size: 18, weight: .semibold, relativeTo: .headline))
+                .font(AppTheme.Typography.sectionTitle)
                 .tracking(AppTheme.Tracking.headline)
                 .foregroundStyle(AppTheme.ScanPage.ink)
                 .accessibilityAddTraits(.isHeader)
@@ -449,7 +470,7 @@ private struct WatchStoryTray: View {
     }
 }
 
-/// The payoff after saving: the watch sits in its box under the updated collection total.
+/// A successful addition, with collection value as supporting information when available.
 struct WatchSavedView: View {
     let brand: String
     let model: String
@@ -457,57 +478,26 @@ struct WatchSavedView: View {
     var slug: String?
     var picture: WatchPicture?
     var photoData: Data?
-    let collectionTotalCents: Int
-    let watchValueCents: Int?
-    let watchLowCents: Int?
-    let watchHighCents: Int?
-    let purchasePriceCents: Int?
+    let collectionTotalCents: Int?
+    var watchCount: Int? = nil
+    var namespace: Namespace.ID? = nil
+    var anotherTitle = "Scan another"
     var onDone: () -> Void
     var onScanAnother: () -> Void
-
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var gainCents: Int? {
-        guard let worth = watchValueCents, let cost = purchasePriceCents, worth > 0, cost > 0 else { return nil }
-        return worth - cost
-    }
-
-    private var rangeText: String? {
-        if let low = watchLowCents, let high = watchHighCents, high > low {
-            return "\(CurrencyMath.formatUSD(cents: low)) to \(CurrencyMath.formatUSD(cents: high))"
-        }
-        return watchValueCents.flatMap { $0 > 0 ? CurrencyMath.formatUSD(cents: $0) : nil }
-    }
-
-    private var shortName: String {
-        let trimmed = WatchNameFormatting.displayModel(brand: brand, model: model)
-        return trimmed.isEmpty ? "Your watch" : trimmed
-    }
 
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: AppTheme.Space.lg) {
                     Spacer(minLength: AppTheme.Space.sm)
-                    VStack(spacing: AppTheme.Space.xxs) {
-                        Text("Your collection is worth about")
+                    VStack(spacing: AppTheme.Space.sm) {
+                        Text("A good addition.")
+                            .font(AppTheme.Typography.display)
+                            .foregroundStyle(AppTheme.Color.textPrimary)
+                        Text(WatchNameFormatting.displayTitle(brand: brand, model: model))
                             .font(AppTheme.Typography.callout)
-                            .foregroundStyle(AppTheme.ScanPage.dim)
-                        Text(CurrencyMath.formatUSD(cents: collectionTotalCents))
-                            .font(AppTheme.Typography.mono(size: 50, weight: .bold))
-                            .tracking(AppTheme.Tracking.hero)
-                            .foregroundStyle(AppTheme.ScanPage.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .accessibilityIdentifier("saved-collection-total")
-                        if let gainCents {
-                            (Text(CurrencyMath.formatUSD(cents: abs(gainCents)))
-                                .font(AppTheme.Typography.mono(size: 13, weight: .semibold))
-                                .foregroundStyle(gainCents < 0 ? AppTheme.Color.negative : AppTheme.ScanPage.accent)
-                            + Text(gainCents < 0 ? " less than you paid" : " more than you paid")
-                                .font(AppTheme.Typography.feedMeta))
-                                .foregroundStyle(AppTheme.ScanPage.dim)
-                        }
+                            .foregroundStyle(AppTheme.Color.textSecondary)
+                            .accessibilityIdentifier("saved-watch-title")
                     }
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, AppTheme.Space.lg)
@@ -515,16 +505,28 @@ struct WatchSavedView: View {
                     watchBox(maxHeight: min(316, max(180, proxy.size.height * 0.44)))
 
                     VStack(spacing: AppTheme.Space.xxs) {
-                        Text("\(shortName) is in the box")
-                            .font(AppTheme.Typography.title3)
-                            .tracking(AppTheme.Tracking.title)
-                            .foregroundStyle(AppTheme.ScanPage.ink)
-                            .accessibilityIdentifier("saved-watch-title")
-                        if let rangeText {
-                            Text(rangeText)
-                                .font(AppTheme.Typography.mono(size: 13, weight: .medium))
-                                .tracking(AppTheme.Tracking.numeric)
-                                .foregroundStyle(AppTheme.ScanPage.dim)
+                        if let collectionTotalCents {
+                            Text("Collection value")
+                                .font(AppTheme.Typography.caption)
+                                .foregroundStyle(AppTheme.Color.textSecondary)
+                                .padding(.top, AppTheme.Space.sm)
+                            Text(CurrencyMath.formatUSD(cents: collectionTotalCents))
+                                .font(AppTheme.Typography.collectionTotal)
+                                .foregroundStyle(AppTheme.Color.textPrimary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.4)
+                                .accessibilityIdentifier("saved-collection-total")
+                            if let watchCount {
+                                Text(watchCount == 1 ? "1 watch · Updated just now" : "\(watchCount) watches · Updated just now")
+                                    .font(AppTheme.Typography.caption)
+                                    .foregroundStyle(AppTheme.Color.textSecondary)
+                                    .padding(.top, AppTheme.Space.sm)
+                            }
+                        } else {
+                            Text("Your watch and its details are saved.")
+                                .font(AppTheme.Typography.feedMeta)
+                                .foregroundStyle(AppTheme.Color.textSecondary)
+                                .accessibilityIdentifier("saved-collection-total")
                         }
                     }
                     .multilineTextAlignment(.center)
@@ -537,18 +539,20 @@ struct WatchSavedView: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
+            .mask { Rectangle().ignoresSafeArea(edges: .bottom) }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             OnboardingFooter(background: AppTheme.ScanPage.ground, bottomPadding: AppTheme.Space.md) {
-                PrimaryButton(title: "See my collection", accessibilityID: "saved-done", action: onDone)
-                TextLinkButton(
-                    title: "Scan another",
-                    tint: AppTheme.ScanPage.ink,
-                    accessibilityID: "saved-scan-another",
-                    action: onScanAnother
-                )
+                VStack(spacing: AppTheme.Space.sm) {
+                    PrimaryButton(title: "See my collection", accessibilityID: "saved-done", action: onDone)
+                    SecondaryButton(
+                        title: anotherTitle,
+                        accessibilityID: "saved-scan-another",
+                        action: onScanAnother
+                    )
+                }
             }
-            .environment(\.primaryButtonKind, colorScheme == .dark ? .white : .emerald)
+            .environment(\.primaryButtonKind, .emerald)
         }
         .background { ScanPageBackground().ignoresSafeArea() }
         .background(alignment: .topLeading) {
@@ -567,12 +571,20 @@ struct WatchSavedView: View {
             size: maxHeight,
             presentation: .plain
         )
-        .shadow(color: .black.opacity(0.32), radius: 14, y: 10)
+        .shadow(color: .black.opacity(0.14), radius: 14, x: 4, y: 10)
+        .modifier(ScanWatchContinuity(namespace: namespace))
+        .overlay(alignment: .topTrailing) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 28, weight: .regular))
+                .foregroundStyle(AppTheme.Color.accent)
+                .padding(.top, AppTheme.Space.xl)
+                .accessibilityHidden(true)
+        }
         .frame(height: maxHeight + AppTheme.Space.lg)
     }
 }
 
-/// A large dollar amount with the gain worked out as the collector types.
+/// A compact purchase-price field with the gain worked out as the collector types.
 struct PriceEntry: View {
     @Binding var text: String
     var worthCents: Int?
@@ -582,32 +594,38 @@ struct PriceEntry: View {
     var emptyHint: String?
     var startsFocused = false
     var usesScanPageStyle = false
+    /// Manual entry reports malformed values instead of silently rewriting them.
+    var preservesInvalidInput = false
+    var isPersonalValue = false
+    var fieldLabel = "Purchase price"
     let fieldID: String
     let gainID: String
 
     @FocusState private var isFocused: Bool
 
-    private var costCents: Int? { CurrencyMath.cents(fromDollarString: text) }
+    private var costCents: Int? {
+        preservesInvalidInput ? ManualWatchEntry.amountCents(text) : CurrencyMath.cents(fromDollarString: text)
+    }
     private var primaryColor: Color { usesScanPageStyle ? AppTheme.ScanPage.ink : AppTheme.Color.textPrimary }
     private var secondaryColor: Color { usesScanPageStyle ? AppTheme.ScanPage.dim : AppTheme.Color.textSecondary }
     private var positiveColor: Color { usesScanPageStyle ? AppTheme.ScanPage.accent : AppTheme.Color.positive }
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: AppTheme.Space.xs) {
                 Text("$")
                     .foregroundStyle(text.isEmpty ? secondaryColor.opacity(0.6) : primaryColor)
                     .accessibilityHidden(true)
-                TextField("", text: $text, prompt: Text("0").foregroundStyle(secondaryColor.opacity(0.6)))
+                TextField("", text: $text, prompt: Text("Add amount").foregroundStyle(secondaryColor))
                     .foregroundStyle(primaryColor)
                     .keyboardType(.decimalPad)
                     .focused($isFocused)
                     .minimumScaleFactor(0.6)
-                    .accessibilityLabel("Purchase price")
+                    .accessibilityLabel(fieldLabel)
                     .accessibilityIdentifier(fieldID)
             }
-            .font(AppTheme.Typography.mono(size: usesScanPageStyle ? 52 : 40, weight: .bold))
-            .tracking(AppTheme.Tracking.hero)
+            .font(AppTheme.Typography.inter(size: 24, weight: .regular, relativeTo: .title2))
+            .tracking(0)
             if let note {
                 note
                     .font(AppTheme.Typography.feedMeta)
@@ -616,20 +634,24 @@ struct PriceEntry: View {
                     .accessibilityIdentifier(gainID)
             }
         }
-        .padding(usesScanPageStyle ? 0 : AppTheme.Space.md)
+        .padding(AppTheme.Space.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            if !usesScanPageStyle {
-                RoundedRectangle(cornerRadius: AppTheme.Radius.md, style: .continuous)
-                    .fill(AppTheme.Color.canvas)
-            }
+            RoundedRectangle(cornerRadius: AppTheme.Radius.hairlineGhost, style: .continuous)
+                .fill(AppTheme.Color.inputSurface)
         }
         .contentShape(Rectangle())
         .onTapGesture { isFocused = true }
         .onAppear { if startsFocused { isFocused = true } }
         // Rewriting the text on each keystroke drops fast deletes.
         .onChange(of: isFocused) { _, focused in
-            if !focused { text = CurrencyMath.groupedInput(text) }
+            if !focused {
+                if preservesInvalidInput {
+                    if let cents = ManualWatchEntry.amountCents(text) {
+                        text = CurrencyMath.formatUSD(cents: cents).replacingOccurrences(of: "$", with: "")
+                    }
+                } else { text = CurrencyMath.groupedInput(text) }
+            }
         }
     }
 
@@ -637,7 +659,7 @@ struct PriceEntry: View {
         let cost = costCents.flatMap { $0 > 0 ? $0 : nil }
         if let emptyHint, cost == nil || worthCents == nil { return Text(emptyHint) }
         guard let worthCents else { return nil }
-        let value = Text("Worth \(isTypical ? "about " : "")\(CurrencyMath.formatUSD(cents: worthCents)) now")
+        let value = Text(isPersonalValue ? "Your value: \(CurrencyMath.formatUSD(cents: worthCents))" : "Worth \(isTypical ? "about " : "")\(CurrencyMath.formatUSD(cents: worthCents)) now")
         guard let cost else { return value + Text(".") }
         let gain = worthCents - cost
         return value + Text(", ")

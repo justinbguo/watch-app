@@ -5,12 +5,16 @@ on:
     paths:
       - "supabase/**"
       - "tools/scan-lab/**"
+      - "scripts/**"
+      - "Makefile"
       - ".github/workflows/supabase-ci.yml"
   push:
     branches: [main]
     paths:
       - "supabase/**"
       - "tools/scan-lab/**"
+      - "scripts/**"
+      - "Makefile"
       - ".github/workflows/supabase-ci.yml"
 
 concurrency:
@@ -26,16 +30,8 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check and test Edge Functions
-        working-directory: supabase/functions
-        run: |
-          deno check */index.ts _shared
-          deno test --allow-env _shared
-      - name: Scan lab unit tests
-        working-directory: tools/scan-lab
-        run: deno test
-      - name: Catalog importer unit tests
-        run: deno test --allow-read --allow-run=deno --allow-env supabase/scripts/import-catalog.test.ts
+      - name: Type-check and test backend, scan lab, and catalog importer
+        run: make check SCOPE=backend
 
   postgres-and-functions-integration:
     name: Postgres RLS, domain RPCs, and live Edge Functions
@@ -47,20 +43,14 @@ jobs:
           version: 3.8.0
       - name: Start local Supabase
         run: |
-          supabase start || {
+          make backend-start || {
             echo "supabase start failed; retrying once after a clean stop"
-            supabase stop --no-backup || true
+            python3 scripts/with-backend-lock.py supabase stop --no-backup || true
             sleep 5
-            supabase start
+            make backend-start
           }
-      - name: Verify clean migrations and idempotent seed
-        run: |
-          supabase db reset
-          psql "$(supabase status -o env | awk -F= '/^DB_URL=/{gsub(/^"|"$/,"",$2); print $2}')" -v ON_ERROR_STOP=1 -f supabase/seed.sql
-      - name: Run pgTAP RLS and domain workflow tests
-        run: ./supabase/scripts/verify-db.sh
-      - name: Run live Edge Function HTTP integration tests
-        run: ./supabase/scripts/verify-functions.sh
+      - name: Reset local DB, replay seed, and verify SQL and live HTTP
+        run: make check SCOPE=db
       - name: Stop local Supabase
         if: always()
-        run: supabase stop --no-backup
+        run: python3 scripts/with-backend-lock.py supabase stop --no-backup

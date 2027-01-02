@@ -46,7 +46,7 @@ enum FlatButtonSize: Equatable {
 
     var labelFont: Font {
         switch self {
-        case .primary: return AppTheme.Typography.headline
+        case .primary: return AppTheme.Typography.button
         case .compactPill: return AppTheme.Typography.headline
         case .filterPill: return AppTheme.Typography.filterPill
         case .circular, .tab: return AppTheme.Typography.headline
@@ -163,25 +163,47 @@ struct ButtonGlyphView: View {
     }
 }
 
+/// Loading retains a readable action beside the spinner, including with VoiceOver.
+private struct ButtonProgressLabel: View {
+    let title: String?
+    let font: Font
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        HStack(spacing: AppTheme.Space.xs) {
+            ProgressView().accessibilityHidden(true)
+            if let title {
+                Text(title)
+                    .font(font)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
 /// Centers text-only, icon-only, and bare icon + label as one visual unit.
 struct FlatButtonLabel: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     var content: ButtonContent
     var size: FlatButtonSize
     var kind: FlatButtonKind
     var isLoading: Bool = false
+    var loadingTitle: String? = nil
     var foreground: Color? = nil
 
     var body: some View {
         ZStack {
             labelBody
                 .opacity(isLoading ? 0 : 1)
+                .accessibilityHidden(isLoading)
             if isLoading {
-                ProgressView()
-                    .tint(foreground ?? ButtonGlyph.labelColor(kind: kind == .destructive ? .quiet : kind))
+                ButtonProgressLabel(title: loadingTitle ?? content.title, font: size.labelFont)
+                    .tint(foreground ?? ButtonGlyph.labelColor(kind: kind))
             }
         }
         .foregroundStyle(foreground ?? ButtonGlyph.labelColor(kind: kind))
-        .accessibilityHidden(isLoading)
     }
 
     @ViewBuilder
@@ -191,7 +213,9 @@ struct FlatButtonLabel: View {
             Text(title)
                 .font(size.labelFont)
                 .tracking(size == .filterPill ? AppTheme.Tracking.tight : AppTheme.Tracking.headline)
-                .lineLimit(1)
+                .lineLimit(size == .primary && typeSize.isAccessibilitySize ? nil : 1)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         case .icon(let systemImage):
             ButtonGlyphView(systemImage: systemImage, size: size, kind: kind)
         case .iconAndText(let systemImage, let title):
@@ -200,7 +224,9 @@ struct FlatButtonLabel: View {
                 Text(title)
                     .font(size.labelFont)
                     .tracking(AppTheme.Tracking.headline)
-                    .lineLimit(1)
+                    .lineLimit(size == .primary && typeSize.isAccessibilitySize ? nil : 1)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -273,7 +299,7 @@ enum HairlineGhostShape: Equatable {
     case rounded(CGFloat)
     case capsule
 
-    static let standard = HairlineGhostShape.capsule
+    static let standard = HairlineGhostShape.rounded(AppTheme.HairlineGhost.cornerRadius)
 }
 
 enum HairlineGhostSize: Equatable {
@@ -302,19 +328,22 @@ enum HairlineGhostSize: Equatable {
     }
 }
 
-/// Bare icon + Inter Medium label for Hairline Ghost secondary buttons.
+/// Neutral secondary labels; the legacy type name is retained for existing callers.
 struct HairlineGhostLabel: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     var content: ButtonContent
     var size: HairlineGhostSize = .standard
     var isLoading: Bool = false
+    var loadingTitle: String? = nil
     var ink: Color? = nil
 
     var body: some View {
         ZStack {
             labelBody
                 .opacity(isLoading ? 0 : 1)
+                .accessibilityHidden(isLoading)
             if isLoading {
-                ProgressView()
+                ButtonProgressLabel(title: loadingTitle ?? content.title, font: size.labelFont)
                     .tint(ink ?? AppTheme.Color.hairlineGhostLabel)
             }
         }
@@ -322,7 +351,6 @@ struct HairlineGhostLabel: View {
         .padding(.horizontal, size == .compact ? AppTheme.HairlineGhost.compactHorizontalPadding : 0)
         .padding(.vertical, size == .compact ? AppTheme.HairlineGhost.compactVerticalPadding : 0)
         .frame(minHeight: size == .compact ? AppTheme.HairlineGhost.compactHeight : nil)
-        .accessibilityHidden(isLoading)
     }
 
     @ViewBuilder
@@ -332,7 +360,9 @@ struct HairlineGhostLabel: View {
             Text(title)
                 .font(size.labelFont)
                 .tracking(AppTheme.Tracking.tight)
-                .lineLimit(1)
+                .lineLimit(size == .standard && typeSize.isAccessibilitySize ? nil : 1)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         case .icon(let systemImage):
             Image(systemName: systemImage)
                 .font(.system(size: size.iconPointSize, weight: .medium))
@@ -347,7 +377,9 @@ struct HairlineGhostLabel: View {
                 Text(title)
                     .font(size.labelFont)
                     .tracking(AppTheme.Tracking.tight)
-                    .lineLimit(1)
+                    .lineLimit(size == .standard && typeSize.isAccessibilitySize ? nil : 1)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -373,9 +405,11 @@ struct HairlineGhostFill: View {
         shape
             .fill(fillColor)
             .overlay {
-                shape
-                    .strokeBorder(strokeColor, lineWidth: AppTheme.HairlineGhost.strokeWidth)
-                    .allowsHitTesting(false)
+                if let ink {
+                    shape
+                        .strokeBorder(AppTheme.HairlineGhost.stroke(ink: ink), lineWidth: AppTheme.HairlineGhost.strokeWidth)
+                        .allowsHitTesting(false)
+                }
             }
     }
 
@@ -386,16 +420,10 @@ struct HairlineGhostFill: View {
         return AppTheme.HairlineGhost.fill(for: colorScheme, pressed: isPressed)
     }
 
-    private var strokeColor: Color {
-        if let ink {
-            return AppTheme.HairlineGhost.stroke(ink: ink)
-        }
-        return AppTheme.HairlineGhost.stroke(for: colorScheme)
-    }
+
 }
 
-/// Canonical secondary button chrome: near-transparent fill, 1 pt hairline,
-/// no bevel, no shadow, and a quiet opacity press with no bounce.
+/// Neutral filled secondary chrome. Custom poster ink retains its backdrop-aware treatment.
 struct HairlineGhostButtonStyle: ButtonStyle {
     var shape: HairlineGhostShape = .standard
     var expandsHitTarget: Bool = false
@@ -437,6 +465,7 @@ struct PrimaryButton: View {
     var accessibilityID: String?
     var isEnabled: Bool = true
     var isLoading: Bool = false
+    var loadingTitle: String? = nil
     var action: () -> Void
 
     var body: some View {
@@ -449,16 +478,19 @@ struct PrimaryButton: View {
                 content: content,
                 size: .primary,
                 kind: kind,
-                isLoading: isLoading
+                isLoading: isLoading,
+                loadingTitle: loadingTitle
             )
             .padding(.horizontal, Tokens.Layout.buttonHorizontalPadding)
+            .padding(.vertical, AppTheme.Space.sm)
             .frame(maxWidth: .infinity, minHeight: Tokens.TapTarget.button)
         }
-        .buttonStyle(FlatButtonStyle(kind: kind, shape: .capsule))
+        .buttonStyle(FlatButtonStyle(kind: kind, shape: .roundedRect(AppTheme.FlatButton.cornerRadius)))
         .disabled(!isEnabled || isLoading)
-        .opacity(isEnabled && !isLoading ? 1 : AppTheme.FlatButton.disabledOpacity)
+        .opacity(isEnabled || isLoading ? 1 : AppTheme.FlatButton.disabledOpacity)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(accessibilityID ?? title)
+        .accessibilityLabel(isLoading ? (loadingTitle ?? title) : title)
         .accessibilityValue(isLoading ? "Loading" : "")
     }
 
@@ -476,6 +508,7 @@ struct SecondaryButton: View {
     var accessibilityID: String?
     var isEnabled: Bool = true
     var isLoading: Bool = false
+    var loadingTitle: String? = nil
     var isDestructive: Bool = false
     var minHeight: CGFloat = Tokens.TapTarget.button
     var action: () -> Void
@@ -498,15 +531,18 @@ struct SecondaryButton: View {
                 HairlineGhostLabel(
                     content: content,
                     size: .standard,
-                    isLoading: isLoading
+                    isLoading: isLoading,
+                    loadingTitle: loadingTitle
                 )
                 .padding(.horizontal, Tokens.Layout.buttonHorizontalPadding)
+                .padding(.vertical, AppTheme.Space.sm)
                 .frame(maxWidth: .infinity, minHeight: minHeight)
             }
             .buttonStyle(HairlineGhostButtonStyle(shape: .standard))
             .disabled(!isEnabled || isLoading)
-            .opacity(isEnabled && !isLoading ? 1 : AppTheme.FlatButton.disabledOpacity)
+            .opacity(isEnabled || isLoading ? 1 : AppTheme.FlatButton.disabledOpacity)
             .accessibilityIdentifier(accessibilityID ?? title)
+            .accessibilityLabel(isLoading ? (loadingTitle ?? title) : title)
             .accessibilityValue(isLoading ? "Loading" : "")
         }
     }
@@ -807,19 +843,19 @@ struct GroupedSection<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
+        VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
             if let title {
                 Text(title)
-                    .font(AppTheme.Typography.captionEmphasis)
-                    .tracking(AppTheme.Tracking.title)
+                    .font(AppTheme.Typography.sectionTitle)
+                    .tracking(0)
                     .foregroundStyle(AppTheme.Color.textSecondary)
-                    .padding(.horizontal, AppTheme.Space.md)
+                    .padding(.horizontal, AppTheme.Space.screenHorizontal)
             }
             VStack(spacing: 0) {
                 content
             }
             .tactileCard()
-            .padding(.horizontal, AppTheme.Space.md)
+            .padding(.horizontal, AppTheme.Space.screenHorizontal)
         }
     }
 }
@@ -843,7 +879,7 @@ struct GroupedRow<Trailing: View>: View {
                         .accessibilityHidden(true)
                 } else if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 16, weight: .regular))
                         .foregroundStyle(titleColor)
                         .frame(width: 28, height: 28)
                         .accessibilityHidden(true)
@@ -1243,7 +1279,7 @@ struct TabScreenHeader: View {
                 )
             }
         }
-        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.horizontal, AppTheme.Space.screenHorizontal)
         .padding(.top, AppTheme.Space.xs)
         .padding(.bottom, AppTheme.Space.xs)
     }

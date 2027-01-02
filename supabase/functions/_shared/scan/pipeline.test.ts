@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { MODELS } from "./models.ts";
-import { extractEvidence, runPipeline, scoreCandidates, valueGate } from "./pipeline.ts";
-import type { Traits } from "./types.ts";
+import { extractEvidence, guessesDisagree, runPipeline, scoreCandidates, valueGate } from "./pipeline.ts";
+import type { Match, Traits } from "./types.ts";
 
 const traits = (over: Partial<Traits> = {}): Traits => ({
   brand: "Rolex", model_family: "Submariner", variant: "", dial_color: "black", bezel_type: "dive",
@@ -33,4 +33,14 @@ Deno.test("valueGate asks for a caseback when sibling values differ by more than
   assertEquals(done.step, "value");
   assertEquals(done.match.kind, "sure");
   assertEquals(done.needsCaseback, true);
+});
+
+Deno.test("guesses that name different versions ask for a caseback, and colors do not", () => {
+  assertEquals(guessesDisagree(["126610LN", "126610LV"]), false);
+  assertEquals(guessesDisagree(["126610LN", "116610LN"]), true);
+  assertEquals(guessesDisagree(["5711/1A", "5712/1A"]), true);
+  const match: Match = { kind: "sure", model: { id: "m", brand: "Rolex", name: "Submariner", aliases: [], rank: 1 } };
+  const guesses = ["126610LN", "116610LN"];
+  assertEquals(valueGate(match, [], guesses).needsCaseback, true);
+  assertEquals(valueGate(match, [10_000, 10_200], guesses).needsCaseback, false);
 });

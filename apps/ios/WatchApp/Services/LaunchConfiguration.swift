@@ -38,6 +38,11 @@ enum LaunchConfiguration {
         isUITestMode && arguments.contains("-UITestDemoCollection")
     }
 
+    /// `-UITestServerWatches` lists sample server models. Honored only with `-UITestMode`.
+    static var listsServerWatches: Bool {
+        isUITestMode && arguments.contains("-UITestServerWatches")
+    }
+
     /// UI tests skip the first-run tour unless they pass `-UITestTour`.
     static var showsTour: Bool {
         !isUITestMode || arguments.contains("-UITestTour")
@@ -54,6 +59,11 @@ enum LaunchConfiguration {
         isUITestMode && arguments.contains("-UITestMessagingSendFails")
     }
 
+    /// Holds the stub purchase long enough to verify accessible busy buttons. Never affects StoreKit.
+    static var delaysTestPurchase: Bool {
+        isUITestMode && arguments.contains("-UITestPurchaseDelay")
+    }
+
     /// Cold-start overlay hold. UI tests skip the splash so journeys stay deterministic.
     static var splashHoldNanoseconds: UInt64 {
         isUITestMode ? 0 : 600_000_000
@@ -63,15 +73,17 @@ enum LaunchConfiguration {
         isUITestMode ? 250_000_000 : 1_600_000_000
     }
 
-    /// One of three identifying steps. Normal runs land near 2.2 s in total.
+    /// Timing for the illustrative onboarding scan only; real scans follow the server response.
     static var scanIdentifyingStageDelayNanoseconds: UInt64 {
         shortensScan ? 160_000_000 : 720_000_000
     }
 
-    /// How long the scan reel rests on its match before advancing.
     static var scanMatchHoldNanoseconds: UInt64 {
         shortensScan ? 120_000_000 : 800_000_000
     }
+
+    /// The shortest a scan page shows before it can land.
+    static var scanMinimumSeconds: Double { shortensScan ? 0.3 : 1.6 }
 
     /// Gap between labels on the result reveal.
     static var scanRevealBeatNanoseconds: UInt64 {

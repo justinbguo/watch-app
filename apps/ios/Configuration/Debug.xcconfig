@@ -1,0 +1,4 @@
+// Local Debug connection. Builds remain offline when the optional file is absent.
+SUPABASE_URL =
+SUPABASE_ANON_KEY =
+#include? "../Secrets.xcconfig"

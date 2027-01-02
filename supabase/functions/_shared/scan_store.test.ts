@@ -5,10 +5,12 @@ import {
   ArtworkRow,
   artworkState,
   drawableModelIds,
+  loadLookArtwork,
   loadMemory,
   loadModel,
   loadCandidates,
   loadModelReferenceValues,
+  loadPriceGroupId,
   loadScanPhoto,
   memoryKey,
   rememberWatch,
@@ -191,4 +193,47 @@ Deno.test("versionPrices.loadMany fetches multiple keys in one query", async () 
   assertEquals(out.size, 1);
   assertEquals(out.get("rolex.ref.126334")?.is_sold, true);
   assertEquals(out.get("rolex.ref.126334")?.model_name, "Datejust");
+});
+
+
+Deno.test("caseback brand abbreviations use the catalog brand in candidate lookup", async () => {
+  let brand: string | undefined;
+  const admin = { rpc: (_name: string, args: { p_brand: string }) => {
+    brand = args.p_brand;
+    return Promise.resolve({ data: { models: [], references: [] }, error: null });
+  } } as unknown as SupabaseClient;
+  for (const [read, canonical] of [["JLC", "Jaeger-LeCoultre"], ["AP", "Audemars Piguet"], ["Grand Seiko", "Grand Seiko"]]) {
+    await loadCandidates(admin, { brand: read!, model_family: "", variant: "", visible_dial_text: [], optional_candidate_refs: [] });
+    assertEquals(brand, canonical);
+  }
+});
+
+
+Deno.test("an unpriced reference never borrows a sibling's price cache", async () => {
+  const query = { select: () => query, eq: () => query, returns: () => Promise.resolve({ error: null, data: [
+    { reference: "14060", price_group_id: "rolex-submariner:unpriced" },
+    { reference: "124060", price_group_id: "rolex-submariner:1" },
+  ] }) };
+  const admin = { from: () => query } as unknown as SupabaseClient;
+  assertEquals(await loadPriceGroupId(admin, "rolex-submariner", "14060"), null);
+  assertEquals(await loadPriceGroupId(admin, "rolex-submariner", "124060"), "rolex-submariner:1");
+  assertEquals(await loadPriceGroupId(admin, "rolex-submariner", "unknown"), null);
+});
+
+Deno.test("a rescan shows the oldest picture that fits, and otherwise the row for its own look", async () => {
+  const look = {
+    model_id: "timex-t80", dial_color: "silver", case_material: "steel", bezel_type: "smooth", bezel_color: "silver",
+    strap_type: "metal_bracelet",
+  } as const;
+  const admin = (ready: ArtworkRow[], own: ArtworkRow | null) => {
+    const list = { eq: () => list, order: () => list, returns: () => Promise.resolve({ data: ready, error: null }) };
+    const one = { eq: () => ({ ...list, maybeSingle: () => Promise.resolve({ data: own, error: null }) }) };
+    return { from: () => ({ select: () => one }) } as unknown as SupabaseClient;
+  };
+  const key = (metal: string) => `timex-t80.silver.${metal}.smooth.silver.metal_bracelet`;
+  const ready = (metal: string) => row({ key: key(metal), status: "ready", storage_path: `${metal}.webp` });
+  assertEquals((await loadLookArtwork(admin([ready("unknown"), ready("steel")], ready("steel")), look))?.key, key("unknown"));
+  const failed = row({ key: key("steel"), status: "failed" });
+  assertEquals(await loadLookArtwork(admin([ready("rose_gold")], failed), look), failed);
+  assertEquals(await loadLookArtwork(admin([], null), look), null);
 });

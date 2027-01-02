@@ -1,0 +1,8 @@
+{
+  "source": "/tmp/timebox-scan-motion-verified.mov",
+  "test_results": "/tmp/watch-app-verify/20270102-101816",
+  "reading_start_seconds": 102,
+  "pricing_start_seconds": 114,
+  "duration_seconds": 8,
+  "note": "Side-by-side native screen recording clips, normal speed; no simulated product motion."
+}

@@ -26,7 +26,7 @@ struct ProfileView: View {
                     case .posts: posts
                     }
                 }
-                .padding(.horizontal, AppTheme.Space.md)
+                .padding(.horizontal, AppTheme.Space.screenHorizontal)
                 .padding(.top, AppTheme.Space.sm)
                 .padding(.bottom, AppTheme.Layout.tabBarClearance)
             }
@@ -97,6 +97,7 @@ struct ProfileView: View {
                 ForEach(appState.watches) { watch in
                     tile(
                         title: WatchNameFormatting.displayTitle(brand: watch.brand, model: watch.model),
+                        brand: watch.brand,
                         priceText: appState.latestValuation(for: watch.id)
                             .map { CurrencyMath.formatUSD(cents: $0.estimatedValueCents) } ?? WatchValueCopy.none,
                         locksPrices: appState.locksMarketPrices,
@@ -119,6 +120,7 @@ struct ProfileView: View {
                 ForEach(appState.wishlist) { item in
                     tile(
                         title: WatchNameFormatting.displayTitle(brand: item.brand, model: item.model),
+                        brand: item.brand,
                         priceText: item.estimatedPriceCents.map { CurrencyMath.formatUSD(cents: $0) } ?? "No target",
                         locksPrices: appState.locksMarketPrices,
                         accessibilityID: "profile-wishlist-watch",
@@ -153,6 +155,7 @@ struct ProfileView: View {
 
     private func tile<Artwork: View>(
         title: String,
+        brand: String?,
         priceText: String,
         locksPrices: Bool = false,
         accessibilityID: String,
@@ -167,13 +170,7 @@ struct ProfileView: View {
             } label: {
                 VStack(alignment: .leading, spacing: AppTheme.Space.xs) {
                     StudioWatchTile { artwork }
-                    Text(title)
-                        .font(AppTheme.Typography.editorialCardTitle)
-                        .tracking(AppTheme.Tracking.tight)
-                        .foregroundStyle(AppTheme.Color.textPrimary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    GalleryWatchCaption(brand: brand, model: title)
                 }
             }
             .buttonStyle(TactileButtonStyle())

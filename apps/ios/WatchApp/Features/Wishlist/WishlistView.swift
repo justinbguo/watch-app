@@ -3,6 +3,7 @@ import SwiftUI
 struct WishlistView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isTabActive) private var isTabActive
     @State private var selectedTab = WishlistDiscovery.forYouTab
     @State private var query = ""
     @State private var searchExpanded = false
@@ -22,13 +23,13 @@ struct WishlistView: View {
                     header
                     if searchExpanded {
                         searchField
-                            .padding(.horizontal, AppTheme.Space.md)
+                            .padding(.horizontal, AppTheme.Space.screenHorizontal)
                             .padding(.bottom, AppTheme.Space.xs)
                     }
                     discoveryTabs
                     ScrollView {
                         discoveryContent
-                            .padding(.horizontal, AppTheme.Space.md)
+                            .padding(.horizontal, AppTheme.Space.screenHorizontal)
                             .padding(.top, AppTheme.Space.md)
                             .padding(.bottom, AppTheme.Space.md)
                     }
@@ -50,6 +51,9 @@ struct WishlistView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: WishlistWatch.self) { watch in
                 WishlistDetailView(watch: watch, saved: watch.savedItem(in: appState.wishlist))
+            }
+            .task(id: isTabActive) {
+                if isTabActive { await appState.refreshServerWatches() }
             }
             .onChange(of: appState.wishlist.count) { _, _ in
                 reconcileTabAfterSaveChange()
@@ -81,7 +85,7 @@ struct WishlistView: View {
                 }
             }
         }
-        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.horizontal, AppTheme.Space.screenHorizontal)
         .padding(.top, AppTheme.Space.xs)
         .padding(.bottom, AppTheme.Space.xs)
     }
@@ -116,9 +120,10 @@ struct WishlistView: View {
                         .id(tab)
                     }
                 }
-                .padding(.horizontal, AppTheme.Space.md)
+                .padding(.horizontal, AppTheme.Space.screenHorizontal)
             }
             .scrollIndicators(.hidden)
+            .frame(minHeight: AppTheme.TapTarget.minimum)
             .scrollClipDisabled()
             .onChange(of: selectedTab) { _, newValue in
                 withAnimation(AppTheme.Motion.snappy) {
@@ -180,7 +185,7 @@ struct WishlistView: View {
             ForEach(WishlistDiscovery.groupedByBrand(visibleWatches), id: \.brand) { group in
                 VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                     Text(group.brand)
-                        .font(AppTheme.Typography.headline)
+                        .font(AppTheme.Typography.title)
                         .tracking(AppTheme.Tracking.title)
                         .foregroundStyle(AppTheme.Color.textPrimary)
                         .accessibilityIdentifier("wishlist-brand-\(group.brand.replacingOccurrences(of: " ", with: "-"))")
@@ -198,11 +203,12 @@ struct WishlistView: View {
             ForEach(watches) { sample in
                 let watch = WishlistWatch(sample: sample)
                 let saved = watch.savedItem(in: appState.wishlist)
+                let price = saved?.estimatedPriceCents ?? sample.estimatedMarketValueCents
                 WishlistCard(
                     watch: watch,
                     title: WatchNameFormatting.discoveryCardTitle(brand: sample.brand, model: sample.model, omitBrand: omitBrand),
-                    priceText: CurrencyMath.formatUSD(cents: saved?.estimatedPriceCents ?? sample.estimatedMarketValueCents),
-                    locksPrices: appState.locksMarketPrices,
+                    priceText: price.map { CurrencyMath.formatUSD(cents: $0) } ?? WatchValueCopy.none,
+                    locksPrices: price != nil && appState.locksMarketPrices,
                     unlockPrices: { appState.presentPaywall(.priceLock) },
                     isSaved: saved != nil,
                     accessibilityID: "wishlist-discover-\(sample.id)",
@@ -225,7 +231,7 @@ struct WishlistView: View {
     private var visibleWatches: [SampleWatchReference] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty {
-            return WishlistDiscovery.filtered(WatchCatalog.references, query: trimmed)
+            return WatchCatalog.search(trimmed)
         }
         return WishlistDiscovery.watches(
             for: selectedTab,
@@ -313,12 +319,14 @@ struct WishlistCard: View {
                         reference: watch.reference,
                         slug: watch.sample?.id,
                         isOwned: false,
+                        picture: watch.sample?.picture,
                         size: AppTheme.Layout.wishlistDiscoverArtwork,
                         presentation: .studio
                     )
                 }
                 EditorialFloatingCaption(
                     title: title,
+                    brand: title == WatchNameFormatting.displayModel(brand: watch.brand, model: watch.model) ? nil : watch.brand,
                     priceText: priceText,
                     locksPrices: locksPrices,
                     unlockPrices: unlockPrices
@@ -411,7 +419,7 @@ struct WishlistToastView: View {
         .padding(.horizontal, AppTheme.Space.sm)
         .padding(.vertical, AppTheme.Space.xs)
         .tactileCard()
-        .padding(.horizontal, AppTheme.Space.md)
+        .padding(.horizontal, AppTheme.Space.screenHorizontal)
         .background(alignment: .topLeading) {
             AccessibilityStageMarker(identifier: "wishlist-toast")
         }

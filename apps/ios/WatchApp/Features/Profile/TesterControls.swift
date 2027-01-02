@@ -9,6 +9,8 @@ struct TesterControls: View {
         GroupedSection(title: "Tester controls") {
             VStack(alignment: .leading, spacing: AppTheme.Space.sm) {
                 #if DEBUG
+                caption("Build: \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"))")
+                    .accessibilityIdentifier("tester-build")
                 caption("Server: \(SupabaseConfiguration.current()?.serverName ?? "none")")
                     .accessibilityIdentifier("tester-server")
                 #endif

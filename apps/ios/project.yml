@@ -29,14 +29,14 @@ targets:
         type: group
       - path: TimeBox.storekit
         buildPhase: none
-    dependencies:
-      - sdk: StoreKit.framework
+    configFiles:
+      Debug: Configuration/Debug.xcconfig
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.watchcollection.WatchApp
         PRODUCT_NAME: WatchApp
         MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        CURRENT_PROJECT_VERSION: "6"
         INFOPLIST_FILE: WatchApp/Resources/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_KEY_CFBundleDisplayName: TimeBox
@@ -58,6 +58,9 @@ targets:
         # Release leaves it off, so the App Store build stays iOS only.
         Debug:
           SUPPORTS_MACCATALYST: YES
+        Release:
+          SUPABASE_URL: ""
+          SUPABASE_ANON_KEY: ""
     scheme:
       storeKitConfiguration: TimeBox.storekit
       testTargets:
@@ -80,7 +83,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
         MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        CURRENT_PROJECT_VERSION: "6"
         TARGETED_DEVICE_FAMILY: "1,2"
       configs:
         Debug:
@@ -102,5 +105,5 @@ targets:
         TEST_TARGET_NAME: WatchApp
         CODE_SIGN_STYLE: Automatic
         MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        CURRENT_PROJECT_VERSION: "6"
         TARGETED_DEVICE_FAMILY: "1,2"
