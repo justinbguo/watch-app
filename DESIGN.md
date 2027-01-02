@@ -247,6 +247,8 @@ components:
 
 # TimeBox design system
 
+This file owns visual identity, tokens, motion, and UI critique. Agent workflow lives in `AGENTS.md` and `docs/development.md`. Parallel tasks assign an owner for shared design primitives; update this document when the design rules change, rather than appending every feature's implementation history (decision 0111).
+
 Canonical visual, motion, and UI-critique source of truth for the SwiftUI client. Runtime values live in `AppTheme` (`apps/ios/WatchApp/DesignSystem/AppTheme.swift`) and `Assets.xcassets`. If this file and `AppTheme` drift, update both in the same change. Token dimensions use `px` as the DESIGN.md interchange unit; in SwiftUI those values are points.
 
 TimeBox Pass 1–5C rules win whenever a general design reference disagrees. Additive SwiftUI craft in `.cursor/skills/swiftui-design-craft/SKILL.md` is subordinate to this file. Inter stays. Compact same-row tab headers stay on Wishlist and Feed. Collection starts on the portfolio value with no `Collection` title. Profile starts on the collector avatar, name, and handle, with a bare `gearshape` at the top right and no `Your Profile` title. `FloatingIconTabBar` stays. Resting cards stay borderless. Primary CTAs are flat emerald capsules: submit, confirm, trial, and the `Log Wear` pill inside `LogWearCard`. Option 2 Hairline Ghost is the canonical secondary button style: near-transparent fill, a 1 pt ink hairline, Inter Medium labels, and bare icons. Every labeled button shows a bare icon beside the label, with no circular well around the glyph. Text inputs use a white surface and a soft shadow, never a green-tinted fill. Tab roots keep content below the status bar and Dynamic Island. `ScrollView` and `List` containers hide scroll indicators.

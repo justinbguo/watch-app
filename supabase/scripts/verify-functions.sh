@@ -5,6 +5,9 @@ set -euo pipefail
 # Exercises real GoTrue JWT auth, PostgREST, Storage, Postgres 17, and Deno Edge Runtime.
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
+if ! python3 "$ROOT_DIR/scripts/with-backend-lock.py" --check-held; then
+  exec python3 "$ROOT_DIR/scripts/with-backend-lock.py" bash "$0" "$@"
+fi
 cd "$ROOT_DIR"
 
 ENV_OUTPUT="$(supabase status -o env 2>/dev/null || true)"

@@ -28,10 +28,12 @@ Android (React Native) is out of scope for this scaffold. See `docs/later.md`.
 
 ## Local setup
 
+Run `make help` for setup and verification entry points. Start with `make setup` for iOS, `make setup SCOPE=backend`, or `make setup SCOPE=admin`. Existing environment files are preserved. See [the development workflow](docs/development.md) for isolated worktrees and checks, and [the release runbook](docs/releasing.md) for staging and TestFlight.
+
 ### 1. Environment
 
 ```bash
-cp .env.example .env
+make setup SCOPE=backend
 ```
 
 Fill in values locally. Do not commit `.env` or any real keys.
@@ -41,11 +43,11 @@ Fill in values locally. Do not commit `.env` or any real keys.
 Install the [Supabase CLI](https://supabase.com/docs/guides/cli), then from the repo root:
 
 ```bash
-supabase start
-supabase db reset
+make backend-start
+make backend-reset
 ```
 
-`supabase start` prints the local API URL and anon key. Put those in `.env` as `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Keep `SUPABASE_SERVICE_ROLE_KEY` on the server only.
+The local startup prints the API URL and anon key. Put those in `.env` as `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Keep `SUPABASE_SERVICE_ROLE_KEY` on the server only. Reset deletes local data; coordinate it with any other task using the shared local backend. The wrappers queue operations across worktrees.
 
 Studio is at [http://127.0.0.1:54423](http://127.0.0.1:54423).
 

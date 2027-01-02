@@ -18,7 +18,7 @@ TimeBox Pass 1–5C rules in `DESIGN.md` win over any external design reference.
 - Prefer foundational systemic changes that build the lever: tokens, catalogs, shared components, and data-driven flows. Patch a screen only after the shared source is right.
 - Subtract dead workarounds when a systemic fix lands. Do not leave unused identifiers, duplicate rows, or leftover layout hacks.
 - Keep prices, type, color, spacing, and onboarding options in a single source of truth (`PricingCatalog`, `AppTheme`, `OnboardingFlow`). Document visual tokens in `DESIGN.md`.
-- Living Documentation updates in the same change: `DESIGN.md`, `AGENTS.md`, `CLAUDE.md`, `docs/brief.md`, `docs/decisions/`, and `.cursor/skills/` when architecture, data models, folder layout, verification, product behavior, or visual identity changes.
+- Follow the Living documentation source map in `AGENTS.md`: update every affected canonical source in the same change, without duplicating feature history across agent files. `CLAUDE.md` stays a thin import. See decision 0111.
 - Verify only what a change can affect. `run-ui-tests.sh` selects journeys from the diff; do not run `--all` for a page-specific change.
 - Visual work needs screenshot verification and the `DESIGN.md` pre-merge UI critique. Capture the changed screens and read the images before calling the work done.
 - After adding or moving Swift files, or changing `apps/ios/project.yml`, regenerate with `./apps/ios/scripts/generate-project.sh`. Do not hand-edit `project.pbxproj`.

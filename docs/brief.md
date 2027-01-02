@@ -200,6 +200,8 @@ Add (Playbook):
 
 ## 9. Tech stack
 
+- Agent workflow is shared through `AGENTS.md`: isolated implementation worktrees, explicit file ownership, focused canonical documentation, and human-reviewed draft PRs. `make setup` and scoped `make check` commands wrap existing tools; local backend resets/checks queue across worktrees. See `docs/development.md` and decision 0111. `docs/releasing.md` makes the daily TestFlight goal a human-run procedure with candidate verification.
+
 - Playbook build rules: core loop end to end on day 1; ship to TestFlight daily; park non-launch ideas in a later list; staging first; keys never in the app.
 - AI rules: calls only from the server; timeout and fallback model; log cost per call; per-user quotas; validate model output.
 - This repo starts on Supabase (Postgres, Auth, Storage, Edge Functions) and SwiftUI for iOS. See `docs/decisions/0001-supabase-backend.md`.

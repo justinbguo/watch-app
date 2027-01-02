@@ -4,6 +4,9 @@ set -euo pipefail
 
 CONTAINER="${SUPABASE_DB_CONTAINER:-supabase_db_watch-app}"
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+if ! python3 "$REPO_ROOT/scripts/with-backend-lock.py" --check-held; then
+  exec python3 "$REPO_ROOT/scripts/with-backend-lock.py" bash "$0" "$@"
+fi
 
 if ! docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
   echo "Postgres container '$CONTAINER' is not running. Start local Supabase first." >&2

@@ -13,6 +13,8 @@ Unit tests, including `SchemaContractTests`, `FeedProfileServiceTests`, `FeedSoc
 
 ## Scope
 
+Use the task's worktree and committed dependency base from `docs/development.md`. `make check` runs unit/schema tests; `make check SCOPE=ui BASE=origin/main` runs the existing affected-journey harness, including pending changes. Keep shared verification files owned by one task during parallel work. Workflow-only changes use `make check SCOPE=workflow`; they do not require simulator journeys. Update this guidance only when verification changes, and keep product/design details in their canonical docs (decision 0111).
+
 Verify only what the change can affect. The helper picks the journeys from the diff:
 
 - A screen file runs the journeys listed for it in `SCREENS` (`scripts/affected-tests.py`).
