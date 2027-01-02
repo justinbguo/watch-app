@@ -69,7 +69,7 @@ await Promise.all(Array.from({ length: 5 }, async () => {
     const [a, b] = both.map(([, { e }]) => e);
     if (a?.value_cents !== b?.value_cents) {
       const show = (e: typeof a) => e ? `$${e.value_cents / 100} (${e.low_cents / 100}-${e.high_cents / 100})${e.has_other_colors ? " mixed" : ""}` : "none";
-      changes.push(`${set}: ${subject.brand} ${subject.name} ${subject.dial_color} | true ${show(real ?? undefined)} | ${show(a)} -> ${show(b)}`);
+      changes.push(`${set}: ${subject.brand} ${subject.name} ${subject.dial_color} | true ${show(real)} | ${show(a)} -> ${show(b)}`);
     }
   }
 }));
